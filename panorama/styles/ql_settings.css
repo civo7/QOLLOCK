@@ -7568,7 +7568,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .nav_menu_item.primary
 {
-	margin-top: 4px;
 	margin-bottom: 4px;
 }
 
@@ -7923,7 +7922,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .SupportTabLeadText
 {
 	color: #d4dcdf;
-	font-size: 14px;
 	margin-bottom: 7px;
 }
 
@@ -8041,11 +8039,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	margin-right: 0px;
 }
 
-.SupportTabDiscordInlineIconBtn .HeaderDiscordLogoTexture
-{
-	width: 18px;
-	height: 18px;
-}
+
 
 .SupportTabCard
 {
@@ -8054,7 +8048,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	padding: 10px 12px;
 	margin-bottom: 8px;
 	background-color: none;
-	border: 0px;
 	border-radius: 7px;
 	box-shadow: fill rgba(0, 0, 0, 0.22) 0px 0px 6px 0px;
 }
@@ -8070,13 +8063,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	font-weight: bold;
 }
 
-#SupportIntroCard .SupportTabText
-{
-	line-height: 17px;
-	margin-bottom: 3px;
-	text-align: center;
-	horizontal-align: center;
-}
+
 
 #SupportIntroCard .SupportThanksIntro
 {
@@ -8086,8 +8073,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SupportIntroCard .SupportIntroSubtitle
 {
-	text-align: center;
-	horizontal-align: center;
 	line-height: 17px;
 }
 
@@ -8096,11 +8081,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	line-height: 17px;
 }
 
-#SupportIntroCard #SupportTabInlineContactRow
-{
-	margin-top: 4px;
-	margin-bottom: 4px;
-}
+
 
 #SupportIntroCard #SupportTabInlineContactRow .SupportTabContactText
 {
@@ -8109,12 +8090,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	line-height: 17px;
 }
 
-#SupportIntroCard .SupportTabIssueHelpText
-{
-	margin-top: 0px;
-	margin-bottom: 0px;
-	line-height: 17px;
-}
+
 
 .SupportRatesCard
 {
@@ -8227,9 +8203,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	max-height: 38px;
 	padding: 0px;
 	margin-top: 2px;
-	margin-right: 0px;
 	background-color: #1f1d1b;
-	border: 0px;
 	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
 	transition-property: brightness, box-shadow, background-color;
 	transition-duration: 0.16s;
@@ -8240,7 +8214,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	brightness: 1.09;
 	transform: none;
 	background-color: #2b2927;
-	border: 0px;
 	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
 }
 
@@ -8252,7 +8225,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SupportTabChangeLogBtn:hover Label
 {
-	color: #ffffff;
 	text-shadow: 0px 0px 6px rgba(255, 255, 255, 0.24);
 }
 
@@ -8278,14 +8250,12 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	width: 100%;
 	flow-children: down;
-	margin-top: 3px;
 }
 
 .SupportThanksPlaqueRow
 {
 	width: 100%;
 	flow-children: down;
-	margin-bottom: 3px;
 	overflow: noclip;
 }
 
@@ -8299,20 +8269,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportThanksPlaque
 {
-	width: 100px;
-	min-width: 100px;
-	max-width: 100px;
-	height: 24px;
-	min-height: 24px;
-	max-height: 24px;
 	flow-children: down;
 	padding: 0px 7px;
-	margin-left: 3px;
-	margin-right: 3px;
 	margin-top: 0px;
 	margin-bottom: 0px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 27, 0.97) ), to( rgba(13, 17, 15, 0.97) ) );
-	border: 0px solid transparent;
 	border-radius: 7px;
 	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 1px 3px 0px;
 	transition-property: brightness, box-shadow, border, background-color;
@@ -8323,13 +8283,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .SupportThanksPlaqueAlt
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 35, 32, 0.97) ), to( rgba(17, 21, 19, 0.97) ) );
-	border: 0px solid transparent;
 }
 
 .SupportThanksPlaque:hover
 {
 	brightness: 1.07;
-	border: 0px solid transparent;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(40, 50, 45, 0.98) ), to( rgba(21, 28, 24, 0.98) ) );
 	box-shadow: fill rgba(102, 204, 153, 0.10) 0px 0px 10px 0px;
 }
@@ -8368,17 +8326,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	horizontal-align: center;
 }
 
-#SupportTabThanksBlock .SupportTabSectionTitle
-{
-	text-align: center;
-	horizontal-align: center;
-}
 
-#SupportTabThanksBlock .SupportThanksPlaque Label
-{
-	text-align: center;
-	horizontal-align: center;
-}
+
+
 
 #SupportTabThanksBlock .SupportThanksPlaque > Label
 {
@@ -8419,7 +8369,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	horizontal-align: left;
 	text-align: center;
-	line-height: 30px;
 	color: #9ea8ab;
 	text-shadow: none;
 }
@@ -8823,13 +8772,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	vertical-align: bottom;
 }
 
-.SupportPrimaryActionRow
-{
-	width: 100%;
-	flow-children: down;
-	margin-top: 25px;
-	margin-bottom: 12px;
-}
+
 
 #SupportIntroCard .SupportIntroActionText
 {
@@ -9127,17 +9070,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	wash-color: #9fa8a3;
 }
 
-.FooterSaveBuildTab Label
-{
-	margin-left: 0px;
-}
+
 
 .FooterSaveBuildTab .FooterSaveBuildIcon
 {
-	width: 13px;
-	height: 13px;
-	margin-left: 0px;
-	margin-right: 0px;
 	wash-color: #0f1512;
 }
 
@@ -9187,12 +9123,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	flow-children: right;
 }
 
-.FooterSaveBuildTab .FooterSaveBuildIcon
-{
-	vertical-align: center;
-	horizontal-align: left;
-	margin-right: 6px;
-}
+
 
 .FooterSaveBuildTab Label
 {
@@ -9483,13 +9414,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SettingsWindow #MogTabSiteLinkLabel
 {
-	color: #6be8a2;
-	font-family: oracle;
-	font-size: 17px;
-	font-weight: normal;
 	letter-spacing: 0.3px;
-	text-transform: none;
-	text-shadow: 0px 0px 6px rgba(107, 232, 162, 0.16);
 }
 #SettingsWindow #MogTabSiteLink:hover #MogTabSiteLinkLabel
 {
@@ -9545,10 +9470,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	color: #90d9ae;
 }
 
-#SupportTabThanksBlock .SupportThanksGroupCreator
-{
-	margin-bottom: 4px;
-}
+
 
 #SupportTabThanksBlock .SupportThanksPlaqueGrid
 {
@@ -9613,7 +9535,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	width: 15px;
 	height: 15px;
-	margin-right: 7px;
 	wash-color: none;
 	opacity: 1.0;
 }
@@ -9883,10 +9804,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #HeaderDiscordLinkButton,
 .HeaderDiscordLinkButton
 {
-	width: 36px;
-	height: 36px;
 	border: 1px solid rgba(255, 252, 244, 0.03);
-	border-radius: 3px;
 	background-color: rgba(255, 255, 255, 0.035);
 	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 4px 10px 0px;
 	transition-property: brightness, transform, border, background-color, box-shadow;
@@ -9910,8 +9828,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .HeaderDiscordLogoTexture
 {
-	width: 24px;
-	height: 24px;
 	wash-color: #878072;
 }
 
@@ -9941,7 +9857,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsHeaderCenterHost #SettingsSearchWrap,
 #SettingsHeaderCenterHost .SettingsHeaderSearchWrap
 {
-	width: 340px;
 	max-width: 340px;
 }
 
@@ -10003,8 +9918,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	height: 36px;
 	margin-bottom: 3px;
 	border-left: 0px;
-	border: 1px solid transparent;
-	border-radius: 3px;
 	background-color: transparent;
 	transition-property: background-color, border, brightness, transform;
 }
@@ -10080,7 +9993,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .FooterDiscordLinkTab:hover Label
 {
 	color: #eef4f6;
-	text-shadow: none;
 }
 
 .GroupHeader,
@@ -10131,7 +10043,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	border: 1px solid rgba(106, 231, 154, 0.10);
 	background-color: rgba(255, 255, 255, 0.05);
-	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
 }
 
 .SectionTitleActionIcon,
@@ -10149,7 +10060,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border-radius: 3px;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.78) ), to( rgba(9, 16, 12, 0.62) ) );
 	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 4px 10px 0px;
-	brightness: 1.0;
 }
 
 #SettingsWindow .ConfigSectionIconBtn .ConfigSectionIconBtnIcon
@@ -10168,13 +10078,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	height: 32px;
 	border-radius: 3px;
-	border: 1px solid transparent;
 }
 
 #SettingsWindow .SettingRow:hover
 {
 	background-color: rgba(255, 255, 255, 0.03);
-	border: 1px solid transparent;
 }
 
 #SettingsWindow .SettingLabel
@@ -10201,7 +10109,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( #161c20 ), to( #090c0f ) );
 	border: 1px solid rgba(255, 252, 244, 0.08);
-	border-radius: 3px;
 	box-shadow: rgba(0, 0, 0, 0.34) 0px 12px 28px 0px;
 }
 
@@ -10246,14 +10153,12 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	border: 1px solid rgba(106, 231, 154, 0.12);
 	brightness: 1.02;
-	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
 }
 
 .SectionInlineToggleBtn .SwitchButton,
 #SettingsWindow .SettingToggleBtn .SwitchButton
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 28, 34, 0.74) ), to( rgba(11, 15, 19, 0.56) ) );
-	border: 0px solid transparent;
 	border-radius: 999px;
 	box-shadow: fill rgba(0, 0, 0, 0.10) 0px 3px 8px 0px;
 }
@@ -10290,7 +10195,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 31, 38, 0.72) ), to( rgba(11, 15, 19, 0.56) ) );
 	border: 1px solid rgba(255, 252, 244, 0.03);
-	border-radius: 3px;
 	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 8px 18px 0px;
 }
 
@@ -10337,7 +10241,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 31, 38, 0.92) ), to( rgba(9, 12, 15, 0.88) ) );
 	border: 1px solid rgba(255, 252, 244, 0.04);
-	border-radius: 4px;
 	box-shadow: rgba(0, 0, 0, 0.26) 0px 14px 32px 0px;
 }
 
@@ -10474,9 +10377,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .PresetGridBtnUnavailable
 {
 	border: 1px solid rgba(255, 252, 244, 0.07);
-	border-radius: 3px;
 	background-color: rgba(14, 19, 23, 0.98);
-	box-shadow: none;
 }
 
 .PresetGridBtn Label,
@@ -10487,7 +10388,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .PresetGridBtnUnavailable Label
 {
 	color: #b5c2c8;
-	text-shadow: none;
 }
 
 .PresetGridBtnBase:hover,
@@ -10506,8 +10406,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	border: 1px solid rgba(106, 231, 154, 0.26);
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( #152019 ), to( #0b100e ) );
-	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 8px 0px;
-	brightness: 1.0;
 }
 
 .PresetGridBtn.PresetActive Label,
@@ -10529,7 +10427,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .FooterSaveBuildTab .FooterSaveBuildIcon
 {
 	wash-color: #c1f6d7;
-	brightness: 1.0;
 }
 
 /* --- pass2: reduce border noise on SettingButtonGroup containers --- */
@@ -10636,11 +10533,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 /* --- pass2: ConfigSectionIconBtn restrained glow pulse --- */
 
-#SettingsWindow .ConfigSectionIconBtn
-{
-	animation-name: none;
-	brightness: 1.0;
-}
+
 
 /* --- pass2: SearchResultRow toggles already have disabled transitions; ensure row hover is subtle --- */
 
@@ -10921,7 +10814,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border: 1px solid rgba(106, 231, 154, 0.14);
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(28, 43, 34, 0.72) ), to( rgba(9, 16, 12, 0.52) ) );
 	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 4px 10px 0px;
-	animation-name: none;
 }
 
 .SideNavSupportBtn Label
@@ -10987,18 +10879,15 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 /* Active pill — soft dark-green glass embedded in rail, no box border */
 .TabItem.Active
 {
-	border: 0px solid transparent;
 	border-left: 2px solid rgba(106, 231, 154, 0.45);
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(22, 38, 28, 0.82) ), to( rgba(11, 18, 14, 0.55) ) );
 	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 10px 0px;
 	brightness: 1.0;
-	animation-name: none;
 }
 
 .TabItem.Active Label
 {
 	color: #c8f9de;
-	text-shadow: none;
 }
 
 .TabItem.Active .TabIcon
@@ -11050,7 +10939,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .SettingRow:hover
 {
 	background-color: rgba(255, 255, 255, 0.022);
-	border: 0px solid transparent;
 	box-shadow: none;
 }
 
@@ -11078,7 +10966,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 27, 34, 0.78) ), to( rgba(10, 14, 18, 0.62) ) );
 	border: 0px solid transparent;
-	border-radius: 4px;
 	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 10px 24px 0px;
 }
 
@@ -11180,7 +11067,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportThanksPlaque:hover
 {
-	border: 0px solid transparent;
 	background-color: rgba(28, 38, 32, 0.92);
 	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
 }
@@ -11206,7 +11092,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterSupportTab.Active
 {
-	border: 0px solid transparent;
 	border-left: 2px solid rgba(106, 231, 154, 0.40);
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(22, 38, 28, 0.76) ), to( rgba(11, 18, 14, 0.50) ) );
 	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
@@ -11215,11 +11100,8 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 /* Save build tab in footer — green fill glass, no box border */
 .FooterSaveBuildTab
 {
-	border: 0px solid transparent;
 	border-left: 2px solid rgba(106, 231, 154, 0.40);
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(22, 38, 28, 0.82) ), to( rgba(11, 18, 14, 0.58) ) );
-	box-shadow: none;
-	animation-name: none;
 }
 /* --- pass3: tab action buttons (export/import/preview/drag toggles)
    No box border, glass fill */
@@ -11311,14 +11193,12 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border: 0px solid transparent;
 	background-color: rgba(18, 26, 20, 0.68);
 	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 4px 10px 0px;
-	animation-name: none;
 }
 
 .SideNavSupportBtn:hover
 {
 	border: 0px solid transparent;
 	background-color: rgba(24, 36, 27, 0.82);
-	box-shadow: fill rgba(106, 231, 154, 0.07) 0px 0px 8px 0px;
 }
 
 /* --- pass3: preset grid buttons — no box outline, glass fill --- */
@@ -11357,14 +11237,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .ConfigSectionIconBtn
 {
 	border: 0px solid transparent;
-	animation-name: none;
-	brightness: 1.0;
 }
 
 #SettingsWindow .ConfigSectionIconBtn:hover
 {
 	border: 0px solid transparent;
-	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 8px 0px;
 }
 
 /* --- pass3: CoffeeBtn style (bottom-left credits) — remove green border loop --- */
@@ -11520,7 +11397,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .ThanksMessage
 {
 	animation-name: none;
-	text-shadow: none;
 }
 
 /* ============================================================
@@ -11604,11 +11480,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	height: 13px;
 }
 
-.TabItem_Crosshair .TabIcon_Crosshair
-{
-	width: 13px;
-	height: 13px;
-}
+
 
 .TabItem_HUD .TabIcon_HUD
 {
@@ -11693,7 +11565,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .TabItem.Active Label
 {
 	color: #e2eae3;
-	text-shadow: none;
 	animation-name: none;
 }
 
@@ -11747,7 +11618,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border-left: 2px solid rgba(120, 200, 150, 0.52);
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(28, 32, 30, 0.86) ), to( rgba(16, 18, 17, 0.62) ) );
 	box-shadow: none;
-	animation-name: none;
 }
 
 /* --- pass5: label glow/pulse kill — all rail label areas --- */
@@ -11889,7 +11759,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsTabRailFooter
 {
 	border-top: 1px solid rgba(255, 252, 244, 0.035);
-	padding-top: 8px;
 }
 
 /* --- pass6: FooterSaveBuildTab — premium save accent, not neon ---
@@ -11919,8 +11788,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .FooterSaveBuildTab Label
 {
 	color: #cff6de;
-	text-shadow: none;
-	animation-name: none;
 }
 
 /* --- pass6: footer hover labels — suppress residual glow text-shadow ---
@@ -11929,13 +11796,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .FooterSupportTab:not(.Active):hover Label
 {
 	color: #d8dcd2;
-	text-shadow: none;
 }
 
 .FooterSupportTab.Active Label
 {
 	color: #e2eae3;
-	text-shadow: none;
 }
 
 /* --- pass6: SettingsSubHeaderBar — deliberate seam between header strip
@@ -11958,10 +11823,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border: 1px solid rgba(255, 252, 244, 0.04);
 }
 
-#SettingsSearchInput:focus
-{
-	border: 1px solid rgba(106, 231, 154, 0.18);
-}
+
 
 /* --- pass6: rail/content seam — deepen shadow lift slightly ---
    The existing fill shadow (pass3) is 0.22 alpha. A slightly deeper
@@ -12296,7 +12158,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .FooterDiscordLinkTab,
 .FooterSaveBuildTab
 {
-	border-radius: 6px;
 	margin-right: 2px;
 	overflow: noclip;
 }
@@ -12373,7 +12234,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	height: 82px;
 	min-height: 82px;
 	max-height: 82px;
-	overflow: noclip;
 }
 
 #SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiToggleGroup,
@@ -12421,7 +12281,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .PresetGridBtn.PresetActive
 {
-	border: 1px solid rgba(106, 231, 154, 0.44);
 	box-shadow: fill rgba(106, 231, 154, 0.14) 0px 0px 10px 0px;
 }
 
@@ -12538,17 +12397,13 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	border: 1px solid rgba(106, 231, 154, 0.52);
 	border-left: 3px solid rgba(106, 231, 154, 0.52);
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1d2a22 ), to( #111a15 ) );
 	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 8px 0px;
-	brightness: 1.0;
-	animation-name: none;
 }
 
 .PresetGridBtn.PresetActive Label,
 .PresetGridBtn.PresetActive:hover Label
 {
 	color: #c8f0da;
-	text-shadow: none;
 }
 
 .PresetGridBtn.PresetActive:hover
@@ -12796,7 +12651,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border-left: 3px solid rgba(106, 231, 154, 0.55);
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1d2a22 ), to( #111a15 ) );
 	box-shadow: fill rgba(106, 231, 154, 0.09) 0px 0px 8px 0px;
-	animation-name: none;
 }
 
 .PresetGridBtn.PresetActive:hover
@@ -12824,14 +12678,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .SupportThanksPlaqueAlt
 {
 	border: 1px solid rgba(220, 225, 220, 0.05);
-	border-radius: 3px;
 }
 
-.SupportThanksPlaque:hover,
-.SupportThanksPlaqueAlt:hover
-{
-	border: 1px solid rgba(106, 231, 154, 0.10);
-}
+
 
 /* --- pass10 §5: modal containers — faint hairline for depth clarity ---
    pass3 zeroed these. A whisper border at 0.05 helps the modal float above
@@ -12895,10 +12744,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 /* --- pass10 §10: search input focus ring — keep consistent with focus token ---
    Restate to ensure no stale override wins. */
 
-#SettingsSearchInput:focus
-{
-	border: 1px solid rgba(106, 231, 154, 0.22);
-}
+
 
 /* --- pass10 §11: primary CTA buttons — hairline at rest, green tint on hover ---
    These had 0px border from pass3. Give them the canonical rest hairline
@@ -13039,11 +12885,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	margin-right: 0px;
 }
 
-#SettingsTabRailFooter
-{
-	padding-top: 8px;
-	padding-bottom: 4px;
-}
+
 
 .FooterDiscordRailBtn
 {
@@ -13080,31 +12922,15 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterDiscordRailBtn .FooterDiscordLogoTexture
 {
-	width: 24px;
-	height: 24px;
-	margin-right: 8px;
-	margin-left: 0px;
-	vertical-align: center;
-	horizontal-align: left;
 	brightness: 1.0;
-	opacity: 1.0;
 }
 
-.FooterSaveBuildTab
-{
-	margin-bottom: 4px;
-}
+
 
 .FooterVersionLabel
 {
-	horizontal-align: center;
-	text-align: center;
-	font-size: 11px;
 	color: #6e7571;
-	padding-top: 2px;
-	padding-bottom: 2px;
 	letter-spacing: 0.45px;
-	text-shadow: none;
 }
 
 #SettingsWindow .SettingToggleBtn,
@@ -13120,33 +12946,22 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .QOLCustomizeOverlay .SettingToggleBtn .SwitchButton,
 .SectionInlineToggleBtn .SwitchButton
 {
-	width: 44px;
-	height: 24px;
 	background-size: 44px 24px;
-	border-radius: 999px;
 }
 
 #SettingsWindow .SettingToggleBtn #handle,
 .SectionInlineToggleBtn #handle
 {
-	width: 18px;
-	height: 18px;
 	background-size: 18px 18px;
-	margin-top: 3px;
 }
 
 #SettingsWindow .SettingToggleBtn.ToggleOff #handle,
 .SectionInlineToggleBtn.ToggleOff #handle
 {
 	margin-left: 3px;
-	transform: translateX(0px);
 }
 
-#SettingsWindow .SettingToggleBtn.ToggleOn #handle,
-.SectionInlineToggleBtn.ToggleOn #handle
-{
-	transform: translateX(20px);
-}
+
 
 /* --- pass12: footer/header repair + cleaner typography + toggle geometry --- */
 
@@ -13189,11 +13004,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	letter-spacing: 1.4px;
 }
 
-#SettingsTabRailFooter
-{
-	padding-top: 10px;
-	padding-bottom: 6px;
-}
+
 
 .FooterDiscordRailBtn,
 .FooterSaveBuildTab
@@ -13226,16 +13037,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	font-weight: bold;
 	text-transform: uppercase;
 	text-shadow: none;
-	vertical-align: center;
-	margin-left: 0px;
 }
 
 .FooterDiscordRailBtn .FooterDiscordLogoTexture
 {
-	width: 18px;
-	height: 18px;
-	margin-left: 0px;
-	margin-right: 8px;
 	vertical-align: center;
 	horizontal-align: left;
 	wash-color: #ccf0da;
@@ -13243,10 +13048,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterSaveBuildTab .FooterSaveBuildIcon
 {
-	width: 15px;
-	height: 15px;
-	margin-left: 0px;
-	margin-right: 8px;
 	vertical-align: center;
 	horizontal-align: left;
 	wash-color: #ccf0da;
@@ -13260,25 +13061,13 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterVersionLabel
 {
-	horizontal-align: center;
-	width: 100%;
-	text-align: center;
-	font-size: 10px;
 	color: #6f7774;
-	padding-top: 4px;
-	padding-bottom: 0px;
 	letter-spacing: 1.0px;
 	text-shadow: none;
 	text-transform: uppercase;
 }
 
-#SettingsWindow .SettingToggleBtn,
-.SectionInlineToggleBtn
-{
-	width: 46px;
-	height: 24px;
-	overflow: noclip;
-}
+
 
 #SettingsWindow .SettingToggleBtn .SwitchButton,
 .SectionInlineToggleBtn .SwitchButton
@@ -13376,10 +13165,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterDiscordRailBtn .FooterDiscordLogoTexture
 {
-	width: 20px;
-	height: 20px;
-	margin-left: 0px;
-	margin-right: 6px;
 	wash-color: #d7efe0;
 }
 
@@ -13403,15 +13188,12 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterVersionLabel
 {
-	width: 100%;
 	horizontal-align: center;
 	text-align: center;
 	font-size: 12px;
 	font-weight: semi-bold;
 	letter-spacing: 1.1px;
 	color: #858d89;
-	margin-top: 1px;
-	margin-bottom: -2px;
 	margin-left: 0px;
 	margin-right: 0px;
 	padding-top: 0px;
@@ -13599,10 +13381,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 /* ----------------------------------------------------------
    4. SettingRow — add missing timing function
    ---------------------------------------------------------- */
-#SettingsWindow .SettingRow
-{
-	transition-timing-function: ease-out;
-}
+
 
 /* ----------------------------------------------------------
    5. GenerateSettingsBtn — remove scale-up, restrain brightness
@@ -13828,7 +13607,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	font-family: oracle;
 	color: #eef4f0;
 	background-color: rgba(106, 231, 154, 0.10);
-	text-shadow: none;
 	border: 1px solid rgba(106, 231, 154, 0.18);
 }
 
@@ -13936,14 +13714,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SupportCtaSection .SupportTabSectionTitle,
 #SupportTabThanksBlock .SupportTabSectionTitle
 {
-	font-size: 14px;
 	font-weight: bold;
 	letter-spacing: 0.8px;
 	text-transform: uppercase;
 	color: #eef4f6;
 	text-shadow: none;
-	margin-top: 0px;
-	margin-bottom: 8px;
 }
 
 #SupportIntroCard .SupportTabSectionTitle,
@@ -14020,37 +13795,27 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportCtaRow
 {
-	width: 100%;
-	flow-children: right;
-	margin-top: 2px;
 	min-height: 72px;
 }
 
 .SupportCtaBtn
 {
-	width: fill-parent-flow(1.0);
 	min-height: 72px;
 	flow-children: down;
 	padding: 11px 12px;
-	margin-right: 8px;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 34, 36, 0.88) ), to( rgba(18, 20, 22, 0.82) ) );
 	border: 1px solid rgba(255, 252, 244, 0.05);
-	border-radius: 4px;
 	box-shadow: fill rgba(0, 0, 0, 0.22) 0px 1px 3px 0px;
 	transition-property: brightness, box-shadow, border;
 	transition-duration: 0.16s;
 	transition-timing-function: ease-out;
 }
 
-.SupportCtaRow .SupportCtaBtn:last-child
-{
-	margin-right: 0px;
-}
+
 
 .SupportCtaBtn:hover
 {
 	brightness: 1.03;
-	border: 1px solid rgba(106, 231, 154, 0.10);
 	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
 }
 
@@ -14061,13 +13826,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportCtaBtnTitle
 {
-	font-size: 13px;
 	font-weight: bold;
 	color: #eef4f6;
 	letter-spacing: 0.5px;
 	text-transform: uppercase;
 	text-shadow: none;
-	margin-bottom: 3px;
 }
 
 /* Allow hint to wrap on narrow / localized strings rather
@@ -14077,14 +13840,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 .SupportCtaBtnHint
 {
 	width: 100%;
-	font-size: 11px;
 	color: #8a949a;
 	letter-spacing: 0.2px;
-	line-height: 14px;
 	margin-top: 0px;
 	text-shadow: none;
-	white-space: normal;
-	text-overflow: noclip;
 }
 
 .SupportCtaBtn:hover .SupportCtaBtnTitle
@@ -14229,9 +13988,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	width: 100%;
 	flow-children: down;
 	horizontal-align: center;
-	padding-top: 10px;
-	padding-bottom: 8px;
-	margin-top: 6px;
 }
 
 #SupportYoshiFooter .SupportYoshiFooterText
@@ -14243,7 +13999,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	vertical-align: center;
 	margin-top: 0px;
 	margin-bottom: 0px;
-	font-size: 12px;
 	font-weight: normal;
 	letter-spacing: 0.5px;
 	color: #6a7378;
@@ -14303,19 +14058,16 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SupportIntroCard.SupportHeroCard
 {
 	padding: 6px 2px 2px 2px;
-	margin-bottom: 6px;
 }
 
 #SupportCtaSection.SupportCtaCard
 {
 	padding: 4px 2px 6px 2px;
-	margin-bottom: 6px;
 }
 
 #SupportTabThanksBlock.SupportTabThanksBlock
 {
 	padding: 8px 2px 4px 2px;
-	margin-top: 6px;
 }
 
 #SupportIntroCard .SupportTabSectionTitle,
@@ -14324,7 +14076,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	margin-top: 0px;
 	margin-bottom: 6px;
-	font-size: 15px;
 	letter-spacing: 0.9px;
 }
 
@@ -14393,13 +14144,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	opacity: 0.92;
 }
 
-.SupportCtaBtnIconDiscord
-{
-	width: 30px;
-	height: 30px;
-	wash-color: none;
-	opacity: 1;
-}
+
 
 .SupportCtaBtnText
 {
@@ -14418,7 +14163,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportCtaBtnTitle
 {
-	font-size: 14px;
 	letter-spacing: 0.45px;
 	margin-bottom: 2px;
 	height: 16px;
@@ -14429,8 +14173,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .SupportCtaBtnHint
 {
-	font-size: 12px;
-	line-height: 15px;
 	color: #b8c2c8;
 	height: 30px;
 	max-height: 30px;
@@ -14536,8 +14278,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	width: 100%;
 	flow-children: down;
-	margin-top: 4px;
-	margin-bottom: 2px;
 }
 
 .SupportHeroBullet
@@ -14546,7 +14286,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	flow-children: right;
 	vertical-align: center;
 	min-height: 22px;
-	margin-bottom: 6px;
 }
 
 .SupportHeroBulletMarker
@@ -14606,7 +14345,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	horizontal-align: center;
 	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(106, 231, 154, 0.0) ), color-stop( 0.5, rgba(106, 231, 154, 0.28) ), color-stop( 1.0, rgba(106, 231, 154, 0.0) ) );
 	margin-top: 2px;
-	margin-bottom: 10px;
 }
 
 #SupportTabThanksBlock .SupportThanksIntro,
@@ -14615,34 +14353,21 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	font-size: 14px;
 	line-height: 21px;
 	color: #b6c0c4;
-	margin-bottom: 14px;
 	horizontal-align: center;
 	text-align: center;
 }
 
-.SupportThanksPlaqueGrid
-{
-	margin-top: 4px;
-}
 
-.SupportThanksPlaqueRow
-{
-	margin-bottom: 6px;
-}
+
+
 
 /* Plaque redesign: wider for 4-col layout, accent strip, tighter radius */
 .SupportThanksPlaque
 {
-	width: 132px;
 	min-width: 132px;
 	max-width: 132px;
-	height: 32px;
-	min-height: 32px;
-	max-height: 32px;
 	padding-left: 14px;
 	padding-right: 12px;
-	margin-left: 4px;
-	margin-right: 4px;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 27, 0.97) ), to( rgba(13, 17, 15, 0.97) ) );
 	border: 1px solid rgba(255, 252, 244, 0.045);
 	border-radius: 4px;
@@ -14881,7 +14606,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 {
 	width: 100%;
 	height: 26px;
-	margin-top: 2px;
 	margin-bottom: -1px;
 	padding: 0px 12px;
 	border: 1px solid rgba(210, 218, 214, 0.05);
@@ -14901,7 +14625,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	margin-top: 1px;
 	margin-bottom: 7px;
 	font-family: oracle;
-	font-size: 8px;
 	font-weight: semi-bold;
 	letter-spacing: 0.45px;
 	color: #858d89;
@@ -14914,10 +14637,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterVersionIcon
 {
-	width: 8px;
-	height: 8px;
 	margin-left: 0px;
-	margin-right: 7px;
 	vertical-align: center;
 	horizontal-align: left;
 	wash-color: #95a39a;
@@ -14946,11 +14666,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 /* Make the support Discord icon visually live in the same system
    as the other CTA icons instead of reading oversized/custom. */
-.SupportCtaBtnIconDiscord
-{
-	width: 26px;
-	height: 26px;
-}
+
 
 /* Footer version pill should feel quieter and lighter than save. */
 .FooterVersionLabel
@@ -14960,8 +14676,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 .FooterVersionLabelText
 {
-	font-size: 8px;
-	font-weight: normal;
 	letter-spacing: 0.4px;
 }
 
@@ -15648,15 +15362,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SupportTabThanksBlock .SupportThanksGroupCreator .SupportThanksPlaqueRole_Creator
 {
-	width: 176px;
-	min-width: 176px;
-	max-width: 176px;
-	height: 42px;
-	min-height: 42px;
 	max-height: 42px;
 	padding-left: 18px;
 	padding-right: 18px;
-	horizontal-align: center;
 	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(24, 64, 43, 0.96) ), color-stop( 0.48, rgba(15, 28, 22, 0.96) ), to( rgba(47, 34, 15, 0.94) ) );
 	border: 1px solid rgba(166, 246, 184, 0.22);
 	border-brush: gradient( linear, 0% 0%, 100% 0%, from( rgba(106, 231, 154, 0.12) ), color-stop( 0.5, rgba(240, 211, 122, 0.38) ), to( rgba(106, 231, 154, 0.12) ) );
@@ -15670,11 +15378,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	box-shadow: fill rgba(240, 211, 122, 0.13) 0px 0px 16px 0px;
 }
 
-#SupportTabThanksBlock .SupportThanksGroupCreator .SupportThanksPlaqueRole_Creator .SupportThanksPlaqueContent
-{
-	width: fit-children;
-	horizontal-align: center;
-}
+
 
 #SupportTabThanksBlock .SupportThanksGroupCreator .SupportThanksPlaqueLabel_Creator
 {
@@ -16122,8 +15826,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected
 {
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 34, 36, 0.88) ), to( rgba(18, 20, 22, 0.82) ) );
-	border: 0px solid transparent;
-	box-shadow: none;
 }
 
 #SettingsWindow .MultiCheckboxBtn.selected,
@@ -16471,12 +16173,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label,
 #SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaqueAlt Label
 {
-	font-size: 11px;
 	letter-spacing: 0.42px;
-	font-weight: semi-bold;
 	color: #edf4ef;
 	text-shadow: 0px 0px 5px rgba(152, 255, 181, 0.08);
-	text-transform: uppercase;
 	opacity: 1;
 }
 
@@ -16498,7 +16197,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	min-height: 27px;
 	max-height: 27px;
 	padding: 0px 8px 0px 8px;
-	border-radius: 4px;
 	border: 1px solid rgba(166, 246, 184, 0.10);
 	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 43, 38, 0.95) ), color-stop( 0.54, rgba(17, 22, 21, 0.94) ), to( rgba(11, 15, 14, 0.96) ) );
 	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 1px 4px 0px, inset rgba(166, 246, 184, 0.18) 0px 1px 0px 0px;
@@ -16555,8 +16253,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .PresetGridBtnCustom:hover,
 #SettingsWindow .PresetGridBtnCustomActive:hover
 {
-	brightness: 1.10;
-	transform: translateY(-1px);
 	border: 1px solid rgba(166, 246, 184, 0.24);
 	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(39, 57, 49, 0.98) ), color-stop( 0.55, rgba(22, 29, 27, 0.96) ), to( rgba(13, 19, 17, 0.98) ) );
 	box-shadow: fill rgba(106, 231, 154, 0.09) 0px 0px 12px 0px, inset rgba(166, 246, 184, 0.34) 0px 1px 0px 0px;
@@ -16564,8 +16260,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SettingsWindow .PresetGridBtnGreat:hover
 {
-	brightness: 1.10;
-	transform: translateY(-1px);
 	border: 1px solid rgba(240, 211, 122, 0.25);
 	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(55, 47, 30, 0.98) ), color-stop( 0.55, rgba(30, 27, 20, 0.96) ), to( rgba(17, 16, 12, 0.98) ) );
 	box-shadow: fill rgba(240, 211, 122, 0.075) 0px 0px 12px 0px, inset rgba(240, 211, 122, 0.34) 0px 1px 0px 0px;
@@ -16663,17 +16357,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 /* Final navbar footer overhaul: Discord/Save as compact action plaques,
    Version as a quiet status chip. */
-#SettingsWindow #SettingsTabRailFooter
-{
-	padding: 8px 2px 7px 2px;
-	overflow: noclip;
-}
+
 
 #SettingsWindow .SettingsTabRailFooterRule
 {
-	height: 1px;
-	min-height: 1px;
-	max-height: 1px;
 	margin: 0px 2px 8px 2px;
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(126, 237, 170, 0.0) ), color-stop( 0.50, rgba(126, 237, 170, 0.16) ), to( rgba(126, 237, 170, 0.0) ) );
 	opacity: 1.0;
@@ -16728,7 +16415,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterDiscordRailBtn:active,
 #SettingsWindow .FooterSaveBuildTab:active
 {
-	transform: translateY(0px);
 	brightness: 1.04;
 }
 
@@ -16845,7 +16531,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	text-align: left;
 	margin-top: 0px;
 	color: #b3c0b9;
-	font-size: 10px;
 	font-weight: semi-bold;
 	letter-spacing: 0.50px;
 	text-transform: uppercase;
@@ -17058,8 +16743,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .SettingRow_SETTINGS_THEME
 {
 	flow-children: right;
-	height: 38px;
-	min-height: 38px;
 	max-height: 38px;
 	padding-top: 2px;
 	padding-bottom: 2px;
@@ -17069,19 +16752,11 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .SettingRow_SETTINGS_THEME .LabelContainer
 {
 	width: 220px;
-	height: 34px;
-	min-height: 34px;
-	margin-right: 0px;
-	vertical-align: center;
 }
 
 #SettingsWindow .SettingRow_SETTINGS_THEME .SettingControlRoot
 {
 	width: fit-children;
-	vertical-align: center;
-	height: 32px;
-	min-height: 32px;
-	max-height: 32px;
 	background-color: transparent;
 	border: 0px solid transparent;
 	box-shadow: none;
@@ -17093,13 +16768,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	width: fit-children;
 	min-width: 0px;
 	max-width: 390px;
-	height: 32px;
-	min-height: 32px;
-	max-height: 32px;
 	flow-children: right;
 	margin-top: 0px;
 	padding: 0px;
-	vertical-align: center;
 	background-color: transparent;
 	border: 0px solid transparent;
 	box-shadow: none;
@@ -17798,7 +17469,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .ThemeSwitchBtn:hover,
 #SettingsWindow .QOLThemeSwatch:hover
 {
-	brightness: 1.10;
 	transform: none;
 	border: 1px solid rgba(245, 255, 248, 0.26);
 	box-shadow: inset rgba(255, 255, 255, 0.12) 0px 1px 0px 0px;
@@ -17809,10 +17479,8 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .QOLThemeSwatch.Active,
 #SettingsWindow .QOLThemeSwatch.Active:hover
 {
-	brightness: 1.06;
 	transform: none;
 	animation-name: none;
-	border: 1px solid rgba(255, 255, 255, 0.42);
 	box-shadow: inset rgba(255, 255, 255, 0.20) 0px 1px 0px 0px;
 }
 
@@ -19419,7 +19087,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border: 1px solid rgba(210, 218, 214, 0.045);
 	border-radius: 3px;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 23, 23, 0.72) ), to( rgba(11, 13, 13, 0.58) ) );
-	box-shadow: none;
 	brightness: 1.0;
 }
 
@@ -20385,18 +20052,14 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterVersionLabel
 {
 	width: 100%;
-	height: 30px;
-	min-height: 30px;
 	max-height: 30px;
 	margin: 0px 0px 5px 0px;
 	padding: 0px 8px;
-	border-radius: 3px;
 	border: 1px solid rgba(210, 218, 214, 0.060);
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(21, 25, 24, 0.88) ), to( rgba(11, 14, 13, 0.82) ) );
 	box-shadow: inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px, fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px;
 	brightness: 1.0;
 	opacity: 1.0;
-	flow-children: right;
 	overflow: noclip;
 	transition-property: brightness, border, background-color, box-shadow, transform;
 	transition-duration: 0.12s;
@@ -20425,15 +20088,10 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterVersionLabelText
 {
 	width: fill-parent-flow(1.0);
-	vertical-align: center;
 	margin-left: 0px;
 	color: rgba(220, 229, 225, 0.82);
 	font-size: 10px;
-	font-weight: semi-bold;
 	letter-spacing: 0.72px;
-	text-transform: uppercase;
-	text-align: left;
-	text-shadow: none;
 	opacity: 1.0;
 }
 
@@ -20447,13 +20105,8 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterSaveBuildTab .FooterSaveBuildIcon,
 #SettingsWindow .FooterVersionIcon
 {
-	width: 14px;
-	height: 14px;
 	min-width: 14px;
 	min-height: 14px;
-	margin-left: 0px;
-	margin-right: 8px;
-	vertical-align: center;
 	horizontal-align: left;
 	opacity: 0.92;
 	brightness: 1.0;
@@ -20589,7 +20242,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterSaveBuildTab,
 #SettingsWindow .FooterVersionLabel
 {
-	height: 31px;
 	min-height: 31px;
 	max-height: 31px;
 	margin-bottom: 5px;
@@ -20647,12 +20299,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .FooterSaveBuildTab .FooterSaveBuildIcon,
 #SettingsWindow .FooterVersionIcon
 {
-	width: 15px;
-	height: 15px;
 	min-width: 15px;
 	min-height: 15px;
 	margin-left: 2px;
-	margin-right: 9px;
 	vertical-align: center;
 }
 
@@ -20743,7 +20392,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	margin-bottom: 0px;
 	padding-top: 0px;
 	padding-bottom: 0px;
-	font-size: 12px;
 	font-weight: semi-bold;
 	letter-spacing: 0.58px;
 	line-height: 14px;
@@ -20752,7 +20400,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	text-shadow: none;
 	white-space: nowrap;
 	text-overflow: noclip;
-	color: rgba(220, 229, 225, 0.84);
 }
 
 #SettingsWindow.SettingsThemeCream #FooterVersionLabel #FooterVersionLabelText.FooterVersionLabelText,
@@ -21355,25 +21002,12 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	width: 314px;
 	min-width: 314px;
 	max-width: 314px;
-	height: 26px;
-	min-height: 26px;
-	max-height: 26px;
-	padding: 1px;
-	flow-children: right;
-	overflow: noclip;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap
 {
-	width: 94px;
 	min-width: 94px;
 	max-width: 94px;
-	height: 24px;
-	min-height: 24px;
-	max-height: 24px;
-	flow-children: right;
-	margin-right: 2px;
-	overflow: noclip;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap:last-child
@@ -21388,21 +21022,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
 {
-	width: 74px;
 	min-width: 74px;
 	max-width: 74px;
-	height: 24px;
-	min-height: 24px;
-	max-height: 24px;
-	margin: 0px;
 	padding: 1px 5px;
-	border-radius: 4px;
-	border: 0px solid transparent;
-	background-color: rgba(0, 0, 0, 0.0);
-	box-shadow: none;
-	flow-children: right;
-	brightness: 1.0;
-	transform: none;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover
@@ -21421,38 +21043,18 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .TickBox
 {
-	width: 13px;
-	height: 13px;
 	min-width: 13px;
 	min-height: 13px;
-	margin-left: 0px;
-	margin-right: 5px;
-	border-radius: 2px;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .MultiCheckboxLabel,
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn Label
 {
-	width: fit-children;
-	min-width: 0px;
 	max-width: 38px;
-	height: 14px;
-	line-height: 14px;
-	vertical-align: center;
-	font-size: 11px;
-	font-weight: normal;
-	letter-spacing: 0.35px;
 	color: rgba(200, 210, 206, 0.86);
-	text-shadow: none;
-	text-overflow: shrink;
-	white-space: nowrap;
 }
 
-#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover .MultiCheckboxLabel,
-#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover Label
-{
-	color: #ffffff;
-}
+
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected .MultiCheckboxLabel,
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected .MultiCheckboxLabel,
@@ -21469,12 +21071,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	width: 103px;
 	min-width: 103px;
 	max-width: 103px;
-	height: 24px;
-	min-height: 24px;
-	max-height: 24px;
-	flow-children: right;
-	margin-right: 2px;
-	overflow: noclip;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
@@ -21484,21 +21080,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
 {
-	width: fill-parent-flow(1.0);
-	min-width: 0px;
-	max-width: none;
-	height: 24px;
-	min-height: 24px;
-	max-height: 24px;
 	padding: 1px 6px;
-	margin: 0px;
-	border: 0px solid transparent;
-	border-radius: 4px;
-	background-color: none;
-	box-shadow: none;
-	brightness: 1.0;
-	transform: none;
-	flow-children: right;
 }
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover
@@ -21530,23 +21112,7 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	border-radius: 3px;
 }
 
-#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .MultiCheckboxLabel,
-#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn Label
-{
-	width: fill-parent-flow(1.0);
-	min-width: 0px;
-	max-width: none;
-	height: fit-children;
-	line-height: 14px;
-	vertical-align: center;
-	font-size: 11px;
-	font-weight: normal;
-	letter-spacing: 0.35px;
-	color: #9c968c;
-	text-shadow: none;
-	text-overflow: shrink;
-	white-space: nowrap;
-}
+
 
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover .MultiCheckboxLabel,
 #SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover Label
@@ -21891,7 +21457,6 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 
 #SettingsWindow #SupportTabThanksBlock .SupportThanksGroupCreator .SupportThanksPlaqueRole_Creator:hover .SupportThanksPlaqueLabel_Creator
 {
-	color: #ffffff;
 	text-shadow: 0px 0px 9px rgba(190, 198, 255, 0.30);
 }
 

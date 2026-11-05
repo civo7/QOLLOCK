@@ -77,6 +77,30 @@ and maintainer client checks for actual style application.
 
 ## Other checks
 
+### Conservative settings stylesheet cleanup
+
+`node scripts/cleanup_settings_css.js --file panorama/styles/ql_settings.css`
+audits one source without writing; `--write` explicitly applies the result.
+Imports and other at-rules are opaque barriers, so this does not optimize across
+an import chain. Groups retain their exact selectors and surviving declarations
+retain their order. Repeated-property fallback rules are left intact.
+
+The default only removes earlier declarations with a later exact-selector,
+property, value and priority witness for every selector branch. A witness must
+use a single selector or the identical complete group; a different group could
+contain a branch rejected by the native parser. Optionally,
+`--native-root <current-extracted-panorama-styles>` also permits different literal
+values when both exact property/value pairs occur in that native source, pass
+the context-independent literal filter, and do not come from a fallback rule. Fetch
+the extract first and retain its revision with the JSON audit report. This is
+source evidence, not a native parser, computed-style comparison or rendering test.
+Unknown values remain untouched. A separate before/after verifier checks all
+removed declarations against surviving witnesses without trusting the edit report.
+
+`node --test tests/settings_css_cleanup.test.js` covers unsafe removals, changed
+values/priorities, grouped branches, shorthand order, fallback rules, strings and
+opaque scopes. Native compilation and visual comparison remain maintainer checks.
+
 | Question | Tool | Scope |
 | --- | --- | --- |
 | Did the change break offline checks? | `npm test` | Smoke, styles, Node regressions, compact schema, API checks and lint. Run before every commit. |
