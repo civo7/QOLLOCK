@@ -79,7 +79,7 @@ and maintainer client checks for actual style application.
 
 ### Conservative settings stylesheet cleanup
 
-`node scripts/cleanup_settings_css.js --file panorama/styles/ql_settings.css`
+`node scripts/cleanup_settings_css.js --file panorama/styles/settings/controls.css`
 audits one source without writing; `--write` explicitly applies the result.
 Imports and other at-rules are opaque barriers, so this does not optimize across
 an import chain. Groups retain their exact selectors and surviving declarations

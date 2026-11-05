@@ -1,0 +1,927 @@
+/* Configuration dialogs, feedback, tooltips and action animations. */
+
+.ConfigTextEntry
+{
+	width: 100%;
+	height: 62px;
+	min-height: 62px;
+	max-height: 62px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	color: #9c968c;
+	border: 0px solid transparent;
+	border-radius: 4px;
+	padding: 8px;
+	font-size: 13px;
+	font-family: monospace;
+	white-space: normal;
+	flow-children: down;
+	margin-bottom: 10px;
+	margin-top: 6px;
+	overflow: clip clip;
+}
+
+.ConfigTextEntry #Contents
+{
+	width: 100%;
+	height: 100%;
+	vertical-align: top;
+}
+
+.ConfigTextEntry Label
+{
+	color: #9c968c;
+	font-family: monospace;
+	font-size: 13px;
+	width: 100%;
+	text-overflow: clip;
+	white-space: normal;
+}
+
+.ConfigTextEntry #PlaceholderText
+{
+	opacity: 0;
+	height: 0px;
+}
+
+.ConfigBtnRow
+{
+	width: fill-parent-flow(1.0);
+	margin-top: 2px;
+	flow-children: right;
+	padding-top: 4px;
+	padding-bottom: 4px;
+	overflow: noclip;
+}
+
+#ConfigExportBtnRow
+{
+	width: 550px;
+	min-width: 550px;
+	max-width: 550px;
+	horizontal-align: left;
+	margin-top: 2px;
+	margin-bottom: 4px;
+	overflow: noclip;
+}
+
+.ConfigApplyBtn
+{
+	horizontal-align: left;
+	margin-right: 8px;
+	width: 150px;
+	border: 0px;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( rgba(102, 204, 153, 0.40) ), to( rgba(51, 119, 85, 0.45) ) );
+	brightness: 1.15;
+	animation-name: PulseActiveGreen;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.ConfigApplyBtn:hover
+{
+	brightness: 1.18;
+}
+
+.ConfigApplyBtn Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+}
+
+.ConfigCopyBtn
+{
+	horizontal-align: left;
+	margin-right: 8px;
+	width: 170px;
+	border: 1px solid #1c1e2090;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	transition-property: brightness, background-color, border, box-shadow, transform;
+	transition-duration: 0.20s;
+	transition-timing-function: ease-in-out;
+}
+
+.ConfigCopyBtn:hover
+{
+	brightness: 1.06;
+	border: 1px solid #66cc99;
+	box-shadow: fill rgba(102, 204, 153, 0.12) 0px 0px 7px 0px;
+}
+
+.ConfigCopyBtn:active
+{
+	transform: translateY(1px);
+}
+
+.ConfigCopyBtn Label
+{
+	color: #a39c8e;
+	text-shadow: none;
+}
+
+.ConfigPresetBtn
+{
+	horizontal-align: left;
+	margin-right: 6px;
+	width: 96px;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	padding: 0px 8px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	border: 1px solid #1c1e2090;
+	border-radius: 4px;
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	transition-property: brightness, background-color, border, box-shadow, transform;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-in-out;
+}
+
+.ConfigPresetBtn:hover
+{
+	brightness: 1.06;
+	border: 1px solid #66cc99;
+	box-shadow: fill rgba(102, 204, 153, 0.12) 0px 0px 7px 0px;
+}
+
+.ConfigPresetBtn:active
+{
+	transform: translateY(1px);
+}
+
+.ConfigPresetBtn Label
+{
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+	color: #a39c8e;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.ConfigPresetBtnGreen
+{
+	border: 1px solid rgba(102, 204, 153, 0.82);
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.24) ), to( rgba(102, 204, 153, 0.08) ) );
+	box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 6px 0px;
+}
+
+.ConfigPresetBtnGreen Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.45);
+}
+
+.ConfigBuildActionGroup
+{
+	flow-children: right;
+	horizontal-align: left;
+	width: fill-parent-flow(1.0);
+	min-height: 30px;
+	margin-left: 0px;
+	overflow: noclip;
+}
+
+.ConfigBuildActionLeft
+{
+	flow-children: right;
+	horizontal-align: left;
+	vertical-align: center;
+}
+
+.ConfigBuildActionSpacer
+{
+	width: fill-parent-flow(1.0);
+	height: 1px;
+}
+
+.ConfigBuildActionRight
+{
+	flow-children: right;
+	horizontal-align: left;
+	vertical-align: center;
+}
+
+.ConfigBuildActionGroup #ConfigSkyrunnerBtn
+{
+	vertical-align: center;
+	margin-right: 0px;
+}
+
+.ConfigBuildActionGroup #ConfigClearBuildBtn
+{
+	margin-right: 0px;
+}
+
+.ConfigPresetBtnDanger
+{
+	border: 1px solid rgba(255, 116, 116, 0.86);
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 96, 96, 0.30) ), to( rgba(140, 44, 44, 0.22) ) );
+	box-shadow: fill rgba(255, 102, 102, 0.24) 0px 0px 6px 0px;
+}
+
+.ConfigPresetBtnDanger:hover
+{
+	brightness: 1.10;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 116, 116, 0.38) ), to( rgba(160, 52, 52, 0.26) ) );
+}
+
+.ConfigPresetBtnDanger Label
+{
+	color: #ffeaea;
+	text-shadow: 0px 0px 6px rgba(255, 102, 102, 0.55);
+}
+
+#ConfigApplyBtn
+{
+	margin-right: 0px;
+}
+
+#ConfigApplyBtnRow
+{
+	margin-top: 2px;
+	margin-bottom: 8px;
+	overflow: noclip;
+}
+
+#ConfigSaveBuildBtn,#ConfigApplyBtn
+{
+	border: 1px solid #66cc99;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #66cc99 ), to( #337755 ) );
+}
+
+#ConfigSaveBuildBtn Label,#ConfigSkyrunnerBtn Label,#ConfigApplyBtn Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 7px rgba(102, 204, 153, 0.4);
+}
+
+#ConfigSaveBuildBtn:hover,#ConfigApplyBtn:hover
+{
+	brightness: 1.09;
+	box-shadow: fill rgba(102, 204, 153, 0.18) 0px 0px 8px 0px;
+}
+
+#ConfigCopyBtn,#ConfigApplyBtn
+{
+	horizontal-align: left;
+}
+
+#ConfigCopyBtn,#ConfigApplyBtn
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 0px;
+}
+
+#SettingsWindow.SettingsLangRU #ConfigSaveBuildBtn,#SettingsWindow.SettingsLangRU #ConfigSkyrunnerBtn,#SettingsWindow.SettingsLangRU #ConfigClearBuildBtn
+{
+	width: 158px;
+	min-width: 158px;
+	max-width: 158px;
+}
+
+#ConfigCopyBtn.SuccessState,#ConfigApplyBtn.SuccessState,#ConfigSkyrunnerBtn.SuccessState
+{
+	transform: none;
+	brightness: 1.22;
+}
+
+#ConfigCopyBtn.FailureState,#ConfigApplyBtn.FailureState,#ConfigSkyrunnerBtn.FailureState
+{
+	transform: none;
+	animation-name: none;
+	brightness: 1.25;
+}
+
+.AvailableModalInstruction
+{
+	margin-bottom: 5px;
+	text-align: center;
+}
+
+#AvailableModalOverlay .ModalTitle
+{
+	text-align: center;
+}
+
+#ExportTextEntry
+{
+	width: 100%;
+	height: 50px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	color: #9c968c;
+	border: 0px solid transparent;
+	padding: 10px;
+	font-size: 14px;
+	font-family: monospace;
+	white-space: normal;
+	flow-children: down;
+}
+
+#ExportTextEntry #Contents
+{
+	width: 100%;
+	vertical-align: top;
+}
+
+#ExportTextEntry Label
+{
+	color: #9c968c;
+	font-family: monospace;
+	font-size: 14px;
+	width: 100%;
+	text-overflow: clip;
+	white-space: normal;
+}
+
+#ExportTextEntry #PlaceholderText
+{
+	opacity: 0;
+	height: 0px;
+}
+
+.ConfigDiffSummary
+{
+	margin-bottom: 6px;
+	color: #a39c8e;
+	font-size: 12px;
+	line-height: 16px;
+	letter-spacing: 0.25px;
+}
+
+.ConfigDiffTitle
+{
+	width: fit-children;
+	color: #ffffff;
+	font-size: 18px;
+	font-weight: bold;
+	letter-spacing: 1.8px;
+	text-transform: uppercase;
+	text-shadow: 0px 0px 7px rgba(255, 255, 255, 0.14);
+	vertical-align: center;
+	margin-left: 8px;
+	margin-bottom: 0px;
+}
+
+.ConfigDiffTitleRow
+{
+	width: 100%;
+	height: 40px;
+	flow-children: right;
+	background-color: none;
+	border-radius: 6px;
+	margin-bottom: 6px;
+}
+
+.ConfigDiffTitleSpacer
+{
+	width: fill-parent-flow(1.0);
+	height: 1px;
+}
+
+.ConfigDiffSummaryInline
+{
+	vertical-align: center;
+	horizontal-align: right;
+	text-align: right;
+	color: #a8a094;
+	font-size: 11px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+	margin-top: 1px;
+}
+
+.ConfigDiffDetails
+{
+	margin-bottom: 10px;
+	color: #878072;
+	font-size: 12px;
+	line-height: 15px;
+}
+
+#ConfigDiffList
+{
+	width: 100%;
+	height: fill-parent-flow(1.0);
+	flow-children: down;
+	padding: 4px 0px;
+	background-color: none;
+	border-radius: 0px;
+	border: 0px solid transparent;
+	overflow: squish scroll;
+}
+
+.ConfigDiffEmpty
+{
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+	color: #a8a094;
+	margin-top: 50px;
+}
+
+.ConfigDiffGridRow
+{
+	width: 100%;
+	height: fit-children;
+	flow-children: right;
+	margin-bottom: 4px;
+}
+
+.ConfigDiffCell
+{
+	width: fill-parent-flow(1.0);
+	height: 32px;
+	min-height: 32px;
+	max-height: 32px;
+	flow-children: right;
+	padding: 0px 8px;
+	border-radius: 6px;
+	border: 0px solid transparent;
+	background-color: rgba(255, 255, 255, 0.012);
+	transition-property: border, background-color, brightness, box-shadow;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+}
+
+.ConfigDiffCell.Even
+{
+	background-color: rgba(255, 255, 255, 0.012);
+}
+
+.ConfigDiffCell.Odd
+{
+	background-color: rgba(255, 255, 255, 0.012);
+}
+
+.ConfigDiffCell:hover
+{
+	brightness: 1.02;
+	background-color: gradient( linear, -8% 0%, 100% 0%, from( rgba(102, 204, 153, 0.06) ), to( rgba(102, 204, 153, 0.00) ) );
+	box-shadow: fill rgba(102, 204, 153, 0.08) 0px 0px 3px 0px;
+}
+
+.ConfigDiffCellLine
+{
+	width: 100%;
+	height: 32px;
+	flow-children: right;
+}
+
+.ConfigDiffCellTitle
+{
+	width: fill-parent-flow(1.0);
+	vertical-align: center;
+	text-align: left;
+	color: #d7e0e2;
+	font-size: 11px;
+	font-weight: bold;
+	text-transform: none;
+	letter-spacing: 0.2px;
+	text-overflow: shrink;
+}
+
+.ConfigDiffValueWrap
+{
+	width: 156px;
+	height: 32px;
+	flow-children: right;
+	vertical-align: center;
+	horizontal-align: right;
+	background-color: none;
+	border-radius: 0px;
+}
+
+.ConfigDiffCellBefore
+{
+	vertical-align: center;
+	width: 66px;
+	text-align: center;
+	color: #a8a094;
+	font-size: 12px;
+	font-family: monospace;
+	text-overflow: shrink;
+}
+
+.ConfigDiffCellArrow
+{
+	width: 22px;
+	vertical-align: center;
+	text-align: center;
+	color: #66cc99;
+	font-size: 13px;
+	font-weight: bold;
+}
+
+.ConfigDiffCellAfter
+{
+	width: 66px;
+	vertical-align: center;
+	text-align: center;
+	color: #cde5db;
+	font-size: 12px;
+	font-family: monospace;
+	text-overflow: shrink;
+}
+
+.ConfigDiffCellFiller
+{
+	width: fill-parent-flow(1.0);
+	height: 32px;
+	min-height: 32px;
+	max-height: 32px;
+	opacity: 0.0;
+}
+
+.ConfigDiffGridRow .ConfigDiffCell:nth-child(1)
+{
+	margin-right: 6px;
+}
+
+#ConfigDiffPreviewBtn
+{
+	width: 100%;
+	height: 52px;
+	margin-top: 12px;
+	border: 1px solid #66cc99;
+	border-radius: 4px;
+	background-color: gradient(linear, 0% 0%, 0% 100%, from(#243b30), to(#17251e));
+	transition-property: brightness, border;
+	transition-duration: 0.15s;
+}
+#ConfigDiffPreviewBtn Label
+{
+	align: center center;
+	font-size: 22px;
+	font-weight: bold;
+	color: #a3ffb7;
+}
+#ConfigDiffPreviewBtn:hover, #ConfigDiffPreviewBtn:focus { brightness: 1.3; border: 1px solid #a3ffb7; }
+#ConfigDiffPreviewBtn:active { brightness: 0.85; }
+.ConfigDiffPreviewHint
+{
+	width: 100%;
+	height: fit-children;
+	margin: 6px 0px 12px;
+	font-size: 14px;
+	color: #c7c2ba;
+	white-space: normal;
+	text-align: center;
+}
+.QOLPresetPreviewOverlay { width: 100%; height: 100%; z-index: 1000; }
+.QOLPresetPreviewOverlay Label { font-family: oracle; }
+.QOLPresetPreviewBar
+{
+	width: 420px;
+	max-width: 90%;
+	height: fit-children;
+	align: center top;
+	margin-top: 16px;
+	padding: 16px;
+	flow-children: down;
+}
+.QOLPresetPreviewTitle { width: 100%; font-size: 14px; color: #c7c2ba; text-align: center; vertical-align: center; }
+.QOLPresetPreviewName { width: 100%; font-size: 24px; font-weight: bold; color: #a3ffb7; text-align: center; text-overflow: ellipsis; }
+.QOLPresetPreviewStatus { width: 100%; font-size: 14px; color: #c7c2ba; text-align: center; margin: 4px 0px 12px; }
+.QOLPresetPreviewActions { width: 100%; height: fit-children; flow-children: right; }
+.QOLPresetPreviewActions Button { width: fill-parent-flow(1); height: 44px; margin: 0px 4px; }
+.QOLPresetPreviewActions Button Label { align: center center; font-size: 18px; }
+.QOLPresetPreviewActions Button:focus { border: 1px solid #a3ffb7; }
+.QOLPresetPreviewActions Button:disabled { saturation: 0; opacity: 0.5; }
+
+#ConfigDiffModalBtnRow
+{
+	width: 100%;
+	height: fit-children;
+	margin-top: 12px;
+	flow-children: right;
+}
+
+.ConfigDiffBtnSpacer
+{
+	width: fill-parent-flow(1.0);
+	height: 1px;
+}
+
+.ConfigDiffSummaryFooter
+{
+	vertical-align: center;
+	horizontal-align: left;
+	text-align: left;
+	color: #a8a094;
+	font-size: 13px;
+	font-weight: bold;
+	letter-spacing: 0.4px;
+	text-transform: uppercase;
+}
+
+#ConfigDiffList VerticalScrollBar,#ConfigDiffList HorizontalScrollBar
+{
+	background-color: #1c1e2090;
+}
+
+#ConfigDiffList VerticalScrollBar .ScrollThumb,#ConfigDiffList HorizontalScrollBar .ScrollThumb,#ConfigDiffList VerticalScrollBar:hover .ScrollThumb,#ConfigDiffList HorizontalScrollBar:hover .ScrollThumb,#ConfigDiffList VerticalScrollBar:active .ScrollThumb,#ConfigDiffList HorizontalScrollBar:active .ScrollThumb
+{
+	background-color: #1c1e2090;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	width: 96px;
+	min-width: 96px;
+	max-width: 96px;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	margin-right: 0px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	border: 1px solid #66cc99;
+	border-radius: 4px;
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	brightness: 1.15;
+	animation-name: PulseActiveGreen;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	transition-property: brightness, border, box-shadow, background-color, transform;
+	transition-duration: 0.20s;
+	transition-timing-function: ease-in-out;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn Label
+{
+	color: #0f1512;
+	font-size: 16px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0px;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover
+{
+	brightness: 1.14;
+	border: 1px solid #66cc99;
+	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 10px 0px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 30, 27, 0.98) ), to( rgba(15, 18, 16, 0.98) ) );
+	transform: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover Label
+{
+	color: #0f1512;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	width: 96px;
+	min-width: 96px;
+	max-width: 96px;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	margin-right: 6px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	border: 1px solid #1c1e2090;
+	border-radius: 4px;
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	transition-property: brightness, border, box-shadow, background-color, transform;
+	transition-duration: 0.20s;
+	transition-timing-function: ease-in-out;
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn Label
+{
+	color: #9e978c;
+	font-size: 16px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0px;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
+{
+	brightness: 1.14;
+	border: 1px solid #66cc99;
+	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 10px 0px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 30, 27, 0.98) ), to( rgba(15, 18, 16, 0.98) ) );
+	transform: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 10px rgba(102, 204, 153, 0.55);
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:active,#ConfigDiffModalContainer .ConfigDiffCancelBtn:active
+{
+	transform: translateY(1px);
+}
+
+#ModalBtnRow
+{
+	width: 100%;
+	margin-top: 25px;
+	flow-children: right;
+}
+
+.ModalBtnApply
+{
+	width: 70px;
+	height: 32px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
+	border: 1px solid #66cc99;
+	border-radius: 4px;
+	vertical-align: center;
+	horizontal-align: right;
+	margin-right: 5%;
+	transition-property: background-color, border, transform, brightness;
+	transition-duration: 0.3s;
+	transition-timing-function: ease-in-out;
+}
+
+.ModalBtnApply.SuccessState
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(102, 255, 153, 0.6) ), to( rgba(102, 255, 153, 0.2) ) );
+	border: 1px solid #a3ffca;
+	transform: scale3d(1.05, 1.05, 1.0);
+	brightness: 1.5;
+}
+
+.ModalBtnClose
+{
+	width: 100px;
+	height: 32px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2d2d ), to( #1a1a1a ) );
+	border: 1px solid rgba(255,255,255,0.05);
+	border-radius: 4px;
+	vertical-align: center;
+	transition-property: brightness, transform;
+	transition-duration: 0.15s;
+}
+
+.ModalBtnCloseSingle
+{
+	width: 100px;
+	height: 32px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2d2d ), to( #1a1a1a ) );
+	border: 1px solid rgba(255,255,255,0.05);
+	border-radius: 4px;
+	vertical-align: center;
+	transition-property: brightness, transform;
+	transition-duration: 0.15s;
+	horizontal-align: right;
+}
+
+.ModalBtnApply:hover,.ModalBtnClose:hover,.ModalBtnCloseSingle:hover
+{
+	brightness: 1.3;
+	transform: scale3d(1.02, 1.02, 1.0);
+}
+
+.ModalBtnApply:hover
+{
+	brightness: 1.5;
+}
+
+.ModalBtnApply Label
+{
+	color: white;
+	font-weight: bold;
+	text-transform: uppercase;
+	font-size: 13px;
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+}
+
+@keyframes 'ShakeError'
+{
+	0%
+	{
+		transform: translateX(0px);
+	}
+
+	20%
+	{
+		transform: translateX(-4px);
+	}
+
+	40%
+	{
+		transform: translateX(4px);
+	}
+
+	60%
+	{
+		transform: translateX(-4px);
+	}
+
+	80%
+	{
+		transform: translateX(4px);
+	}
+
+	100%
+	{
+		transform: translateX(0px);
+	}
+
+}
+
+.ModalBtnApply.FailureState
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 102, 102, 0.6) ), to( rgba(255, 102, 102, 0.2) ) );
+	border: 1px solid #ffaaaa;
+	brightness: 1.5;
+	animation-name: ShakeError;
+	animation-duration: 0.3s;
+	animation-timing-function: ease-in-out;
+}
+
+.ModalBtnApply.FailureState Label
+{
+	color: white;
+	text-shadow: 0px 0px 8px rgba(255, 102, 102, 0.8);
+}
+
+@keyframes 'PromptFlashRed'
+{
+	0%
+	{
+		brightness: 1.0;
+		box-shadow: fill rgba(255, 102, 102, 0.14) 0px 0px 4px 0px;
+	}
+
+	50%
+	{
+		brightness: 1.9;
+		box-shadow: fill rgba(255, 102, 102, 0.48) 0px 0px 12px 0px;
+	}
+
+	100%
+	{
+		brightness: 1.0;
+		box-shadow: fill rgba(255, 102, 102, 0.14) 0px 0px 4px 0px;
+	}
+
+}
+
+.ModalBtnApply.UserPromptState
+{
+	animation-name: PromptFlashRed;
+	animation-duration: 0.65s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.ModalBtnApply.UserPromptState Label
+{
+	color: #fff6f6;
+	text-shadow: 0px 0px 8px rgba(255, 102, 102, 0.95);
+}
+
+.ModalBtnClose Label,.ModalBtnCloseSingle Label
+{
+	color: #cccccc;
+	font-weight: bold;
+	text-transform: uppercase;
+	font-size: 13px;
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+}
+
+@keyframes 'PulseSegmentText'
+{
+	0%
+	{
+		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.05);
+		brightness: 1;
+	}
+
+	50%
+	{
+		text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.6);
+		brightness: 1.2;
+	}
+
+	100%
+	{
+		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.05);
+		brightness: 1;
+	}
+
+}

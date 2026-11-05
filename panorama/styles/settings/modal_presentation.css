@@ -1,0 +1,203 @@
+/* Shared modal surface, primary/secondary actions and save feedback. */
+
+/* Unified modal/save/loader skin.
+   JS applies these classes to tied modals so this block becomes the single
+   downstream styling source for save, loader/help, import diff, support, and
+   download dialogs. */
+.QOLUnifiedModalSurface
+{
+	padding: 20px 22px 20px 22px;
+	border-radius: 5px;
+	border: 1px solid rgba(210, 224, 216, 0.075);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(24, 29, 29, 0.985) ), color-stop( 0.56, rgba(12, 15, 15, 0.970) ), to( rgba(8, 10, 11, 0.985) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.56) 0px 18px 42px 0px, inset rgba(166, 246, 184, 0.05) 0px 1px 0px 0px;
+}
+
+.QOLModalOverlay,
+.QOLModalOverlay.Show
+{
+	background-color: rgba(3, 5, 6, 0.82);
+}
+
+.QOLUnifiedModalSurface .ModalTitle,
+.QOLUnifiedModalSurface .ConfigDiffTitle,
+.QOLUnifiedModalSurface .ModalInstructions,
+.QOLUnifiedModalSurface .OptimizeFilterModalLine,
+.QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLUnifiedModalSurface .ConfigDiffSummaryFooter,
+.QOLUnifiedModalSurface .ValueInput,
+.QOLUnifiedModalSurface .ValueInput Label
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface .ModalTitle,
+.QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	font-size: 18px;
+	font-weight: semi-bold;
+	letter-spacing: 1.0px;
+	color: #f2faf5;
+	text-shadow: 0px 0px 7px rgba(152, 255, 181, 0.10);
+}
+
+.QOLUnifiedModalSurface .ModalInstructions,
+.QOLUnifiedModalSurface .OptimizeFilterModalLine,
+.QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLUnifiedModalSurface .ConfigDiffSummaryFooter
+{
+	font-size: 13px;
+	line-height: 19px;
+	letter-spacing: 0.15px;
+	color: #bac6c0;
+}
+
+.QOLUnifiedModalSurface .OptimizeFilterModalWarnAccent
+{
+	color: #9af0bd;
+	text-shadow: 0px 0px 6px rgba(126, 237, 170, 0.12);
+}
+
+.QOLUnifiedModalSurface .OptimizeFilterModalWarnText
+{
+	color: #dde6e1;
+}
+
+.QOLUnifiedModalClose,
+.QOLUnifiedModalSurface #CloseBtn,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn
+{
+	align: right top;
+	width: 32px;
+	height: 32px;
+	margin-top: 0px;
+	margin-right: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: transparent;
+	box-shadow: none;
+	transition-property: transform;
+	transition-duration: 0.12s;
+}
+
+.QOLUnifiedModalClose:hover,
+.QOLUnifiedModalSurface #CloseBtn:hover,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:hover
+{
+	border: 0px solid transparent;
+	background-color: transparent;
+	box-shadow: none;
+}
+
+.QOLUnifiedModalClose Label,
+.QOLUnifiedModalSurface #CloseBtn Label,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn Label
+{
+	align: center center;
+	text-align: center;
+	color: #5e5953;
+	font-size: 22px;
+	font-weight: normal;
+	text-shadow: none;
+	transition-property: color, text-shadow;
+	transition-duration: 0.4s;
+}
+
+.QOLUnifiedModalClose:hover Label,
+.QOLUnifiedModalSurface #CloseBtn:hover Label,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:hover Label
+{
+	color: #ff4d4d;
+	text-shadow: 0 0 8px rgba(255, 77, 77, 0.8), 0 0 12px rgba(255, 77, 77, 0.4);
+}
+
+.QOLUnifiedModalClose:active,
+.QOLUnifiedModalSurface #CloseBtn:active,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:active
+{
+	transform: translateY(1px);
+}
+
+.QOLUnifiedModalPrimary,
+.QOLUnifiedModalSecondary
+{
+	border-radius: 4px;
+	transition-property: brightness, background-color, border, box-shadow, transform;
+	transition-duration: 0.15s;
+	transition-timing-function: ease-out;
+}
+
+.QOLUnifiedModalPrimary
+{
+	border: 1px solid rgba(166, 246, 184, 0.16);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 43, 38, 0.94) ), color-stop( 0.58, rgba(18, 23, 22, 0.92) ), to( rgba(12, 15, 14, 0.94) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.22) 0px 1px 4px 0px, inset rgba(166, 246, 184, 0.16) 0px 1px 0px 0px;
+}
+
+.QOLUnifiedModalPrimary:hover
+{
+	brightness: 1.08;
+	transform: translateY(-1px);
+	border: 1px solid rgba(166, 246, 184, 0.28);
+	box-shadow: fill rgba(106, 231, 154, 0.11) 0px 0px 12px 0px, inset rgba(166, 246, 184, 0.30) 0px 1px 0px 0px;
+}
+
+.QOLUnifiedModalPrimary:active,
+.QOLUnifiedModalSecondary:active
+{
+	transform: translateY(0px);
+	brightness: 1.02;
+}
+
+.QOLUnifiedModalSecondary
+{
+	border: 1px solid rgba(210, 224, 216, 0.085);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 34, 36, 0.90) ), to( rgba(15, 17, 18, 0.86) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 4px 0px;
+}
+
+.QOLUnifiedModalSecondary:hover
+{
+	brightness: 1.06;
+	border: 1px solid rgba(210, 224, 216, 0.15);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(39, 42, 44, 0.94) ), to( rgba(18, 20, 21, 0.90) ) );
+	box-shadow: fill rgba(210, 224, 216, 0.035) 0px 0px 10px 0px;
+}
+
+.QOLUnifiedModalPrimary Label,
+.QOLUnifiedModalSecondary Label,
+.QOLUnifiedModalPrimary .BuildSaveConfirmActionLabel
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: semi-bold;
+	letter-spacing: 0.85px;
+	text-transform: uppercase;
+	color: #eef6f0;
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface .BuildSaveConfirmWarning
+{
+	color: #ff9d9d;
+	text-shadow: 0px 0px 6px rgba(255, 126, 126, 0.12);
+}
+
+.QOLUnifiedModalSurface .BuildSaveConfirmActionIcon
+{
+	wash-color: #c5ffd8;
+	brightness: 1.18;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLUnifiedModalSurface .ConfigDiffCellArrow
+{
+	border-color: rgba(210, 224, 216, 0.055);
+	color: #bdc9c3;
+	text-shadow: none;
+}

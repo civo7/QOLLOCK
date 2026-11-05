@@ -1,0 +1,1418 @@
+/* Shared animations, settings window, navigation, search and scroll host. */
+
+@keyframes 'PulseWhiteTitle'
+{
+	0%
+	{
+		text-shadow: 0px 0px 0px rgba(255, 255, 255, 0.00);
+		brightness: 1;
+	}
+
+	50%
+	{
+		text-shadow: 0px 0px 3px rgba(255, 252, 244, 0.10);
+		brightness: 1.02;
+	}
+
+	100%
+	{
+		text-shadow: 0px 0px 0px rgba(255, 255, 255, 0.00);
+		brightness: 1;
+	}
+
+}
+
+@keyframes 'PulseSupportGreenText'
+{
+	0%
+	{
+		text-shadow: 0px 0px 1px rgba(106, 231, 154, 0.20);
+		brightness: 1.02;
+	}
+
+	50%
+	{
+		text-shadow: 0px 0px 4px rgba(106, 231, 154, 0.36);
+		brightness: 1.08;
+	}
+
+	100%
+	{
+		text-shadow: 0px 0px 1px rgba(106, 231, 154, 0.20);
+		brightness: 1.02;
+	}
+
+}
+
+@keyframes 'PulseSupportSubtleWhite'
+{
+	0%
+	{
+		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.08);
+	}
+
+	50%
+	{
+		text-shadow: 0px 0px 5px rgba(255, 255, 255, 0.18);
+	}
+
+	100%
+	{
+		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.08);
+	}
+
+}
+
+@keyframes 'FlashTextGreen'
+{
+	0%
+	{
+		color: white;
+	}
+
+	50%
+	{
+		color: #66cc99;
+		text-shadow: 0px 0px 4px #66cc9944;
+	}
+
+	100%
+	{
+		color: white;
+	}
+
+}
+
+@keyframes 'PulseActiveGreen'
+{
+	0%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 0px 0px;
+		brightness: 1;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.18) 0px 0px 6px 0px;
+		brightness: 1.08;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 0px 0px;
+		brightness: 1;
+	}
+
+}
+
+@keyframes 'CoffeeGlowPulse'
+{
+	0%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 0px 0px;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.18) 0px 0px 7px 0px;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 0px 0px;
+	}
+
+}
+
+@keyframes 'PresetHoverGlowGray'
+{
+	0%
+	{
+		box-shadow: fill rgba(184, 193, 202, 0.14) 0px 0px 5px 0px;
+		brightness: 1.02;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(210, 220, 230, 0.34) 0px 0px 12px 0px;
+		brightness: 1.12;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(184, 193, 202, 0.14) 0px 0px 5px 0px;
+		brightness: 1.02;
+	}
+
+}
+
+@keyframes 'PresetHoverGlowPurple'
+{
+	0%
+	{
+		box-shadow: fill rgba(182, 138, 212, 0.16) 0px 0px 5px 0px;
+		brightness: 1.02;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(214, 150, 228, 0.40) 0px 0px 12px 0px;
+		brightness: 1.13;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(182, 138, 212, 0.16) 0px 0px 5px 0px;
+		brightness: 1.02;
+	}
+
+}
+
+#SettingsWindow
+{
+	align: center center;
+	width: 720px;
+	height: 720px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #11161a ), color-stop( 0.48, #0c1014 ), to( #090c0f ) );
+	border: 1px solid rgba(255, 252, 244, 0.07);
+	border-radius: 4px;
+	box-shadow: rgba(0, 0, 0, 0.42) 0px 16px 34px 0px;
+	flow-children: down;
+	z-index: 5000;
+	opacity: 0;
+	transform: scale3d(0.95, 0.95, 1);
+	visibility: collapse;
+	transition-property: opacity, transform, visibility;
+	transition-duration: 0.2s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow.Visible
+{
+	opacity: 1;
+	transform: scale3d(1, 1, 1);
+	visibility: visible;
+}
+
+/* Public release update notice. Rendered inside #SettingsWindow so it is strictly
+   contained within QOLLOCK settings and never leaks into the escape menu. */
+#QOLUpdatePopupLayer
+{
+	width: 100%;
+	height: 100%;
+	ignore-parent-flow: true;
+	visibility: collapse;
+	z-index: 6000;
+}
+
+#SettingsWindow.Visible #QOLUpdatePopupLayer.UpdateAvailable
+{
+	visibility: visible;
+}
+
+#QOLUpdatePopup
+{
+	width: 430px;
+	padding: 18px 20px 20px 20px;
+	flow-children: down;
+	align: center center;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #15201b ), to( #0d1411 ) );
+	border: 1px solid rgba(102, 204, 153, 0.82);
+	border-radius: 4px;
+	box-shadow: rgba(0, 0, 0, 0.72) 0px 18px 48px 0px;
+}
+
+.QOLUpdatePopupHeader
+{
+	width: 100%;
+	flow-children: right;
+	vertical-align: center;
+}
+
+.QOLUpdatePopupTitle
+{
+	font-family: oracle;
+	font-weight: bold;
+	color: #e7f7ee;
+	font-size: 22px;
+	letter-spacing: 2px;
+	vertical-align: center;
+}
+
+.QOLUpdatePopupSpacer
+{
+	width: fill-parent-flow(1.0);
+	height: 1px;
+}
+
+.QOLUpdatePopupClose
+{
+	width: 30px;
+	height: 30px;
+	background-color: #17251e;
+	border: 1px solid rgba(102, 204, 153, 0.34);
+	border-radius: 3px;
+	vertical-align: center;
+}
+
+.QOLUpdatePopupClose Label
+{
+	font-family: oracle;
+	font-weight: bold;
+	color: #9ecfb1;
+	font-size: 18px;
+	horizontal-align: center;
+	vertical-align: center;
+	margin-left: 3px;
+	margin-top: 2px;
+}
+
+.QOLUpdatePopupClose:hover
+{
+	background-color: #2d1b1b;
+	border-color: #cf6a6a;
+}
+
+.QOLUpdatePopupClose:hover Label
+{
+	color: #f4cece;
+}
+
+.QOLUpdatePopupBody
+{
+	width: 100%;
+	margin-top: 14px;
+	color: #b7c9bd;
+	font-size: 18px;
+	line-height: 24px;
+	white-space: normal;
+}
+
+/* Remote image probes must be visible at a non-zero opacity, otherwise the
+   Panorama loader silently skips the request. The host is tiny and input-free. */
+#QOLUpdateMarkerProbeHost
+{
+	position: 2px 2px 0px;
+	width: 128px;
+	height: 128px;
+	opacity: 0.02;
+	z-index: 9999;
+	hittest: false;
+	hittestchildren: false;
+}
+
+@keyframes 'PulseDiscordPurpleText'
+{
+	0%
+	{
+		text-shadow: 0px 0px 2px rgba(88, 101, 242, 0.62);
+		brightness: 1.02;
+	}
+
+	50%
+	{
+		text-shadow: 0px 0px 4px rgba(88, 101, 242, 0.90);
+		brightness: 1.14;
+	}
+
+	100%
+	{
+		text-shadow: 0px 0px 2px rgba(88, 101, 242, 0.62);
+		brightness: 1.02;
+	}
+
+}
+
+@keyframes 'SupportCtaPulseGreen'
+{
+	0%
+	{
+		box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 5px 0px;
+		brightness: 1.0;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(118, 255, 186, 0.56) 0px 0px 16px 0px;
+		brightness: 1.14;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 5px 0px;
+		brightness: 1.0;
+	}
+
+}
+
+@keyframes 'SupportCtaPulseWhiteSubtle'
+{
+	0%
+	{
+		box-shadow: fill rgba(255, 255, 255, 0.10) 0px 0px 5px 0px;
+	}
+
+	50%
+	{
+		box-shadow: fill rgba(255, 255, 255, 0.24) 0px 0px 12px 0px;
+	}
+
+	100%
+	{
+		box-shadow: fill rgba(255, 255, 255, 0.10) 0px 0px 5px 0px;
+	}
+
+}
+
+#SettingsWindow.SettingsLangRU
+{
+	width: 812px;
+	height: 740px;
+}
+
+#SettingsWindow.SettingsLangES
+{
+	width: 812px;
+	height: 740px;
+}
+
+#SettingsWindow.SettingsLangFR
+{
+	width: 752px;
+}
+
+#SettingsWindow.SettingsLangPT
+{
+	width: 752px;
+}
+
+#SettingsWindow.SettingsLangPTBR
+{
+	width: 752px;
+}
+
+
+
+#SettingsHeader
+{
+	width: 100%;
+	height: 50px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	flow-children: right;
+	padding: 0px 15px;
+	border-bottom: 0px solid transparent;
+}
+
+#SettingsHeaderDragArea,#SettingsHeaderDragAreaLeft,#SettingsHeaderDragAreaRight
+{
+	ignore-parent-flow: true;
+	align: left top;
+	width: 0px;
+	height: 100%;
+	margin-right: 0px;
+	hittest: true;
+	hittestchildren: false;
+	background-color: rgba(0, 0, 0, 0);
+	z-index: 1;
+}
+
+#SettingsHeader .SettingsHeaderTitleWordmark
+{
+	font-size: 19px;
+	font-family: oracle;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 1.9px;
+	vertical-align: center;
+	text-shadow: none;
+	margin-top: 0px;
+}
+
+#SettingsTitle
+{
+	font-size: 19px;
+	color: #ffffff;
+	vertical-align: center;
+	text-transform: uppercase;
+	letter-spacing: 1.9px;
+	font-weight: bold;
+	font-family: oracle;
+	width: fit-children;
+	margin-left: 0px;
+	margin-right: 0px;
+	animation-name: PulseWhiteTitle;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	hittest: false;
+}
+
+#SettingsTitleAccent
+{
+	font-size: 19px;
+	color: #66cc99;
+	vertical-align: center;
+	text-transform: uppercase;
+	letter-spacing: 1.9px;
+	font-weight: bold;
+	font-family: oracle;
+	width: fit-children;
+	margin-left: 0px;
+	margin-right: -1px;
+	text-shadow: none;
+	hittest: false;
+}
+
+#SettingsHeaderMogLogo
+{
+	width: 34px;
+	height: 34px;
+	vertical-align: center;
+	margin-left: 0px;
+	margin-right: 6px;
+	opacity: 1.0;
+	hittest: false;
+}
+
+#CloseBtn
+{
+	ignore-parent-flow: true;
+	align: right center;
+	margin-right: 15px;
+	width: 32px;
+	height: 32px;
+	background-color: transparent;
+	hittest: true;
+	z-index: 5;
+}
+
+#HeaderDiscordLinkButton,.HeaderDiscordLinkButton
+{
+	align: right center;
+	width: 42px;
+	height: 42px;
+	margin-right: 10px;
+	background-color: none;
+	background-image: none;
+	border: 0px solid transparent;
+	padding: 0px;
+	hittest: true;
+	z-index: 5;
+	transition-property: brightness, transform;
+	transition-duration: 0.28s;
+}
+
+#HeaderDiscordLinkButton:hover,.HeaderDiscordLinkButton:hover
+{
+	brightness: 1.12;
+}
+
+#HeaderDiscordLinkButton:hover .HeaderDiscordLogoTexture,.HeaderDiscordLinkButton:hover .HeaderDiscordLogoTexture
+{
+	wash-color: #5FE6A2;
+	brightness: 1.06;
+}
+
+#HeaderDiscordLinkButton:active,.HeaderDiscordLinkButton:active
+{
+	brightness: 0.92;
+	transform: translateY(1px);
+}
+
+.HeaderDiscordLogoTexture
+{
+	align: center center;
+	width: 32px;
+	height: 32px;
+	background-color: none;
+	background-image: none;
+	opacity: 1.0;
+	wash-color: #9e978c;
+	transition-property: wash-color, brightness;
+	transition-duration: 0.28s;
+	transition-timing-function: ease-in-out;
+}
+
+#CloseBtn Label
+{
+	align: center center;
+	text-align: center;
+	color: #5e5953;
+	font-size: 22px;
+	transition-property: color, text-shadow;
+	transition-duration: 0.4s;
+}
+
+#CloseBtn:hover Label
+{
+	color: #ff4d4d;
+	text-shadow: 0 0 8px rgba(255, 77, 77, 0.8), 0 0 12px rgba(255, 77, 77, 0.4);
+}
+
+#CloseBtn:active
+{
+	transform: translateY(1px);
+}
+
+#SettingsBody
+{
+	width: 100%;
+	height: fill-parent-flow(1.0);
+	flow-children: right;
+}
+
+#SettingsTabBar
+{
+	width: 150px;
+	height: 100%;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #0d1114 ), to( #080a0d ) );
+	flow-children: down;
+	padding: 8px 8px;
+	border-right: 1px solid rgba(255, 255, 255, 0.025);
+	box-shadow: none;
+}
+
+#SettingsWindow.SettingsLangRU #SettingsTabBar
+{
+	width: 176px;
+}
+
+#SettingsWindow.SettingsLangES #SettingsTabBar
+{
+	width: 176px;
+}
+
+#SettingsWindow.SettingsLangFR #SettingsTabBar
+{
+	width: 180px;
+}
+
+#SettingsWindow.SettingsLangPT #SettingsTabBar
+{
+	width: 180px;
+}
+
+#SettingsWindow.SettingsLangPTBR #SettingsTabBar
+{
+	width: 180px;
+}
+
+#SettingsTabRailSpacerMain
+{
+	width: 100%;
+	height: fill-parent-flow(1.0);
+}
+
+#SettingsTabRailFooter
+{
+	width: 100%;
+	flow-children: down;
+	padding-top: 6px;
+}
+
+.SideNavCreditRow
+{
+	width: 100%;
+	flow-children: down;
+	margin-top: 4px;
+}
+
+.SideNavCreatorLabel
+{
+	horizontal-align: center;
+	color: #76706a;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.9px;
+	text-align: center;
+	margin-bottom: 5px;
+}
+
+.SideNavCoffeeBtn
+{
+	width: 100%;
+	padding: 6px 8px;
+	margin-bottom: 8px;
+}
+
+.SideNavCoffeeBtn Label
+{
+	font-size: 11px;
+}
+
+.SideNavSupportBtn
+{
+	width: 100%;
+	min-height: 30px;
+	padding: 2px 6px;
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(28, 43, 34, 0.72) ), to( rgba(9, 16, 12, 0.52) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 4px 10px 0px;
+	transition-property: background-color, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	animation-name: none;
+}
+
+.SideNavSupportBtn:hover
+{
+	brightness: 1.06;
+	transform: translateY(-1px);
+	border: 1px solid rgba(106, 231, 154, 0.22);
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 8px 0px;
+}
+
+.SideNavSupportBtn Label
+{
+	width: 100%;
+	horizontal-align: center;
+	vertical-align: center;
+	text-align: center;
+	color: #c1f6d7;
+	font-size: 12px;
+	line-height: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	text-shadow: none;
+	letter-spacing: 1px;
+}
+
+#SettingsContentHost
+{
+	width: fill-parent-flow(1.0);
+	height: 100%;
+	flow-children: down;
+}
+
+#SettingsSubHeaderBar
+{
+	width: 100%;
+	height: 46px;
+	flow-children: right;
+	padding: 8px 10px 6px 10px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(0, 0, 0, 0.28) ), to( rgba(0, 0, 0, 0.14) ) );
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+#SettingsTabRailTabs
+{
+	width: 100%;
+	flow-children: down;
+}
+
+.SettingsTabRailGroup
+{
+	width: 100%;
+	flow-children: down;
+	margin-bottom: 10px;
+}
+
+.SettingsTabRailGroup:last-child
+{
+	margin-bottom: 0px;
+}
+
+.SettingsTabRailGroupLabel
+{
+	width: 100%;
+	padding-left: 12px;
+	padding-right: 8px;
+	margin-bottom: 4px;
+	font-family: oracle;
+	font-size: 10px;
+	font-weight: bold;
+	letter-spacing: 1.5px;
+	text-transform: uppercase;
+	color: #66706c;
+	text-shadow: none;
+}
+
+.SettingsTabRailGroupRule
+{
+	width: 100%;
+	height: 1px;
+	min-height: 1px;
+	max-height: 1px;
+	horizontal-align: center;
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(106, 231, 154, 0.0) ), color-stop( 0.5, rgba(106, 231, 154, 0.22) ), color-stop( 1.0, rgba(106, 231, 154, 0.0) ) );
+	margin-bottom: 6px;
+}
+
+.SettingsTabRailGroupTabs
+{
+	width: 100%;
+	flow-children: down;
+}
+
+#SettingsTabRailActions
+{
+	width: 100%;
+	flow-children: down;
+	padding-top: 6px;
+}
+
+#SettingsHeaderCenterHost
+{
+	width: fill-parent-flow(1.0);
+	height: 100%;
+	z-index: 4;
+}
+
+#SettingsSearchWrap
+{
+	width: fill-parent-flow(1.0);
+	height: 32px;
+	margin-bottom: 0px;
+	flow-children: right;
+	padding: 0px 6px 0px 0px;
+	vertical-align: center;
+}
+
+#SettingsHeader #SettingsSearchWrap,.SettingsHeaderSearchWrap
+{
+	width: 360px;
+	max-width: 360px;
+	min-width: 150px;
+	margin-left: 0px;
+	margin-right: 0px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+	vertical-align: center;
+	horizontal-align: center;
+	padding: 0px 6px 0px 0px;
+}
+
+#SettingsHeaderCenterHost #SettingsSearchWrap,#SettingsHeaderCenterHost .SettingsHeaderSearchWrap
+{
+	width: 360px;
+	max-width: 360px;
+	min-width: 150px;
+	margin-left: 0px;
+	margin-right: 0px;
+	vertical-align: center;
+	horizontal-align: center;
+}
+
+#SettingsSubHeaderActions
+{
+	flow-children: right;
+	vertical-align: center;
+}
+
+#SettingsNavigationSearchIcon
+{
+	width: 14px;
+	height: 14px;
+	vertical-align: center;
+	margin-left: 6px;
+	margin-right: 6px;
+	opacity: 0.52;
+	wash-color: #9e978c;
+}
+
+#SettingsSearchInput
+{
+	width: fill-parent-flow(1.0);
+	height: 32px;
+	vertical-align: center;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	border: 0px solid transparent;
+	border-radius: 6px;
+	color: #9c968c;
+	font-size: 13px;
+	padding: 0px 8px;
+	transition-property: border, brightness;
+	transition-duration: 0.16s;
+	padding-top: 7px;
+	font-size: 12px;
+}
+
+#SettingsContentHost #SettingsSearchInput
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2a2a2a ), to( #1d1d1d ) );
+	box-shadow: fill rgba(0, 0, 0, 0.30) 0px 1px 4px 0px;
+}
+
+#SettingsSearchClear
+{
+	width: 18px;
+	height: 18px;
+	margin-left: 6px;
+	vertical-align: center;
+	background-color: none;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	visibility: collapse;
+	opacity: 0;
+	transition-property: opacity, brightness, transform;
+	transition-duration: 0.12s;
+	hittest: true;
+	hittestchildren: true;
+}
+
+#SettingsSearchClear Label
+{
+	horizontal-align: center;
+	vertical-align: center;
+	margin-top: -1px;
+	font-size: 11px;
+	color: #a39c8e;
+	text-shadow: 0px 0px 0px #00000000;
+	transition-property: color, text-shadow;
+	transition-duration: 0.12s;
+	hittest: false;
+	hittestchildren: false;
+}
+
+#SettingsSearchWrap.HasSearchText #SettingsSearchClear
+{
+	visibility: visible;
+	opacity: 1;
+}
+
+#SettingsSearchClear:hover
+{
+	brightness: 1.25;
+}
+
+#SettingsSearchClear:hover Label
+{
+	color: #ff5e5e;
+	text-shadow: 0px 0px 8px #ff2a2a66;
+}
+
+#SettingsSearchClear:active
+{
+	transform: translateY(1px);
+	brightness: 0.9;
+}
+
+#SettingsHeader #SettingsSearchInput
+{
+	height: 30px;
+	border: 1px solid #1c1e2090;
+}
+
+#SettingsSearchInput:focus
+{
+	border: 1px solid #1c1e2090;
+	brightness: 1.04;
+}
+
+#SettingsSearchInput > Label,#SettingsSearchInput #TextEntryContents,#SettingsSearchInput #PlaceholderText
+{
+	color: #9c968c;
+	font-size: 12px;
+	vertical-align: center;
+}
+
+#SettingsSearchInput #Contents
+{
+	height: 100%;
+	vertical-align: center;
+}
+
+#SettingsSearchInput #TextEntryContents
+{
+	width: 100%;
+	height: 100%;
+	margin-top: 0px;
+	vertical-align: center;
+}
+
+#SettingsSearchInput #TextEntryCursor
+{
+	margin-top: 0px;
+	vertical-align: center;
+}
+
+#SettingsSearchInput #PlaceholderText
+{
+	color: #7b7468;
+	vertical-align: center;
+}
+
+#SearchSettingsInput
+{
+	padding-top: 7px;
+	font-size: 12px;
+}
+
+.ConfigWindowToolsRow
+{
+	width: 100%;
+	flow-children: right;
+	margin: 2px 0px 8px 0px;
+}
+
+.ConfigWindowToolsRow .TabActionBtn
+{
+	width: 94px;
+	height: 30px;
+	min-width: 94px;
+	max-width: 94px;
+	padding: 0px 10px;
+	margin-right: 6px;
+	margin-bottom: 0px;
+	border-radius: 6px;
+	border-left: 1px solid #2c2f31;
+	flow-children: right;
+}
+
+.ConfigWindowToolsRow .TabActionBtn Label
+{
+	font-size: 11px;
+	letter-spacing: 0.8px;
+}
+
+.ConfigWindowToolsRow .TabActionBtn:hover
+{
+	transform: translateY(-1px);
+}
+
+.TabItem
+{
+	width: 100%;
+	height: 38px;
+	padding: 0px 12px;
+	flow-children: right;
+	transition-property: background-color, border, brightness, transform;
+	transition-duration: 0.16s;
+	border-left: 2px solid transparent;
+	background-color: none;
+	margin-bottom: 1px;
+}
+
+.TabItem:hover
+{
+	background-color: rgba(255, 255, 255, 0.025);
+	brightness: 1.04;
+	transform: translateX(1px);
+}
+
+.TabItem.Active
+{
+	border-left: 2px solid #5FE6A2;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(18, 36, 26, 0.78) ), to( rgba(10, 16, 12, 0.32) ) );
+	brightness: 1.02;
+	animation-name: none;
+}
+
+.TabItem Label
+{
+	vertical-align: center;
+	horizontal-align: left;
+	text-align: left;
+	width: fill-parent-flow(1.0);
+	margin-top: 1px;
+	color: #a6a196;
+	font-size: 14px;
+	text-transform: uppercase;
+	font-weight: bold;
+	letter-spacing: 1px;
+}
+
+.TabItem.Active Label
+{
+	color: #d8efde;
+	text-shadow: 0px 0px 6px rgba(95, 230, 162, 0.18);
+}
+
+#TabButton_Support:not(.Active) Label
+{
+	padding-left: 2px;
+	overflow: noclip;
+	color: #b8f2d2;
+	text-shadow: 0px 0px 4px rgba(95, 230, 162, 0.42);
+	animation-name: PulseSupportGreenText;
+	animation-duration: 1.8s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#TabButton_Support:not(.Active):hover Label
+{
+	color: #dffced;
+	text-shadow: 0px 0px 6px rgba(95, 230, 162, 0.56);
+}
+
+#TabButton_Support
+{
+	overflow: noclip;
+}
+
+.FooterSupportTab
+{
+	border-left: 2px solid transparent;
+	background-color: none;
+	box-shadow: none;
+}
+
+.FooterSupportTab .TabLabel
+{
+	font-size: 13px;
+	letter-spacing: 0.7px;
+}
+
+.FooterSupportTab:not(.Active)
+{
+	border-left: 2px solid transparent;
+	background-color: none;
+	box-shadow: none;
+	animation-name: none;
+}
+
+.FooterSupportTab:not(.Active) Label
+{
+	padding: 5px;
+	color: #b8f2d2;
+	text-shadow: 0px 0px 4px rgba(95, 230, 162, 0.42);
+	animation-name: PulseSupportGreenText;
+	animation-duration: 1.8s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.FooterSupportTab:not(.Active):hover Label
+{
+	color: #dffced;
+	text-shadow: 0px 0px 6px rgba(95, 230, 162, 0.56);
+}
+
+.FooterSupportTab.Active
+{
+	border-left: 2px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
+	brightness: 1.2;
+	box-shadow: none;
+	animation-name: none;
+}
+
+.FooterSupportTab.Active Label
+{
+	color: white;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+}
+
+.FooterDiscordLinkTab
+{
+	border-left: 2px solid transparent;
+	background-color: none;
+	box-shadow: none;
+}
+
+.FooterDiscordLinkTab Label
+{
+	padding: 5px;
+	color: #e5e9ff;
+	text-shadow: 0px 0px 3px rgba(88, 101, 242, 0.86);
+	animation-name: PulseDiscordPurpleText;
+	animation-duration: 1.8s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#FooterDiscordLinkButton #TabLabel
+{
+	visibility: collapse;
+}
+
+.FooterDiscordLogoTexture
+{
+	width: 22px;
+	height: 22px;
+	horizontal-align: left;
+	vertical-align: center;
+	margin-left: 2px;
+	background-color: none;
+	background-image: none;
+	opacity: 1.0;
+	transition-property: brightness, opacity;
+	transition-duration: 0.15s;
+	transition-timing-function: ease-in-out;
+}
+
+.FooterDiscordLinkTab:hover
+{
+	border-left: 2px solid transparent;
+	background-color: none;
+	box-shadow: none;
+}
+
+.FooterDiscordLinkTab:hover Label
+{
+	color: #f3f5ff;
+	text-shadow: 0px 0px 4px rgba(88, 101, 242, 0.96);
+}
+
+.FooterDiscordLinkTab:hover .FooterDiscordLogoTexture
+{
+	brightness: 1.15;
+	opacity: 1.0;
+}
+
+.FooterSaveBuildTab
+{
+	border-left: 2px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	brightness: 1.12;
+	animation-name: PulseActiveGreen;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.FooterSaveBuildTab Label
+{
+	color: #0f1512;
+	text-shadow: none;
+}
+
+.TabActionBtn
+{
+	width: 100%;
+	height: 38px;
+	padding: 0px 12px;
+	transition-property: background-color, border, brightness, transform;
+	transition-duration: 0.16s;
+	border-left: 2px solid transparent;
+	margin-bottom: 2px;
+}
+
+#SettingsSubHeaderActions .TabActionBtn
+{
+	width: 86px;
+	height: 32px;
+	min-width: 86px;
+	max-width: 86px;
+	padding: 0px 10px;
+	margin-bottom: 0px;
+	margin-left: 4px;
+	border-radius: 6px;
+	border-left: 1px solid #2c2f31;
+	flow-children: right;
+}
+
+#SettingsSubHeaderActions .TabActionBtn Label
+{
+	font-size: 11px;
+	letter-spacing: 0.8px;
+}
+
+#SettingsSubHeaderActions .TabActionBtn:hover
+{
+	transform: translateY(-1px);
+}
+
+.TabActionBtn Label
+{
+	vertical-align: center;
+	horizontal-align: left;
+	text-align: left;
+	font-size: 14px;
+	text-transform: uppercase;
+	font-weight: bold;
+	letter-spacing: 1px;
+}
+
+.ExportTabAction
+{
+	border-left: 2px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
+	brightness: 1.2;
+}
+
+.ExportTabAction Label
+{
+	color: white;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+}
+
+.ExportTabAction:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.28) ), to( rgba(102, 204, 153, 0.09) ) );
+	transform: translateX(2px);
+	brightness: 1.1;
+}
+
+.ImportTabAction
+{
+	border-left: 2px solid #2c2f31;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(36, 38, 40, 0.55) ), to( rgba(20, 22, 24, 0.30) ) );
+	brightness: 1.08;
+}
+
+.ImportTabAction Label
+{
+	color: #cfc9bc;
+	text-shadow: 0px 0px 6px rgba(255, 255, 255, 0.10);
+}
+
+.ImportTabAction:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(48, 50, 52, 0.65) ), to( rgba(28, 30, 32, 0.35) ) );
+	transform: translateX(2px);
+	brightness: 1.08;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.DragToggleTabAction
+{
+	border-left: 2px solid #2c2f31;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(36, 38, 40, 0.55) ), to( rgba(20, 22, 24, 0.30) ) );
+	brightness: 1.08;
+	flow-children: right;
+}
+
+.DragToggleTabAction Label
+{
+	color: #cfc9bc;
+	text-shadow: 0px 0px 6px rgba(255, 255, 255, 0.10);
+}
+
+.DragToggleSwitch
+{
+	width: 14px;
+	height: 24px;
+	margin-right: 5px;
+	vertical-align: center;
+	border-radius: 8px;
+	border: 1px solid rgba(122, 122, 116, 0.75);
+	background-color: rgba(60, 62, 64, 0.55);
+	transform: rotateZ(90deg);
+	transition-property: background-color, border, box-shadow;
+	transition-duration: 0.16s;
+}
+
+.DragToggleSwitchKnob
+{
+	width: 8px;
+	height: 8px;
+	margin-top: 14px;
+	horizontal-align: center;
+	border-radius: 50%;
+	background-color: #e2dfd6;
+	box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.35);
+	transition-property: transform, background-color, box-shadow;
+	transition-duration: 0.16s;
+}
+
+.DragToggleTabAction #DragToggleLabel
+{
+	vertical-align: center;
+}
+
+.DragToggleTabAction:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(48, 50, 52, 0.65) ), to( rgba(28, 30, 32, 0.35) ) );
+	transform: translateX(2px);
+	brightness: 1.08;
+}
+
+.DragToggleTabAction.Active
+{
+	border-left: 2px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
+	brightness: 1.18;
+}
+
+.DragToggleTabAction.Active Label
+{
+	color: white;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+}
+
+.DragToggleTabAction.Active .DragToggleSwitch
+{
+	border: 1px solid rgba(102, 204, 153, 0.95);
+	background-color: rgba(67, 133, 103, 0.75);
+	box-shadow: 0px 0px 8px rgba(102, 204, 153, 0.22);
+}
+
+.DragToggleTabAction.Active .DragToggleSwitchKnob
+{
+	transform: translateY(-10px);
+	background-color: #ffffff;
+	box-shadow: 0px 0px 6px rgba(102, 204, 153, 0.45);
+}
+
+.TabActionBtn:active
+{
+	transform: translateY(1px);
+}
+
+#SettingsList
+{
+	width: 100%;
+	height: fill-parent-flow(1.0);
+	flow-children: down;
+	overflow: squish scroll;
+	padding: 22px 20px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #242424 ), to( #171717 ) );
+	opacity: 1;
+	transform: translateX(0px);
+	transition-property: opacity, transform;
+	transition-duration: 0.2s;
+}
+
+#SettingsList .SettingsListContentHost
+{
+	width: 100%;
+	flow-children: down;
+}
+
+#SettingsList .SettingsListContentHost.Hidden
+{
+	visibility: collapse;
+}
+
+#SettingsList .SettingsListCachedTabContent
+{
+	width: 100%;
+	flow-children: down;
+}
+
+#SettingsList .SettingsListCachedTabContent.Hidden
+{
+	visibility: collapse;
+}
+
+#SettingsWindow #SettingsList VerticalScrollBar,#SettingsWindow #SettingsList HorizontalScrollBar,#SettingsWindow #SettingsContentHost VerticalScrollBar,#SettingsWindow #SettingsContentHost HorizontalScrollBar
+{
+	background-color: #1c1e2090;
+}
+
+#SettingsWindow #SettingsList VerticalScrollBar .ScrollThumb,#SettingsWindow #SettingsList HorizontalScrollBar .ScrollThumb,#SettingsWindow #SettingsContentHost VerticalScrollBar .ScrollThumb,#SettingsWindow #SettingsContentHost HorizontalScrollBar .ScrollThumb,#SettingsWindow #SettingsList VerticalScrollBar:hover .ScrollThumb,#SettingsWindow #SettingsList HorizontalScrollBar:hover .ScrollThumb,#SettingsWindow #SettingsContentHost VerticalScrollBar:hover .ScrollThumb,#SettingsWindow #SettingsContentHost HorizontalScrollBar:hover .ScrollThumb,#SettingsWindow #SettingsList VerticalScrollBar:active .ScrollThumb,#SettingsWindow #SettingsList HorizontalScrollBar:active .ScrollThumb,#SettingsWindow #SettingsContentHost VerticalScrollBar:active .ScrollThumb,#SettingsWindow #SettingsContentHost HorizontalScrollBar:active .ScrollThumb
+{
+	background-color: #1c1e2090;
+}
+
+#SettingsList.TabFading
+{
+	opacity: 0;
+	transform: translateX(-12px);
+}
+
+#SettingsList.TabFading.PreEntry
+{
+	transform: translateX(12px);
+}

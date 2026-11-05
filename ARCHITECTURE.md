@@ -513,8 +513,9 @@ See [tabs/layout](docs/ui/tabs_and_layout.md), [controls](docs/ui/controls.md),
 
 - [panorama/styles/hud.css](panorama/styles/hud.css) is an import manifest: game
   base HUD styles, shared QOLLOCK rules and feature CSS. Shared rules/keyframes
-  live in `panorama/styles/qollock_global.css`; settings styling lives in
-  `panorama/styles/ql_settings.css` and the escape-menu style chain.
+  live in `panorama/styles/qollock_global.css`; `panorama/styles/ql_settings.css`
+  is the settings import manifest for `panorama/styles/settings/`, alongside the
+  escape-menu style chain. Preserve its order; see [settings styles](docs/ui/settings_styles.md).
 - `panorama/styles/features/ql_feat_*.css` names remain valid even though runtime
   JS has moved to `manifests/`. Do not infer a matching old JS filename from CSS.
 - Native stylesheet extensions are import manifests: the existing `base/`

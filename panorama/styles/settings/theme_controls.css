@@ -1,0 +1,982 @@
+/* Control fields, buttons and Console/MOG notes across themes. */
+
+/* Control field cohesion:
+   dropdowns, segmented groups, and filter buttons now use the same recessed
+   field language as slider value text boxes. */
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow .SettingButtonGroup,
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup,
+#SettingsWindow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow .SettingButtonGroup.LanguageSwitchGroup
+{
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.01) 0px 1px 0px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow .SettingButtonGroup:hover,
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup:hover,
+#SettingsWindow .SettingButtonGroup.MultiToggleGroup:hover,
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow .SettingButtonGroup.LanguageSwitchGroup:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.05) 0px 0px 0px 1px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn,
+#SettingsWindow .MultiToggleBtn,
+#SettingsWindow .MultiCheckboxBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 23, 23, 0.72) ), to( rgba(11, 13, 13, 0.58) ) );
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn:hover,
+#SettingsWindow .MultiToggleBtn:hover,
+#SettingsWindow .MultiCheckboxBtn:hover
+{
+	border: 1px solid rgba(210, 218, 214, 0.10);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(26, 31, 30, 0.86) ), to( rgba(14, 17, 16, 0.72) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+	brightness: 1.03;
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .MultiToggleBtn.Active,
+#SettingsWindow .MultiCheckboxBtn.selected,
+#SettingsWindow .MultiCheckboxBtn.IsSelected
+{
+	border: 1px solid rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.92) ), to( rgba(14, 18, 16, 0.86) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.08) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 3px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn.Active:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active:hover,
+#SettingsWindow .MultiToggleBtn.Active:hover,
+#SettingsWindow .MultiCheckboxBtn.selected:hover,
+#SettingsWindow .MultiCheckboxBtn.IsSelected:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 36, 34, 0.96) ), to( rgba(15, 20, 18, 0.90) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.16) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup,
+#SettingsWindow.SettingsThemeCream .SegmentBtn,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeEmo .SettingButtonGroup,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeEmo .MultiToggleBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeOcean .SettingButtonGroup,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeOcean .MultiToggleBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+/* Button cohesion pass:
+   all non-slider/non-switch button families share the same recessed button
+   shell, with purpose preserved through labels/icons and active states. */
+#SettingsWindow .SettingActionBtn,
+#SettingsWindow .ArcadePlayActionBtn,
+#SettingsWindow .TestSkyrunnerActionBtn,
+#SettingsWindow .VoiceDropdownTestBtn,
+#SettingsWindow .SectionTitleActionBtn,
+#SettingsWindow .ConfigSectionIconBtn,
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .ConfigPresetBtn,
+#SettingsWindow .ConfigApplyBtn,
+#SettingsWindow .ConfigCopyBtn,
+#SettingsWindow #ConfigSaveBuildBtn,
+#SettingsWindow #ConfigSkyrunnerBtn,
+#SettingsWindow #ConfigClearBuildBtn,
+#SettingsWindow .PresetGridBtn,
+#SettingsWindow .CommunityPresetHintLink,
+#SettingsWindow .SupportCtaBtn,
+#SettingsWindow .FooterDiscordLinkTab,
+#SettingsWindow .FooterSaveBuildTab,
+#SettingsWindow .TabActionBtn,
+#SettingsWindow .ExportTabAction,
+#SettingsWindow .ImportTabAction,
+#SettingsWindow .GenerateSettingsBtn,
+#SettingsWindow .ImportSettingsBtnStyle,
+#SettingsWindow .OptimizeFilterModalDownloadBtn,
+#SettingsWindow .ModalBtnApply,
+#SettingsWindow .ModalBtnClose,
+#SettingsWindow .ModalBtnCloseSingle,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn,
+#SettingsWindow .ArcadeMinesweeperActionBtn,
+#SettingsWindow .ArcadeMinesweeperControlBtn,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn,
+#SettingsWindow .ArcadeFlappyControlBtn,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn,
+#SettingsWindow .ArcadeAimTrainerControlBtn,
+#SettingsWindow .ArcadeWhackRemControlBtn,
+#SettingsWindow .ArcadeBlackjackControlBtn,
+#SettingsWindow .ArcadeTrainTrackingControlBtn,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.012) 0px 1px 0px 0px;
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingActionBtn:hover,
+#SettingsWindow .ArcadePlayActionBtn:hover,
+#SettingsWindow .TestSkyrunnerActionBtn:hover,
+#SettingsWindow .VoiceDropdownTestBtn:hover,
+#SettingsWindow .SectionTitleActionBtn:hover,
+#SettingsWindow .ConfigSectionIconBtn:hover,
+#SettingsWindow .SettingRowResetBtn:hover,
+#SettingsWindow .ConfigPresetBtn:hover,
+#SettingsWindow .ConfigApplyBtn:hover,
+#SettingsWindow .ConfigCopyBtn:hover,
+#SettingsWindow #ConfigSaveBuildBtn:hover,
+#SettingsWindow #ConfigSkyrunnerBtn:hover,
+#SettingsWindow #ConfigClearBuildBtn:hover,
+#SettingsWindow .PresetGridBtn:hover,
+#SettingsWindow .CommunityPresetHintLink:hover,
+#SettingsWindow .SupportCtaBtn:hover,
+#SettingsWindow .FooterDiscordLinkTab:hover,
+#SettingsWindow .FooterSaveBuildTab:hover,
+#SettingsWindow .TabActionBtn:hover,
+#SettingsWindow .ExportTabAction:hover,
+#SettingsWindow .ImportTabAction:hover,
+#SettingsWindow .GenerateSettingsBtn:hover,
+#SettingsWindow .ImportSettingsBtnStyle:hover,
+#SettingsWindow .OptimizeFilterModalDownloadBtn:hover,
+#SettingsWindow .ModalBtnApply:hover,
+#SettingsWindow .ModalBtnClose:hover,
+#SettingsWindow .ModalBtnCloseSingle:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:hover,
+#SettingsWindow .ArcadeMinesweeperActionBtn:hover,
+#SettingsWindow .ArcadeMinesweeperControlBtn:hover,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn:hover,
+#SettingsWindow .ArcadeFlappyControlBtn:hover,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn:hover,
+#SettingsWindow .ArcadeAimTrainerControlBtn:hover,
+#SettingsWindow .ArcadeWhackRemControlBtn:hover,
+#SettingsWindow .ArcadeBlackjackControlBtn:hover,
+#SettingsWindow .ArcadeTrainTrackingControlBtn:hover,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.05) 0px 0px 0px 1px;
+	brightness: 1.03;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .SettingActionBtn:active,
+#SettingsWindow .ArcadePlayActionBtn:active,
+#SettingsWindow .TestSkyrunnerActionBtn:active,
+#SettingsWindow .ConfigPresetBtn:active,
+#SettingsWindow .ConfigApplyBtn:active,
+#SettingsWindow .ConfigCopyBtn:active,
+#SettingsWindow .PresetGridBtn:active,
+#SettingsWindow .SupportCtaBtn:active,
+#SettingsWindow .FooterDiscordLinkTab:active,
+#SettingsWindow .FooterSaveBuildTab:active,
+#SettingsWindow .ModalBtnApply:active,
+#SettingsWindow .ModalBtnClose:active,
+#SettingsWindow .ModalBtnCloseSingle:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .SettingActionBtn.SuccessState,
+#SettingsWindow .ConfigPresetBtnGreen,
+#SettingsWindow .ConfigCopyBtn.SuccessState,
+#SettingsWindow .ConfigApplyBtn.SuccessState,
+#SettingsWindow #ConfigSkyrunnerBtn.SuccessState,
+#SettingsWindow .PresetGridBtn.SuccessState,
+#SettingsWindow .PresetGridBtn.PresetApplySuccess,
+#SettingsWindow .ModalBtnApply.SuccessState,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn.Active,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn.Active,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn.Active
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.94) ), to( rgba(14, 18, 16, 0.88) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .ConfigPresetBtnDanger,
+#SettingsWindow #ConfigClearBuildBtn,
+#SettingsWindow .ConfigCopyBtn.FailureState,
+#SettingsWindow .ConfigApplyBtn.FailureState,
+#SettingsWindow .ModalBtnApply.FailureState
+{
+	border: 1px solid rgba(255, 108, 108, 0.20);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(39, 25, 25, 0.94) ), to( rgba(18, 12, 12, 0.88) ) );
+	box-shadow: inset rgba(255, 108, 108, 0.07) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.16) 0px 1px 4px 0px;
+}
+
+#SettingsWindow .SettingActionBtn Label,
+#SettingsWindow .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow .ArcadePlayActionBtn .SettingActionBtnLabel,
+#SettingsWindow .TestSkyrunnerActionBtn .SettingActionBtnLabel,
+#SettingsWindow .VoiceDropdownTestBtn .SectionTitleActionLabel,
+#SettingsWindow .SectionTitleActionBtn .SectionTitleActionLabel,
+#SettingsWindow .ConfigPresetBtn Label,
+#SettingsWindow .ConfigApplyBtn Label,
+#SettingsWindow .ConfigCopyBtn Label,
+#SettingsWindow .PresetGridBtn Label,
+#SettingsWindow .CommunityPresetHintLink Label,
+#SettingsWindow .SupportCtaBtnTitle,
+#SettingsWindow .SupportCtaBtnHint,
+#SettingsWindow .FooterDiscordLinkTab Label,
+#SettingsWindow .FooterSaveBuildTab Label,
+#SettingsWindow .TabActionBtn Label,
+#SettingsWindow .ModalBtnApply Label,
+#SettingsWindow .ModalBtnClose Label,
+#SettingsWindow .ModalBtnCloseSingle Label,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn Label,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn Label
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn,
+#SettingsWindow.SettingsThemeCream .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeCream .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeCream .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeCream .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeCream .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeCream .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeCream .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn,
+#SettingsWindow.SettingsThemeCream .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeCream .SupportCtaBtn,
+#SettingsWindow.SettingsThemeCream .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeCream .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeCream .ModalBtnApply,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose,
+#SettingsWindow.SettingsThemeCream .ModalBtnCloseSingle
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn,
+#SettingsWindow.SettingsThemeKitten .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeKitten .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeKitten .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn,
+#SettingsWindow.SettingsThemeKitten .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeKitten .SupportCtaBtn,
+#SettingsWindow.SettingsThemeKitten .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeKitten .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose,
+#SettingsWindow.SettingsThemeKitten .ModalBtnCloseSingle
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn,
+#SettingsWindow.SettingsThemeEmo .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeEmo .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeEmo .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeEmo .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeEmo .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeEmo .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeEmo .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn,
+#SettingsWindow.SettingsThemeEmo .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeEmo .SupportCtaBtn,
+#SettingsWindow.SettingsThemeEmo .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeEmo .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeEmo .ModalBtnApply,
+#SettingsWindow.SettingsThemeEmo .ModalBtnClose,
+#SettingsWindow.SettingsThemeEmo .ModalBtnCloseSingle
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn,
+#SettingsWindow.SettingsThemeOcean .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeOcean .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeOcean .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeOcean .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeOcean .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeOcean .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeOcean .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn,
+#SettingsWindow.SettingsThemeOcean .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeOcean .SupportCtaBtn,
+#SettingsWindow.SettingsThemeOcean .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeOcean .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeOcean .ModalBtnApply,
+#SettingsWindow.SettingsThemeOcean .ModalBtnClose,
+#SettingsWindow.SettingsThemeOcean .ModalBtnCloseSingle
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn,
+#SettingsWindow.SettingsThemePsycho .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemePsycho .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemePsycho .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigPresetBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigApplyBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigCopyBtn,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn,
+#SettingsWindow.SettingsThemePsycho .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemePsycho .SupportCtaBtn,
+#SettingsWindow.SettingsThemePsycho .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemePsycho .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose,
+#SettingsWindow.SettingsThemePsycho .ModalBtnCloseSingle
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+/* Claude-assisted button polish:
+   final pass for hierarchy, theme hover color, and double-painted grouped
+   controls. Sliders and switch toggles remain untouched. */
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow .SettingButtonGroup,
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn,
+#SettingsWindow .MultiToggleBtn,
+#SettingsWindow .MultiCheckboxBtn
+{
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingButtonGroup
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 28, 27, 0.94) ), to( rgba(12, 15, 14, 0.90) ) );
+	border-color: rgba(210, 218, 214, 0.08);
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn,
+#SettingsWindow .MultiToggleBtn,
+#SettingsWindow .MultiCheckboxBtn
+{
+	background-color: rgba(5, 8, 8, 0.22);
+	border-color: rgba(210, 218, 214, 0.035);
+	box-shadow: none;
+}
+
+#SettingsWindow .SegmentBtn:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn:hover,
+#SettingsWindow .MultiToggleBtn:hover,
+#SettingsWindow .MultiCheckboxBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.045);
+	border-color: rgba(210, 218, 214, 0.11);
+	box-shadow: inset rgba(255, 255, 255, 0.04) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .MultiToggleBtn.Active,
+#SettingsWindow .MultiCheckboxBtn.selected,
+#SettingsWindow .MultiCheckboxBtn.IsSelected
+{
+	border-color: rgba(106, 231, 154, 0.38);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(33, 42, 38, 0.96) ), to( rgba(15, 21, 18, 0.92) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.14) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
+}
+
+#SettingsWindow .SettingActionBtn,
+#SettingsWindow .ArcadePlayActionBtn,
+#SettingsWindow .TestSkyrunnerActionBtn,
+#SettingsWindow .VoiceDropdownTestBtn,
+#SettingsWindow .SectionTitleActionBtn,
+#SettingsWindow .ConfigSectionIconBtn,
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .ConfigPresetBtn,
+#SettingsWindow .ConfigApplyBtn,
+#SettingsWindow .ConfigCopyBtn,
+#SettingsWindow #ConfigSaveBuildBtn,
+#SettingsWindow #ConfigSkyrunnerBtn,
+#SettingsWindow #ConfigClearBuildBtn,
+#SettingsWindow .PresetGridBtn,
+#SettingsWindow .CommunityPresetHintLink,
+#SettingsWindow .SupportCtaBtn,
+#SettingsWindow .FooterDiscordLinkTab,
+#SettingsWindow .FooterSaveBuildTab,
+#SettingsWindow .TabActionBtn,
+#SettingsWindow .ExportTabAction,
+#SettingsWindow .ImportTabAction,
+#SettingsWindow .GenerateSettingsBtn,
+#SettingsWindow .ImportSettingsBtnStyle,
+#SettingsWindow .OptimizeFilterModalDownloadBtn,
+#SettingsWindow .ModalBtnApply,
+#SettingsWindow .ModalBtnClose,
+#SettingsWindow .ModalBtnCloseSingle,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	border-color: rgba(210, 218, 214, 0.10);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 37, 35, 0.98) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.04) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ConfigApplyBtn,
+#SettingsWindow #ConfigSaveBuildBtn,
+#SettingsWindow .FooterSaveBuildTab,
+#SettingsWindow .SupportCtaBtn,
+#SettingsWindow .ModalBtnApply,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	border-color: rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(33, 45, 39, 0.98) ), to( rgba(15, 21, 18, 0.94) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.055) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.05) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SectionTitleActionBtn,
+#SettingsWindow .ConfigSectionIconBtn,
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .ModalBtnClose,
+#SettingsWindow .ModalBtnCloseSingle,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	border-color: rgba(210, 218, 214, 0.07);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 28, 0.88) ), to( rgba(11, 14, 13, 0.82) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SettingActionBtn:hover,
+#SettingsWindow .ArcadePlayActionBtn:hover,
+#SettingsWindow .TestSkyrunnerActionBtn:hover,
+#SettingsWindow .VoiceDropdownTestBtn:hover,
+#SettingsWindow .SectionTitleActionBtn:hover,
+#SettingsWindow .ConfigSectionIconBtn:hover,
+#SettingsWindow .SettingRowResetBtn:hover,
+#SettingsWindow .ConfigPresetBtn:hover,
+#SettingsWindow .ConfigApplyBtn:hover,
+#SettingsWindow .ConfigCopyBtn:hover,
+#SettingsWindow #ConfigSaveBuildBtn:hover,
+#SettingsWindow #ConfigSkyrunnerBtn:hover,
+#SettingsWindow #ConfigClearBuildBtn:hover,
+#SettingsWindow .PresetGridBtn:hover,
+#SettingsWindow .CommunityPresetHintLink:hover,
+#SettingsWindow .SupportCtaBtn:hover,
+#SettingsWindow .FooterDiscordLinkTab:hover,
+#SettingsWindow .FooterSaveBuildTab:hover,
+#SettingsWindow .TabActionBtn:hover,
+#SettingsWindow .ExportTabAction:hover,
+#SettingsWindow .ImportTabAction:hover,
+#SettingsWindow .GenerateSettingsBtn:hover,
+#SettingsWindow .ImportSettingsBtnStyle:hover,
+#SettingsWindow .OptimizeFilterModalDownloadBtn:hover,
+#SettingsWindow .ModalBtnApply:hover,
+#SettingsWindow .ModalBtnClose:hover,
+#SettingsWindow .ModalBtnCloseSingle:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
+{
+	border-color: rgba(106, 231, 154, 0.24);
+	box-shadow: fill rgba(106, 231, 154, 0.075) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .SectionTitleActionBtn:active,
+#SettingsWindow .ConfigSectionIconBtn:active,
+#SettingsWindow .SettingRowResetBtn:active,
+#SettingsWindow .VoiceDropdownTestBtn:active,
+#SettingsWindow .TabActionBtn:active,
+#SettingsWindow .ExportTabAction:active,
+#SettingsWindow .ImportTabAction:active,
+#SettingsWindow .GenerateSettingsBtn:active,
+#SettingsWindow .ImportSettingsBtnStyle:active,
+#SettingsWindow .OptimizeFilterModalDownloadBtn:active,
+#SettingsWindow #ConfigSaveBuildBtn:active,
+#SettingsWindow #ConfigSkyrunnerBtn:active,
+#SettingsWindow #ConfigClearBuildBtn:active,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:active,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:active,
+#SettingsWindow .ArcadeMinesweeperActionBtn:active,
+#SettingsWindow .ArcadeMinesweeperControlBtn:active,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn:active,
+#SettingsWindow .ArcadeFlappyControlBtn:active,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn:active,
+#SettingsWindow .ArcadeAimTrainerControlBtn:active,
+#SettingsWindow .ArcadeWhackRemControlBtn:active,
+#SettingsWindow .ArcadeBlackjackControlBtn:active,
+#SettingsWindow .ArcadeTrainTrackingControlBtn:active,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .ConfigPresetBtnDanger:hover,
+#SettingsWindow #ConfigClearBuildBtn:hover,
+#SettingsWindow .ConfigCopyBtn.FailureState:hover,
+#SettingsWindow .ConfigApplyBtn.FailureState:hover,
+#SettingsWindow .ModalBtnApply.FailureState:hover
+{
+	border-color: rgba(255, 108, 108, 0.34);
+	box-shadow: fill rgba(255, 108, 108, 0.09) 0px 0px 10px 0px, inset rgba(255, 108, 108, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup,
+#SettingsWindow.SettingsThemeCream .SegmentBtn,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn,
+#SettingsWindow.SettingsThemeCream .SettingActionBtn,
+#SettingsWindow.SettingsThemeCream .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeCream .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeCream .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeCream .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeCream .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeCream .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeCream .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn,
+#SettingsWindow.SettingsThemeCream .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeCream .SupportCtaBtn,
+#SettingsWindow.SettingsThemeCream .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeCream .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeCream .ModalBtnApply,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose,
+#SettingsWindow.SettingsThemeCream .ModalBtnCloseSingle
+{
+	color: #3c2713;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn,
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn,
+#SettingsWindow.SettingsThemeKitten .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemeKitten .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeKitten .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigPresetBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigApplyBtn,
+#SettingsWindow.SettingsThemeKitten .ConfigCopyBtn,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn,
+#SettingsWindow.SettingsThemeKitten .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemeKitten .SupportCtaBtn,
+#SettingsWindow.SettingsThemeKitten .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemeKitten .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose,
+#SettingsWindow.SettingsThemeKitten .ModalBtnCloseSingle
+{
+	color: #3f1636;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn,
+#SettingsWindow.SettingsThemePsycho .ArcadePlayActionBtn,
+#SettingsWindow.SettingsThemePsycho .TestSkyrunnerActionBtn,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemePsycho .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigSectionIconBtn,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigPresetBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigApplyBtn,
+#SettingsWindow.SettingsThemePsycho .ConfigCopyBtn,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn,
+#SettingsWindow.SettingsThemePsycho .CommunityPresetHintLink,
+#SettingsWindow.SettingsThemePsycho .SupportCtaBtn,
+#SettingsWindow.SettingsThemePsycho .FooterDiscordLinkTab,
+#SettingsWindow.SettingsThemePsycho .FooterSaveBuildTab,
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose,
+#SettingsWindow.SettingsThemePsycho .ModalBtnCloseSingle
+{
+	color: #18241e;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn Label,
+#SettingsWindow.SettingsThemeCream .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeCream .SegmentBtn Label,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn Label,
+#SettingsWindow.SettingsThemeCream .ModalBtnApply Label,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose Label,
+#SettingsWindow.SettingsThemeCream .ModalBtnCloseSingle Label
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn Label,
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn Label,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn Label,
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply Label,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose Label,
+#SettingsWindow.SettingsThemeKitten .ModalBtnCloseSingle Label
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn Label,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn Label,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn Label,
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply Label,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose Label,
+#SettingsWindow.SettingsThemePsycho .ModalBtnCloseSingle Label
+{
+	color: #18241e;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeCream .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn:hover,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn:hover,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn:hover,
+#SettingsWindow.SettingsThemeCream .ModalBtnApply:hover
+{
+	border-color: rgba(157, 100, 44, 0.34);
+	box-shadow: fill rgba(157, 100, 44, 0.13) 0px 0px 10px 0px, inset rgba(157, 100, 44, 0.09) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn:hover,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn:hover,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn:hover,
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply:hover
+{
+	border-color: rgba(184, 28, 121, 0.34);
+	box-shadow: fill rgba(255, 113, 197, 0.14) 0px 0px 10px 0px, inset rgba(184, 28, 121, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeEmo .MultiToggleBtn:hover,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn:hover,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn:hover,
+#SettingsWindow.SettingsThemeEmo .ModalBtnApply:hover
+{
+	border-color: rgba(255, 47, 67, 0.34);
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 10px 0px, inset rgba(255, 47, 67, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeOcean .MultiToggleBtn:hover,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn:hover,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn:hover,
+#SettingsWindow.SettingsThemeOcean .ModalBtnApply:hover
+{
+	border-color: rgba(114, 215, 255, 0.34);
+	box-shadow: fill rgba(114, 215, 255, 0.12) 0px 0px 10px 0px, inset rgba(114, 215, 255, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn:hover,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn:hover,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn:hover,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn:hover,
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply:hover
+{
+	border-color: rgba(0, 138, 90, 0.26);
+	box-shadow: fill rgba(0, 138, 90, 0.10) 0px 0px 8px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px;
+}
+
+/* Inline secondary checkboxes sit beside a switch and must stay compact.
+   They intentionally opt out of the full-width MultiCheckbox filter style. */
+#SettingsWindow .InlineSecondaryCheckboxWrap
+{
+	width: fit-children;
+	min-width: 0px;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected:hover,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 7px 1px 5px;
+	margin-right: 0px;
+	background-color: rgba(5, 8, 8, 0.18);
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	box-shadow: none;
+	transform: none;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover
+{
+	border-color: rgba(210, 218, 214, 0.12);
+	background-color: rgba(255, 255, 255, 0.04);
+	brightness: 1.03;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: rgba(106, 231, 154, 0.06);
+	box-shadow: inset rgba(106, 231, 154, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn Label
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 128px;
+	text-overflow: shrink;
+	white-space: nowrap;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn .TickBox
+{
+	margin-left: 0px;
+	margin-right: 5px;
+}
+
+/* Console and MOG notes mirror the Support intro: section-title hierarchy,
+   quiet body copy, and no extra card chrome fighting the settings rows. */
+#SettingsWindow .ConsoleTabNoteWrap
+{
+	width: 100%;
+	margin: 6px 0px 12px 0px;
+	padding: 6px 0px 2px 0px;
+	background-color: none;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	box-shadow: none;
+	flow-children: down;
+}
+
+#SettingsWindow .ConsoleTabNoteTitle,
+#SettingsWindow .MogTabNoteTitle
+{
+	text-align: left;
+	horizontal-align: left;
+	font-size: 14px;
+	font-weight: bold;
+	letter-spacing: 0.8px;
+	text-transform: uppercase;
+	color: #eef4f6;
+	text-shadow: none;
+	margin-top: 0px;
+	margin-bottom: 7px;
+}
+
+#SettingsWindow .ConsoleTabNoteList,
+#SettingsWindow .MogTabNoteList
+{
+	width: 100%;
+	margin-top: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .ConsoleTabNoteBullet,
+#SettingsWindow .MogTabNoteBullet
+{
+	min-height: 20px;
+	margin-bottom: 4px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ConsoleTabNoteMarker,
+#SettingsWindow .MogTabNoteMarker
+{
+	width: 5px;
+	min-width: 5px;
+	max-width: 5px;
+	height: 5px;
+	min-height: 5px;
+	max-height: 5px;
+	background-color: rgba(106, 231, 154, 0.55);
+	margin-top: 0px;
+	margin-right: 11px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ConsoleTabNoteText
+{
+	text-align: left;
+	horizontal-align: left;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	color: #c6cfd3;
+	white-space: normal;
+	text-overflow: noclip;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabNoteWrap
+{
+	padding: 6px 0px 2px 0px;
+	flow-children: down;
+}
+
+#SettingsWindow .MogTabNoteText
+{
+	width: fill-parent-flow(1.0);
+	margin-top: 0px;
+	margin-bottom: 0px;
+	color: #c6cfd3;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	text-align: left;
+	horizontal-align: left;
+	white-space: normal;
+	text-overflow: noclip;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLineContent
+{
+	width: fill-parent-flow(1.0);
+	flow-children: right;
+	vertical-align: top;
+}
+
+#SettingsWindow .MogTabSiteLinkPrefix
+{
+	width: fit-children;
+	margin-right: 5px;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	color: #c6cfd3;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLink
+{
+	horizontal-align: left;
+	margin-top: 0px;
+	vertical-align: top;
+}
+
+#SettingsWindow #MogTabSiteLinkLabel
+{
+	font-family: oracle;
+	font-size: 15px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	margin-top: -1px;
+	text-transform: none;
+	color: #6be8a2;
+	text-shadow: 0px 0px 6px rgba(107, 232, 162, 0.16);
+}

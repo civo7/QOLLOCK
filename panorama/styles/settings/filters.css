@@ -1,0 +1,645 @@
+/* Item-cooldown and announcer filter controls and compact reset actions. */
+
+/* Item cooldown advanced filter: keep the wrapped checkbox options in two
+   clean rows without the old negative row-offset hacks clipping together. */
+#SettingsWindow .SettingRow.MultiToggleRow.ItemCooldownFilterRow
+{
+	height: 84px;
+	min-height: 84px;
+	max-height: 84px;
+	overflow: noclip;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup:hover
+{
+	width: 282px;
+	min-width: 282px;
+	max-width: 282px;
+	height: fit-children;
+	min-height: 64px;
+	max-height: none;
+	padding: 0px;
+	flow-children: down;
+	overflow: noclip;
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .ItemCooldownFilterLine
+{
+	width: 282px;
+	min-width: 282px;
+	max-width: 282px;
+	height: 29px;
+	min-height: 29px;
+	max-height: 29px;
+	flow-children: right;
+	margin-bottom: 6px;
+	overflow: noclip;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .ItemCooldownFilterLine:last-child
+{
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn,
+#SettingsWindow .ItemCooldownFilterRow .MultiCheckboxBtn,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn
+{
+	width: 137px;
+	min-width: 137px;
+	max-width: 137px;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	margin-top: 0px;
+	margin-right: 8px;
+	margin-bottom: 0px;
+	padding-left: 5px;
+	padding-right: 5px;
+	overflow: noclip;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .ItemCooldownTopRowBtn,
+#SettingsWindow .ItemCooldownFilterRow .ItemCooldownBottomRowBtn
+{
+	margin-top: 0px;
+	padding-top: 0px;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn Label
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: 108px;
+	height: 18px;
+	line-height: 18px;
+	font-size: 12px;
+	font-weight: normal;
+	letter-spacing: 0.24px;
+	text-overflow: noclip;
+	white-space: nowrap;
+	vertical-align: center;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .TickBox
+{
+	width: 13px;
+	height: 13px;
+	margin-right: 5px;
+}
+
+/* Row reset-to-default controls should read as a bare icon affordance,
+   not another boxed button competing with the setting control. */
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .SettingRowResetBtn:hover,
+#SettingsWindow .SettingRowResetBtn:active,
+#SettingsWindow .SettingRowResetBtn.SuccessState,
+#SettingsWindow .SettingRowResetBtn.HasChanges
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	margin-right: 5px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: rgba(0, 0, 0, 0.0);
+	box-shadow: none;
+	transform: none;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingRowResetBtn:hover,
+#SettingsWindow .SettingRowResetBtn:active,
+#SettingsWindow .SettingRowResetBtn.SuccessState,
+#SettingsWindow .SettingRowResetBtn.HasChanges,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn:hover
+{
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRowResetBtn Label
+{
+	visibility: collapse;
+	width: 0px;
+	height: 0px;
+	margin: 0px;
+	padding: 0px;
+}
+
+#SettingsWindow .SettingRowResetBtn .SettingRowResetIcon
+{
+	width: 15px;
+	height: 15px;
+	min-width: 15px;
+	min-height: 15px;
+	align: center center;
+	margin: 0px;
+	wash-color: rgba(178, 193, 185, 0.74);
+	brightness: 1.02;
+	img-shadow: 0px 0px 4px rgba(106, 231, 154, 0.06);
+}
+
+#SettingsWindow .SettingRowResetBtn:hover .SettingRowResetIcon
+{
+	wash-color: #9af0bd;
+	brightness: 1.22;
+	img-shadow: 0px 0px 8px rgba(106, 231, 154, 0.22);
+}
+
+#SettingsWindow .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #d6ffe4;
+	brightness: 1.28;
+	img-shadow: 0px 0px 9px rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(112, 81, 42, 0.78);
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(194, 35, 132, 0.80);
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(255, 82, 101, 0.82);
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(124, 217, 255, 0.82);
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(0, 138, 90, 0.80);
+}
+
+/* First category-title checkbox: compact enough to live beside the title
+   controls, but still using the normal checkbox language. */
+#SettingsWindow .SectionTitleCheckboxToggle,
+#SettingsWindow .SectionTitleCheckboxToggle:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected,
+#SettingsWindow .SectionTitleCheckboxToggle.selected:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 82px;
+	max-width: 100px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding-left: 6px;
+	padding-right: 7px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 252, 244, 0.055);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.028) ), to( rgba(255, 255, 255, 0.012) ) );
+	box-shadow: none;
+	flow-children: right;
+	vertical-align: center;
+	transition-property: brightness, background-color, border, box-shadow;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled,
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled:hover
+{
+	opacity: 0.42;
+	brightness: 0.82;
+	border: 1px solid rgba(255, 252, 244, 0.035);
+	background-color: rgba(255, 255, 255, 0.012);
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled .TickBox
+{
+	brightness: 0.72;
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled Label
+{
+	color: rgba(154, 164, 160, 0.62);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle:hover
+{
+	brightness: 1.08;
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	background-color: rgba(255, 255, 255, 0.045);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected
+{
+	border: 1px solid rgba(106, 231, 154, 0.26);
+	background-color: rgba(106, 231, 154, 0.065);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle .TickBox
+{
+	width: 12px;
+	height: 12px;
+	min-width: 12px;
+	min-height: 12px;
+	margin-left: 0px;
+	margin-right: 5px;
+	vertical-align: center;
+	border-radius: 2px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle Label
+{
+	width: fit-children;
+	max-width: 68px;
+	height: 14px;
+	line-height: 14px;
+	margin-left: 0px;
+	vertical-align: center;
+	font-size: 10px;
+	font-weight: semi-bold;
+	letter-spacing: 0.45px;
+	text-transform: uppercase;
+	text-overflow: shrink;
+	color: rgba(200, 210, 206, 0.86);
+	text-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle:hover .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle:hover Label
+{
+	color: #ffffff;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.selected .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.selected Label,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected Label
+{
+	color: #d8e5df;
+}
+
+/* Title-level secondary checkboxes should visually match row-level secondary
+   checkboxes like Minimap > Addons > Mid Boss Timer > On Mid. */
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding: 1px 7px 1px 5px;
+	border-radius: 4px;
+	background-color: rgba(5, 8, 8, 0.18);
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	box-shadow: none;
+	transform: none;
+	flow-children: right;
+	vertical-align: center;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover
+{
+	border-color: rgba(210, 218, 214, 0.12);
+	background-color: rgba(255, 255, 255, 0.04);
+	brightness: 1.03;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: rgba(106, 231, 154, 0.06);
+	box-shadow: inset rgba(106, 231, 154, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn Label
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 96px;
+	height: fit-children;
+	line-height: 14px;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.32px;
+	text-transform: none;
+	text-overflow: shrink;
+	white-space: nowrap;
+	color: rgba(200, 210, 206, 0.86);
+	text-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .TickBox
+{
+	width: 13px;
+	height: 13px;
+	min-width: 13px;
+	min-height: 13px;
+	margin-left: 0px;
+	margin-right: 5px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.Disabled,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.Disabled:hover
+{
+	opacity: 0.42;
+	brightness: 0.82;
+	border-color: rgba(210, 218, 214, 0.035);
+	background-color: rgba(5, 8, 8, 0.10);
+	box-shadow: none;
+}
+
+/* Announcer > Buff Filter: make only the 1st/2nd/3rd option chips match
+   the Type filter rhythm, while leaving the sound test buttons untouched. */
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiCheckboxGroup
+{
+	width: 314px;
+	min-width: 314px;
+	max-width: 314px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap
+{
+	min-width: 94px;
+	max-width: 94px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap:last-child
+{
+	margin-right: 0px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
+{
+	min-width: 74px;
+	max-width: 74px;
+	padding: 1px 5px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover
+{
+	brightness: 1.06;
+	background-color: rgba(255, 255, 255, 0.035);
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected
+{
+	background-color: rgba(106, 231, 154, 0.055);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .TickBox
+{
+	min-width: 13px;
+	min-height: 13px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn Label
+{
+	max-width: 38px;
+	color: rgba(200, 210, 206, 0.86);
+}
+
+
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected Label,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected Label
+{
+	color: #d8e5df;
+}
+
+/* Correction: Buff Filter option buttons should inherit the same treatment as
+   Announcer Type choices. The sound test buttons remain independently styled. */
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap
+{
+	width: 103px;
+	min-width: 103px;
+	max-width: 103px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
+{
+	padding: 1px 6px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover
+{
+	brightness: 1.08;
+	background-color: none;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
+{
+	background-color: none;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .TickBox
+{
+	width: 16px;
+	height: 16px;
+	min-width: 16px;
+	min-height: 16px;
+	margin-left: 2px;
+	margin-right: 6px;
+	border-radius: 3px;
+}
+
+
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected Label,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected Label
+{
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+/* Buff filter test buttons now live inside the option button after the label,
+   so the full control can return to the same footprint as Announcer Type. */
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiCheckboxGroup
+{
+	width: 286px;
+	min-width: 286px;
+	max-width: 286px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	padding: 1px;
+	flow-children: right;
+	overflow: noclip;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	flow-children: right;
+	margin-right: 2px;
+	overflow: noclip;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 4px 1px 6px;
+	margin: 0px;
+	border: 0px solid transparent;
+	border-radius: 4px;
+	background-color: none;
+	box-shadow: none;
+	brightness: 1.0;
+	transform: none;
+	flow-children: right;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn Label
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: fit-children;
+	line-height: 14px;
+	vertical-align: center;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.35px;
+	color: #9c968c;
+	text-shadow: none;
+	text-overflow: shrink;
+	white-space: nowrap;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:active,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn.SuccessState
+{
+	width: 16px;
+	min-width: 16px;
+	max-width: 16px;
+	height: 16px;
+	min-height: 16px;
+	max-height: 16px;
+	margin-left: 4px;
+	margin-right: 0px;
+	padding: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: none;
+	box-shadow: none;
+	flow-children: none;
+	vertical-align: center;
+	brightness: 1.0;
+	transform: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover
+{
+	brightness: 1.18;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestIcon
+{
+	width: 11px;
+	height: 11px;
+	margin: 0px;
+	align: center center;
+	wash-color: rgba(178, 193, 185, 0.82);
+	img-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover .AnnouncerBuffFilterTestIcon
+{
+	wash-color: #9af0bd;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn.SuccessState .AnnouncerBuffFilterTestIcon
+{
+	wash-color: #d6ffe4;
+}

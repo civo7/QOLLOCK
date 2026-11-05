@@ -1,0 +1,53 @@
+/* Developer footer states, storage bridge, Customize reuse and input errors. */
+
+/* ---- Secret Dev tab trigger (FooterVersionLabel) ---- */
+
+.FooterVersionLabel:hover .FooterVersionIcon
+{
+	wash-color: rgba(126, 237, 170, 0.85);
+	opacity: 1.0;
+	brightness: 1.2;
+}
+
+.FooterVersionLabel:hover .FooterVersionLabelText
+{
+	color: rgba(180, 200, 190, 0.92);
+}
+
+/* Active state — matches other footer tab buttons when Dev tab is selected */
+.FooterVersionLabel.Active .FooterVersionIcon
+{
+	wash-color: rgba(126, 237, 170, 0.95);
+	opacity: 1.0;
+	brightness: 1.3;
+}
+
+.FooterVersionLabel.Active .FooterVersionLabelText
+{
+	color: rgba(200, 230, 215, 0.95);
+	font-weight: bold;
+}
+
+/* ── Local CEF Storage Bridge panel ── */
+.QOLStorageBridge
+{
+	width: 2px;
+	height: 2px;
+	opacity: 0.01;
+	visibility: visible;
+}
+
+/* Customize's sibling overlay reuses the SettingsWindow controls and colors. */
+.QOLCustomizeOverlay .ModalTitle,
+.QOLCustomizeLaunch > .ModalTitle { text-shadow: none; }
+.QOLCustomizeOverlay .SettingToggleBtn { width: 40px; height: 20px; overflow: noclip; }
+.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton { width: 40px; height: 20px; background-size: 40px 20px; }
+.QOLCustomizeOverlay .SettingToggleBtn #handle { width: 20px; height: 20px; background-size: 20px 20px; margin: 0px; }
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOff #handle { transform: translateX(0px); img-shadow: none; }
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOn #handle { transform: translateX(20px); img-shadow: none; }
+.QOLCustomizeOverlay .HorizontalSlider .SliderThumb { width: 8px; height: 8px; box-shadow: none; }
+.QOLCustomizeOverlay .HorizontalSlider:hover .SliderThumb,
+.QOLCustomizeOverlay .HorizontalSlider:active .SliderThumb { box-shadow: none; }
+
+/* Shared exact-input validation for ordinary and Customize controls. */
+.ValueInput.Invalid, .ValueInput.Invalid:focus { border: 1px solid #ed7070; box-shadow: none; }

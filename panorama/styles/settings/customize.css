@@ -1,0 +1,296 @@
+/* Walkthrough visibility and Customize overlay controls. */
+
+/* Prettified by Source 2 Viewer 17.0.0.0 - https://valveresourceformat.github.io */
+
+/* Reversible walkthrough presentation. Never write native menu visibility inline. */
+.QOLVisualCheckActive .QOLVisualCheckHidden,
+.QOLVisualCheckActive #SettingsWindow.Visible.QOLVisualCheckHidden
+{
+    visibility: collapse;
+}
+
+CitadelHudEscapeMenu.QOLVisualCheckActive
+{
+    background-color: #0000;
+}
+
+.QOLCustomizeActive .QOLCustomizeHidden,
+.QOLCustomizeActive #SettingsWindow.Visible.QOLCustomizeHidden
+{
+    visibility: collapse;
+}
+CitadelHudEscapeMenu.QOLCustomizeActive { background-color: #0000; }
+.QOLCustomizeOverlay { width: 100%; height: 100%; z-index: 1000; }
+.QOLCustomizeTools
+{
+    width: 400px;
+    height: fit-children;
+    max-height: 88%;
+    overflow: squish squish;
+    horizontal-align: right;
+    vertical-align: top;
+    margin: 15px 20px 15px 0px;
+    flow-children: down;
+    z-index: 10;
+    transition-property: opacity;
+    transition-duration: 0.15s;
+}
+.QOLCustomizeOverlay.Dragging .QOLCustomizeTools,
+.QOLCustomizeOverlay.Dragging .QOLCustomizePaletteWindow,
+.QOLCustomizeOverlay.Dragging .QOLCustomizeCatalog
+{
+    opacity: 0.65;
+}
+.QOLCustomizeTitle { margin-bottom: 6px; }
+.QOLCustomizeSelectionHeader { flow-children: right; width: 100%; margin-bottom: 8px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.QOLCustomizeSelectionHeader > .QOLCustomizeTitle { width: fill-parent-flow(1); vertical-align: center; text-shadow: none; }
+.QOLCustomizeVisibility { vertical-align: center; horizontal-align: right; }
+.QOLCustomizeAvailability { width: 100%; height: fit-children; color: #bac6c0; }
+.QOLCustomizeSection { width: 100%; height: fit-children; flow-children: down; margin-top: 12px; padding-top: 8px; border-top: 1px solid #ffffff12; }
+.QOLCustomizeSection:first-child { margin-top: 0px; padding-top: 0px; border-top: 0px solid transparent; }
+.QOLCustomizeSectionBody { width: 100%; flow-children: down; }
+.QOLCustomizeSubsection { width: 100%; height: fit-children; flow-children: down; margin-top: 8px; }
+.QOLCustomizeSubheading { width: 100%; height: fit-children; margin: 4px 0px; font-size: 13px; font-weight: semi-bold; }
+.QOLCustomizeSectionBody > .ModalInstructions { width: 100%; white-space: normal; height: fit-children; }
+.QOLCustomizeTools .QOLCustomizeSectionHeading.ModalTitle,
+.QOLCustomizePaletteWindow .QOLCustomizeSectionHeading.ModalTitle,
+.QOLCustomizeLaunch .QOLCustomizeSectionHeading.ModalTitle { width: 100%; height: fit-children; margin: 0px 0px 4px 0px; padding: 4px 0px; font-size: 14px; font-weight: semi-bold; letter-spacing: 0px; text-transform: none; text-align: left; text-shadow: none; }
+.QOLCustomizeChoices, #QOLCustomizeFields { flow-children: down; width: 100%; }
+.QOLCustomizeCatalog {
+    width: 230px;
+    height: 58%;
+    flow-children: down;
+    margin: 15px 0px 15px 20px;
+    z-index: 10;
+    horizontal-align: left;
+    vertical-align: top;
+    transition-property: opacity;
+    transition-duration: 0.15s;
+}
+.QOLCustomizeOverlay.PanelsHidden .QOLCustomizeTools,
+.QOLCustomizeOverlay.PanelsHidden .QOLCustomizePaletteWindow,
+.QOLCustomizeOverlay.PanelsHidden .QOLCustomizeCatalog { visibility: collapse; }
+.QOLCustomizeView {
+    flow-children: down;
+    align: center top;
+    margin-top: 15px;
+    z-index: 10;
+}
+.QOLCustomizeView > .QOLCustomizeActions { width: fit-children; margin-top: 0px; }
+.QOLCustomizeChromeHandle { width: 100%; height: 28px; margin-bottom: 6px; }
+.QOLCustomizeChromeHandle > .ModalTitle { width: 100%; height: fit-children; text-align: left; margin: 0px; vertical-align: center; }
+.QOLCustomizeChromeHandle:hover { brightness: 1.3; }
+.QOLCustomizeChoices { height: fill-parent-flow(1); overflow: squish scroll; }
+#QOLCustomizeFields { height: fit-children; max-height: 600px; overflow: squish scroll; }
+.QOLCustomizeSearchWrap { width: 100%; height: 34px; margin-bottom: 8px; }
+.QOLCustomizeSearch
+{
+    width: 100%;
+    height: 100%;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#171717), to(#111111));
+    border: 1px solid rgba(220, 225, 220, 0.16);
+    border-radius: 6px;
+    padding: 0px 8px 0px 28px;
+    font-family: oracle;
+    font-size: 13px;
+    color: #d8e0dc;
+    text-align: left;
+    transition-property: border, brightness;
+    transition-duration: 0.16s;
+}
+.QOLCustomizeSearch:hover { border: 1px solid rgba(220, 225, 220, 0.28); }
+.QOLCustomizeSearch:focus
+{
+    border: 1px solid rgba(106, 231, 154, 0.28);
+    box-shadow: fill rgba(106, 231, 154, 0.04) 0px 0px 5px 0px;
+}
+.QOLCustomizeSearch #Contents,
+.QOLCustomizeSearch #TextEntryContents { width: 100%; height: 100%; vertical-align: center; }
+.QOLCustomizeSearch > Label,
+.QOLCustomizeSearch #TextEntryContents,
+.QOLCustomizeSearch #PlaceholderText
+{
+    font-family: oracle;
+    font-size: 13px;
+    color: #d8e0dc;
+    text-align: left;
+    vertical-align: center;
+    margin: 0px;
+}
+.QOLCustomizeSearch #PlaceholderText { color: #a8adab; }
+.QOLCustomizeSearch #TextEntryCursor { vertical-align: center; }
+.QOLCustomizeSearchIcon
+{
+    width: 14px;
+    height: 14px;
+    vertical-align: center;
+    margin-left: 9px;
+    wash-color: #8e9491;
+    opacity: 0.75;
+}
+.QOLCustomizeField { flow-children: down; width: 100%; height: fit-children; margin: 0px; padding: 8px 0px; background-color: none; border: 0px solid transparent; }
+.QOLCustomizeTools .QOLCustomizeField > Label { width: 100%; height: fit-children; white-space: normal; margin-bottom: 4px; font-size: 14px; letter-spacing: 0px; text-shadow: none; }
+.QOLCustomizeField.QOLCustomizeToggleRow {
+    flow-children: right;
+    width: 100%;
+    min-height: 36px;
+    margin: 0px;
+    padding: 8px 0px;
+    background-color: none;
+    border: 0px solid transparent;
+}
+.QOLCustomizeField.QOLCustomizeToggleRow > Label {
+    width: fill-parent-flow(1);
+    vertical-align: center;
+    margin-bottom: 0px;
+    font-size: 14px;
+    text-shadow: none;
+}
+.QOLCustomizeValueGroup { width: 100%; height: 28px; flow-children: right; vertical-align: center; }
+.QOLCustomizeFieldColor > .QOLCustomizeValueGroup { height: fit-children; }
+.QOLCustomizeUnit { vertical-align: center; margin: 0px 4px; min-width: 14px; opacity: 0.65; font-size: 13px; }
+.QOLCustomizeTools .QOLCustomizeField > .QOLCustomizeFieldError { width: 100%; color: #ed9898; margin: 3px 0px 0px 0px; font-size: 12px; }
+.QOLCustomizeFieldColor { flow-children: down; }
+.QOLCustomizeFieldColor > Label { width: 100%; }
+.QOLCustomizeActions { flow-children: right; margin-top: 8px; width: 100%; }
+.QOLCustomizeDropDown { background-image: url("s2r://panorama/images/control_icons/arrow_dropdown_png.vtex"); background-repeat: no-repeat; background-position: right 8px 50%; background-size: 16px 16px; }
+.QOLCustomizeDropDownItem.QOLSettingsDropDownItem { font-family: oracle; font-size: 14px; text-transform: none; letter-spacing: 0px; text-overflow: shrink; }
+.QOLCustomizeTools .QOLCustomizeFieldEnum > .QOLCustomizeDropDown { min-width: 0px; max-width: 10000px; width: 100%; height: 32px; min-height: 32px; max-height: 32px; margin: 4px 0px 0px 0px; padding: 4px 32px 4px 8px; text-align: left; }
+.QOLCustomizeTools .QOLCustomizeDropDown > .QOLCustomizeDropDownItem { text-align: left; horizontal-align: left; }
+.QOLCustomizeButton { padding: 5px 9px; margin: 2px; }
+.QOLCustomizeButton:disabled { opacity: 0.35; }
+.QOLCustomizeChoices .QOLCustomizeButton.Unavailable { opacity: 0.50; }
+.QOLCustomizeTools .QOLCustomizeInput.ValueInput {
+    width: 70px;
+    height: 28px;
+    margin: 0px 2px;
+    padding: 3px 4px;
+    text-align: center;
+    vertical-align: center;
+}
+.QOLCustomizeTools .QOLCustomizeInput.ValueInput:focus { box-shadow: none; }
+.QOLCustomizeTools .QOLCustomizeFieldColor .QOLCustomizeInput.ValueInput { width: 95px; text-align: left; }
+.QOLCustomizeTools .QOLCustomizeInput.ValueInput.Invalid,
+.QOLCustomizeTools .QOLCustomizeInput.ValueInput.Invalid:focus { border: 1px solid #ed7070; box-shadow: none; }
+.QOLCustomizeSwatch { width: 18px; height: 18px; margin-left: 6px; vertical-align: center; border: 1px solid #fff4; border-radius: 2px; }
+.QOLCustomizeColorEditor { width: 100%; height: fit-children; flow-children: down; }
+.QOLCustomizePaletteWindow {
+    width: 400px;
+    height: fit-children;
+    flow-children: down;
+    overflow: squish squish;
+    align: right top;
+    margin: 15px 432px 15px 0px;
+    z-index: 10;
+}
+.QOLCustomizePaletteDock { width: 100%; height: fit-children; flow-children: down; overflow: squish squish; }
+.QOLCustomizeNativePicker { horizontal-align: center; margin: 6px 0px; }
+.QOLCustomizePalette { width: 100%; flow-children: right-wrap; margin-top: 4px; margin-bottom: 4px; }
+.QOLCustomizeTools .QOLCustomizePaletteToggle { width: fill-parent-flow(1); height: 28px; flow-children: right; padding: 3px 6px; margin: 0px 4px; border-radius: 3px; box-shadow: none; }
+.QOLCustomizeTools .QOLCustomizePaletteToggle > Label { width: fill-parent-flow(1); vertical-align: center; font-size: 12px; letter-spacing: 0px; text-transform: none; }
+.QOLCustomizeColorChoice { width: 22px; height: 22px; margin: 2px; border: 2px solid transparent; border-radius: 2px; }
+.QOLCustomizeColorChoice:hover,
+.QOLCustomizeColorChoice.Active { border: 2px solid white; }
+.QOLCustomizeChoices .QOLCustomizeButton { width: 100%; margin-left: 0px; margin-right: 0px; }
+.QOLCustomizeCatalog .QOLCustomizeChoices .QOLCustomizeButtonLabel { width: 100%; font-size: 14px; letter-spacing: 0px; text-transform: none; white-space: normal; }
+.QOLCustomizeFrame {
+    horizontal-align: left;
+    vertical-align: top;
+    border: 1px solid transparent;
+    background-color: transparent;
+    transition-property: border;
+    transition-duration: 0.1s;
+}
+.QOLCustomizeOutline { align: left top; background-color: transparent; border: 1px solid transparent; }
+.QOLCustomizeCorners { align: left top; z-index: 6; }
+.QOLCustomizeGestureOutline {
+    align: left top;
+    z-index: 7;
+    border: 2px solid #7fe5b8;
+    background-color: transparent;
+    box-shadow: none;
+}
+.QOLCustomizeOverlay .QOLCustomizeFrame:hover .QOLCustomizeOutline {
+    border: 1px solid rgba(102, 204, 153, 0.75);
+    background-color: transparent;
+    box-shadow: none;
+}
+.QOLCustomizeOverlay .QOLCustomizeFrame.Selected .QOLCustomizeOutline {
+    border: 2px solid #66cc99;
+    background-color: transparent;
+    box-shadow: none;
+}
+.QOLCustomizeTools .QOLCustomizeValueGroup {
+    width: 100%;
+    flow-children: right;
+    vertical-align: center;
+}
+.QOLCustomizeTools .SliderContainer {
+    width: fill-parent-flow(1);
+    vertical-align: center;
+    margin-right: 6px;
+    height: 24px;
+}
+.QOLCustomizeTools .HorizontalSlider {
+    width: 100%;
+    vertical-align: center;
+}
+.QOLCustomizeOverlay .HorizontalSlider .SliderThumb,
+.QOLCustomizeOverlay .HorizontalSlider:hover .SliderThumb,
+.QOLCustomizeOverlay .HorizontalSlider:active .SliderThumb { box-shadow: none; }
+.QOLCustomizeTools .QOLCustomizeUnit { vertical-align: center; margin-left: 2px; }
+.QOLCustomizeResize { align: right bottom; width: 24px; height: 24px; z-index: 4; background-color: transparent; border: 0px; overflow: noclip; }
+.QOLCustomizeFrame, .QOLCustomizeCorners { overflow: noclip; }
+.QOLCustomizeResizeMarker { align: left top; width: 24px; height: 24px; border-right: 2px solid #66cc99; border-bottom: 2px solid #66cc99; background-color: #121816; }
+.QOLCustomizeOverlay .QOLCustomizeFrame.SmallTarget.Selected.Capturing { border: 1px solid transparent; }
+.QOLCustomizeOverlay .QOLCustomizeFrame.SmallTarget.Selected { border: 1px dashed rgba(102, 204, 153, 0.45); }
+.QOLCustomizeTools .QOLCustomizeResetRow { width: 100%; flow-children: right; margin-top: 8px; }
+.QOLCustomizeHistory { width: 100%; height: 32px; flow-children: right; margin-top: 4px; }
+.QOLCustomizeTools .QOLCustomizeQuiet { height: 28px; margin: 0px 2px; padding: 4px 8px; background-color: transparent; border: 1px solid transparent; box-shadow: none; }
+.QOLCustomizeTools .QOLCustomizeQuiet > Label { font-size: 12px; letter-spacing: 0px; text-transform: none; color: #bac6c0; }
+.QOLCustomizeTools .QOLCustomizeQuiet:hover { background-color: rgba(210, 224, 216, 0.06); border-color: rgba(210, 224, 216, 0.15); brightness: 1.06; }
+.QOLCustomizeTools .QOLCustomizeQuiet:hover > Label { color: #eef6f0; }
+.QOLCustomizeTools .QOLCustomizeReset { width: fill-parent-flow(1); min-width: 0px; height: 36px; margin: 0px 2px; padding: 4px; border: 1px solid rgba(210, 224, 216, 0.3); box-shadow: none; }
+.QOLCustomizeTools .QOLCustomizeReset > Label { width: 100%; height: fit-children; align: center center; text-align: center; white-space: normal; font-size: 12px; letter-spacing: 0px; text-transform: none; }
+.QOLCustomizeTools .QOLCustomizeButton:focus { border-color: #66cc99; }
+.QOLCustomizeFooter { width: 100%; flow-children: right; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.QOLCustomizeTools .QOLCustomizeFooter > .QOLCustomizeButton { width: fill-parent-flow(1); height: 32px; margin: 0px 2px 4px 2px; }
+.QOLCustomizeTools .QOLCustomizeFooter .QOLCustomizeButtonLabel { align: center center; }
+.QOLCustomizeTools .QOLCustomizeButton:hover,
+.QOLCustomizeTools .QOLCustomizeButton:active { transform: none; }
+.QOLCustomizeAvailability { margin-bottom: 0px; }
+.QOLCustomizeResize:hover .QOLCustomizeResizeMarker { background-color: #66cc99; }
+.QOLCustomizeResize.TopLeft { align: left top; }
+.QOLCustomizeResizeMarker.TopLeft { border-right: 0px; border-bottom: 0px; border-left: 2px solid #66cc99; border-top: 2px solid #66cc99; }
+.QOLCustomizeResize.TopRight { align: right top; }
+.QOLCustomizeResizeMarker.TopRight { border-bottom: 0px; border-top: 2px solid #66cc99; }
+.QOLCustomizeResize.BottomLeft { align: left bottom; }
+.QOLCustomizeResizeMarker.BottomLeft { border-right: 0px; border-left: 2px solid #66cc99; }
+.QOLCustomizeTools > .ModalInstructions,
+#QOLCustomizeFields > .ModalInstructions { width: 100%; white-space: normal; height: fit-children; }
+.QOLCustomizeLaunch { flow-children: down; width: 100%; }
+.QOLCustomizeLaunch > .ModalInstructions { width: 100%; height: fit-children; white-space: normal; margin-bottom: 8px; }
+.QOLCustomizeLaunchOpen { width: 100%; height: 40px; margin: 8px 0px; }
+.QOLCustomizeLaunchGrid { width: 100%; height: fit-children; flow-children: down; }
+.QOLCustomizeLaunchRow { width: 100%; height: fit-children; flow-children: right; margin-bottom: 8px; }
+.QOLCustomizeLaunchElement,
+.QOLCustomizeLaunchSpacer { width: fill-parent-flow(1); min-width: 0px; }
+.QOLCustomizeLaunchElement { min-height: 44px; margin: 0px; padding: 8px 12px; }
+.QOLCustomizeLaunchElement:first-child { margin-right: 8px; }
+.QOLCustomizeLaunch .QOLCustomizeButtonLabel { width: 100%; height: fit-children; vertical-align: center; white-space: normal; font-size: 14px; letter-spacing: 0px; text-transform: none; }
+.QOLCustomizeLaunchElement > .QOLCustomizeButtonLabel { text-align: center; }
+.QOLCustomizeLaunchOpen > .QOLCustomizeButtonLabel { text-align: center; }
+.QOLCustomizeLaunch .QOLCustomizeButton:focus { border-color: #66cc99; }
+
+.QOLCustomizeGuideLine {
+    background-color: rgba(102, 204, 153, 0.75);
+    z-index: 8;
+}
+.QOLCustomizeGuideLine.Vertical {
+    width: 1px;
+    height: 100%;
+}
+.QOLCustomizeGuideLine.Horizontal {
+    height: 1px;
+    width: 100%;
+}
