@@ -25,9 +25,21 @@ test("native keyboard components receive scaled glyph presentation without recur
     for (const entry of ["citadel_ui_binding.css", "citadel_ui_keyboard_glyph.css"]) {
         const css = readStyleSource("panorama/styles/" + entry);
         assert.match(css, /QOLKeyboardTheme5 CitadelBinding\.Key\.IsPressed Label/, entry + " receives the active theme cascade");
-        assert.match(css, /CitadelKeyboardGlyph Label\s*\{[^}]*font-size:\s*16px;[^}]*line-height:\s*0px;/, entry);
+        assert.match(css, /CitadelKeyboardGlyph Label\s*\{[^}]*font-size:\s*16px;[^}]*line-height:\s*normal;/, entry);
+        assert.doesNotMatch(css, /line-height:\s*0px;/, entry + " must not collapse native key labels");
     }
     env.feature.onDisable(); env.clock.advance(350); assert.deepEqual(env.clock.errors, []);
+});
+
+test("native binding presentation cannot stretch outer keys over their CSS layout geometry", () => {
+    const css = readStyleSource("panorama/styles/citadel_ui_binding.css");
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const outer = rules.filter(([, selector]) => selector.trim().endsWith(".AllBindingsScope CitadelBinding"));
+    assert.equal(outer.length, 1, "exercise the component rule that also matches created outer bindings");
+    assert.doesNotMatch(outer[0][2], /(?:width|height|margin):/,
+        "outer binding geometry belongs to key classes, not the native component's fill rule");
+    assert.match(css, /CitadelBinding \.Contents\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;/,
+        "only the inner contents should fill the key");
 });
 
 test("keyboard themes release their key, label and mouse colors even when DownActivated remains", () => {

@@ -11,10 +11,9 @@
 
 .keyboard_overlay_active #QOLKeyboardOverlayRoot .AllBindingsScope CitadelBinding
 {
-	width: 100%;
-	height: 100%;
+	/* Outer key dimensions and spacing belong to the shared layout classes.
+	 * A percentage here overrides them and stretches flow-layout keys. */
 	padding: 0px;
-	margin: 0px 2px;
 	border: 2px solid #ffffff30;
 	border-radius: 8px;
 	background-color: #ffffff00;

@@ -10,7 +10,7 @@
 {
 	color: #ffffff;
 	font-size: 16px;
-	line-height: 0px;
+	line-height: normal;
 }
 
 .keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox .light .KeyboardKeyGlyphContainer

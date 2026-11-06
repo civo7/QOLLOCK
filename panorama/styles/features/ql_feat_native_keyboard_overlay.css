@@ -123,7 +123,7 @@
     margin: 0px;
     width: fit-children;
     height: fit-children;
-    line-height: 0px;
+    line-height: normal;
 }
 
 .keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox CitadelKeyboardGlyph.light Label
