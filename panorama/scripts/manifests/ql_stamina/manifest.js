@@ -78,7 +78,10 @@
                 const stored = Number.isFinite(raw) ? raw : QOL_DEFAULT_CONFIG.STAMINA_CHARGE_ANGLE;
                 const rotation = QOL_UTILS.ShortestDegreesDelta(0, Q.presentation.toDisplayValue("STAMINA_CHARGE_ANGLE", stored));
                 const color = P.resolvePaletteColor(cfg.STAMINA_CHARGE_COLOR);
-                model = { active: !!rotation || !!color, color, rotation, colorStyles: color ? { borderColor: color } : {} };
+                // element_charges.css defines 8px logical borders. Own the full
+                // border so changing its color at a custom ui-scale cannot carry
+                // native resolved border geometry into the next color update.
+                model = { active: !!rotation || !!color, color, rotation, colorStyles: color ? { border: "8px solid " + color } : {} };
                 nextSearchMs = 0;
                 update();
                 if (model.active && !loop) loop = Q.core.Scheduler.createPollLoop(update, 0.5, ctx.id);

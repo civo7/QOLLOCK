@@ -223,6 +223,8 @@ selected only when its content has layout; otherwise the active owner is used by
 both editor and gameplay manifest. Stamina frames measure the native foreground
 pips rather than an unrelated ability-charge widget.
 The stamina runtime first resolves the same named dash owner as the editor.
+Tint writes the complete native logical border rather than a color-only border
+component, so palette changes cannot reuse scale-resolved border geometry.
 Resetting rotation/color releases the owned native style overrides, matching
 initial default startup instead of leaving a forced transform or wash behind.
 

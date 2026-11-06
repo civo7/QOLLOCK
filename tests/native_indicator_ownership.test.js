@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const { readStyleSource } = require("./helpers/style_source");
 
 function setup(id, overrides = {}) {
     const env = createHud({ inHideout: false }); env.assertLoaded();
@@ -45,6 +46,17 @@ function nativeTarget(env, parent = targetScope(env)) {
     const shape = env.add(scaled, "", ["target_shape"]);
     return { root, instance, unscaled, hint, scaled, scaledHint, shape };
 }
+
+test("red diamond keeps a fixed native canvas so ui-scale changes its extent, including small and kill states", () => {
+    const css = readStyleSource("panorama/styles/ability_hud_element_unit_target.css");
+    for (const selector of [".red_diamond_active .target_shape", ".red_diamond_active .shiv_can_kill .target_shape",
+        ".red_diamond_active .small_unit_target .target_shape"]) {
+        const rule = css.slice(css.indexOf("\n" + selector + "\n{"));
+        const body = rule.slice(rule.indexOf("{"), rule.indexOf("}"));
+        assert.match(body, /width:\s*300px;/, selector);
+        assert.match(body, /height:\s*300px;/, selector);
+    }
+});
 
 test("target geometry discovers only the customized channel and releases it independently", () => {
     const env = setup("ql_target_shapes", { UNIT_TARGET_SIZE: 200 }), target = nativeTarget(env);

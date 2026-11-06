@@ -38,18 +38,18 @@ test("stamina follows captured breadcrumbs and living replacements without whole
     let wholeHudScans = 0;
     env.root.FindChildrenWithClassTraverse = name => { wholeHudScans++; return find(name); };
     env.feature.onEnable(); env.clock.advance(1200);
-    assert.equal(first.foreground.style.borderColor, "#44e3ff");
+    assert.equal(first.foreground.style.border, "8px solid #44e3ff");
     assert.equal(first.container.style.transform, "rotateZ(45deg)");
-    assert.equal(decoy.foreground.style.borderColor, undefined, "the captured dash path wins over other charge containers");
+    assert.equal(decoy.foreground.style.border, undefined, "the captured dash path wins over other charge containers");
     assert.equal(wholeHudScans, 0, "an active native path cannot scan the full HUD every tick");
     first.core.SetParent(env.add(null, "RetiredCore"));
     const next = mount(); env.clock.advance(600);
-    assert.equal(first.foreground.style.borderColor, undefined);
+    assert.equal(first.foreground.style.border, undefined);
     assert.equal(first.container.style.transform, undefined);
-    assert.equal(next.foreground.style.borderColor, "#44e3ff");
+    assert.equal(next.foreground.style.border, "8px solid #44e3ff");
     assert.equal(wholeHudScans, 0, "living owner replacement still resolves by breadcrumbs");
     env.feature.onDisable();
-    assert.equal(next.foreground.style.borderColor, undefined);
+    assert.equal(next.foreground.style.border, undefined);
     assert.equal(next.container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
@@ -63,21 +63,38 @@ test("native stamina settings suspend polling and custom color resumes it reacti
     assert.equal(env.clock.pendingCount(), pending, "native presentation has no feature poll");
     env.cfg.STAMINA_CHARGE_COLOR = env.Q.utils.EncodeHexColor("#000000");
     env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.borderColor, "#000000");
+    assert.equal(native.foreground.style.border, "8px solid #000000");
     assert.equal(env.clock.pendingCount(), pending + 1);
     for (const state of ["charging", "draining", "disabled", "drained"]) {
         native.charge.AddClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.borderColor, undefined, state + " keeps its native feedback");
-        assert.equal(native.drained.style.borderColor, "#000000");
+        assert.equal(native.foreground.style.border, undefined, state + " keeps its native feedback");
+        assert.equal(native.drained.style.border, "8px solid #000000");
         native.charge.RemoveClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.borderColor, "#000000");
+        assert.equal(native.foreground.style.border, "8px solid #000000");
     }
     env.cfg.STAMINA_CHARGE_COLOR = 0; env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.borderColor, undefined);
-    assert.equal(native.drained.style.borderColor, undefined);
+    assert.equal(native.foreground.style.border, undefined);
+    assert.equal(native.drained.style.border, undefined);
     assert.equal(env.clock.pendingCount(), pending);
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
+});
+
+test("scaled stamina tint writes stable logical border geometry across feedback and palette changes", () => {
+    const env = setup(), native = env.ring(env.root);
+    native.container.style.uiScale = "235%";
+    env.feature.onEnable();
+    for (const color of [3, 4, 13, 8]) {
+        env.cfg.STAMINA_CHARGE_COLOR = color; env.feature.onSettingsChanged();
+        native.charge.AddClass("charging"); env.clock.advance(600);
+        assert.equal(native.foreground.style.border, undefined, "charging resumes the native feedback border");
+        native.charge.RemoveClass("charging"); env.clock.advance(600);
+        assert.equal(native.foreground.style.border, "8px solid " + env.Q.core.panel.resolvePaletteColor(color));
+    }
+    env.cfg.STAMINA_CHARGE_COLOR = 0; env.feature.onSettingsChanged();
+    assert.equal(native.foreground.style.border, undefined);
+    assert.equal(native.container.style.uiScale, "235%");
+    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
 test("missing stamina sources back off and recover when native charges appear", () => {
@@ -92,7 +109,7 @@ test("missing stamina sources back off and recover when native charges appear", 
     assert.ok(searches <= 4, `missing stamina triggered ${searches} broad scans`);
     const native = env.ring(env.root);
     env.clock.advance(2000);
-    assert.equal(native.foreground.style.borderColor, "#44e3ff");
+    assert.equal(native.foreground.style.border, "8px solid #44e3ff");
     assert.equal(native.container.style.transform, "rotateZ(45deg)");
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
@@ -109,12 +126,12 @@ test("Default preset releases native stamina border tint through the settings-to
     const drained = $.CreatePanel("Panel", charge, ""); drained.AddClass("charge_drained");
     Object.assign(g.MOD_CONFIG, { STAMINA_CHARGE_COLOR: 13, STAMINA_CHARGE_ANGLE: 90 });
     g.SaveAndSync(); env.clock.advance(1000);
-    assert.equal(foreground.style.borderColor, "#44e3ff");
-    assert.equal(drained.style.borderColor, "#44e3ff");
+    assert.equal(foreground.style.border, "8px solid #44e3ff");
+    assert.equal(drained.style.border, "8px solid #44e3ff");
     assert.equal(g.ApplyPresetByName("Default"), true); env.clock.advance(1000);
     assert.equal(Q.core.ConfigStore.get("ql_stamina", "STAMINA_CHARGE_COLOR"), 0);
-    assert.equal(foreground.style.borderColor, undefined, "a void alias clear cannot strand the old tint");
-    assert.equal(drained.style.borderColor, undefined);
+    assert.equal(foreground.style.border, undefined, "a void alias clear cannot strand the old tint");
+    assert.equal(drained.style.border, undefined);
     assert.equal(container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
@@ -137,11 +154,11 @@ test("stamina instance handoff keeps native transform baseline and retries rotat
     next.onEnable(); assert.equal(native.container.style.transform, "translateX(8px) rotateZ(90deg)");
     reject = false; env.clock.advance(300);
     assert.equal(native.container.style.transform, "translateX(8px) rotateZ(90deg)");
-    assert.ok(native.foreground.style.borderColor);
+    assert.ok(native.foreground.style.border);
     reject = true; next.onDisable();
     reject = false; env.clock.advance(300);
     assert.equal(native.container.style.transform, "translateX(8px)");
-    assert.equal(native.foreground.style.borderColor, undefined);
+    assert.equal(native.foreground.style.border, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -226,17 +243,17 @@ test("stamina follows living ring/HUD generations, retries native restore and co
     first.foreground.ClearPropertyFromCode = prop => reject ? false : clear(prop);
     env.clock.advance(600);
     assert.equal(second.container.style.transform, "rotateZ(45deg)");
-    assert.equal(first.foreground.style.borderColor, env.Q.core.panel.resolvePaletteColor(13));
+    assert.equal(first.foreground.style.border, "8px solid " + env.Q.core.panel.resolvePaletteColor(13));
     reject = false; env.clock.advance(600);
     assert.equal(first.container.style.transform, "translateX(3px)");
-    assert.equal(first.foreground.style.borderColor, undefined);
+    assert.equal(first.foreground.style.border, undefined);
     const currentHud = env.add(null, "Hud", [], "CitadelHud"), current = env.ring(currentHud);
     env.$.GetContextPanel = () => currentHud; env.clock.advance(600);
     assert.equal(second.container.style.transform, undefined);
     assert.equal(current.container.style.transform, "rotateZ(45deg)");
     env.feature.onDisable();
     assert.equal(current.container.style.transform, undefined);
-    assert.equal(current.foreground.style.borderColor, undefined);
+    assert.equal(current.foreground.style.border, undefined);
     env.cfg.STAMINA_CHARGE_ANGLE = 180; env.feature.onSettingsChanged(); env.clock.advance(1500);
     assert.equal(current.container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
@@ -246,7 +263,7 @@ test("stamina cannot style a loading-root lookalike and retries partially reject
     const env = setup();
     const loading = env.add(null, "LoadingRoot"), fake = env.ring(loading);
     env.$.GetContextPanel = () => loading; env.feature.onEnable();
-    assert.equal(fake.container.style.transform, undefined); assert.equal(fake.foreground.style.borderColor, undefined);
+    assert.equal(fake.container.style.transform, undefined); assert.equal(fake.foreground.style.border, undefined);
     const current = env.ring(env.root); env.$.GetContextPanel = () => env.root;
     let reject = true;
     current.container.style = new Proxy({}, { set(target, key, value) {

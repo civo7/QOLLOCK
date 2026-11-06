@@ -40,8 +40,10 @@
 
 .red_diamond_active .target_shape
 {
-	width: 100%;
-	height: 100%;
+	/* Match native scaled_panel's logical canvas. Percentages resolve against
+	 * that parent and cancel ui-scale sizing, magnifying only border thickness. */
+	width: 300px;
+	height: 300px;
 	position: 0px 14% 0px;
 }
 
@@ -75,8 +77,8 @@
 
 .red_diamond_active .shiv_can_kill .target_shape
 {
-	width: 100%;
-	height: 100%;
+	width: 300px;
+	height: 300px;
 	animation-name: can_kill_pulse;
 	animation-duration: 0.3s;
 	animation-iteration-count: 1;
@@ -89,8 +91,8 @@
 
 .red_diamond_active .small_unit_target .target_shape
 {
-	width: 100%;
-	height: 100%;
+	width: 300px;
+	height: 300px;
 }
 
 .red_diamond_active .locking_on .lockon_progress,.red_diamond_active .locking_on .lockon_progress_inner
