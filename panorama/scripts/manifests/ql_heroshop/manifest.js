@@ -36,7 +36,7 @@
             const mainResolver = QOL.panelCache.createIdResolver("MainPanel", {
                 retryMs: 2000, ownerPath: ["Shop"]
             });
-            const owners = P.createNativeStyleOwner();
+            const owners = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let shop = null, main = null, model = null, loop = null, pending = null, enabled = false;
 
             const number = (cfg, key) => QOL.settings.readNumber(key, cfg[key]);
@@ -52,10 +52,15 @@
                 const scale = number(cfg, "SHOP_SCALE"), opacity = U.NormalizeOpacityNumber(cfg.SHOP_OPACITY ?? 1, 1);
                 const hidden = !on(cfg, "HUD_SHOP_ENABLED");
                 const styles = {};
-                // Preserve paired-margin offset units. At zero, release the override
-                // so native/training/simplified shop CSS remains authoritative.
-                if (x !== 0) { styles.marginLeft = x + "px"; styles.marginRight = -x + "px"; }
-                if (y !== 0) { styles.marginTop = -y + "px"; styles.marginBottom = y + "px"; }
+                // Native #Shop flows left; MainPanel is its only flowing child
+                // and has fixed native dimensions. Leave that flow for offsets
+                // so margins cannot consume its layout or couple the two axes.
+                if (x !== 0 || y !== 0) {
+                    styles.ignoreParentFlow = "true";
+                    styles.horizontalAlign = "right";
+                    if (x !== 0) styles.x = x + "px";
+                    if (y !== 0) styles.y = -y + "px";
+                }
                 if (scale !== 1) styles.uiScale = Math.round(scale * 100) + "%";
                 if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 if (hidden) styles.visibility = "collapse";

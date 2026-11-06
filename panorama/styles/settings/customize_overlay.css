@@ -10,6 +10,7 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 {
 	width: 100%;
 	height: 100%;
+	overflow: noclip;
 	z-index: 1000;
 }
 

@@ -66,7 +66,7 @@ test("Quick Buy overflow opens verified layout owners through their own native s
     const match = report.matches[0];
     assert.equal(match.file, "panorama/styles/features/ql_feat_native_hud.css");
     assert.equal(match.selectedLayoutRoute, true);
-    assert.deepEqual(match.selector.split(",").map(selector => selector.trim()),
+    assert.deepEqual(match.selector.split(",").map(selector => selector.trim()).filter(selector => selector.startsWith(".qol_free_quickbuy_placement")),
         [".qol_free_quickbuy_placement #StatsAndModsContainer", ".qol_free_quickbuy_placement #StatsAndModsContainer #LowerLeft"]);
     assert.deepEqual(match.declarations.map(item => [item.property, item.value]), [["overflow", "noclip"]]);
 });
@@ -87,6 +87,38 @@ test("shop overflow projection leaves native scrolling alone and combines geomet
     refresh(); assert.equal(unclipped(), false);
     registry.disable("ql_heroshop");
     assert.deepEqual(env.clock.errors, []);
+});
+
+test("inventory and souls placement release ultrawide clipping only while their geometry owners are active", () => {
+    const env = setup(), registry = env.Q.core.FeatureRegistry;
+    env.Q.core.ConfigAdapter.loadFromFlat({ ITEMS_X_OFFSET: 0, ITEMS_Y_OFFSET: 0, ITEMS_SCALE: 100,
+        SOULS_X_OFFSET: 0, SOULS_Y_OFFSET: 0, SOULS_SCALE: 100 });
+    const refresh = () => env.Q.core.hud.refreshRootClasses(env.root);
+    const free = () => env.root.BHasClass("qol_free_inventory_placement");
+    refresh(); assert.equal(free(), false);
+    registry.enable("ql_items"); env.Q.core.ConfigStore.set("ql_items", "ITEMS_X_OFFSET", -700);
+    refresh(); assert.equal(free(), true);
+    registry.disable("ql_items"); refresh(); assert.equal(free(), false);
+    registry.enable("ql_presentation_scale"); env.Q.core.ConfigStore.set("ql_presentation_scale", "ITEMS_SCALE", 135);
+    refresh(); assert.equal(free(), true);
+    registry.disable("ql_presentation_scale"); refresh(); assert.equal(free(), false);
+    registry.enable("ql_souls"); env.Q.core.ConfigStore.set("ql_souls", "SOULS_Y_OFFSET", 400);
+    refresh(); assert.equal(free(), true);
+    env.Q.core.ConfigStore.set("ql_souls", "SOULS_Y_OFFSET", 0); refresh(); assert.equal(free(), false);
+});
+
+test("customized inventory releases only its verified ancestor and container overflow", () => {
+    const report = inspect({ root: path.resolve(__dirname, ".."), token: ".qol_free_inventory_placement", property: "overflow", layout: "panorama/layout/hud.xml" });
+    assert.ok(report.matches.length > 0);
+    const selectors = report.matches.flatMap(match => {
+        assert.equal(match.selectedLayoutRoute, true);
+        assert.equal(match.file, "panorama/styles/features/ql_feat_native_hud.css");
+        assert.ok(match.declarations.some(row => row.property === "overflow" && row.value === "noclip"));
+        return match.selector.split(",").map(selector => selector.trim()).filter(selector => selector.startsWith(".qol_free_inventory_placement"));
+    });
+    assert.deepEqual(selectors, [".qol_free_inventory_placement #StatsAndModsContainer",
+        ".qol_free_inventory_placement #StatsAndModsContainer #LowerLeft",
+        ".qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer"]);
 });
 
 function setup() {

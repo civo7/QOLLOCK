@@ -66,8 +66,13 @@ while storage keeps the JSON envelope. The catalog includes native
 HUD families, overlays, map/shop states and additions in other script contexts.
 
 The shop surface uses `Shop/MainPanel`, while recent purchases use the sibling
-`Shop/NavPanel/RecentPurchasesPanel` from the native shop layout. Properties exposes
-the feature's existing content modes, filters and notification lifetime/count
+`Shop/NavPanel/RecentPurchasesPanel` from the native shop layout.
+Shop offsets temporarily remove MainPanel from the native leftward flow while
+retaining its right docking and native dimensions. Independent x/y offsets do
+not consume flow space or overwrite simplified/training margins; zero offsets
+release the flow/alignment overrides. Navigation and recent purchases keep their
+own placement.
+Properties exposes the feature's existing content modes, filters and notification lifetime/count
 alongside appearance and visibility. Quick Buy has a scoped action in Shop as well
 as a shortcut in Customize. Its frame measures the compact HUD contents, including
 enhanced prices and upcoming items. Runtime moves and scales the native Quick Buy
@@ -77,6 +82,9 @@ events, with ordinary discovery as recovery. The shop queue and summary retain
 native docking and scrolling. Customized geometry releases ancestor clipping on
 LowerLeft and StatsAndModsContainer through the shared root-class projector.
 Reset or disabling its presentation owner restores native ancestor clipping.
+Customized inventory and souls geometry releases the same LowerLeft/StatsAndMods
+clipping, including the centered 21:9 clamp, without changing native icon clipping
+or the HUD's aspect-ratio dimensions. Reset and owner disable restore it.
 Minimap Location Text has independent offsets, scale and a
 visibility switch. Its native district gate, rotation and content remain intact.
 Base minimap exposes its overall

@@ -292,18 +292,18 @@ test("shop layout follows replacement MainPanel with unchanged settings", () => 
     assert.equal(Q.core.ConfigStore.get("ql_heroshop", "SHOP_OFFSET_X"), 100);
     hud.clock.advance(2200);
     assert.deepEqual(hud.clock.errors, []);
-    assert.equal(first.style.marginLeft, "100px");
+    assert.equal(first.style.x, "100px");
     first.DeleteAsync(0);
     hud.clock.advance(1);
     const replacement = $.CreatePanel("Panel", shop, "MainPanel");
     hud.clock.advance(2200);
-    assert.equal(replacement.style.marginLeft, "100px");
+    assert.equal(replacement.style.x, "100px");
     shop.DeleteAsync(0);
     hud.clock.advance(1);
     const newShop = $.CreatePanel("Panel", hud.root, "CitadelHudHeroShop");
     const newMain = $.CreatePanel("Panel", newShop, "MainPanel");
     hud.clock.advance(2200);
-    assert.equal(newMain.style.marginLeft, "100px");
+    assert.equal(newMain.style.x, "100px");
     assert.deepEqual(hud.clock.errors, []);
 });
 

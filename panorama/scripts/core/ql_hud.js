@@ -688,11 +688,15 @@
         const freeQuickbuyPlacement = available("ql_presentation_scale") && (
             moved(["QUICKBUY_X_OFFSET", "QUICKBUY_Y_OFFSET"]) ||
             (cfg?.QUICKBUY_SCALE != null && Number(cfg.QUICKBUY_SCALE) !== 100));
+        const freeInventoryPlacement = (available("ql_items") && moved(["ITEMS_X_OFFSET", "ITEMS_Y_OFFSET"])) ||
+            (available("ql_souls") && moved(["SOULS_X_OFFSET", "SOULS_Y_OFFSET"])) ||
+            (available("ql_presentation_scale") && ["ITEMS_SCALE", "SOULS_SCALE"].some(key => cfg?.[key] != null && Number(cfg[key]) !== 100));
 
         const staticSig = [
             freeReticlePlacement,
             freeShopPlacement,
             freeQuickbuyPlacement,
+            freeInventoryPlacement,
             hideoutConnected ? 1 : 0,
             cfg?.ENABLE_AMMO_STATUS,
             cfg?.ENABLE_HIDE_MAGAZINE,
@@ -790,6 +794,7 @@
                 ["qol_free_reticle_placement", freeReticlePlacement],
                 ["qol_free_shop_placement", freeShopPlacement],
                 ["qol_free_quickbuy_placement", freeQuickbuyPlacement],
+                ["qol_free_inventory_placement", freeInventoryPlacement],
                 ["hide_ammo_custom", cfg?.ENABLE_AMMO_STATUS === 0],
                 ["hide_magazine_active", cfg?.ENABLE_HIDE_MAGAZINE === 1],
                 ["hide_current_ammo_active", cfg?.ENABLE_HIDE_AMMO_ALL === 1],

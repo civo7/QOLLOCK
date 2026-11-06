@@ -76,6 +76,27 @@ test("shop defaults preserve native animation and layout, including simplified C
     for (const [key, value] of Object.entries(native)) assert.equal(e.main.style[key], value);
 });
 
+test("shop axes use parent coordinates without consuming native flow space at every scale", () => {
+    const e = fixture(); e.enable();
+    e.main.style.marginLeft = "50px"; // Simplified mode's native stylesheet baseline.
+    for (const scale of [0.5, 0.8, 1, 1.35, 3]) {
+        e.configure({ SHOP_SCALE: scale, SHOP_OFFSET_X: 120, SHOP_OFFSET_Y: 0 });
+        assert.equal(e.main.style.x, "120px"); assert.equal(e.main.style.y, undefined);
+        assert.equal(e.main.style.ignoreParentFlow, "true");
+        assert.equal(e.main.style.horizontalAlign, "right", "matches native #Shop flow-children:left docking");
+        assert.equal(e.main.style.marginLeft, "50px");
+        assert.equal(e.main.style.marginRight, undefined); assert.equal(e.main.style.marginBottom, undefined);
+        e.configure({ SHOP_OFFSET_Y: 75 });
+        assert.equal(e.main.style.x, "120px"); assert.equal(e.main.style.y, "-75px");
+        assert.equal(e.main.style.width, undefined); assert.equal(e.main.style.height, undefined);
+        assert.equal(e.nav.style.x, undefined, "independent navigation/purchases stay native");
+        assert.equal(e.main.GetParent(), e.body);
+    }
+    e.configure({ SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0 });
+    assert.equal(e.main.style.ignoreParentFlow, undefined); assert.equal(e.main.style.horizontalAlign, undefined);
+    assert.equal(e.main.style.marginLeft, "50px"); e.clean();
+});
+
 test("shop presentation reuses the current HUD without searching the shop for Hud", () => {
     const e = fixture();
     const findHud = e.Q.core.panel.findHud;
@@ -99,10 +120,10 @@ test("shop offsets, scale, opacity and visibility react while the shop is closed
         HUD_SHOP_ENABLED: 0, ENABLE_SIMPLIFY_SHOP: 1, ENABLE_SIMPLIFY_ITEMS: 1,
         DISABLE_SHOP_BLUE: 1, ENABLE_SHOP_STATS: 1, ENABLE_SIMPLIFY_SHOP_STATS: 1,
         ENABLE_SHOP_RECENT_PURCHASES: 1 });
-    assert.equal(e.main.style.marginLeft, "125px");
-    assert.equal(e.main.style.marginRight, "-125px");
-    assert.equal(e.main.style.marginTop, "45px");
-    assert.equal(e.main.style.marginBottom, "-45px");
+    assert.equal(e.main.style.x, "125px");
+    assert.equal(e.main.style.marginRight, undefined);
+    assert.equal(e.main.style.y, "45px");
+    assert.equal(e.main.style.marginBottom, undefined);
     assert.equal(e.main.style.uiScale, "125%");
     assert.equal(e.main.style.opacity, "0.40");
     assert.equal(e.main.style.visibility, "collapse");
@@ -161,7 +182,7 @@ test("shop discovery binds late verified sources and bounds missing-source tree 
     assert.ok(searches >= 2 && searches <= 5, `bounded discovery performed ${searches} full searches`);
     const current = e.mount();
     e.clock.advance(1200);
-    assert.equal(current.main.style.marginLeft, "90px");
+    assert.equal(current.main.style.x, "90px");
     assert.equal(current.main.BHasClass("qol-hidden"), true);
     const stableSearches = searches;
     e.clock.advance(6000);
@@ -177,7 +198,7 @@ test("shop releases living replaced owners and independent MainPanel generations
     e.main.SetParent(e.orphan);
     const main = e.add(e.body, "MainPanel");
     e.clock.advance(1200);
-    assert.equal(main.style.marginLeft, "80px");
+    assert.equal(main.style.x, "80px");
     assert.equal(main.style.uiScale, "120%");
     assert.equal(main.BHasClass("qol-hidden"), true);
     for (const key of ["marginLeft", "marginRight", "uiScale", "opacity", "visibility"]) assert.equal(e.main.style[key], undefined);
@@ -189,8 +210,8 @@ test("shop releases living replaced owners and independent MainPanel generations
     assert.equal(e.shop.IsValid(), true, "previous native content is preserved");
     assert.equal(e.shop.BHasClass("simplify_shop_active"), false);
     assert.equal(e.shop.BHasClass("simplify_items_active"), false);
-    assert.equal(main.style.marginLeft, undefined);
-    assert.equal(next.main.style.marginLeft, "80px");
+    assert.equal(main.style.x, undefined);
+    assert.equal(next.main.style.x, "80px");
     assert.equal(next.main.style.opacity, "0.60");
     assert.equal(next.shop.BHasClass("simplify_shop_active"), true);
     assert.equal(next.main.GetParent(), next.body);
@@ -211,7 +232,7 @@ test("shop native partial writes and externally cleared owned classes retry with
     };
     e.configure({ SHOP_SCALE: 1.3, SHOP_OFFSET_X: 50, ENABLE_SIMPLIFY_SHOP: 1 });
     assert.equal(e.main.style.uiScale, undefined);
-    assert.equal(e.main.style.marginLeft, "50px", "successful portions can apply before the retry");
+    assert.equal(e.main.style.x, "50px", "successful portions can apply before the retry");
     e.clock.advance(1200);
     assert.ok(attempts() >= 2);
     assert.ok(classAttempts >= 2);
@@ -235,17 +256,17 @@ test("shop source replacement retries failed release and does not rewrite stable
     const clear = e.main.ClearPropertyFromCode;
     let releaseAttempts = 0;
     e.main.ClearPropertyFromCode = function(name) {
-        if (name === "margin" && releaseAttempts++ < 2) return false;
+        if (name === "ignore-parent-flow" && releaseAttempts++ < 2) return false;
         return clear.call(this, name);
     };
     e.body.SetParent(e.orphan);
     const body = e.add(e.shop, "Shop"), main = e.add(body, "MainPanel");
     e.clock.advance(1200);
-    assert.equal(main.style.marginLeft, "55px");
+    assert.equal(main.style.x, "55px");
     assert.equal(main.style.uiScale, "115%");
     e.clock.advance(1200);
     assert.ok(releaseAttempts >= 3);
-    assert.equal(e.main.style.marginLeft, undefined, "retired living owner remains tracked until native cleanup succeeds");
+    assert.equal(e.main.style.ignoreParentFlow, undefined, "retired living owner remains tracked until native cleanup succeeds");
     assert.equal(e.main.style.uiScale, undefined);
     assert.equal(e.body.IsValid(), true, "only owned presentation changes are released");
     e.clean();
@@ -257,14 +278,14 @@ test("shop restores native defaults and retries a transient ClearPropertyFromCod
     const clear = e.main.ClearPropertyFromCode;
     let clears = 0;
     e.main.ClearPropertyFromCode = function(name) {
-        if (name === "margin" && clears++ === 0) return false;
+        if (name === "ignore-parent-flow" && clears++ === 0) return false;
         return clear.call(this, name);
     };
     e.configure(baseline);
-    assert.equal(e.main.style.marginLeft, "60px", "failed cleanup remains pending");
+    assert.equal(e.main.style.ignoreParentFlow, "true", "failed cleanup remains pending");
     e.clock.advance(1200);
     assert.ok(clears >= 2);
-    for (const property of ["marginLeft", "marginRight", "marginTop", "marginBottom", "uiScale", "opacity"]) {
+    for (const property of ["x", "y", "ignoreParentFlow", "horizontalAlign", "uiScale", "opacity"]) {
         assert.equal(e.main.style[property], undefined, `${property} is restored through native clearing`);
     }
     e.clean();
@@ -273,15 +294,15 @@ test("shop restores native defaults and retries a transient ClearPropertyFromCod
 test("shop restores externally overwritten opacity and finishes rejected disable cleanup", () => {
     const e = fixture(); e.enable();
     e.configure({ SHOP_OPACITY: 0.4, SHOP_OFFSET_X: 60 });
-    e.main.style.opacity = "0.9"; e.main.style.marginLeft = "120px";
+    e.main.style.opacity = "0.9"; e.main.style.x = "120px";
     e.clock.advance(1200);
-    assert.equal(e.main.style.opacity, "0.40"); assert.equal(e.main.style.marginLeft, "60px");
+    assert.equal(e.main.style.opacity, "0.40"); assert.equal(e.main.style.x, "60px");
     const clear = e.main.ClearPropertyFromCode.bind(e.main); let reject = true;
     e.main.ClearPropertyFromCode = property => reject && property === "opacity" ? false : clear(property);
     e.Q.core.FeatureRegistry.disable("ql_heroshop");
     assert.equal(e.main.style.opacity, "0.40");
     reject = false; e.clock.advance(700);
-    assert.equal(e.main.style.opacity, undefined); assert.equal(e.main.style.marginLeft, undefined);
+    assert.equal(e.main.style.opacity, undefined); assert.equal(e.main.style.x, undefined);
     e.clean();
 });
 
@@ -296,13 +317,13 @@ test("shop transition bursts share one deferred refresh and shutdown cancels own
     assert.deepEqual(JSON.parse(JSON.stringify(work())), { id: "ql_heroshop", polls: 1, once: 1 });
     e.clean();
     assert.equal(work(), undefined);
-    assert.equal(e.main.style.marginLeft, undefined);
+    assert.equal(e.main.style.x, undefined);
     for (let i = 0; i < 10; i++) e.Q.core.EventBus.emit("engine:shop_opened");
     e.clock.advance(3000);
     assert.equal(work(), undefined);
-    assert.equal(e.main.style.marginLeft, undefined, "retired callbacks cannot reapply shop styles");
+    assert.equal(e.main.style.x, undefined, "retired callbacks cannot reapply shop styles");
     e.enable();
-    assert.equal(e.main.style.marginLeft, "70px");
+    assert.equal(e.main.style.x, "70px");
     assert.equal(e.shop.BHasClass("simplify_shop_active"), true);
     assert.deepEqual(JSON.parse(JSON.stringify(work())), { id: "ql_heroshop", polls: 1, once: 0 });
     e.clean();
@@ -320,7 +341,7 @@ test("shop failed enable releases a partly styled native generation and subscrip
     e.Q.core.FeatureRegistry.enable("ql_heroshop");
     e.Q.core.Scheduler.createPollLoop = createLoop;
     assert.equal(e.Q.core.FeatureRegistry.isEnabled("ql_heroshop"), false);
-    assert.equal(e.main.style.marginLeft, undefined);
+    assert.equal(e.main.style.x, undefined);
     assert.equal(e.main.style.uiScale, undefined);
     assert.equal(e.main.style.visibility, undefined);
     assert.equal(e.main.BHasClass("qol-hidden"), false);
@@ -329,6 +350,6 @@ test("shop failed enable releases a partly styled native generation and subscrip
     e.clock.advance(1);
     assert.equal(e.Q.core.Scheduler.getWorkSnapshot().some(row => row.id === "ql_heroshop"), false);
     e.enable();
-    assert.equal(e.main.style.marginLeft, "40px");
+    assert.equal(e.main.style.x, "40px");
     e.clean();
 });
