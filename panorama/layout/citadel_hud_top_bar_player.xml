@@ -156,16 +156,13 @@
 				<CitadelAbilityIcon id="AbilityButton4" class="abilityButton4" read_only="true" ability_slot="4" show_upgrade_pips="true" />
 			</Panel>
 			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: Unspent souls and souls per minute (SPM)      -->
+			<!-- QOLLOCK CUSTOM: Unspent souls and urn-tracker gold source     -->
 			<!-- ============================================================= -->
 			<Panel class="LeftRightFlow AlignHorizontalCenter UnSoulsValueContainer" hittest="false" hittestchildren="false">
 				<Label class="SpentSoulDisplay SpentSoulsTitle" text="Unspent:" />
 				<Label id="SpentSoulDisplay" class="SpentSoulDisplay" text="-" />
 			</Panel>
-			<Panel class="LeftRightFlow AlignHorizontalCenter SPMContainer" hittest="false" hittestchildren="false">
-				<Label id="HiddenGoldValue" class="hiddenGoldValue" html="true" text="{s:gold}" />
-				<Label id="PlayerSPMDisplay" class="playerSPMDisplay" text="0/m" />
-			</Panel>
+			<Label id="HiddenGoldValue" class="hiddenGoldValue" html="true" text="{s:gold}" hittest="false" />
 			<!-- ============================================================= -->
 			<!-- END QOLLOCK CUSTOM                                            -->
 			<!-- ============================================================= -->

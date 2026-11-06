@@ -1,0 +1,883 @@
+/* Settings tab content. */
+
+#SettingsWindow .ConfigSectionIconBtn
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 4px;
+	margin-right: 0px;
+	padding: 0px;
+	flow-children: none;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#SettingsWindow .ConfigSectionIconBtn .ConfigSectionIconBtnIcon
+{
+	width: 13px;
+	height: 13px;
+	margin-right: 0px;
+	align: center center;
+}
+
+#SettingsWindow #ConfigApplyBtn.ConfigSectionIconBtn .ConfigSectionIconBtnIcon
+{
+	width: 15px;
+	height: 15px;
+}
+
+#SettingsWindow .ConsoleTabNoteText
+{
+	width: 100%;
+	vertical-align: center;
+}
+
+#SettingsWindow .MogTabSiteLink
+{
+	width: fit-children;
+	padding: 0px;
+	margin: 0px;
+	background-color: none;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLinkLabel
+{
+	color: #6be8a2;
+	font-size: 13px;
+	font-weight: bold;
+	letter-spacing: 0.4px;
+	text-shadow: 0px 0px 8px rgba(107, 232, 162, 0.26);
+}
+
+#SettingsWindow .MogTabSiteLink:active .MogTabSiteLinkLabel
+{
+	color: #56c98a;
+}
+
+.ConfigTabInstruction
+{
+	margin-bottom: 12px;
+}
+
+.ConfigFeedbackLabel
+{
+	width: 100%;
+	margin-top: 2px;
+	margin-bottom: 10px;
+	color: #8b9598;
+	font-size: 12px;
+	letter-spacing: 0.2px;
+	text-transform: none;
+	text-overflow: shrink;
+	line-height: 16px;
+}
+
+.ConfigFeedbackLabel.FeedbackInfo
+{
+	color: #878072;
+	text-shadow: none;
+}
+
+.ConfigFeedbackLabel.FeedbackSuccess
+{
+	color: #cde5db;
+	text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.30);
+}
+
+.ConfigFeedbackLabel.FeedbackWarning
+{
+	color: #e7bf82;
+	text-shadow: 0px 0px 6px rgba(231, 191, 130, 0.26);
+}
+
+.ConfigFeedbackLabel.FeedbackError
+{
+	color: #e98d8d;
+	text-shadow: 0px 0px 6px rgba(233, 141, 141, 0.26);
+}
+
+.ConfigBuildActionSpacer
+{
+	width: fill-parent-flow(1.0);
+	height: 1px;
+}
+
+.ConfigBuildActionLeft,
+.ConfigBuildActionRight
+{
+	flow-children: right;
+	horizontal-align: left;
+	vertical-align: center;
+}
+
+#ConfigApplyBtn
+{
+	margin-right: 0px;
+}
+
+#ConfigApplyBtnRow
+{
+	margin-top: 2px;
+	margin-bottom: 8px;
+	overflow: noclip;
+}
+
+#ConfigApplyBtn Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 7px rgba(102, 204, 153, 0.4);
+}
+
+#ConfigApplyBtn:hover
+{
+	brightness: 1.09;
+	box-shadow: fill rgba(102, 204, 153, 0.18) 0px 0px 8px 0px;
+}
+
+#ConfigCopyBtn
+{
+	horizontal-align: left;
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 0px;
+}
+
+#ConfigApplyBtn
+{
+	border: 1px solid #66cc99;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #66cc99 ), to( #337755 ) );
+	horizontal-align: left;
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 0px;
+}
+
+#ConfigCopyBtn.SuccessState,
+#ConfigApplyBtn.SuccessState
+{
+	transform: none;
+	brightness: 1.22;
+}
+
+#ConfigCopyBtn.FailureState,
+#ConfigApplyBtn.FailureState
+{
+	transform: none;
+	animation-name: none;
+	brightness: 1.25;
+}
+
+#SettingsWindow #ConfigCopyBtn,
+#SettingsWindow #ConfigApplyBtn
+{
+	transition-property: brightness, border, box-shadow, background-color;
+	transition-duration: 0.20s;
+	transition-timing-function: ease-in-out;
+	width: 22px;
+	height: 22px;
+	animation-name: PulseActiveGreen;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#SettingsWindow #ConfigCopyBtn Label
+{
+	transition-property: color, text-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .ConfigIconBtnImage
+{
+	width: 16px;
+	height: 16px;
+	align: center center;
+	wash-color: #0f1512;
+	img-shadow: none;
+}
+
+#SettingsWindow #ConfigCopyBtn:hover,
+#SettingsWindow #ConfigApplyBtn:hover
+{
+	transform: none;
+}
+
+#SettingsWindow #ConfigCopyBtn:hover Label,
+#SettingsWindow #ConfigApplyBtn:hover Label
+{
+	text-shadow: 0px 0px 10px rgba(102, 204, 153, 0.55);
+	color: #ffffff;
+}
+
+#SettingsWindow #ConfigCopyBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #ffffff;
+	brightness: 1.35;
+	img-shadow: 0px 0px 7px rgba(95, 230, 162, 0.45);
+}
+
+#SettingsWindow #ConfigApplyBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #ffffff;
+	brightness: 1.35;
+	img-shadow: 0px 0px 9px rgba(95, 230, 162, 0.58);
+}
+
+#SettingsWindow #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #6be8a2;
+	text-shadow: 0px 0px 8px rgba(107, 232, 162, 0.24);
+}
+
+#SettingsWindow #ConfigCopyBtn:active,
+#SettingsWindow #ConfigApplyBtn:active
+{
+	transform: translateY(1px);
+}
+
+#SettingsWindow .MogTabSiteLinkLabel:not(#MogTabSiteLinkLabel)
+{
+	color: #c1f6d7;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLink:hover .MogTabSiteLinkLabel:not(#MogTabSiteLinkLabel)
+{
+	color: #eef4f6;
+	text-shadow: none;
+}
+
+#SettingsWindow #ConfigCopyBtn
+{
+	margin-right: 6px;
+	min-width: 22px;
+	max-width: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	flow-children: none;
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.045) ), to( rgba(255, 255, 255, 0.02) ) );
+	brightness: 1.0;
+}
+
+#SettingsWindow #ConfigApplyBtn
+{
+	margin-right: 6px;
+	min-width: 22px;
+	max-width: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	flow-children: none;
+	border-radius: 3px;
+	brightness: 1.0;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.78) ), to( rgba(9, 16, 12, 0.60) ) );
+}
+
+#SettingsWindow #ConfigApplyBtn Label
+{
+	font-size: 16px;
+	transition-property: color, text-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+	color: #c1f6d7;
+	text-shadow: none;
+}
+
+#SettingsWindow #ConfigCopyBtn Label
+{
+	font-size: 16px;
+	color: #dbe7eb;
+	text-shadow: none;
+}
+
+#SettingsWindow #ConfigCopyBtn:hover,
+#SettingsWindow #ConfigApplyBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	brightness: 1.02;
+}
+
+#SettingsWindow .ConfigTabSurface
+{
+	width: 100%;
+	flow-children: down;
+	padding: 4px 0px 0px 0px;
+}
+
+#SettingsWindow .ConfigTabCard
+{
+	width: 100%;
+	margin-bottom: 4px;
+	padding: 5px 6px 5px 6px;
+	border-radius: 0px;
+	border: 0px solid transparent;
+	background-color: none;
+	box-shadow: none;
+	flow-children: down;
+	overflow: noclip;
+}
+
+#SettingsWindow .ConfigTabDivider
+{
+	width: 100%;
+	margin: 0px 0px 7px 0px;
+}
+
+#SettingsWindow #ConfigCardGeneral
+{
+	box-shadow: none;
+}
+
+#SettingsWindow #ConfigCardExport,
+#SettingsWindow #ConfigCardImport
+{
+	box-shadow: none;
+	padding-bottom: 6px;
+}
+
+#SettingsWindow #ConfigFeedbackLabel
+{
+	width: 100%;
+	min-height: 16px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+	text-overflow: noclip;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn
+{
+	width: 28px;
+	min-width: 28px;
+	max-width: 28px;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	margin-right: 0px;
+	padding: 4px;
+	border: 1px solid rgba(255, 252, 244, 0.07);
+	border-radius: 4px;
+	background-color: rgba(255, 255, 255, 0.025);
+	box-shadow: fill rgba(0, 0, 0, 0.10) 0px 1px 2px 0px;
+	animation-name: none;
+	brightness: 1.0;
+	transition-property: border-color, background-color, brightness, box-shadow;
+	transition-duration: 0.16s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn:hover,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	background-color: rgba(106, 231, 154, 0.08);
+	brightness: 1.04;
+	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 6px 0px;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn .ConfigSectionIconBtnIcon,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn .ConfigSectionIconBtnIcon
+{
+	width: 14px;
+	height: 14px;
+	wash-color: rgba(236, 245, 239, 0.92);
+	img-shadow: none;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn:hover .ConfigSectionIconBtnIcon,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #c1f6d7;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn.SuccessState,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn.SuccessState
+{
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	background-color: rgba(28, 43, 34, 0.80);
+	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 5px 0px;
+	brightness: 1.0;
+	animation-name: none;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn.SuccessState .ConfigSectionIconBtnIcon,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn.SuccessState .ConfigSectionIconBtnIcon
+{
+	wash-color: #f4fff8;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn.FailureState,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn.FailureState
+{
+	border: 1px solid rgba(233, 141, 141, 0.28);
+	background-color: rgba(43, 20, 20, 0.80);
+	box-shadow: fill rgba(233, 141, 141, 0.08) 0px 0px 5px 0px;
+	brightness: 1.0;
+	animation-name: none;
+}
+
+#SettingsWindow .MogTabNoteWrap
+{
+	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 10px 24px 0px;
+}
+
+#SettingsWindow #ConfigApplyBtn
+{
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 6px 14px 0px;
+}
+
+.TabItem_Config .TabIcon_Config,
+.TabItem_Console .TabIcon_Console
+{
+	width: 13px;
+	height: 13px;
+}
+
+.TabItem_Crosshair .TabIcon_Crosshair
+{
+	width: 12px;
+	height: 12px;
+}
+
+.TabItem_Healthbar .TabIcon_Healthbar
+{
+	width: 13px;
+	height: 13px;
+}
+
+.TabItem_Audio .TabIcon_Audio
+{
+	width: 13px;
+	height: 13px;
+	margin-right: 10px;
+	wash-color: #9aa097;
+	opacity: 1.0;
+	brightness: 1.0;
+}
+
+.TabItem_Audio:hover .TabIcon_Audio
+{
+	wash-color: #d5f7e4;
+	opacity: 1.0;
+	brightness: 1.0;
+}
+
+#SettingsWindow .MogTabNoteWrap
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 24, 25, 0.78) ), to( rgba(12, 12, 13, 0.62) ) );
+	border: 1px solid rgba(220, 225, 220, 0.06);
+	border-radius: 3px;
+}
+
+#SettingsWindow #ConfigApplyBtn
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+}
+
+#SettingsWindow #ConfigCopyBtn
+{
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 4px 10px 0px;
+	border: 1px solid rgba(220, 225, 220, 0.07);
+}
+
+#SettingsWindow #ConfigApplyBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	box-shadow: fill rgba(106, 231, 154, 0.07) 0px 0px 8px 0px;
+}
+
+#SettingsWindow #ConfigCopyBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
+}
+
+#SettingsWindow .ConfigSectionIconBtn
+{
+	animation-name: none;
+}
+
+#SettingsWindow .ConfigSectionIconBtn .ConfigSectionIconBtnIcon
+{
+	wash-color: #b8eecf;
+	opacity: 1.0;
+}
+
+#SettingsWindow .MogTabSiteLink:hover .MogTabSiteLinkLabel
+{
+	font-family: oracle;
+	color: #e4ebe7;
+	text-shadow: none;
+}
+
+#SettingsWindow .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #cdeedb;
+	brightness: 1.0;
+}
+
+.SettingsTabRailGroup .TabItem_Audio .TabIcon_Audio
+{
+	width: 13px;
+	height: 13px;
+	wash-color: #8f9993;
+	opacity: 1.0;
+	brightness: 1.0;
+	img-shadow: none;
+}
+
+.SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio
+{
+	wash-color: #9ff0c0;
+	opacity: 1.0;
+	brightness: 1.45;
+	img-shadow: none;
+}
+
+.SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio,
+.SettingsTabRailGroup .TabItem_Audio.Active:hover .TabIcon_Audio
+{
+	wash-color: #9af0bd;
+	opacity: 1.0;
+	brightness: 1.36;
+	img-shadow: 0px 0px 5px rgba(126, 237, 170, 0.18);
+}
+
+#SettingsWindow.SettingsThemeEmo .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(23, 23, 25, 0.82) ), to( rgba(5, 5, 6, 0.72) ) );
+	border-color: rgba(255, 47, 67, 0.13);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio,
+#SettingsWindow.SettingsThemeCream .SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio
+{
+	wash-color: #9d642c;
+	brightness: 1.30;
+	img-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio,
+#SettingsWindow.SettingsThemeKitten .SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio
+{
+	wash-color: #ff9ad6;
+	brightness: 1.28;
+	img-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio,
+#SettingsWindow.SettingsThemeEmo .SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio
+{
+	wash-color: #ff3045;
+	brightness: 1.28;
+	img-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio,
+#SettingsWindow.SettingsThemeOcean .SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio
+{
+	wash-color: #72d7ff;
+	brightness: 1.28;
+	img-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingsTabRailGroup .TabItem_Audio:hover .TabIcon_Audio,
+#SettingsWindow.SettingsThemePsycho .SettingsTabRailGroup .TabItem_Audio.Active .TabIcon_Audio
+{
+	wash-color: #008a5a;
+	brightness: 1.22;
+	img-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #9d642c;
+}
+
+#SettingsWindow.SettingsThemeKitten .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #ff9ad6;
+}
+
+#SettingsWindow.SettingsThemeEmo .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #ff3045;
+}
+
+#SettingsWindow.SettingsThemeOcean .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #72d7ff;
+}
+
+#SettingsWindow.SettingsThemePsycho .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #008a5a;
+}
+
+#SettingsWindow.SettingsThemeCream #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemeCream #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #9d642c;
+	text-shadow: 0px 0px 7px rgba(157, 100, 44, 0.22);
+}
+
+#SettingsWindow.SettingsThemeKitten #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemeKitten #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #ff9ad6;
+	text-shadow: 0px 0px 8px rgba(255, 154, 214, 0.30);
+}
+
+#SettingsWindow.SettingsThemeEmo #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemeEmo #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #ff3045;
+	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.30);
+}
+
+#SettingsWindow.SettingsThemeOcean #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemeOcean #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #72d7ff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.28);
+}
+
+#SettingsWindow.SettingsThemePsycho #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemePsycho #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #008a5a;
+	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.16);
+}
+
+#SettingsWindow.SettingsThemeCream .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 250, 235, 0.94) ), color-stop( 0.62, rgba(240, 220, 184, 0.88) ), to( rgba(214, 178, 122, 0.82) ) );
+	border-color: rgba(88, 57, 27, 0.22);
+}
+
+#SettingsWindow.SettingsThemeKitten .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 242, 250, 0.95) ), color-stop( 0.60, rgba(247, 188, 223, 0.88) ), to( rgba(224, 123, 188, 0.82) ) );
+	border-color: rgba(174, 42, 126, 0.22);
+}
+
+#SettingsWindow.SettingsThemePsycho .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 255, 251, 0.96) ), color-stop( 0.62, rgba(232, 238, 227, 0.90) ), to( rgba(199, 211, 199, 0.84) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+}
+
+#SettingsWindow.SettingsThemeOcean .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(28, 76, 101, 0.90) ), color-stop( 0.60, rgba(13, 45, 66, 0.86) ), to( rgba(6, 22, 36, 0.82) ) );
+	border-color: rgba(126, 220, 255, 0.18);
+}
+
+#SettingsWindow .ConsoleTabNoteWrap
+{
+	width: 100%;
+	margin: 6px 0px 12px 0px;
+	padding: 6px 0px 2px 0px;
+	background-color: none;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	box-shadow: none;
+	flow-children: down;
+}
+
+#SettingsWindow .ConsoleTabNoteTitle,
+#SettingsWindow .MogTabNoteTitle
+{
+	text-align: left;
+	horizontal-align: left;
+	font-size: 14px;
+	font-weight: bold;
+	letter-spacing: 0.8px;
+	text-transform: uppercase;
+	color: #eef4f6;
+	text-shadow: none;
+	margin-top: 0px;
+	margin-bottom: 7px;
+}
+
+#SettingsWindow .ConsoleTabNoteList,
+#SettingsWindow .MogTabNoteList
+{
+	width: 100%;
+	margin-top: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .ConsoleTabNoteBullet,
+#SettingsWindow .MogTabNoteBullet
+{
+	min-height: 20px;
+	margin-bottom: 4px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ConsoleTabNoteMarker,
+#SettingsWindow .MogTabNoteMarker
+{
+	width: 5px;
+	min-width: 5px;
+	max-width: 5px;
+	height: 5px;
+	min-height: 5px;
+	max-height: 5px;
+	background-color: rgba(106, 231, 154, 0.55);
+	margin-top: 0px;
+	margin-right: 11px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ConsoleTabNoteText
+{
+	animation-name: none;
+	text-align: left;
+	horizontal-align: left;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	color: #c6cfd3;
+	white-space: normal;
+	text-overflow: noclip;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabNoteWrap
+{
+	padding: 6px 0px 2px 0px;
+	flow-children: down;
+}
+
+#SettingsWindow .MogTabNoteText
+{
+	width: fill-parent-flow(1.0);
+	margin-top: 0px;
+	margin-bottom: 0px;
+	color: #c6cfd3;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	text-align: left;
+	horizontal-align: left;
+	white-space: normal;
+	text-overflow: noclip;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLineContent
+{
+	width: fill-parent-flow(1.0);
+	flow-children: right;
+	vertical-align: top;
+}
+
+#SettingsWindow .MogTabSiteLinkPrefix
+{
+	width: fit-children;
+	margin-right: 5px;
+	font-size: 14px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	color: #c6cfd3;
+	text-shadow: none;
+}
+
+#SettingsWindow .MogTabSiteLink
+{
+	horizontal-align: left;
+	margin-top: 0px;
+	vertical-align: top;
+}
+
+#SettingsWindow #MogTabSiteLinkLabel
+{
+	font-family: oracle;
+	font-size: 15px;
+	font-weight: normal;
+	letter-spacing: 0.25px;
+	line-height: 20px;
+	margin-top: -1px;
+	text-transform: none;
+	color: #6be8a2;
+	text-shadow: 0px 0px 6px rgba(107, 232, 162, 0.16);
+}
+
+#SettingsWindow.SettingsThemeCream .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemeCream .MogTabNoteMarker
+{
+	background-color: rgba(157, 100, 44, 0.58);
+	border-color: rgba(255, 246, 222, 0.20);
+}
+
+#SettingsWindow.SettingsThemeKitten .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemeKitten .MogTabNoteMarker
+{
+	background-color: rgba(255, 154, 214, 0.62);
+	border-color: rgba(255, 236, 249, 0.20);
+}
+
+#SettingsWindow.SettingsThemeEmo .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemeEmo .MogTabNoteMarker
+{
+	background-color: rgba(255, 47, 67, 0.64);
+	border-color: rgba(255, 159, 171, 0.18);
+}
+
+#SettingsWindow.SettingsThemeOcean .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemeOcean .MogTabNoteMarker
+{
+	background-color: rgba(114, 215, 255, 0.64);
+	border-color: rgba(218, 247, 255, 0.20);
+}
+
+#SettingsWindow.SettingsThemePsycho .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemePsycho .MogTabNoteMarker
+{
+	background-color: rgba(0, 138, 90, 0.50);
+	border-color: rgba(7, 61, 45, 0.18);
+}
+
+#SettingsWindow.SettingsThemeMunfins .ConfigTabCard
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(13, 12, 17, 0.92) ), color-stop( 0.58, rgba(5, 5, 8, 0.84) ), to( rgba(2, 1, 4, 0.78) ) );
+	border-color: rgba(97, 19, 253, 0.18);
+}
+
+#SettingsWindow.SettingsThemeMunfins #MogTabSiteLinkLabel,
+#SettingsWindow.SettingsThemeMunfins #MogTabSiteLink:hover #MogTabSiteLinkLabel
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.44);
+}
+
+#SettingsWindow.SettingsThemeMunfins .ConsoleTabNoteMarker,
+#SettingsWindow.SettingsThemeMunfins .MogTabNoteMarker,
+#SettingsWindow.SettingsThemeMunfins .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #8e5dff;
+	img-shadow: 0px 0px 8px rgba(97, 19, 253, 0.36);
+}

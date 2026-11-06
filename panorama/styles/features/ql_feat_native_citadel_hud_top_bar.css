@@ -48,17 +48,6 @@ CitadelHudTopBar CitadelHudItemBarGraph
 	opacity: 0;
 }
 
-.min_souls_disabled .SPMContainer,.min_souls_disabled .teamSPMDisplay
-{
-	visibility: collapse;
-}
-
-.min_souls_disabled .ScoreContainer .TopBottomFlow
-{
-	height: fit-children;
-	vertical-align: center;
-}
-
 .missing_hero_disabled CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 {
 	opacity: 1;
@@ -203,45 +192,6 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 	visibility: collapse;
 }
 
-.playerSPMDisplay
-{
-	font-size: 12px;
-	color: #cccccc;
-	horizontal-align: center;
-	vertical-align: center;
-	text-overflow: shrink;
-}
-
-.playerSPMDisplay.positive
-{
-	color: #44dd44;
-}
-
-.playerSPMDisplay.negative
-{
-	color: #ff4444;
-}
-
-.SPMContainer
-{
-	margin-top: 2px;
-	visibility: visible;
-}
-
-.teamSPMDisplay
-{
-	horizontal-align: center;
-	font-size: 12px;
-	font-weight: bold;
-	vertical-align: center;
-	text-align: center;
-	color: white;
-	font-family: oracle;
-	visibility: visible;
-	text-overflow: shrink;
-	padding-top: 0px;
-}
-
 .SpentSoulDisplay
 {
 	font-size: 12px;
@@ -263,7 +213,7 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 	visibility: visible;
 }
 
-.gamemode_streetbrawl .UnSoulsValueContainer,.gamemode_streetbrawl .SPMContainer
+.gamemode_streetbrawl .UnSoulsValueContainer
 {
 	visibility: collapse;
 }
@@ -323,17 +273,7 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 {
 	font-size: 22px !important;
 	text-overflow: shrink;
-	padding-bottom: -4px;
-}
-
-.min_souls_disabled .ScoreLabel
-{
 	padding-bottom: 0px;
-}
-
-.ScoreContainer .TopBottomFlow
-{
-	flow-children: down;
 }
 
 #RejuvenatorCharges

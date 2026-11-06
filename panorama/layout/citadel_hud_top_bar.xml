@@ -18,16 +18,7 @@
 			<Panel id="TeamScoreFriendly" class="TeamScore">
 				<Panel class="ScoreBG" />
 				<Panel class="ScoreContainer">
-					<!-- ===================================================== -->
-					<!-- QOLLOCK CUSTOM: Friendly Team SPM container wrap      -->
-					<!-- ===================================================== -->
-					<Panel class="TopBottomFlow">
-						<Label class="ScoreLabel" html="true" text="{s:team_networth}" />
-						<Label id="TeamSPMDisplay_friendly" class="teamSPMDisplay" text="0/m" />
-					</Panel>
-					<!-- ===================================================== -->
-					<!-- END QOLLOCK CUSTOM                                    -->
-					<!-- ===================================================== -->
+					<Label class="ScoreLabel" html="true" text="{s:team_networth}" />
 					<Panel class="TeamIcon" />
 				</Panel>
 			</Panel>
@@ -35,16 +26,7 @@
 				<Panel class="ScoreBG" />
 				<Panel class="ScoreContainer">
 					<Panel class="TeamIcon" />
-					<!-- ===================================================== -->
-					<!-- QOLLOCK CUSTOM: Enemy Team SPM container wrap         -->
-					<!-- ===================================================== -->
-					<Panel class="TopBottomFlow">
-						<Label class="ScoreLabel" html="true" text="{s:team_networth}" />
-						<Label id="TeamSPMDisplay_enemy" class="teamSPMDisplay" text="0/m" />
-					</Panel>
-					<!-- ===================================================== -->
-					<!-- END QOLLOCK CUSTOM                                    -->
-					<!-- ===================================================== -->
+					<Label class="ScoreLabel" html="true" text="{s:team_networth}" />
 				</Panel>
 			</Panel>
 		</Panel>

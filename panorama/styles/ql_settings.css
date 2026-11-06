@@ -1,7 +1,8 @@
-/* Settings style entry point. Preserve this import order: base components,
- * shared presentation, themes and scoped details retain the existing cascade. */
+/* Settings styles: overlay dependencies, shared animations and component owners.
+ * Components keep their own normal, themed and interaction states together. */
 
-@import url("s2r://panorama/styles/settings/customize.vcss_c");
+@import url("s2r://panorama/styles/settings/customize_overlay.vcss_c");
+/* Property icons precede the shared Crosshair stats preview in this context. */
 /* Active Stats showcase (Crosshair tab): reuse the REAL crosshair-overlay styling so the preview
    rows are a 1:1 copy of the in-game overlay — same pill, accent border, property icon + value.
    The HUD layout already includes the property icons; the separate settings context needs them
@@ -9,21 +10,12 @@
 @import url("s2r://panorama/styles/ability_property_icons.vcss_c");
 @import url("s2r://panorama/styles/features/ql_feat_crosshair_stats.vcss_c");
 
+@import url("s2r://panorama/styles/settings/animations.vcss_c");
 @import url("s2r://panorama/styles/settings/shell.vcss_c");
-@import url("s2r://panorama/styles/settings/controls.vcss_c");
+@import url("s2r://panorama/styles/settings/tab_content.vcss_c");
 @import url("s2r://panorama/styles/settings/arcade.vcss_c");
 @import url("s2r://panorama/styles/settings/dialogs.vcss_c");
-@import url("s2r://panorama/styles/settings/actions.vcss_c");
-@import url("s2r://panorama/styles/settings/tabs.vcss_c");
-@import url("s2r://panorama/styles/settings/presentation.vcss_c");
-@import url("s2r://panorama/styles/settings/layout.vcss_c");
-@import url("s2r://panorama/styles/settings/control_presentation.vcss_c");
-@import url("s2r://panorama/styles/settings/modal_presentation.vcss_c");
-@import url("s2r://panorama/styles/settings/themes.vcss_c");
-@import url("s2r://panorama/styles/settings/theme_controls.vcss_c");
-@import url("s2r://panorama/styles/settings/footer.vcss_c");
-@import url("s2r://panorama/styles/settings/filters.vcss_c");
-@import url("s2r://panorama/styles/settings/tab_presentation.vcss_c");
-@import url("s2r://panorama/styles/settings/theme_details.vcss_c");
-@import url("s2r://panorama/styles/settings/munfins.vcss_c");
-@import url("s2r://panorama/styles/settings/context.vcss_c");
+@import url("s2r://panorama/styles/settings/support.vcss_c");
+@import url("s2r://panorama/styles/settings/tiles.vcss_c");
+@import url("s2r://panorama/styles/settings/controls.vcss_c");
+@import url("s2r://panorama/styles/settings/customize_controls.vcss_c");

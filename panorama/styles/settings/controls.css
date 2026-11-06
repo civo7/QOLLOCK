@@ -1,37 +1,63 @@
-/* Sections, setting rows, toggles, sliders and native dropdown menus. */
+/* Shared controls, their theme palettes and states. Segment-based theme/Arcade controls and checkbox-based Audio filters intentionally share this owner. */
+
+#SettingsSearchInput #TextEntryContents
+{
+	font-size: 12px;
+	width: 100%;
+	height: 100%;
+	margin-top: 0px;
+	vertical-align: center;
+}
+
+#SettingsSearchInput #TextEntryCursor
+{
+	margin-top: 0px;
+	vertical-align: center;
+}
+
+.DragToggleSwitch
+{
+	width: 14px;
+	height: 24px;
+	margin-right: 5px;
+	vertical-align: center;
+	border-radius: 8px;
+	border: 1px solid rgba(122, 122, 116, 0.75);
+	background-color: rgba(60, 62, 64, 0.55);
+	transform: rotateZ(90deg);
+	transition-property: background-color, border, box-shadow;
+	transition-duration: 0.16s;
+}
+
+.DragToggleSwitchKnob
+{
+	width: 8px;
+	height: 8px;
+	margin-top: 14px;
+	horizontal-align: center;
+	border-radius: 50%;
+	background-color: #e2dfd6;
+	box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.35);
+	transition-property: transform, background-color, box-shadow;
+	transition-duration: 0.16s;
+}
 
 .GroupHeader
 {
-	color: #449966;
-	font-size: 13px;
 	font-weight: bold;
 	margin: 15px 0px 5px 0px;
 	letter-spacing: 1px;
 	text-transform: uppercase;
-	border-bottom: 1px solid #282b2c;
 	width: 100%;
-}
-
-.SearchSectionLabel
-{
-	color: #a8a094;
-	font-size: 12px;
-	font-weight: bold;
-	text-transform: uppercase;
-	letter-spacing: 0.8px;
-	margin: 8px 0px 2px 0px;
 }
 
 .SectionTitle
 {
 	width: 100%;
 	margin: 6px 0px 4px 0px;
-	color: #ffffff;
 	font-size: 15px;
 	font-weight: bold;
-	letter-spacing: 0.8px;
 	text-transform: uppercase;
-	text-shadow: 0px 0px 5px rgba(255, 255, 255, 0.08);
 }
 
 .SectionTitleRow
@@ -85,18 +111,13 @@
 	flow-children: right;
 	padding: 0px 8px 0px 7px;
 	min-height: 22px;
-	border-radius: 5px;
-	border: 1px solid rgba(80, 86, 90, 0.85);
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(36, 38, 40, 0.55) ), to( rgba(20, 22, 24, 0.30) ) );
 	transition-property: border, background-color, brightness, box-shadow, transform;
 	transition-duration: 0.16s;
-	transition-timing-function: ease-in-out;
 }
 
 .SectionTitleActionBtn:hover
 {
 	brightness: 1.08;
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(48, 50, 52, 0.65) ), to( rgba(28, 30, 32, 0.35) ) );
 }
 
 .SectionTitleActionBtn:active
@@ -110,13 +131,11 @@
 	height: 13px;
 	margin-right: 5px;
 	vertical-align: center;
-	wash-color: #cfc9bc;
 }
 
 .SectionTitleActionLabel
 {
 	vertical-align: center;
-	color: #cfc9bc;
 	font-size: 11px;
 	font-weight: bold;
 	text-transform: uppercase;
@@ -133,88 +152,9 @@
 	color: #f1f4f5;
 }
 
-.SectionTitleActionBtn.SuccessState
-{
-	border: 1px solid rgba(102, 204, 153, 0.82);
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.24) ), to( rgba(102, 204, 153, 0.08) ) );
-	box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 6px 0px;
-}
-
-.SectionTitleActionBtn.SuccessState .SectionTitleActionIcon
-{
-	wash-color: white;
-}
-
-.SectionTitleActionBtn.SuccessState .SectionTitleActionLabel
-{
-	color: white;
-}
-
 .SectionTitleActionBtn.Hidden
 {
 	visibility: collapse;
-}
-
-.QOLCustomizeEntry
-{
-	margin-left: 8px;
-	vertical-align: center;
-}
-
-#SettingsWindow .ConfigSectionIconBtn
-{
-	width: 22px;
-	min-width: 22px;
-	max-width: 22px;
-	height: 22px;
-	min-height: 22px;
-	max-height: 22px;
-	margin-left: 4px;
-	margin-right: 0px;
-	padding: 0px;
-	flow-children: none;
-	border-radius: 4px;
-	border: 1px solid #66cc99;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
-	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
-	brightness: 1.15;
-	animation-name: PulseActiveGreen;
-	animation-duration: 3.0s;
-	animation-timing-function: ease-in-out;
-	animation-iteration-count: infinite;
-}
-
-#SettingsWindow .ConfigSectionIconBtn:hover
-{
-	brightness: 1.14;
-	border: 1px solid #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 10px 0px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 30, 27, 0.98) ), to( rgba(15, 18, 16, 0.98) ) );
-}
-
-#SettingsWindow .ConfigSectionIconBtn .ConfigSectionIconBtnIcon
-{
-	width: 13px;
-	height: 13px;
-	margin-right: 0px;
-	align: center center;
-	wash-color: #0f1512;
-}
-
-#SettingsWindow .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
-{
-	wash-color: #ffffff;
-}
-
-#SettingsWindow #ConfigApplyBtn.ConfigSectionIconBtn .ConfigSectionIconBtnIcon
-{
-	width: 15px;
-	height: 15px;
-}
-
-.SectionTitleActionBtn.HasChanges
-{
-	border: 1px solid rgba(102, 204, 153, 0.72);
 }
 
 #SettingsWindow .SectionResetBtn
@@ -228,14 +168,8 @@
 	margin-left: 6px;
 	padding: 0px;
 	flow-children: none;
-	border-radius: 4px;
-	background-color: none;
-	border: 0px solid transparent;
 	visibility: collapse;
 	opacity: 0.0;
-	transition-property: opacity, brightness, border, box-shadow;
-	transition-duration: 0.14s;
-	transition-timing-function: ease-in-out;
 }
 
 #SettingsWindow .SectionTitleRow:hover .SectionResetBtn
@@ -255,14 +189,6 @@
 	margin-right: 0px;
 }
 
-#SettingsWindow .SectionResetBtn:hover
-{
-	brightness: 1.06;
-	border: 1px solid rgba(106, 231, 154, 0.22);
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.72) ), to( rgba(9, 16, 12, 0.56) ) );
-	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 6px 0px;
-}
-
 #SettingsWindow .QOLResetIcon
 {
 	width: 16px;
@@ -273,15 +199,12 @@
 	background-size: 16px 16px;
 	background-repeat: no-repeat;
 	background-position: 50% 50%;
-	wash-color: #a39c8e;
 	opacity: 0.95;
 }
 
 .SectionInlineToggleBtn
 {
 	margin-left: 8px;
-	width: 40px;
-	height: 20px;
 	vertical-align: center;
 	horizontal-align: left;
 	flow-children: right;
@@ -292,29 +215,14 @@
 
 .SectionInlineToggleBtn .SwitchButton
 {
-	width: 40px;
-	height: 20px;
-	border: 0px solid transparent;
-	border-radius: 999px;
 	vertical-align: center;
 	background-repeat: no-repeat;
 	background-position: center;
-	background-size: 40px 20px;
 	background-image: none;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	box-shadow: none;
 	flow-children: right;
-	transition-property: brightness;
-	transition-duration: 0.12s;
-	transition-timing-function: ease-in-out;
 }
 
 .SectionInlineToggleBtn:hover
-{
-	brightness: 1.0;
-}
-
-#ItemCooldownsSectionToggle:hover
 {
 	brightness: 1.0;
 }
@@ -337,14 +245,12 @@
 {
 	width: 20px;
 	height: 20px;
-	margin-left: 0px;
 	vertical-align: center;
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: 20px 20px;
 	background-image: url("s2r://panorama/images/buttons/switch_handle_off.vsvg");
 	img-shadow: 0px 2px 8px 2 rgba(0, 0, 0, 0.5);
-	transform: translateX(0px);
 }
 
 .SectionInlineToggleBtn.ToggleOn #handle
@@ -357,12 +263,6 @@
 	background-size: 20px 20px;
 	background-image: url("s2r://panorama/images/buttons/switch_handle_on.vsvg");
 	img-shadow: 0px 0px 12px 1 rgba(102, 204, 153, 0.4);
-	transform: translateX(20px);
-}
-
-.SectionInlineToggleBtn:hover .SwitchButton
-{
-	brightness: 1.08;
 }
 
 .SettingsSectionBody
@@ -383,13 +283,7 @@
 	transform: translateY(-6px);
 }
 
-.SettingsSectionBody.Hiding
-{
-	visibility: visible;
-	opacity: 0;
-	transform: translateY(-6px);
-}
-
+.SettingsSectionBody.Hiding,
 .SettingsSectionBody.ShowPrep
 {
 	visibility: visible;
@@ -397,10 +291,6 @@
 	transform: translateY(-6px);
 }
 
-/* Collapsible sub-section (e.g. Active Stats > Visible Stats) — a pure-visual expander whose
-   clickable header toggles the body below it. Deliberately tuned to match the surrounding rows
-   (same muted label colour, no permanent background, same subtle hover) so it doesn't draw the
-   eye; the leading left-side arrow is what signals it's expandable. */
 .QOLCollapsibleSubHeader
 {
 	width: 100%;
@@ -427,10 +317,6 @@
 	vertical-align: center;
 }
 
-/* Real glyph image (unicode arrows don't render in the Panorama font). arrow_right.vsvg points
-   right by default = collapsed; rotated 90° to point down when expanded. wash-color tints the
-   white glyph to the muted row tone. Sits at the far left (14px margin, matching the .SettingLabel
-   indent) as the leading disclosure triangle. */
 .QOLCollapsibleSubChevron
 {
 	width: 14px;
@@ -464,245 +350,17 @@
 	color: #c8d0d2;
 }
 
-.SearchEmptyLabel
-{
-	color: #a8a094;
-	font-size: 13px;
-	margin-top: 6px;
-}
-
-.SearchAnimatedItem
-{
-	opacity: 0;
-	transform: translateX(10px);
-}
-
-.SearchAnimatedItemVisible
-{
-	opacity: 1;
-	transform: translateX(0px);
-	transition-property: opacity, transform;
-	transition-duration: 0.18s;
-	transition-timing-function: ease-out;
-}
-
 .RowSeparator
 {
 	width: 100%;
-	height: 1px;
-	background-color: #1c1e2090;
 	margin: 10px 0px;
 }
 
 #SettingsWindow .SettingRow
 {
 	width: 100%;
-	height: 30px;
 	flow-children: right;
 	overflow: noclip;
-	border-radius: 6px;
-	transition-property: background-color, border, brightness;
-	transition-duration: 0.14s;
-}
-
-#SettingsWindow .SettingRow:hover
-{
-	background-color: gradient( linear, -8% 0%, 100% 0%, from( rgba(102, 204, 153, 0.05) ), to( rgba(102, 204, 153, 0.00) ) );
-}
-
-#SettingsWindow .RowDescriptionTooltipAnchor
-{
-	tooltip-position: right;
-	tooltip-body-position: 0% 50%;
-}
-
-.QOLCustomRowTooltip
-{
-	ignore-parent-flow: true;
-	horizontal-align: left;
-	vertical-align: top;
-	min-width: 220px;
-	max-width: 310px;
-	padding: 8px 10px;
-	margin: 0px;
-	flow-children: down;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #242424 ), to( #171717 ) );
-	border: 0px solid transparent;
-	border-radius: 6px;
-	box-shadow: rgba(0, 0, 0, 0.7) 0px 0px 36px 0px;
-	opacity: 0;
-	visibility: collapse;
-	transform: translateX(8px);
-	transition-property: opacity, transform, brightness;
-	transition-duration: 0.11s;
-	transition-timing-function: ease-out;
-	z-index: 6001;
-}
-
-.QOLCustomRowTooltip.Visible
-{
-	opacity: 1;
-	visibility: visible;
-	transform: translateX(0px);
-}
-
-.QOLCustomRowTooltipPerfRow
-{
-	width: 100%;
-	flow-children: right;
-	margin-top: 4px;
-	margin-bottom: 0px;
-}
-
-.QOLCustomRowTooltipPerfPrefix
-{
-	color: #a8a094;
-	font-size: 11px;
-	font-weight: normal;
-	letter-spacing: 0.45px;
-	text-align: left;
-	text-transform: uppercase;
-}
-
-.QOLCustomRowTooltipPerfValue
-{
-	margin-left: 4px;
-	font-size: 11px;
-	font-weight: bold;
-	letter-spacing: 0.45px;
-	text-align: left;
-	text-transform: uppercase;
-}
-
-.QOLCustomRowTooltipText
-{
-	width: 100%;
-	color: #aeb8bb;
-	font-size: 12px;
-	font-size: 13px;
-	line-height: normal;
-	text-align: left;
-	text-transform: none;
-	white-space: normal;
-	margin-bottom: 0px;
-}
-
-.QOLCustomRowTooltip.NoBody .QOLCustomRowTooltipText
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltip.NoPerf .QOLCustomRowTooltipPerfRow
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltipCreatorRow
-{
-	width: 100%;
-	flow-children: right;
-	margin-top: 6px;
-}
-
-.QOLCustomRowTooltip.NoCreator .QOLCustomRowTooltipCreatorRow
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltipCreatorPrefix
-{
-	color: #a8a094;
-	font-size: 11px;
-	font-weight: normal;
-	letter-spacing: 0.45px;
-	text-align: left;
-	text-transform: uppercase;
-}
-
-.QOLCustomRowTooltipCreatorValue
-{
-	margin-left: 4px;
-	color: #66cc99;
-	font-size: 11px;
-	font-weight: bold;
-	letter-spacing: 0.45px;
-	text-align: left;
-	text-transform: none;
-	text-shadow: 0px 0px 5px rgba(102, 204, 153, 0.45);
-}
-
-.QOLCustomRowTooltipVoiceMetaRow
-{
-	width: 100%;
-	flow-children: right;
-	margin-top: 4px;
-}
-
-.QOLCustomRowTooltip.NoVoiceMeta .QOLCustomRowTooltipVoiceMetaRow
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltip.NoVoiceMetaAuthor #QOLSettingsRowFloatingTooltipVoiceMetaAuthorRow
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltip.NoVoiceMetaActor #QOLSettingsRowFloatingTooltipVoiceMetaActorRow
-{
-	visibility: collapse;
-}
-
-.QOLCustomRowTooltipVoiceMetaPrefix
-{
-	color: #c6cdd0;
-	font-size: 11px;
-	font-weight: bold;
-	letter-spacing: 0.3px;
-	text-align: left;
-	text-transform: none;
-}
-
-.QOLCustomRowTooltipVoiceMetaAuthorValue
-{
-	margin-left: 4px;
-	color: #ffffff;
-	font-size: 11px;
-	font-weight: normal;
-	text-align: left;
-	text-transform: none;
-	text-shadow: 0px 0px 5px rgba(255, 255, 255, 0.35);
-}
-
-.QOLCustomRowTooltipVoiceMetaActorValue
-{
-	margin-left: 4px;
-	color: #66cc99;
-	font-size: 11px;
-	font-weight: normal;
-	text-align: left;
-	text-transform: none;
-	text-shadow: 0px 0px 5px rgba(102, 204, 153, 0.45);
-}
-
-.QOLCustomRowTooltip.PerfNone .QOLCustomRowTooltipPerfValue
-{
-	color: #9fe8bb;
-}
-
-.QOLCustomRowTooltip.PerfLow .QOLCustomRowTooltipPerfValue
-{
-	color: #66cc99;
-}
-
-.QOLCustomRowTooltip.PerfMedium .QOLCustomRowTooltipPerfValue
-{
-	color: #ffb45c;
-}
-
-.QOLCustomRowTooltip.PerfHigh .QOLCustomRowTooltipPerfValue
-{
-	color: #ff6a6a;
 }
 
 #SettingsWindow .SettingControlRoot
@@ -723,11 +381,9 @@
 
 #SettingsWindow .SettingChangedBadge
 {
-	ignore-parent-flow: true;
 	width: 6px;
 	height: 6px;
 	border-radius: 50%;
-	background-color: #66cc99;
 	horizontal-align: left;
 	vertical-align: center;
 	margin-left: 2px;
@@ -744,11 +400,6 @@
 	box-shadow: none;
 }
 
-#SettingsWindow .SettingRow.HasChanged .SettingLabel
-{
-	color: #a6b1b4;
-}
-
 #SettingsWindow .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
 {
 	opacity: 1.0;
@@ -762,45 +413,22 @@
 
 #SettingsWindow .SettingRowResetBtn
 {
-	ignore-parent-flow: true;
 	horizontal-align: right;
 	vertical-align: center;
-	width: 20px;
-	height: 20px;
-	margin-right: 6px;
-	border-radius: 4px;
-	border: 0px solid transparent;
-	background-color: none;
 	visibility: collapse;
 	opacity: 0.0;
-	transition-property: opacity, brightness, border, box-shadow, transform;
-	transition-duration: 0.12s;
-	transition-timing-function: ease-in-out;
 }
 
 #SettingsWindow .SettingRowResetBtn Label
 {
-	width: 100%;
 	text-align: center;
 	vertical-align: center;
-	color: #a8a094;
 	font-size: 9px;
 	font-weight: bold;
 	text-transform: uppercase;
 }
 
-#SettingsWindow .SettingRowResetBtn .SettingRowResetIcon
-{
-	width: 16px;
-	height: 16px;
-}
-
-#SettingsWindow .SettingRowResetBtn.Visible
-{
-	visibility: visible;
-	opacity: 0.0;
-}
-
+#SettingsWindow .SettingRowResetBtn.Visible,
 #SettingsWindow .SettingRowResetBtn.RuntimeAlwaysVisible
 {
 	visibility: visible;
@@ -810,23 +438,9 @@
 #SettingsWindow .SettingRowResetBtn:hover
 {
 	opacity: 1.0;
-	brightness: 1.06;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.72) ), to( rgba(9, 16, 12, 0.56) ) );
-	border: 1px solid rgba(106, 231, 154, 0.22);
-	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 6px 0px;
-	transform: none;
 }
 
-#SettingsWindow .SettingRowResetBtn:hover .SettingRowResetIcon
-{
-	wash-color: #eaf6f0;
-}
-
-#SettingsWindow .SettingRow.HasChanged:hover .SettingRowResetBtn.Visible
-{
-	opacity: 0.95;
-}
-
+#SettingsWindow .SettingRow.HasChanged:hover .SettingRowResetBtn.Visible,
 #SettingsWindow .SettingRow:hover .SettingRowResetBtn.RuntimeAlwaysVisible
 {
 	opacity: 0.95;
@@ -837,7 +451,7 @@
 	width: 230px;
 }
 
-#SettingsWindow.SettingsLangRU .SettingLabel,#SettingsWindow.SettingsLangRU .SubInfoLabel
+#SettingsWindow.SettingsLangRU .SubInfoLabel
 {
 	white-space: nowrap;
 	text-overflow: shrink;
@@ -845,10 +459,16 @@
 
 #SettingsWindow.SettingsLangRU .SettingLabel
 {
+	white-space: nowrap;
+	text-overflow: shrink;
 	font-size: 14px;
 }
 
-#SettingsWindow.SettingsLangRU .SettingToggleBtn,#SettingsWindow.SettingsLangRU .SliderValueGroup,#SettingsWindow.SettingsLangRU .SettingsDropDown,#SettingsWindow.SettingsLangRU .SettingButtonGroup,#SettingsWindow.SettingsLangRU .SettingActionGroup
+#SettingsWindow.SettingsLangRU .SettingToggleBtn,
+#SettingsWindow.SettingsLangRU .SliderValueGroup,
+#SettingsWindow.SettingsLangRU .SettingsDropDown,
+#SettingsWindow.SettingsLangRU .SettingButtonGroup,
+#SettingsWindow.SettingsLangRU .SettingActionGroup
 {
 	horizontal-align: left;
 	margin-left: 0px;
@@ -879,85 +499,18 @@
 
 #SettingsWindow .SettingLabel
 {
-	color: #a6b1b4;
 	font-size: 15px;
 	margin-left: 14px;
 }
 
 #SettingsWindow .SubInfoLabel
 {
-	color: #627073;
 	font-size: 12px;
 	text-transform: uppercase;
 	width: 100%;
 	text-align: left;
 	margin-top: -2px;
 	margin-left: 14px;
-}
-
-#SettingsWindow .ConsoleTabNoteWrap
-{
-	width: 100%;
-	margin: 6px 12px 12px 12px;
-	padding: 10px 12px;
-	border-radius: 6px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.95) ), to( rgba(17, 17, 17, 0.95) ) );
-	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 1px 3px 0px;
-}
-
-#SettingsWindow .ConsoleTabNoteText
-{
-	width: 100%;
-	color: #a6b1b4;
-	font-size: 12px;
-	font-weight: semi-bold;
-	text-align: center;
-	horizontal-align: center;
-	vertical-align: center;
-	white-space: normal;
-	line-height: 16px;
-	text-shadow: none;
-}
-
-#SettingsWindow .MogTabNoteWrap
-{
-	flow-children: down;
-}
-
-#SettingsWindow .MogTabNoteText
-{
-	margin-bottom: 6px;
-}
-
-#SettingsWindow .MogTabSiteLink
-{
-	width: fit-children;
-	horizontal-align: center;
-	padding: 0px;
-	margin: 0px;
-	background-color: none;
-	border: 0px solid transparent;
-	box-shadow: none;
-}
-
-#SettingsWindow .MogTabSiteLinkLabel
-{
-	color: #6be8a2;
-	font-size: 13px;
-	font-weight: bold;
-	letter-spacing: 0.4px;
-	text-shadow: 0px 0px 8px rgba(107, 232, 162, 0.26);
-}
-
-#SettingsWindow .MogTabSiteLink:hover .MogTabSiteLinkLabel
-{
-	color: #6be8a2;
-	text-shadow: 0px 0px 10px rgba(107, 232, 162, 0.45);
-}
-
-#SettingsWindow .MogTabSiteLink:active .MogTabSiteLinkLabel
-{
-	color: #56c98a;
 }
 
 #SettingsWindow .SliderContainer
@@ -970,7 +523,6 @@
 
 #SettingsWindow .SliderValueGroup
 {
-	width: 296px;
 	flow-children: right;
 	vertical-align: center;
 	horizontal-align: left;
@@ -996,47 +548,41 @@
 	margin-left: 8px;
 	vertical-align: center;
 	border-radius: 3px;
-	border: 1px solid rgba(255, 255, 255, 0.2);
 	background-color: #ffffffff;
 }
 
-#SettingsWindow .HorizontalSlider,
-.QOLCustomizeOverlay .HorizontalSlider
+#SettingsWindow .HorizontalSlider
 {
 	width: 100%;
 	vertical-align: center;
 	overflow: noclip;
 }
 
-#SettingsWindow .HorizontalSlider .SliderThumb,
-.QOLCustomizeOverlay .HorizontalSlider .SliderThumb
+#SettingsWindow .HorizontalSlider .SliderThumb
 {
 	width: 8px;
 	height: 8px;
-	background-color: #fff;
-	border: 1px solid #66cc99;
 	border-radius: 50%;
 	vertical-align: center;
-	box-shadow: fill rgba(102, 204, 153, 0.4) 0px 0px 4px 0px;
 	transition-property: box-shadow, transform, background-color;
 	transition-duration: 0.16s;
 }
 
-#SettingsWindow .HorizontalSlider:hover .SliderThumb,
-.QOLCustomizeOverlay .HorizontalSlider:hover .SliderThumb
-{
-	box-shadow: fill rgba(102, 204, 153, 0.65) 0px 0px 8px 0px;
-}
-
-#SettingsWindow .HorizontalSlider:active .SliderThumb,
-.QOLCustomizeOverlay .HorizontalSlider:active .SliderThumb
+#SettingsWindow .HorizontalSlider:active .SliderThumb
 {
 	background-color: #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.7) 0px 0px 8px 0px;
 	transform: scale3d(1.12, 1.12, 1.0);
 }
 
-#SettingsWindow .ValueInput,
+#SettingsWindow .ValueInput
+{
+	font-size: 14px;
+	vertical-align: center;
+	padding-left: 3px;
+	transition-property: border, brightness;
+	transition-duration: 0.16s;
+}
+
 .QOLUnifiedModalSurface .ValueInput
 {
 	width: 46px;
@@ -1055,15 +601,27 @@
 	transition-duration: 0.16s;
 }
 
-#SettingsWindow .ValueInput:focus,
 .QOLUnifiedModalSurface .ValueInput:focus
 {
 	border: 1px solid #66cc99;
 	brightness: 1.06;
 }
 
-#SettingsWindow .ValueInput > Label,#SettingsWindow .ValueInput #TextEntryContents,#SettingsWindow .ValueInput #PlaceholderText,
-.QOLUnifiedModalSurface .ValueInput > Label,.QOLUnifiedModalSurface .ValueInput #TextEntryContents,.QOLUnifiedModalSurface .ValueInput #PlaceholderText
+#SettingsWindow .ValueInput > Label,
+#SettingsWindow .ValueInput #TextEntryContents,
+#SettingsWindow .ValueInput #PlaceholderText
+{
+	line-height: 15px;
+	padding-left: 3px;
+	width: 100%;
+	text-align: center;
+	horizontal-align: center;
+	vertical-align: center;
+}
+
+.QOLUnifiedModalSurface .ValueInput > Label,
+.QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLUnifiedModalSurface .ValueInput #PlaceholderText
 {
 	color: #a39c8e;
 	line-height: 15px;
@@ -1076,8 +634,12 @@
 	vertical-align: center;
 }
 
-#SettingsWindow .ValueInput:focus #TextEntryContents,#SettingsWindow .ValueInput:focus > Label,#SettingsWindow .ValueInput:focus #PlaceholderText,
-.QOLUnifiedModalSurface .ValueInput:focus #TextEntryContents,.QOLUnifiedModalSurface .ValueInput:focus > Label,.QOLUnifiedModalSurface .ValueInput:focus #PlaceholderText
+#SettingsWindow .ValueInput:focus #TextEntryContents,
+#SettingsWindow .ValueInput:focus > Label,
+#SettingsWindow .ValueInput:focus #PlaceholderText,
+.QOLUnifiedModalSurface .ValueInput:focus #TextEntryContents,
+.QOLUnifiedModalSurface .ValueInput:focus > Label,
+.QOLUnifiedModalSurface .ValueInput:focus #PlaceholderText
 {
 	text-align: center;
 	horizontal-align: center;
@@ -1097,13 +659,19 @@
 	vertical-align: center;
 }
 
-#SettingsWindow .SliderContainer .ValueInput,#SettingsWindow .SliderContainer .ValueInput:focus
+#SettingsWindow .SliderContainer .ValueInput,
+#SettingsWindow .SliderContainer .ValueInput:focus
 {
 	text-align: center;
 	padding: 0px;
 }
 
-#SettingsWindow .SliderContainer .ValueInput > Label,#SettingsWindow .SliderContainer .ValueInput #TextEntryContents,#SettingsWindow .SliderContainer .ValueInput #PlaceholderText,#SettingsWindow .SliderContainer .ValueInput:focus > Label,#SettingsWindow .SliderContainer .ValueInput:focus #TextEntryContents,#SettingsWindow .SliderContainer .ValueInput:focus #PlaceholderText
+#SettingsWindow .SliderContainer .ValueInput > Label,
+#SettingsWindow .SliderContainer .ValueInput #TextEntryContents,
+#SettingsWindow .SliderContainer .ValueInput #PlaceholderText,
+#SettingsWindow .SliderContainer .ValueInput:focus > Label,
+#SettingsWindow .SliderContainer .ValueInput:focus #TextEntryContents,
+#SettingsWindow .SliderContainer .ValueInput:focus #PlaceholderText
 {
 	text-align: center;
 	horizontal-align: center;
@@ -1112,24 +680,8 @@
 	width: 100%;
 }
 
-#SettingsWindow .SliderValueGroup .ValueInput,#SettingsWindow .SliderValueGroup .ValueInput:focus
-{
-	text-align: center;
-}
-
-#SettingsWindow .SliderValueGroup .ValueInput
-{
-	background-color: none;
-	border: 0px solid transparent;
-	box-shadow: none;
-}
-
-#SettingsWindow .SliderValueGroup .ValueInput:hover,#SettingsWindow .SliderValueGroup .ValueInput:focus
-{
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-}
-
-#SettingsWindow .SliderValueGroup .ValueInput #Contents,#SettingsWindow .SliderValueGroup .ValueInput:focus #Contents
+#SettingsWindow .SliderValueGroup .ValueInput #Contents,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #Contents
 {
 	width: 100%;
 	text-align: center;
@@ -1139,7 +691,24 @@
 	x: 0px;
 }
 
-#SettingsWindow .SliderValueGroup .ValueInput #TextEntryContents,#SettingsWindow .SliderValueGroup .ValueInput #PlaceholderText,#SettingsWindow .SliderValueGroup .ValueInput > Label,#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryContents,#SettingsWindow .SliderValueGroup .ValueInput:focus #PlaceholderText,#SettingsWindow .SliderValueGroup .ValueInput:focus > Label
+#SettingsWindow .SliderValueGroup .ValueInput #TextEntryContents,
+#SettingsWindow .SliderValueGroup .ValueInput #PlaceholderText,
+#SettingsWindow .SliderValueGroup .ValueInput > Label
+{
+	width: 100%;
+	vertical-align: center;
+	line-height: 15px;
+	horizontal-align: left;
+	text-align: center;
+	margin-left: 0px;
+	margin-right: 0px;
+	padding-left: 3px;
+	padding-right: 0px;
+}
+
+#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryContents,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #PlaceholderText,
+#SettingsWindow .SliderValueGroup .ValueInput:focus > Label
 {
 	width: 100%;
 	vertical-align: center;
@@ -1155,12 +724,14 @@
 	padding-right: 0px;
 }
 
-#SettingsWindow .SliderValueGroup .ValueInput #TextEntryCursor,#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryCursor
+#SettingsWindow .SliderValueGroup .ValueInput #TextEntryCursor,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryCursor
 {
 	x: 3px;
 }
 
-#SettingsWindow .SliderValueGroup .ValueInput #TextEntryContents Label,#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryContents Label
+#SettingsWindow .SliderValueGroup .ValueInput #TextEntryContents Label,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryContents Label
 {
 	width: 100%;
 	horizontal-align: center;
@@ -1177,11 +748,8 @@
 	animation-timing-function: ease-in-out;
 }
 
-#SettingsWindow .SettingToggleBtn,
-.QOLCustomizeOverlay .SettingToggleBtn
+#SettingsWindow .SettingToggleBtn
 {
-	width: 40px;
-	height: 20px;
 	flow-children: right;
 	vertical-align: center;
 	margin-left: 0px;
@@ -1190,59 +758,42 @@
 	border-radius: 0px;
 }
 
-#SettingsWindow .SettingToggleBtn .SwitchButton,
-.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton
+#SettingsWindow .SettingToggleBtn .SwitchButton
 {
-	width: 40px;
-	height: 20px;
-	border: 0px solid transparent;
-	border-radius: 999px;
 	vertical-align: center;
 	background-repeat: no-repeat;
 	background-position: center;
-	background-size: 40px 20px;
 	background-image: none;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	box-shadow: none;
 	flow-children: right;
-	transition-property: brightness;
-	transition-duration: 0.12s;
-	transition-timing-function: ease-in-out;
 }
 
-#SettingsWindow .SettingToggleBtn .SwitchButton:active,
-.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton:active
+#SettingsWindow .SettingToggleBtn .SwitchButton:active
 {
 	border: 0px solid transparent;
 	brightness: 1.15;
 	transform: scale3d(0.98, 0.98, 1.0);
 }
 
-#SettingsWindow .SettingToggleBtn #handle,
-.QOLCustomizeOverlay .SettingToggleBtn #handle
+#SettingsWindow .SettingToggleBtn #handle
 {
 	transition-property: transform;
 	transition-duration: 0.1s;
 	transition-timing-function: ease-out;
 }
 
-#SettingsWindow .SettingToggleBtn.ToggleOff #handle,
-.QOLCustomizeOverlay .SettingToggleBtn.ToggleOff #handle
+#SettingsWindow .SettingToggleBtn.ToggleOff #handle
 {
 	width: 20px;
 	height: 20px;
-	margin-left: 0px;
 	vertical-align: center;
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: 20px 20px;
 	background-image: url("s2r://panorama/images/buttons/switch_handle_off.vsvg");
 	img-shadow: 0px 2px 8px 2 rgba(0, 0, 0, 0.5);
-	transform: translateX(0px);
 }
 
-#SettingsWindow .SettingToggleBtn.ToggleOn #handle,
-.QOLCustomizeOverlay .SettingToggleBtn.ToggleOn #handle
+#SettingsWindow .SettingToggleBtn.ToggleOn #handle
 {
 	width: 20px;
 	height: 20px;
@@ -1252,13 +803,6 @@
 	background-size: 20px 20px;
 	background-image: url("s2r://panorama/images/buttons/switch_handle_on.vsvg");
 	img-shadow: 0px 0px 12px 1 rgba(102, 204, 153, 0.4);
-	transform: translateX(20px);
-}
-
-#SettingsWindow .SettingToggleBtn:hover .SwitchButton,
-.QOLCustomizeOverlay .SettingToggleBtn:hover .SwitchButton
-{
-	brightness: 1.08;
 }
 
 #SettingsWindow .InlineSecondaryCheckboxControls
@@ -1304,14 +848,7 @@
 	saturation: 0.2;
 }
 
-#SettingsWindow .SearchResultRow .SettingToggleBtn .SwitchButton
-{
-	transition-property: none;
-	transition-duration: 0.0s;
-	transition-timing-function: linear;
-	animation-name: none;
-}
-
+#SettingsWindow .SearchResultRow .SettingToggleBtn .SwitchButton,
 #SettingsWindow .SearchResultRow .SettingToggleBtn #handle
 {
 	transition-property: none;
@@ -1329,23 +866,10 @@
 	min-height: 26px;
 	max-height: 26px;
 	padding: 1px 16px 1px 8px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
 	background-image: url("s2r://panorama/images/control_icons/arrow_dropdown_png.vtex");
 	background-repeat: no-repeat;
 	background-position: right 22px 50%;
 	background-size: 18px 18px;
-	border: 0px solid transparent;
-	border-radius: 6px;
-	transition-property: brightness, box-shadow;
-	transition-duration: 0.12s;
-	transition-timing-function: ease-in-out;
-	box-shadow: fill rgba(0, 0, 0, 0.0) 0px 0px 0px 0px;
-}
-
-#SettingsWindow .SettingsDropDown.QOLSettingsDropDown:hover
-{
-	brightness: 1.08;
-	box-shadow: fill rgba(95, 230, 162, 0.18) 0px 0px 10px 0px;
 }
 
 #SettingsWindow .SettingsDropDown.QOLSettingsDropDown:active
@@ -1355,21 +879,11 @@
 
 #SettingsWindow .SettingsDropDown.QOLSettingsDropDown Label
 {
-	color: #a39c8e;
 	font-size: 13px;
 	text-transform: uppercase;
-	font-weight: medium;
 	letter-spacing: 0.7px;
 	text-shadow: none;
 	margin: 0px;
-}
-
-#SettingsWindow .VoiceDropdownControlGroup
-{
-	flow-children: right;
-	vertical-align: center;
-	horizontal-align: left;
-	margin-left: 0px;
 }
 
 #SettingsWindow .VoiceDropdownControlGroup .SettingsDropDown
@@ -1391,6 +905,7 @@
 	max-width: 100px;
 }
 
+#SettingsWindow .VoiceDropdownControlGroup,
 #SettingsWindow .DefaultHeroDropdownControlGroup
 {
 	flow-children: right;
@@ -1406,11 +921,6 @@
 	margin-right: 6px;
 	vertical-align: center;
 	img-shadow: 0px 0px 4px rgba(0, 0, 0, 0.35);
-}
-
-#SettingsWindow .DefaultHeroDropdownControlGroup .DefaultHeroDropDown
-{
-	margin-right: 0px;
 }
 
 #SettingsWindow .LanguageDropdownControlGroup
@@ -1430,95 +940,21 @@
 	img-shadow: 0px 0px 4px rgba(0, 0, 0, 0.35);
 }
 
+#SettingsWindow .DefaultHeroDropdownControlGroup .DefaultHeroDropDown,
 #SettingsWindow .LanguageDropdownControlGroup .SettingsDropDown
 {
 	margin-right: 0px;
 }
 
-#SettingsWindow .VoiceDropdownTestBtn
-{
-	margin-left: 0px;
-}
-
-#DEFAULT_HERO_dropdownDropDownMenu,#HEALTHBAR_TYPE_dropdownDropDownMenu,#VOICE_TYPE_dropdownDropDownMenu,#VOICE_VOLUME_dropdownDropDownMenu,#LANGUAGE_dropdownDropDownMenu
-{
-	width: 150px;
-	min-width: 150px;
-	max-width: 150px;
-}
-
-#QOLCustomize_HEALTHBAR_TYPEDropDownMenu,
-#QOLCustomize_KEYBOARD_OVERLAY_THEMEDropDownMenu,
-#QOLCustomize_KEYBOARD_OVERLAY_LAYOUTDropDownMenu,
-#QOLCustomize_AMMO_CURRENT_FONT_STYLEDropDownMenu,
-#QOLCustomize_AMMO_TOTAL_FONT_STYLEDropDownMenu
-{
-	width: 320px;
-	min-width: 320px;
-	max-width: 320px;
-}
-
-#DEFAULT_HERO_dropdownDropDownMenu,#HEALTHBAR_TYPE_dropdownDropDownMenu,#VOICE_TYPE_dropdownDropDownMenu,#VOICE_VOLUME_dropdownDropDownMenu,#LANGUAGE_dropdownDropDownMenu,
-#QOLCustomize_HEALTHBAR_TYPEDropDownMenu,
-#QOLCustomize_KEYBOARD_OVERLAY_THEMEDropDownMenu,
-#QOLCustomize_KEYBOARD_OVERLAY_LAYOUTDropDownMenu,
-#QOLCustomize_AMMO_CURRENT_FONT_STYLEDropDownMenu,
-#QOLCustomize_AMMO_TOTAL_FONT_STYLEDropDownMenu
-{
-	background-image: none;
-	background-color: #181716;
-	opacity: 0.0;
-	transform: translateY(0px);
-	transition-property: none;
-	transition-duration: 0.0s;
-	transition-timing-function: linear;
-	box-shadow: fill rgba(0, 0, 0, 0.55) 0px 6px 22px 0px;
-	border-radius: 6px;
-}
-
-#DEFAULT_HERO_dropdownDropDownMenu.DropDownMenuVisible,#HEALTHBAR_TYPE_dropdownDropDownMenu.DropDownMenuVisible,#VOICE_TYPE_dropdownDropDownMenu.DropDownMenuVisible,#VOICE_VOLUME_dropdownDropDownMenu.DropDownMenuVisible,#LANGUAGE_dropdownDropDownMenu.DropDownMenuVisible,
-#QOLCustomize_HEALTHBAR_TYPEDropDownMenu.DropDownMenuVisible,
-#QOLCustomize_KEYBOARD_OVERLAY_THEMEDropDownMenu.DropDownMenuVisible,
-#QOLCustomize_KEYBOARD_OVERLAY_LAYOUTDropDownMenu.DropDownMenuVisible,
-#QOLCustomize_AMMO_CURRENT_FONT_STYLEDropDownMenu.DropDownMenuVisible,
-#QOLCustomize_AMMO_TOTAL_FONT_STYLEDropDownMenu.DropDownMenuVisible
-{
-	opacity: 1.0;
-	transform: translateY(0px);
-	transition-property: none;
-	transition-duration: 0.0s;
-}
-
-#VOICE_VOLUME_dropdownDropDownMenu
-{
-	width: 100px;
-	min-width: 100px;
-	max-width: 100px;
-}
-
-#VOICE_TYPE_dropdownDropDownMenu
-{
-	width: 150px;
-	min-width: 150px;
-	max-width: 150px;
-}
-
-#LANGUAGE_dropdownDropDownMenu
-{
-	width: 130px;
-	min-width: 130px;
-	max-width: 130px;
-}
-
-#DEFAULT_HERO_dropdownDropDownMenu Label,#DEFAULT_HERO_dropdownDropDownMenu .DropDownChild,#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem,#HEALTHBAR_TYPE_dropdownDropDownMenu Label,#HEALTHBAR_TYPE_dropdownDropDownMenu .DropDownChild,#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,#VOICE_TYPE_dropdownDropDownMenu Label,#VOICE_TYPE_dropdownDropDownMenu .DropDownChild,#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,#VOICE_VOLUME_dropdownDropDownMenu Label,#VOICE_VOLUME_dropdownDropDownMenu .DropDownChild,#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem,#LANGUAGE_dropdownDropDownMenu Label,#LANGUAGE_dropdownDropDownMenu .DropDownChild,#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem,
-DropDownMenu .QOLCustomizeDropDownItem
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem
 {
 	width: 100%;
 	padding: 7px 12px;
 	color: #a39c8e;
-	font-size: 12px;
-	letter-spacing: 0.7px;
-	font-weight: medium;
 	text-transform: uppercase;
 	background-image: none;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(35, 38, 39, 0.38) ), to( rgba(23, 24, 24, 0.38) ) );
@@ -1528,18 +964,21 @@ DropDownMenu .QOLCustomizeDropDownItem
 	brightness: 1.0;
 }
 
-#DEFAULT_HERO_dropdownDropDownMenu Label:hover,#DEFAULT_HERO_dropdownDropDownMenu .DropDownChild:hover,#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,#HEALTHBAR_TYPE_dropdownDropDownMenu Label:hover,#HEALTHBAR_TYPE_dropdownDropDownMenu .DropDownChild:hover,#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,#VOICE_TYPE_dropdownDropDownMenu Label:hover,#VOICE_TYPE_dropdownDropDownMenu .DropDownChild:hover,#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,#VOICE_VOLUME_dropdownDropDownMenu Label:hover,#VOICE_VOLUME_dropdownDropDownMenu .DropDownChild:hover,#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,#LANGUAGE_dropdownDropDownMenu Label:hover,#LANGUAGE_dropdownDropDownMenu .DropDownChild:hover,#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
-DropDownMenu .QOLCustomizeDropDownItem:hover
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover
 {
 	background-image: none;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
-	color: white;
-	text-shadow: 0px 0px 4px rgba(95, 230, 162, 0.36);
 	brightness: 1.08;
 }
 
-#DEFAULT_HERO_dropdownDropDownMenu Label:active,#DEFAULT_HERO_dropdownDropDownMenu .DropDownChild:active,#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:active,#HEALTHBAR_TYPE_dropdownDropDownMenu Label:active,#HEALTHBAR_TYPE_dropdownDropDownMenu .DropDownChild:active,#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:active,#VOICE_TYPE_dropdownDropDownMenu Label:active,#VOICE_TYPE_dropdownDropDownMenu .DropDownChild:active,#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:active,#VOICE_VOLUME_dropdownDropDownMenu Label:active,#VOICE_VOLUME_dropdownDropDownMenu .DropDownChild:active,#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:active,#LANGUAGE_dropdownDropDownMenu Label:active,#LANGUAGE_dropdownDropDownMenu .DropDownChild:active,#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:active,
-DropDownMenu .QOLCustomizeDropDownItem:active
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:active,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:active,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:active,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:active,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:active
 {
 	background-image: none;
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( #79d7ab ), to( #56b486 ) );
@@ -1548,24 +987,9 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	brightness: 1.0;
 }
 
-#SettingsWindow #LANGUAGE_dropdown.SettingsDropDown.QOLSettingsDropDown
-{
-	width: 130px;
-	min-width: 130px;
-	max-width: 130px;
-}
-
 #SettingsWindow #LANGUAGE_dropdown.SettingsDropDown.QOLSettingsDropDown Label
 {
-	font-size: 12px;
-	letter-spacing: 0.25px;
 	text-transform: uppercase;
-}
-
-#LANGUAGE_dropdownDropDownMenu Label,#LANGUAGE_dropdownDropDownMenu .DropDownChild,#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem
-{
-	font-size: 11px;
-	letter-spacing: 0.25px;
 }
 
 #DEFAULT_HERO_dropdownDropDownMenu .DefaultHeroDropDownItem
@@ -1573,79 +997,4611 @@ DropDownMenu .QOLCustomizeDropDownItem:active
 	padding-left: 34px;
 }
 
-#LANGUAGE_dropdownDropDownMenu .LanguageDropDownItem
+.ConfigTextEntry
 {
-	padding-left: 34px;
-}
-
-.VersionLabelStyle
-{
-	color: #4e5557;
-	font-size: 13px;
-	vertical-align: center;
-	padding-top: 5px;
-	letter-spacing: 0.5px;
-	hittest: false;
-}
-
-.GenerateSettingsBtn
-{
-	width: 90px;
-	height: 28px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
-	border: 1px solid #66cc99;
+	width: 100%;
+	height: 62px;
+	min-height: 62px;
+	max-height: 62px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	color: #9c968c;
 	border-radius: 4px;
-	vertical-align: center;
-	transition-property: brightness, transform;
-	transition-duration: 0.15s;
-	transition-timing-function: ease-in-out;
+	padding: 8px;
+	font-size: 13px;
+	font-family: monospace;
+	white-space: normal;
+	flow-children: down;
+	margin-bottom: 10px;
+	margin-top: 6px;
+	overflow: clip clip;
 }
 
-.GenerateSettingsBtn:hover
+.ConfigTextEntry #Contents
 {
-	brightness: 1.5;
-	transform: scale3d(1.05, 1.05, 1.0);
+	width: 100%;
+	height: 100%;
+	vertical-align: top;
 }
 
-.GenerateSettingsBtn Label
+.ConfigTextEntry Label
+{
+	color: #9c968c;
+	font-family: monospace;
+	font-size: 13px;
+	width: 100%;
+	text-overflow: clip;
+	white-space: normal;
+}
+
+.ConfigTextEntry #PlaceholderText
+{
+	opacity: 0;
+	height: 0px;
+}
+
+#SettingsWindow .SliderValueGroup .ValueInput
+{
+	text-align: center;
+}
+
+#SettingsWindow .SettingButtonGroup
+{
+	flow-children: right;
+	vertical-align: center;
+	horizontal-align: left;
+	margin-left: 0px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	padding: 1px;
+}
+
+#SettingsWindow .SegmentBtn
+{
+	padding: 2px 8px;
+	min-width: 68px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .SegmentBtn Label
+{
+	width: 100%;
+	color: #a39c8e;
+	font-size: 13px;
+	text-transform: uppercase;
+	font-weight: bold;
+	horizontal-align: center;
+	vertical-align: center;
+	letter-spacing: 0.7px;
+	transition-property: color, text-shadow, brightness, wash-color;
+	transition-duration: 0.15s;
+}
+
+#SettingsWindow .SegmentBtn.SuccessState
+{
+	border: 0px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.24) ), to( rgba(102, 204, 153, 0.08) ) );
+	box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 6px 0px;
+}
+
+#SettingsWindow .SegmentBtn.SuccessState Label
 {
 	color: white;
-	font-weight: bold;
-	text-transform: uppercase;
-	font-size: 13px;
-	width: 100%;
-	text-align: center;
-	vertical-align: center;
-	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
+	text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.40);
 }
 
-.ImportSettingsBtnStyle
+#SettingsWindow .SegmentBtn:active
 {
-	width: 90px;
-	height: 28px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2d2d ), to( #1a1a1a ) );
-	border: 1px solid rgba(255,255,255,0.05);
-	border-radius: 4px;
-	margin-right: 10px;
-	vertical-align: center;
-	transition-property: brightness, transform;
-	transition-duration: 0.15s;
+	transform: translateY(1px);
+}
+
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup
+{
+	width: 148px;
+	min-width: 148px;
+	max-width: 148px;
+	padding: 2px;
+}
+
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup.RuntimeSoundTestGroup
+{
+	width: 286px;
+	min-width: 286px;
+	max-width: 286px;
+	flow-children: right-wrap;
+	padding: 3px;
+}
+
+#SettingsWindow .RuntimeOnOffBtn
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-right: 3px;
+	padding: 1px 0px;
+}
+
+#SettingsWindow .RuntimeOnOffBtn.RuntimeSoundTestBtn
+{
+	width: 54px;
+	min-width: 54px;
+	max-width: 54px;
+	margin-right: 3px;
+	margin-bottom: 3px;
+}
+
+#SettingsWindow .RuntimeOnOffBtn:last-child
+{
+	margin-right: 0px;
+}
+
+#SettingsWindow .RuntimeOnOffBtn Label
+{
+	font-size: 12px;
+	letter-spacing: 0.6px;
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .RuntimeOnOffBtn.Active
+{
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiToggleGroup
+{
+	height: fit-children;
+	min-height: 26px;
+	max-height: 120px;
+	padding: 3px;
+	flow-children: right-wrap;
+	width: 282px;
+	max-width: 282px;
+	min-width: 282px;
+}
+
+#SettingsWindow .SettingButtonGroup.CompactSegmentGroup .SegmentBtn
+{
+	padding: 1px 6px;
+	min-width: 58px;
+	min-height: 24px;
+}
+
+#SettingsWindow .SettingButtonGroup.CompactSegmentGroup .SegmentBtn Label
+{
+	font-size: 11px;
+	letter-spacing: 0.35px;
+}
+
+#SettingsWindow .SettingButtonGroup.LanguageSwitchGroup
+{
+	width: 126px;
+	min-width: 126px;
+	max-width: 126px;
+	padding: 1px 2px;
+	flow-children: right;
+}
+
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: 999px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 0px;
+	margin-right: 2px;
+	background-color: rgba(0, 0, 0, 0.0);
+	border-radius: 999px;
+	border: 0px;
+	transition-property: background-color, brightness, box-shadow;
+	transition-duration: 0.12s;
 	transition-timing-function: ease-in-out;
 }
 
-.ImportSettingsBtnStyle:hover
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn Label
 {
-	brightness: 1.3;
-	transform: scale3d(1.05, 1.05, 1.0);
+	font-size: 10px;
+	letter-spacing: 0.35px;
+	text-transform: uppercase;
+	color: #8f999c;
+	text-shadow: none;
 }
 
-.ImportSettingsBtnStyle Label
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn:hover
 {
-	color: #cccccc;
-	font-weight: bold;
-	text-transform: uppercase;
-	font-size: 13px;
-	width: 100%;
-	text-align: center;
+	brightness: 1.06;
+	background-color: #262320;
+}
+
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	brightness: 1.08;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #66cc99 ), to( #337755 ) );
+	box-shadow: fill rgba(102, 204, 153, 0.18) 0px 0px 4px 0px;
+}
+
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn.Active Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 5px rgba(102, 204, 153, 0.32);
+}
+
+#SettingsWindow .SettingActionGroup
+{
+	flow-children: right;
 	vertical-align: center;
+	horizontal-align: left;
+	margin-left: 0px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	border: 0px solid transparent;
+	border-radius: 6px;
+	padding: 2px;
+	box-shadow: fill rgba(0, 0, 0, 0.32) 0px 1px 3px 0px;
+}
+
+#SettingsWindow .SettingActionBtn
+{
+	flow-children: none;
+	vertical-align: center;
+	padding: 1px 6px;
+	min-width: 124px;
+	min-height: 26px;
+}
+
+#SettingsWindow .SettingActionBtnInner
+{
+	flow-children: right;
+	horizontal-align: center;
+	vertical-align: center;
+}
+
+#SettingsWindow .SettingActionBtn.SuccessState
+{
+	animation-name: PulseActiveGreen;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#SettingsWindow .SettingActionBtnIcon
+{
+	width: 15px;
+	height: 15px;
+	vertical-align: center;
+	horizontal-align: center;
+	margin-right: 6px;
+	wash-color: #9c968c;
+}
+
+#SettingsWindow .SettingActionBtnLabel
+{
+	font-size: 12px;
+	text-transform: uppercase;
+	font-weight: bold;
+	letter-spacing: 0.7px;
+	vertical-align: center;
+	horizontal-align: center;
+}
+
+.SectionTitleActionBtn.SuccessState .SectionTitleActionLabel,
+#SettingsWindow .SettingActionBtn.SuccessState .SettingActionBtnLabel
+{
+	color: white;
+}
+
+.SectionTitleActionBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: white;
+}
+
+#SettingsWindow .ArcadePlayActionGroup
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 10000px;
+	horizontal-align: left;
+	vertical-align: center;
+	margin-left: 0px;
+	border-radius: 0px;
+	padding: 0px;
+	background-color: none;
+	border: 0px solid transparent;
+	box-shadow: none;
+	flow-children: right;
+}
+
+#SettingsWindow .ArcadePlayActionBtn
+{
+	margin-left: 0px;
+	animation-name: none;
+}
+
+#SettingsWindow .ArcadeDifficultyDefaultGroup .ArcadeDifficultyDefaultBtn
+{
+	min-width: 92px;
+	max-width: 92px;
+}
+
+#SettingsWindow .ArcadeOnDeathCheckBtn
+{
+	max-width: 168px;
+	margin-left: 6px;
+}
+
+#SettingsWindow .ArcadeOnDeathCheckBtn .ArcadeOnDeathCheckLabel
+{
+	font-size: 10px;
+	letter-spacing: 0.22px;
+}
+
+#SettingsWindow .MultiToggleBtn
+{
+	width: 136px;
+	min-width: 136px;
+	min-height: 20px;
+	padding: 1px 4px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .MultiToggleBtn .MultiToggleLabel
+{
+	width: 100%;
+	text-transform: none;
+	white-space: normal;
+	line-height: 11px;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.25px;
+	horizontal-align: center;
+	vertical-align: center;
+	color: #9c968c;
+}
+
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .MultiToggleBtn.Active
+{
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#SettingsWindow .ArcadeDifficultyDefaultGroup,
+#SettingsWindow .MultiCheckboxGroup
+{
+	flow-children: right;
+}
+
+#SettingsWindow .MultiCheckboxBtn
+{
+	flow-children: right;
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 6px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .LanguageSwitchGroup .LanguageSwitchBtn:last-child,
+#SettingsWindow .MultiCheckboxBtn:last-child
+{
+	margin-right: 0px;
+}
+
+#SettingsWindow .MultiCheckboxBtn .TickBox
+{
+	width: 16px;
+	height: 16px;
+	vertical-align: center;
+	margin-left: 2px;
+	margin-right: 6px;
+	border-radius: 3px;
+	background-image: none;
+	box-shadow: none;
+}
+
+#SettingsWindow .MultiCheckboxBtn Label,
+#SettingsWindow .MultiCheckboxLabel
+{
+	margin-left: 0px;
+	width: fill-parent-flow(1.0);
+	vertical-align: center;
+	text-transform: none;
+	white-space: nowrap;
+	text-overflow: shrink;
+	font-size: 12px;
+	font-weight: bold;
+	letter-spacing: 0.35px;
+	color: #9c968c;
+	text-shadow: none;
+}
+
+#SettingsWindow .MultiCheckboxBtn:hover .TickBox
+{
+	brightness: 1.2;
+}
+
+#SettingsWindow .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow .MultiCheckboxBtn.IsSelected .TickBox
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	background-image: url("s2r://panorama/images/icons/checkbox_check.vsvg");
+	background-size: 16px 16px;
+	background-repeat: no-repeat;
+	background-position: 50% 50%;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 6px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiCheckboxBtn
+{
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 6px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .SettingRow.AnnouncerTypeFilterRow
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	margin-top: 2px;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .SettingButtonGroup.MultiToggleGroup
+{
+	width: 286px;
+	min-width: 286px;
+	max-width: 286px;
+	flow-children: right;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	padding: 1px;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn:last-child,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestIcon,
+#SettingsWindow .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	margin-right: 0px;
+}
+
+#SettingsWindow .SettingRow.MultiToggleRow
+{
+	height: 66px;
+}
+
+#SettingsWindow .SettingRow.MultiToggleRow.AnnouncerTypeFilterRow
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup
+{
+	vertical-align: center;
+	margin-top: 0px;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn,
+#SettingsWindow .ItemCooldownFilterRow .MultiCheckboxBtn
+{
+	padding: 0px 6px;
+}
+
+.MainSectionTitle
+{
+	width: fit-children;
+	margin-bottom: 10px;
+}
+
+.MainSectionTitleCustom
+{
+	margin-bottom: 10px;
+}
+
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 7px rgba(102, 204, 153, 0.36);
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .SettingActionBtn.SuccessState
+{
+	border-left: 1px solid rgba(106, 231, 154, 0.10);
+	animation-duration: 4.0s;
+}
+
+.SectionTitle,
+.MainSectionTitle
+{
+	color: #eef4f6;
+	letter-spacing: 1px;
+}
+
+.SupportTabSectionTitle
+{
+	margin-top: 6px;
+	margin-bottom: 4px;
+	width: 100%;
+	color: #eef4f6;
+	letter-spacing: 1px;
+}
+
+.SectionTitleActionBtn
+{
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.035) ), to( rgba(255, 255, 255, 0.015) ) );
+}
+
+#SettingsWindow .QOLResetIcon,
+#SettingsWindow .SettingRowResetBtn Label
+{
+	color: #b5c2c8;
+	wash-color: #b5c2c8;
+}
+
+#SettingsWindow .SettingRow
+{
+	height: 32px;
+	border-radius: 3px;
+}
+
+#SettingsWindow .SettingLabel
+{
+	color: #dbe7eb;
+}
+
+#SettingsWindow .SubInfoLabel
+{
+	color: #878072;
+}
+
+#SettingsWindow .SettingChangedBadge
+{
+	ignore-parent-flow: true;
+	background-color: #6ae79a;
+}
+
+#SettingsWindow .SliderValueGroup .ValueInput:hover,
+#SettingsWindow .SliderValueGroup .ValueInput:focus
+{
+	border-radius: 3px;
+}
+
+#SettingsWindow .ValueInput
+{
+	text-align: center;
+	color: #dbe7eb;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown Label
+{
+	color: #dbe7eb;
+}
+
+.SectionInlineToggleBtn .SwitchButton,
+#SettingsWindow .SettingToggleBtn .SwitchButton
+{
+	box-shadow: fill rgba(0, 0, 0, 0.10) 0px 3px 8px 0px;
+}
+
+.SectionInlineToggleBtn:hover .SwitchButton,
+#SettingsWindow .SettingToggleBtn:hover .SwitchButton
+{
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 6px 0px;
+}
+
+#SettingsWindow .HorizontalSlider .SliderThumb
+{
+	background-color: #eef4f6;
+}
+
+#SettingsWindow .ColorSliderBWSwatch
+{
+	border: 1px solid rgba(255, 252, 244, 0.10);
+}
+
+#SettingsWindow .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow .ArcadePlayActionBtn .SettingActionBtnLabel
+{
+	color: #c1f6d7;
+}
+
+.GroupHeader
+{
+	font-size: 12px;
+}
+
+.SectionTitleActionBtn.SuccessState
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(28, 43, 34, 0.72) ), to( rgba(9, 16, 12, 0.50) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 4px 0px;
+}
+
+#SettingsWindow .ConfigTabCard .SectionTitleRow
+{
+	margin: 0px 0px 4px 0px;
+}
+
+#SettingsWindow .ConfigTabCard .SectionTitle,
+#SettingsWindow .ConfigTabCard .SectionTitleInlineLabel
+{
+	margin: 0px;
+	font-size: 14px;
+	font-weight: bold;
+	letter-spacing: 1.4px;
+	text-transform: uppercase;
+	color: #eaf2ec;
+	text-shadow: none;
+}
+
+#SettingsWindow .ConfigTabCard .ConfigTextEntry
+{
+	width: 96%;
+	height: 96px;
+	min-height: 96px;
+	max-height: 96px;
+	horizontal-align: center;
+	margin-top: 2px;
+	margin-bottom: 5px;
+	padding: 7px 10px;
+	border: 1px solid rgba(255, 252, 244, 0.07);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(12, 14, 16, 0.92) ), to( rgba(8, 10, 12, 0.92) ) );
+}
+
+#SettingsWindow .ConfigTabCard .ConfigTextEntry:focus
+{
+	border: 1px solid rgba(106, 231, 154, 0.22);
+	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 4px 0px;
+}
+
+#SettingsWindow #ConfigCardExport #ConfigCopyBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow #ConfigCardImport #ConfigApplyBtn.SuccessState .SectionTitleActionIcon
+{
+	wash-color: #f4fff8;
+}
+
+#SettingsWindow .HorizontalSlider .SliderThumb
+{
+	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 3px 0px;
+}
+
+#SettingsWindow .HorizontalSlider:hover .SliderThumb,
+#SettingsWindow .HorizontalSlider:active .SliderThumb
+{
+	box-shadow: fill rgba(106, 231, 154, 0.20) 0px 0px 5px 0px;
+}
+
+#SettingsWindow .MultiCheckboxBtn .TickBox
+{
+	background-color: rgba(0, 0, 0, 0.36);
+}
+
+#SettingsWindow .SettingRow:hover
+{
+	box-shadow: none;
+}
+
+.SectionTitleActionBtn
+{
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 3px 8px 0px;
+}
+
+.SectionTitleActionBtn:hover
+{
+	box-shadow: fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
+}
+
+#SettingsWindow .SettingRow,
+.ConfigTextEntry
+{
+	border: 0px solid transparent;
+}
+
+#SettingsWindow .HorizontalSlider .SliderThumb
+{
+	border: 1px solid rgba(106, 231, 154, 0.38);
+}
+
+.SectionTitleActionBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(106, 231, 154, 0.22);
+}
+
+.SectionTitleActionBtn.HasChanges
+{
+	border: 1px solid rgba(255, 252, 244, 0.14);
+}
+
+#SettingsWindow .MultiCheckboxBtn:hover .TickBox
+{
+	box-shadow: none;
+	border: 1px solid rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow .MultiCheckboxBtn.IsSelected .TickBox
+{
+	pre-transform-scale2d: 1;
+	border: 1px solid rgba(106, 231, 154, 0.60);
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 2px;
+}
+
+#SettingsSearchInput #TextEntryContents
+{
+	color: #a8adab;
+}
+
+.SectionTitleActionIcon
+{
+	color: #c6cbc8;
+	wash-color: #c6cbc8;
+}
+
+#SettingsWindow .SettingActionBtnLabel
+{
+	text-align: center;
+	color: #c6cbc8;
+	wash-color: #c6cbc8;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown Label
+{
+	font-weight: medium;
+}
+
+#SettingsWindow .MultiToggleBtn .MultiToggleLabel
+{
+	text-align: center;
+	transition-property: color, text-shadow;
+	transition-duration: 0.15s;
+}
+
+.SectionInlineToggleBtn .SwitchButton
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1a1c1a ), to( #141614 ) );
+}
+
+.SectionTitleActionBtn,
+#SettingsWindow .MultiCheckboxBtn .TickBox
+{
+	border: 1px solid rgba(220, 225, 220, 0.07);
+}
+
+#SettingsWindow .HorizontalSlider:hover .SliderThumb,
+#SettingsWindow .HorizontalSlider:active .SliderThumb
+{
+	border: 1px solid rgba(106, 231, 154, 0.48);
+}
+
+.SectionTitleActionBtn.SuccessState
+{
+	border: 1px solid rgba(106, 231, 154, 0.55);
+}
+
+#SettingsWindow .SettingToggleBtn.ToggleOff #handle,
+.SectionInlineToggleBtn.ToggleOff #handle
+{
+	margin-left: 3px;
+}
+
+.MainSectionTitle,
+.SupportTabSectionTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	font-family: oracle;
+}
+
+.SectionTitleActionLabel
+{
+	color: #c6cbc8;
+	wash-color: #c6cbc8;
+	font-family: oracle;
+}
+
+#SettingsWindow .SettingToggleBtn,
+.SectionInlineToggleBtn
+{
+	width: 40px;
+	height: 20px;
+	overflow: noclip;
+}
+
+#SettingsWindow .SettingToggleBtn .SwitchButton
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1a1c1a ), to( #141614 ) );
+	width: 40px;
+	background-size: 40px 20px;
+	border: 0px solid transparent;
+	border-radius: 999px;
+}
+
+.SectionInlineToggleBtn .SwitchButton
+{
+	width: 40px;
+	background-size: 40px 20px;
+	border: 0px solid transparent;
+	border-radius: 999px;
+}
+
+#SettingsWindow .SettingToggleBtn:hover .SwitchButton,
+.SectionInlineToggleBtn:hover .SwitchButton
+{
+	brightness: 1.04;
+	border: 0px solid transparent;
+}
+
+#SettingsWindow .SettingToggleBtn.ToggleOn .SwitchButton,
+.SectionInlineToggleBtn.ToggleOn .SwitchButton
+{
+	border: 1px solid rgba(120, 219, 161, 0.34);
+}
+
+#SettingsWindow .SettingToggleBtn #handle,
+.SectionInlineToggleBtn #handle
+{
+	width: 20px;
+	height: 20px;
+	background-size: 20px 20px;
+	margin-top: 0px;
+	margin-left: 0px;
+}
+
+#SettingsWindow .SettingToggleBtn.ToggleOff #handle,
+.SectionInlineToggleBtn.ToggleOff #handle
+{
+	transform: translateX(0px);
+}
+
+#SettingsWindow .SettingToggleBtn.ToggleOn #handle,
+.SectionInlineToggleBtn.ToggleOn #handle
+{
+	transform: translateX(20px);
+}
+
+#SettingsWindow .HorizontalSlider .SliderThumb
+{
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingToggleBtn .SwitchButton,
+.SectionInlineToggleBtn .SwitchButton
+{
+	overflow: noclip;
+	height: 20px;
+	transition-property: background-color, border, brightness;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingActionBtn:hover .SettingActionBtnLabel,
+#SettingsWindow .MultiCheckboxBtn:hover Label,
+#SettingsWindow .MultiCheckboxBtn:hover .MultiCheckboxLabel,
+#SettingsWindow .SegmentBtn:hover Label
+{
+	font-family: oracle;
+	color: #e4ebe7;
+	text-shadow: none;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown Label
+{
+	text-overflow: shrink;
+	overflow: noclip;
+	font-family: oracle;
+}
+
+#SettingsWindow .SegmentBtn Label
+{
+	text-align: center;
+	text-overflow: shrink;
+	overflow: noclip;
+	font-family: oracle;
+}
+
+#SettingsWindow .SettingLabel,
+#SettingsWindow .SubInfoLabel,
+.SectionTitle,
+.SectionTitleInlineLabel,
+#SettingsSearchInput #TextEntryContents
+{
+	font-family: oracle;
+}
+
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover
+{
+	font-family: oracle;
+	color: #eef4f0;
+	background-color: rgba(106, 231, 154, 0.10);
+	border: 1px solid rgba(106, 231, 154, 0.18);
+}
+
+#SettingsWindow .SectionTitleActionBtn:hover .SectionTitleActionIcon,
+#SettingsWindow .SettingActionBtn:hover .SettingActionBtnIcon,
+#SettingsWindow .ArcadePlayActionBtn:hover .ConfigSectionIconBtnIcon
+{
+	wash-color: #cdeedb;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SliderValueGroup .ValueInput:focus
+{
+	text-align: center;
+	border-color: rgba(106, 231, 154, 0.22);
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow .ValueInput:hover,
+#SettingsWindow .ValueInput:focus,
+#SettingsWindow .SliderValueGroup .ValueInput:hover,
+#SettingsWindow .MultiCheckboxBtn:hover .TickBox,
+#SettingsWindow .HorizontalSlider:hover .SliderThumb,
+#SettingsWindow .HorizontalSlider:active .SliderThumb
+{
+	border-color: rgba(106, 231, 154, 0.22);
+}
+
+.SectionTitleActionBtn
+{
+	transition-timing-function: ease-out;
+}
+
+#SupportIntroCard .SupportTabSectionTitle,
+#SupportCtaSection .SupportTabSectionTitle
+{
+	text-align: left;
+	horizontal-align: left;
+}
+
+#SupportIntroCard .SupportTabSectionTitle
+{
+	margin-top: 0px;
+	margin-bottom: 6px;
+}
+
+#SupportCtaSection .SupportTabSectionTitle
+{
+	font-weight: bold;
+	margin-bottom: 6px;
+}
+
+#SupportTabThanksBlock .SupportTabSectionTitle
+{
+	font-weight: bold;
+}
+
+#SupportIntroCard .SupportTabSectionTitle
+{
+	font-weight: bold;
+	color: #eef4f6;
+	text-transform: uppercase;
+	text-shadow: none;
+	font-size: 16px;
+	letter-spacing: 0.7px;
+}
+
+#SupportCtaSection .SupportTabSectionTitle
+{
+	color: #eef4f6;
+	margin-top: 0px;
+	text-transform: uppercase;
+	text-shadow: none;
+	font-size: 16px;
+	letter-spacing: 0.7px;
+}
+
+#SupportTabThanksBlock .SupportTabSectionTitle
+{
+	text-align: center;
+	horizontal-align: center;
+	color: #eef4f6;
+	margin-top: 0px;
+	text-transform: uppercase;
+	text-shadow: none;
+	font-size: 16px;
+	letter-spacing: 0.7px;
+	margin-bottom: 4px;
+}
+
+.RowSeparator
+{
+	height: 1px;
+	min-height: 1px;
+	max-height: 1px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(106, 231, 154, 0.0) ), color-stop( 0.5, rgba(106, 231, 154, 0.22) ), color-stop( 1.0, rgba(106, 231, 154, 0.0) ) );
+	opacity: 1.0;
+}
+
+#SettingsWindow .MultiToggleBtn .MultiToggleLabel
+{
+	text-overflow: shrink;
+	overflow: noclip;
+	font-family: oracle;
+	text-shadow: none;
+}
+
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem
+{
+	font-family: oracle;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow .ItemCooldownFilterRow .MultiCheckboxBtn .MultiCheckboxLabel
+{
+	line-height: 12px;
+	font-size: 11px;
+	letter-spacing: 0.5px;
+	font-weight: normal;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow .AnnouncerTypeFilterRow .MultiCheckboxBtn .MultiCheckboxLabel
+{
+	font-size: 11px;
+	letter-spacing: 0.5px;
+	font-weight: normal;
+}
+
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem
+{
+	text-shadow: none;
+	font-size: 11px;
+	letter-spacing: 0.6px;
+	font-weight: normal;
+}
+
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem
+{
+	text-shadow: none;
+	font-weight: normal;
+}
+
+.GroupHeader
+{
+	border-bottom: 0px solid transparent;
+	color: #aeb8bc;
+	text-shadow: none;
+}
+
+.SectionTitle,
+.MainSectionTitle,
+.SupportTabSectionTitle,
+#DEFAULT_HERO_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#HEALTHBAR_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_TYPE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#VOICE_VOLUME_dropdownDropDownMenu .QOLSettingsDropDownItem:hover,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem:hover
+{
+	text-shadow: none;
+}
+
+#SettingsWindow .SliderValueGroup
+{
+	width: 300px;
+}
+
+#SettingsWindow .ValueInput,
+#SettingsWindow .SliderValueGroup .ValueInput
+{
+	width: 52px;
+	height: 24px;
+	margin-left: 14px;
+	padding: 0px;
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.01) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ValueInput > Label,
+#SettingsWindow .ValueInput #TextEntryContents,
+#SettingsWindow .ValueInput #PlaceholderText,
+#SettingsWindow .SliderValueGroup .ValueInput > Label,
+#SettingsWindow .SliderValueGroup .ValueInput #TextEntryContents,
+#SettingsWindow .SliderValueGroup .ValueInput #PlaceholderText
+{
+	font-family: oracle;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.35px;
+	color: #aeb8bc;
+	text-shadow: none;
+	padding: 0px;
+	margin: 0px;
+	x: 0px;
+}
+
+#SettingsWindow .ValueInput:hover,
+#SettingsWindow .ValueInput:focus,
+#SettingsWindow .SliderValueGroup .ValueInput:hover,
+#SettingsWindow .SliderValueGroup .ValueInput:focus
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.05) 0px 0px 0px 1px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .ValueInput:focus #TextEntryContents,
+#SettingsWindow .ValueInput:focus > Label,
+#SettingsWindow .ValueInput:focus #PlaceholderText,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #TextEntryContents,
+#SettingsWindow .SliderValueGroup .ValueInput:focus > Label,
+#SettingsWindow .SliderValueGroup .ValueInput:focus #PlaceholderText
+{
+	color: #d6e1e5;
+}
+
+#SettingsWindow .SectionResetBtn .SectionTitleActionIcon
+{
+	wash-color: #9af0c0;
+}
+
+#SettingsWindow .SectionResetBtn:hover .SectionTitleActionIcon
+{
+	wash-color: #dff7ea;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover .AnnouncerBuffFilterTestIcon
+{
+	brightness: 1.0;
+	img-shadow: 0px 0px 8px rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow .SegmentBtn.Active Label,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active Label,
+#SettingsWindow .MultiToggleBtn.Active .MultiToggleLabel
+{
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+#SettingsWindow .SegmentBtn.Active:hover Label,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active:hover Label,
+#SettingsWindow .MultiToggleBtn.Active:hover .MultiToggleLabel
+{
+	color: #ffffff;
+	text-shadow: none;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn.Active,
+#SettingsWindow .AnnouncerBuffFilterRow .MultiToggleBtn.Active,
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn.Active
+{
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 34, 36, 0.88) ), to( rgba(18, 20, 22, 0.82) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 6px 14px 0px;
+	brightness: 1.0;
+	animation-name: none;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn.Active:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .MultiToggleBtn.Active:hover,
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn.Active:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.42);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 39, 42, 0.90) ), to( rgba(20, 23, 26, 0.84) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 6px 14px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .AnnouncerTypeFilterRow .MultiToggleBtn.Active .MultiToggleLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .MultiToggleBtn.Active .MultiToggleLabel,
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn.Active .MultiToggleLabel,
+#SettingsWindow .MultiCheckboxBtn.selected Label,
+#SettingsWindow .MultiCheckboxBtn.IsSelected Label,
+#SettingsWindow .MultiCheckboxBtn.selected .MultiCheckboxLabel,
+#SettingsWindow .MultiCheckboxBtn.IsSelected .MultiCheckboxLabel
+{
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+#SettingsWindow .SettingRow.MultiCheckboxRow:hover
+{
+	border: 1px solid transparent;
+}
+
+#SettingsWindow .MultiCheckboxBtn:focus,
+#SettingsWindow .MultiCheckboxBtn:selected,
+#SettingsWindow .MultiCheckboxBtn:selected:hover
+{
+	background-color: none;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRow
+{
+	transform: none;
+	brightness: 1.0;
+	transition-property: background-color, border, brightness;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingRow:hover
+{
+	transform: none;
+	brightness: 1.015;
+	background-color: rgba(212, 220, 216, 0.024);
+	border: 1px solid transparent;
+}
+
+#SettingsWindow .SettingRow.MultiCheckboxRow:hover
+{
+	background-color: rgba(212, 220, 216, 0.016);
+}
+
+#SettingsWindow .SettingRow .LabelContainer,
+#SettingsWindow .SettingRow .SettingLabel,
+#SettingsWindow .SettingRow .SettingSubLabel,
+#SettingsWindow .SettingRow .SettingControlRoot,
+#SettingsWindow .SettingRow .SettingButtonGroup,
+#SettingsWindow .SettingRow .MultiCheckboxBtn,
+#SettingsWindow .SettingRow .MultiToggleBtn,
+#SettingsWindow .SettingRow .SegmentBtn,
+#SettingsWindow .SettingRow:hover .LabelContainer,
+#SettingsWindow .SettingRow:hover .SettingLabel,
+#SettingsWindow .SettingRow:hover .SettingSubLabel,
+#SettingsWindow .SettingRow:hover .SettingControlRoot,
+#SettingsWindow .SettingRow:hover .SettingButtonGroup,
+#SettingsWindow .SettingRow:hover .MultiCheckboxBtn,
+#SettingsWindow .SettingRow:hover .MultiToggleBtn,
+#SettingsWindow .SettingRow:hover .SegmentBtn
+{
+	transform: none;
+}
+
+#SettingsWindow .MultiCheckboxBtn .TickBox,
+#SettingsWindow .MultiCheckboxBtn:hover .TickBox
+{
+	pre-transform-scale2d: 1;
+	transition-property: border, background-color, box-shadow, brightness;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME
+{
+	flow-children: right;
+	padding-top: 2px;
+	padding-bottom: 2px;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .LabelContainer
+{
+	width: 220px;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .SettingControlRoot
+{
+	width: fit-children;
+}
+
+#SettingsWindow .ThemeSwitchGroup
+{
+	margin-top: 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn
+{
+	margin-top: 0px;
+	margin-bottom: 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn Label
+{
+	color: #eef6f0;
+}
+
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry,
+#SettingsWindow.SettingsThemeCream TextEntry
+{
+	color: #55381e;
+}
+
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry,
+#SettingsWindow.SettingsThemeKitten TextEntry
+{
+	color: #4a1d3d;
+}
+
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry,
+#SettingsWindow.SettingsThemeEmo TextEntry
+{
+	color: #eee8ea;
+}
+
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry,
+#SettingsWindow.SettingsThemeOcean TextEntry
+{
+	color: #e7f9ff;
+}
+
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry,
+#SettingsWindow.SettingsThemePsycho TextEntry
+{
+	color: #1d2924;
+}
+
+#SettingsWindow .QOLThemeSwatch
+{
+	vertical-align: center;
+	overflow: noclip;
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault,
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream,
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten,
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo,
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean,
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho
+{
+	box-shadow: none;
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho Label
+{
+	color: #1e241f;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	border-color: rgba(157, 100, 44, 0.44);
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #f0c073 ), to( #9d642c ) );
+	box-shadow: fill rgba(157, 100, 44, 0.16) 0px 0px 11px 0px, inset rgba(255, 245, 218, 0.30) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	border-color: rgba(255, 154, 214, 0.48);
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #ff9ad6 ), to( #8f3d74 ) );
+	box-shadow: fill rgba(255, 116, 199, 0.18) 0px 0px 12px 0px, inset rgba(255, 224, 245, 0.26) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	border-color: rgba(255, 47, 67, 0.48);
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #ff3045 ), to( #6e0b15 ) );
+	box-shadow: fill rgba(255, 47, 67, 0.18) 0px 0px 12px 0px, inset rgba(255, 92, 110, 0.22) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	border-color: rgba(114, 215, 255, 0.48);
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #72d7ff ), to( #17658f ) );
+	box-shadow: fill rgba(83, 202, 255, 0.18) 0px 0px 12px 0px, inset rgba(184, 239, 255, 0.24) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .LanguageSwitchBtn.Active
+{
+	animation-name: none;
+	border-color: rgba(0, 138, 90, 0.34);
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #effff4 ), to( #79b995 ) );
+	box-shadow: fill rgba(0, 138, 90, 0.12) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.58) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .ThemeSwitchBtn.Active:hover,
+#SettingsWindow.SettingsThemeKitten .ThemeSwitchBtn.Active:hover,
+#SettingsWindow.SettingsThemeEmo .ThemeSwitchBtn.Active:hover,
+#SettingsWindow.SettingsThemeOcean .ThemeSwitchBtn.Active:hover,
+#SettingsWindow.SettingsThemePsycho .ThemeSwitchBtn.Active:hover
+{
+	box-shadow: none;
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemeCream .LanguageSwitchBtn.Active Label,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemePsycho .LanguageSwitchBtn.Active Label
+{
+	color: #162019;
+	text-shadow: none;
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault Label,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemeKitten .LanguageSwitchBtn.Active Label,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemeEmo .LanguageSwitchBtn.Active Label,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemeOcean .LanguageSwitchBtn.Active Label
+{
+	color: #fff8fb;
+	text-shadow: 0px 0px 7px rgba(255, 255, 255, 0.18);
+}
+
+#SettingsWindow .ThemeSwitchGroup
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 390px;
+	flow-children: right;
+	padding: 0px;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	vertical-align: center;
+	margin-left: 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn Label
+{
+	font-family: oracle;
+	font-weight: semi-bold;
+	text-transform: uppercase;
+	letter-spacing: 0.20px;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(157, 100, 44, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 238, 202, 0.94) ), to( rgba(185, 127, 66, 0.72) ) );
+	box-shadow: fill rgba(157, 100, 44, 0.12) 0px 0px 12px 0px, inset rgba(255, 245, 218, 0.32) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(255, 154, 214, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(117, 43, 96, 0.96) ), to( rgba(35, 14, 32, 0.92) ) );
+	box-shadow: fill rgba(255, 116, 199, 0.12) 0px 0px 12px 0px, inset rgba(255, 220, 243, 0.22) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(255, 47, 67, 0.36);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(71, 14, 22, 0.96) ), to( rgba(12, 8, 9, 0.94) ) );
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 12px 0px, inset rgba(255, 92, 110, 0.20) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(114, 215, 255, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 93, 123, 0.96) ), to( rgba(8, 31, 49, 0.94) ) );
+	box-shadow: fill rgba(83, 202, 255, 0.12) 0px 0px 12px 0px, inset rgba(184, 239, 255, 0.20) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(0, 138, 90, 0.24);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(247, 255, 250, 0.96) ), to( rgba(126, 180, 156, 0.78) ) );
+	box-shadow: fill rgba(0, 138, 90, 0.08) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.52) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn.SuccessState .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn.SuccessState .SettingActionBtnLabel
+{
+	color: #162019;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn.SuccessState .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn.SuccessState .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn.SuccessState .SettingActionBtnLabel
+{
+	color: #fff8fb;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: #9d642c;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: #ff9ad6;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: #ff3045;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: #72d7ff;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn.SuccessState .SettingActionBtnIcon
+{
+	wash-color: #008a5a;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingChangedBadge
+{
+	background-color: #9d642c;
+	box-shadow: fill rgba(157, 100, 44, 0.25) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingChangedBadge
+{
+	background-color: #ff9ad6;
+	box-shadow: fill rgba(255, 154, 214, 0.25) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingChangedBadge
+{
+	background-color: #ff3045;
+	box-shadow: fill rgba(255, 47, 67, 0.25) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingChangedBadge
+{
+	background-color: #72d7ff;
+	box-shadow: fill rgba(114, 215, 255, 0.25) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingChangedBadge
+{
+	background-color: #008a5a;
+	box-shadow: fill rgba(0, 138, 90, 0.18) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingLabel,
+#SettingsWindow.SettingsThemeCream .SettingDescription,
+#SettingsWindow.SettingsThemeCream .SubInfoLabel,
+#SettingsWindow.SettingsThemeCream .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeCream .MultiToggleLabel,
+#SettingsWindow.SettingsThemeCream .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemeCream .ValueInput > Label,
+#SettingsWindow.SettingsThemeCream .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemeCream .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry #TextEntryContents,
+.QOLThemeCream .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemeCream .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemeCream .QOLUnifiedModalSurface .ValueInput #PlaceholderText
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingLabel,
+#SettingsWindow.SettingsThemeKitten .SettingDescription,
+#SettingsWindow.SettingsThemeKitten .SubInfoLabel,
+#SettingsWindow.SettingsThemeKitten .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeKitten .MultiToggleLabel,
+#SettingsWindow.SettingsThemeKitten .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemeKitten .ValueInput > Label,
+#SettingsWindow.SettingsThemeKitten .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemeKitten .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry #TextEntryContents,
+.QOLThemeKitten .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemeKitten .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemeKitten .QOLUnifiedModalSurface .ValueInput #PlaceholderText
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingLabel,
+#SettingsWindow.SettingsThemePsycho .SettingDescription,
+#SettingsWindow.SettingsThemePsycho .SubInfoLabel,
+#SettingsWindow.SettingsThemePsycho .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemePsycho .MultiToggleLabel,
+#SettingsWindow.SettingsThemePsycho .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemePsycho .ValueInput > Label,
+#SettingsWindow.SettingsThemePsycho .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemePsycho .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry #TextEntryContents,
+.QOLThemePsycho .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemePsycho .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemePsycho .QOLUnifiedModalSurface .ValueInput #PlaceholderText
+{
+	color: #18241e;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingLabel,
+#SettingsWindow.SettingsThemeEmo .SettingDescription,
+#SettingsWindow.SettingsThemeEmo .SubInfoLabel,
+#SettingsWindow.SettingsThemeEmo .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeEmo .MultiToggleLabel,
+#SettingsWindow.SettingsThemeEmo .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemeEmo .ValueInput > Label,
+#SettingsWindow.SettingsThemeEmo .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemeEmo .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry #TextEntryContents,
+.QOLThemeEmo .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemeEmo .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemeEmo .QOLUnifiedModalSurface .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeOcean .SettingLabel,
+#SettingsWindow.SettingsThemeOcean .SettingDescription,
+#SettingsWindow.SettingsThemeOcean .SubInfoLabel,
+#SettingsWindow.SettingsThemeOcean .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeOcean .MultiToggleLabel,
+#SettingsWindow.SettingsThemeOcean .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemeOcean .ValueInput > Label,
+#SettingsWindow.SettingsThemeOcean .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemeOcean .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry #TextEntryContents
+{
+	color: #f3fbff;
+	text-shadow: none;
+}
+
+.QOLThemeOcean .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemeOcean .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemeOcean .QOLUnifiedModalSurface .ValueInput #PlaceholderText
+{
+	color: #f3fbff;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .ValueInput,
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry,
+.QOLThemeCream .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.24);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .ValueInput,
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry,
+.QOLThemeKitten .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.24);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .ValueInput,
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry,
+.QOLThemePsycho .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.22);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRow:hover,
+#SettingsWindow.SettingsThemeKitten .SettingRow:hover,
+#SettingsWindow.SettingsThemePsycho .SettingRow:hover
+{
+	background-color: gradient( linear, -8% 0%, 100% 0%, from( rgba(255, 255, 255, 0.34) ), color-stop( 0.46, rgba(255, 255, 255, 0.16) ), to( rgba(255, 255, 255, 0.00) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingRow:hover,
+#SettingsWindow.SettingsThemeOcean .SettingRow:hover
+{
+	background-color: gradient( linear, -8% 0%, 100% 0%, from( rgba(255, 255, 255, 0.12) ), color-stop( 0.46, rgba(255, 255, 255, 0.052) ), to( rgba(255, 255, 255, 0.00) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .ValueInput,
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry,
+.QOLThemeEmo .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .ValueInput,
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry,
+.QOLThemeOcean .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeCream SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	box-shadow: #9d642c33 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeKitten SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	box-shadow: #ff71c544 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeEmo SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	box-shadow: #ff304544 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeOcean SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	box-shadow: #72d7ff44 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemePsycho SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	box-shadow: #008a5a30 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .ArcadePlayActionBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 249, 232, 0.98) ), to( rgba(206, 151, 86, 0.84) ) );
+}
+
+#SettingsWindow.SettingsThemeCream .ArcadePlayActionBtn:hover .SettingActionBtnLabel
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .ArcadePlayActionBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 247, 252, 0.98) ), to( rgba(235, 124, 196, 0.86) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .ArcadePlayActionBtn:hover .SettingActionBtnLabel
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeEmo .ArcadePlayActionBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(67, 16, 24, 0.98) ), to( rgba(15, 9, 11, 0.98) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .ArcadePlayActionBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 88, 120, 0.98) ), to( rgba(8, 31, 49, 0.98) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .ArcadePlayActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeEmo .ArcadePlayActionBtn:hover .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeOcean .ArcadePlayActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeOcean .ArcadePlayActionBtn:hover .SettingActionBtnLabel
+{
+	color: #fff8fb;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .ArcadePlayActionBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.98) ), to( rgba(150, 205, 176, 0.84) ) );
+}
+
+#SettingsWindow .SettingRow.RowTypePalette
+{
+	min-height: 88px;
+}
+
+#SettingsWindow .PalettePickerGroup
+{
+	width: 292px;
+	min-width: 292px;
+	max-width: 292px;
+	flow-children: down;
+	padding: 1px 0px 0px 0px;
+	vertical-align: center;
+	overflow: noclip;
+}
+
+#SettingsWindow .PalettePickerSwatchRow
+{
+	width: 292px;
+	min-width: 292px;
+	max-width: 292px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	flow-children: right;
+	margin-bottom: 3px;
+	overflow: noclip;
+}
+
+#SettingsWindow .PalettePickerSwatch
+{
+	width: 25px;
+	min-width: 25px;
+	max-width: 25px;
+	height: 25px;
+	min-height: 25px;
+	max-height: 25px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding: 1px;
+	border-radius: 4px;
+	border: 1px solid rgba(210, 224, 216, 0.075);
+	background-color: rgba(8, 12, 13, 0.36);
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 1px 2px 0px;
+	transition-property: brightness, border, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .PalettePickerSwatch:hover
+{
+	brightness: 1.10;
+	border-color: rgba(210, 224, 216, 0.18);
+	box-shadow: fill rgba(210, 224, 216, 0.035) 0px 0px 5px 0px;
+	transform: none;
+}
+
+#SettingsWindow .PalettePickerSwatch.Active
+{
+	border-color: rgba(154, 240, 189, 0.46);
+	background-color: rgba(106, 231, 154, 0.045);
+	box-shadow: fill rgba(106, 231, 154, 0.055) 0px 0px 5px 0px, inset rgba(255, 255, 255, 0.18) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .PalettePickerSwatchChip
+{
+	width: 100%;
+	height: 100%;
+	border-radius: 3px;
+}
+
+#SettingsWindow .PalettePickerSwatchChipDefault
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(240, 246, 242, 0.90) ), color-stop( 0.46, rgba(240, 246, 242, 0.90) ), color-stop( 0.48, rgba(40, 46, 47, 0.90) ), color-stop( 0.52, rgba(40, 46, 47, 0.90) ), color-stop( 0.54, rgba(240, 246, 242, 0.90) ), to( rgba(240, 246, 242, 0.90) ) );
+	border: 1px solid rgba(210, 224, 216, 0.20);
+}
+
+#SettingsWindow .PalettePickerSwatchActiveDot
+{
+	width: 4px;
+	height: 4px;
+	border-radius: 2px;
+	horizontal-align: right;
+	vertical-align: bottom;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	background-color: #9af0bd;
+	opacity: 0.0;
+	box-shadow: none;
+}
+
+#SettingsWindow .PalettePickerSwatch.Active .PalettePickerSwatchActiveDot
+{
+	opacity: 1.0;
+}
+
+#SettingsWindow.SettingsThemeCream .PalettePickerSwatch.Active
+{
+	border-color: rgba(157, 100, 44, 0.46);
+	box-shadow: fill rgba(157, 100, 44, 0.055) 0px 0px 5px 0px, inset rgba(255, 245, 218, 0.24) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .PalettePickerSwatch.Active
+{
+	border-color: rgba(184, 28, 121, 0.48);
+	box-shadow: fill rgba(255, 113, 197, 0.055) 0px 0px 5px 0px, inset rgba(255, 238, 249, 0.26) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .PalettePickerSwatch.Active
+{
+	border-color: rgba(255, 47, 67, 0.50);
+	box-shadow: fill rgba(255, 47, 67, 0.055) 0px 0px 5px 0px, inset rgba(255, 92, 110, 0.20) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .PalettePickerSwatch.Active
+{
+	border-color: rgba(114, 215, 255, 0.50);
+	box-shadow: fill rgba(114, 215, 255, 0.055) 0px 0px 5px 0px, inset rgba(184, 239, 255, 0.20) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .PalettePickerSwatch.Active
+{
+	border-color: rgba(0, 138, 90, 0.42);
+	box-shadow: fill rgba(0, 138, 90, 0.045) 0px 0px 5px 0px, inset rgba(255, 255, 255, 0.30) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup
+{
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.01) 0px 1px 0px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiToggleGroup
+{
+	overflow: noclip;
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.01) 0px 1px 0px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingButtonGroup.LanguageSwitchGroup
+{
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.01) 0px 1px 0px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingButtonGroup
+{
+	border: 1px solid rgba(210, 218, 214, 0.05);
+	border-radius: 3px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow .SettingButtonGroup:hover,
+#SettingsWindow .SettingButtonGroup.RuntimeOnOffGroup:hover,
+#SettingsWindow .SettingButtonGroup.MultiToggleGroup:hover,
+#SettingsWindow .SettingButtonGroup.LanguageSwitchGroup:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.05) 0px 0px 0px 1px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn,
+#SettingsWindow .MultiCheckboxBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	border-radius: 3px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn:hover,
+#SettingsWindow .MultiCheckboxBtn:hover
+{
+	border: 1px solid rgba(210, 218, 214, 0.10);
+	brightness: 1.03;
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .MultiCheckboxBtn.selected,
+#SettingsWindow .MultiCheckboxBtn.IsSelected
+{
+	border: 1px solid rgba(106, 231, 154, 0.22);
+	brightness: 1.0;
+}
+
+#SettingsWindow .SegmentBtn.Active:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active:hover,
+#SettingsWindow .MultiCheckboxBtn.selected:hover,
+#SettingsWindow .MultiCheckboxBtn.IsSelected:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 36, 34, 0.96) ), to( rgba(15, 20, 18, 0.90) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.16) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup,
+#SettingsWindow.SettingsThemeCream .SegmentBtn,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeEmo .SettingButtonGroup,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeOcean .SettingButtonGroup,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+#SettingsWindow .SettingActionBtn,
+#SettingsWindow .SectionTitleActionBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingActionBtn:hover,
+#SettingsWindow .SectionTitleActionBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	brightness: 1.03;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .SettingActionBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .SettingActionBtn.SuccessState
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.94) ), to( rgba(14, 18, 16, 0.88) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .MultiCheckboxBtn .MultiCheckboxLabel,
+.QOLUnifiedModalSurface .ValueInput,
+.QOLUnifiedModalSurface .ValueInput Label,
+#SettingsWindow .SettingActionBtn Label,
+#SettingsWindow .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow .SectionTitleActionBtn .SectionTitleActionLabel
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeCream .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeKitten .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn,
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeEmo .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn,
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeOcean .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemePsycho .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+#SettingsWindow .VoiceDropdownTestBtn,
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow .SettingButtonGroup,
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn
+{
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .SettingButtonGroup
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 28, 27, 0.94) ), to( rgba(12, 15, 14, 0.90) ) );
+	border-color: rgba(210, 218, 214, 0.08);
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn
+{
+	background-color: rgba(5, 8, 8, 0.22);
+	border-color: rgba(210, 218, 214, 0.035);
+	box-shadow: none;
+}
+
+#SettingsWindow .MultiCheckboxBtn
+{
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+	background-color: rgba(5, 8, 8, 0.22);
+	border-color: rgba(210, 218, 214, 0.035);
+	box-shadow: none;
+}
+
+#SettingsWindow .SegmentBtn:hover,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn:hover,
+#SettingsWindow .MultiCheckboxBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.045);
+	border-color: rgba(210, 218, 214, 0.11);
+	box-shadow: inset rgba(255, 255, 255, 0.04) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow .MultiCheckboxBtn.selected,
+#SettingsWindow .MultiCheckboxBtn.IsSelected
+{
+	border-color: rgba(106, 231, 154, 0.38);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(33, 42, 38, 0.96) ), to( rgba(15, 21, 18, 0.92) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.14) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.06) 0px 0px 8px 0px;
+}
+
+#SettingsWindow .SettingActionBtn
+{
+	border-color: rgba(210, 218, 214, 0.10);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 37, 35, 0.98) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.04) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SectionTitleActionBtn
+{
+	border-color: rgba(210, 218, 214, 0.07);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 28, 0.88) ), to( rgba(11, 14, 13, 0.82) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SettingRowResetBtn
+{
+	border-color: rgba(210, 218, 214, 0.07);
+}
+
+#SettingsWindow .SettingActionBtn:hover,
+#SettingsWindow .SectionTitleActionBtn:hover
+{
+	border-color: rgba(106, 231, 154, 0.24);
+	box-shadow: fill rgba(106, 231, 154, 0.075) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .VoiceDropdownTestBtn:hover,
+#SettingsWindow .SettingRowResetBtn:hover
+{
+	border-color: rgba(106, 231, 154, 0.24);
+}
+
+#SettingsWindow .SectionTitleActionBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup,
+#SettingsWindow.SettingsThemeCream .SegmentBtn,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeCream .SettingActionBtn,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeCream .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn
+{
+	color: #3c2713;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeKitten .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn
+{
+	color: #3f1636;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemePsycho .SectionTitleActionBtn,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn
+{
+	color: #18241e;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingActionBtn Label,
+#SettingsWindow.SettingsThemeCream .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeCream .SegmentBtn Label,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn .MultiCheckboxLabel
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn Label,
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn Label,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn .MultiCheckboxLabel
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .ArcadePlayActionBtn:hover .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn Label,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn .SettingActionBtnLabel,
+#SettingsWindow.SettingsThemePsycho .SegmentBtn Label,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn .MultiToggleLabel,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn .MultiCheckboxLabel
+{
+	color: #18241e;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn:hover
+{
+	border-color: rgba(157, 100, 44, 0.34);
+	box-shadow: fill rgba(157, 100, 44, 0.13) 0px 0px 10px 0px, inset rgba(157, 100, 44, 0.09) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn:hover
+{
+	border-color: rgba(184, 28, 121, 0.34);
+	box-shadow: fill rgba(255, 113, 197, 0.14) 0px 0px 10px 0px, inset rgba(184, 28, 121, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn:hover
+{
+	border-color: rgba(255, 47, 67, 0.34);
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 10px 0px, inset rgba(255, 47, 67, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn:hover
+{
+	border-color: rgba(114, 215, 255, 0.34);
+	box-shadow: fill rgba(114, 215, 255, 0.12) 0px 0px 10px 0px, inset rgba(114, 215, 255, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SegmentBtn:hover,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn:hover
+{
+	border-color: rgba(0, 138, 90, 0.26);
+	box-shadow: fill rgba(0, 138, 90, 0.10) 0px 0px 8px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxWrap
+{
+	width: fit-children;
+	min-width: 0px;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected:hover,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 7px 1px 5px;
+	margin-right: 0px;
+	background-color: rgba(5, 8, 8, 0.18);
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	box-shadow: none;
+	transform: none;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	border: 1px solid rgba(210, 218, 214, 0.045);
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 7px 1px 5px;
+	margin-right: 0px;
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	box-shadow: none;
+	transform: none;
+	border-color: rgba(210, 218, 214, 0.12);
+	background-color: rgba(255, 255, 255, 0.04);
+	brightness: 1.03;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 7px 1px 5px;
+	margin-right: 0px;
+	transform: none;
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: rgba(106, 231, 154, 0.06);
+	box-shadow: inset rgba(106, 231, 154, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn Label
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 128px;
+	text-overflow: shrink;
+	white-space: nowrap;
+}
+
+#SettingsWindow .InlineSecondaryCheckboxBtn.MultiCheckboxBtn .TickBox
+{
+	margin-left: 0px;
+	margin-right: 5px;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow.SettingsThemeEmo .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow.SettingsThemeEmo .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow.SettingsThemeOcean .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow.SettingsThemeOcean .SettingButtonGroup.MultiCheckboxGroup:hover,
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup.MultiCheckboxGroup:hover
+{
+	padding: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: none;
+	box-shadow: none;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn
+{
+	width: fit-children;
+	min-width: 48px;
+	max-width: 180px;
+	margin-right: 6px;
+	padding-left: 7px;
+	padding-right: 9px;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn Label
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 132px;
+	text-overflow: shrink;
+}
+
+#SettingsWindow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .TickBox
+{
+	margin-left: 0px;
+	margin-right: 6px;
+}
+
+#SettingsWindow .VoiceDropdownTestBtn,
+#SettingsWindow .VoiceDropdownTestBtn:hover,
+#SettingsWindow .VoiceDropdownTestBtn:active,
+#SettingsWindow .VoiceDropdownTestBtn.SuccessState
+{
+	width: 30px;
+	min-width: 30px;
+	max-width: 30px;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	padding: 0px;
+	margin-left: 6px;
+	margin-right: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: none;
+	box-shadow: none;
+	flow-children: none;
+	transform: none;
+	brightness: 1.0;
+}
+
+#SettingsWindow .VoiceDropdownTestBtn .SectionTitleActionLabel
+{
+	font-family: oracle;
+	text-shadow: none;
+	visibility: collapse;
+	width: 0px;
+	height: 0px;
+	margin: 0px;
+	padding: 0px;
+}
+
+#SettingsWindow .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	min-height: 18px;
+	margin: 0px;
+	align: center center;
+	wash-color: rgba(180, 197, 188, 0.82);
+	brightness: 1.08;
+	img-shadow: 0px 0px 5px rgba(106, 231, 154, 0.10);
+}
+
+#SettingsWindow .VoiceDropdownTestBtn:hover .SectionTitleActionIcon
+{
+	wash-color: #9af0bd;
+	brightness: 1.22;
+	img-shadow: 0px 0px 8px rgba(106, 231, 154, 0.24);
+}
+
+#SettingsWindow .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon
+{
+	wash-color: #c9ffd9;
+	brightness: 1.28;
+	img-shadow: 0px 0px 9px rgba(106, 231, 154, 0.30);
+}
+
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	wash-color: rgba(108, 78, 38, 0.80);
+}
+
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	wash-color: rgba(184, 28, 121, 0.82);
+}
+
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	wash-color: rgba(255, 74, 92, 0.84);
+}
+
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	wash-color: rgba(114, 215, 255, 0.84);
+}
+
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn .SectionTitleActionIcon
+{
+	wash-color: rgba(0, 138, 90, 0.82);
+}
+
+#SettingsWindow .SettingRow.MultiToggleRow.ItemCooldownFilterRow
+{
+	height: 84px;
+	min-height: 84px;
+	max-height: 84px;
+	overflow: noclip;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup:hover
+{
+	width: 282px;
+	min-width: 282px;
+	max-width: 282px;
+	height: fit-children;
+	min-height: 64px;
+	max-height: none;
+	padding: 0px;
+	flow-children: down;
+	overflow: noclip;
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .MultiToggleBtn,
+#SettingsWindow .ItemCooldownFilterRow .MultiCheckboxBtn,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn
+{
+	width: 137px;
+	min-width: 137px;
+	max-width: 137px;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	margin-top: 0px;
+	margin-right: 8px;
+	margin-bottom: 0px;
+	padding-left: 5px;
+	padding-right: 5px;
+	overflow: noclip;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn Label
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: 108px;
+	height: 18px;
+	line-height: 18px;
+	font-size: 12px;
+	font-weight: normal;
+	letter-spacing: 0.24px;
+	text-overflow: noclip;
+	white-space: nowrap;
+	vertical-align: center;
+}
+
+#SettingsWindow .ItemCooldownFilterRow .SettingButtonGroup.MultiCheckboxGroup .MultiCheckboxBtn .TickBox
+{
+	width: 13px;
+	height: 13px;
+	margin-right: 5px;
+}
+
+#SettingsWindow .SettingRowResetBtn,
+#SettingsWindow .SettingRowResetBtn:hover
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	margin-right: 5px;
+	border-radius: 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SettingRowResetBtn.SuccessState,
+#SettingsWindow .SettingRowResetBtn.HasChanges
+{
+	border-radius: 0px;
+}
+
+#SettingsWindow .SettingRowResetBtn:active
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	margin-right: 5px;
+	border-radius: 0px;
+	transform: none;
+	brightness: 1.0;
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRowResetBtn.SuccessState,
+#SettingsWindow .SettingRowResetBtn.HasChanges
+{
+	width: 22px;
+	min-width: 22px;
+	max-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	padding: 0px;
+	margin-right: 5px;
+	transform: none;
+	brightness: 1.0;
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn:hover,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn:hover
+{
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRowResetBtn Label
+{
+	visibility: collapse;
+	width: 0px;
+	height: 0px;
+	margin: 0px;
+	padding: 0px;
+}
+
+#SettingsWindow .SettingRowResetBtn .SettingRowResetIcon
+{
+	width: 15px;
+	height: 15px;
+	min-width: 15px;
+	min-height: 15px;
+	align: center center;
+	margin: 0px;
+	wash-color: rgba(178, 193, 185, 0.74);
+	brightness: 1.02;
+}
+
+#SettingsWindow .SettingRowResetBtn:hover .SettingRowResetIcon
+{
+	wash-color: #9af0bd;
+	brightness: 1.22;
+}
+
+#SettingsWindow .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #d6ffe4;
+	brightness: 1.28;
+	img-shadow: 0px 0px 9px rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(112, 81, 42, 0.78);
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(194, 35, 132, 0.80);
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(255, 82, 101, 0.82);
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(124, 217, 255, 0.82);
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn .SettingRowResetIcon
+{
+	wash-color: rgba(0, 138, 90, 0.80);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle,
+#SettingsWindow .SectionTitleCheckboxToggle.selected:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 82px;
+	max-width: 100px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding-left: 6px;
+	padding-right: 7px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 252, 244, 0.055);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.028) ), to( rgba(255, 255, 255, 0.012) ) );
+	box-shadow: none;
+	flow-children: right;
+	vertical-align: center;
+	transition-property: brightness, background-color, border, box-shadow;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.selected
+{
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding-left: 6px;
+	padding-right: 7px;
+	border-radius: 4px;
+	transition-property: brightness, background-color, border, box-shadow;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected
+{
+	border-radius: 4px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled,
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled:hover
+{
+	opacity: 0.42;
+	brightness: 0.82;
+	border: 1px solid rgba(255, 252, 244, 0.035);
+	background-color: rgba(255, 255, 255, 0.012);
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled .TickBox
+{
+	brightness: 0.72;
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.Disabled Label
+{
+	color: rgba(154, 164, 160, 0.62);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle:hover
+{
+	width: fit-children;
+	min-width: 82px;
+	max-width: 100px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	box-shadow: none;
+	flow-children: right;
+	vertical-align: center;
+	brightness: 1.08;
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	background-color: rgba(255, 255, 255, 0.045);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.selected
+{
+	width: fit-children;
+	min-width: 82px;
+	max-width: 100px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	box-shadow: none;
+	flow-children: right;
+	vertical-align: center;
+	border: 1px solid rgba(106, 231, 154, 0.26);
+	background-color: rgba(106, 231, 154, 0.065);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected
+{
+	width: fit-children;
+	min-width: 82px;
+	max-width: 100px;
+	height: 22px;
+	min-height: 22px;
+	max-height: 22px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding-left: 6px;
+	padding-right: 7px;
+	box-shadow: none;
+	flow-children: right;
+	vertical-align: center;
+	transition-property: brightness, background-color, border, box-shadow;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-in-out;
+	border: 1px solid rgba(106, 231, 154, 0.26);
+	background-color: rgba(106, 231, 154, 0.065);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle .TickBox
+{
+	width: 12px;
+	height: 12px;
+	min-width: 12px;
+	min-height: 12px;
+	margin-left: 0px;
+	margin-right: 5px;
+	vertical-align: center;
+	border-radius: 2px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle Label
+{
+	width: fit-children;
+	max-width: 68px;
+	height: 14px;
+	line-height: 14px;
+	margin-left: 0px;
+	vertical-align: center;
+	font-size: 10px;
+	font-weight: semi-bold;
+	letter-spacing: 0.45px;
+	text-transform: uppercase;
+	text-overflow: shrink;
+	color: rgba(200, 210, 206, 0.86);
+	text-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle:hover .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle:hover Label
+{
+	color: #ffffff;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.selected .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.selected Label,
+#SettingsWindow .SectionTitleCheckboxToggle.IsSelected Label
+{
+	color: #d8e5df;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected:hover
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding: 1px 7px 1px 5px;
+	border-radius: 4px;
+	background-color: rgba(5, 8, 8, 0.18);
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	box-shadow: none;
+	transform: none;
+	flow-children: right;
+	vertical-align: center;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	border-radius: 4px;
+	border: 1px solid rgba(210, 218, 214, 0.045);
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn:hover
+{
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 7px 1px 5px;
+	box-shadow: none;
+	transform: none;
+	flow-children: right;
+	vertical-align: center;
+	border-color: rgba(210, 218, 214, 0.12);
+	background-color: rgba(255, 255, 255, 0.04);
+	brightness: 1.03;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 140px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	margin-left: 8px;
+	margin-right: 4px;
+	margin-bottom: 0px;
+	padding: 1px 7px 1px 5px;
+	transform: none;
+	flow-children: right;
+	vertical-align: center;
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: rgba(106, 231, 154, 0.06);
+	box-shadow: inset rgba(106, 231, 154, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .SectionTitleCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .MultiCheckboxLabel,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn Label
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: 96px;
+	height: fit-children;
+	line-height: 14px;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.32px;
+	text-transform: none;
+	text-overflow: shrink;
+	white-space: nowrap;
+	color: rgba(200, 210, 206, 0.86);
+	text-shadow: none;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn .TickBox
+{
+	width: 13px;
+	height: 13px;
+	min-width: 13px;
+	min-height: 13px;
+	margin-left: 0px;
+	margin-right: 5px;
+}
+
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.Disabled,
+#SettingsWindow .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.Disabled:hover
+{
+	opacity: 0.42;
+	brightness: 0.82;
+	border-color: rgba(210, 218, 214, 0.035);
+	background-color: rgba(5, 8, 8, 0.10);
+	box-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap:last-child
+{
+	margin-right: 0px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .TickBox
+{
+	width: 16px;
+	height: 16px;
+	min-width: 16px;
+	min-height: 16px;
+	margin-left: 2px;
+	margin-right: 6px;
+	border-radius: 3px;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected Label,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected Label
+{
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiToggleGroup,
+#SettingsWindow .AnnouncerBuffFilterRow .SettingButtonGroup.MultiCheckboxGroup
+{
+	width: 286px;
+	min-width: 286px;
+	max-width: 286px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	padding: 1px;
+	flow-children: right;
+	overflow: noclip;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterOptionWrap
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	flow-children: right;
+	margin-right: 2px;
+	overflow: noclip;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.selected:hover,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn.IsSelected:hover
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 1px 4px 1px 6px;
+	margin: 0px;
+	border: 0px solid transparent;
+	border-radius: 4px;
+	background-color: none;
+	box-shadow: none;
+	brightness: 1.0;
+	transform: none;
+	flow-children: right;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn .MultiCheckboxLabel,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterMainBtn Label
+{
+	width: fill-parent-flow(1.0);
+	min-width: 0px;
+	max-width: none;
+	height: fit-children;
+	line-height: 14px;
+	vertical-align: center;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.35px;
+	color: #9c968c;
+	text-shadow: none;
+	text-overflow: shrink;
+	white-space: nowrap;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:active,
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn.SuccessState
+{
+	width: 16px;
+	min-width: 16px;
+	max-width: 16px;
+	height: 16px;
+	min-height: 16px;
+	max-height: 16px;
+	margin-left: 4px;
+	margin-right: 0px;
+	padding: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: none;
+	box-shadow: none;
+	flow-children: none;
+	vertical-align: center;
+	brightness: 1.0;
+	transform: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover
+{
+	width: 16px;
+	min-width: 16px;
+	max-width: 16px;
+	height: 16px;
+	min-height: 16px;
+	max-height: 16px;
+	margin-left: 4px;
+	margin-right: 0px;
+	padding: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: none;
+	box-shadow: none;
+	flow-children: none;
+	vertical-align: center;
+	transform: none;
+	brightness: 1.18;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestIcon
+{
+	width: 11px;
+	height: 11px;
+	margin: 0px;
+	align: center center;
+	wash-color: rgba(178, 193, 185, 0.82);
+	img-shadow: none;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn:hover .AnnouncerBuffFilterTestIcon
+{
+	wash-color: #9af0bd;
+}
+
+#SettingsWindow .AnnouncerBuffFilterRow .AnnouncerBuffFilterTestBtn.SuccessState .AnnouncerBuffFilterTestIcon
+{
+	wash-color: #d6ffe4;
+}
+
+#SettingsWindow .ArcadePlayActionGroup
+{
+	overflow: noclip;
+}
+
+#SettingsWindow .ArcadePlayActionBtn:hover,
+#SettingsWindow .ArcadePlayActionBtn:active
+{
+	border-radius: 4px;
+}
+
+#SettingsWindow .ArcadePlayActionBtn
+{
+	width: 64px;
+	min-width: 64px;
+	max-width: 64px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	margin-right: 7px;
+	padding: 0px 9px;
+	border-radius: 4px;
+	transform: none;
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.96) ), to( rgba(13, 17, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ArcadePlayActionBtn:hover
+{
+	width: 64px;
+	min-width: 64px;
+	max-width: 64px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	margin-right: 7px;
+	padding: 0px 9px;
+	transform: none;
+	brightness: 1.05;
+	border-color: rgba(106, 231, 154, 0.28);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 39, 34, 0.98) ), to( rgba(15, 21, 18, 0.96) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.15) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.11) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .ArcadePlayActionBtn:active
+{
+	width: 64px;
+	min-width: 64px;
+	max-width: 64px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	margin-right: 7px;
+	padding: 0px 9px;
+	transform: none;
+	brightness: 0.98;
+}
+
+#SettingsWindow .ArcadePlayActionBtn .SettingActionBtnLabel,
+#SettingsWindow .ArcadePlayActionBtn:hover .SettingActionBtnLabel
+{
+	font-size: 11px;
+	font-weight: semi-bold;
+	letter-spacing: 0.55px;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemeCream .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemeCream .ValueSavedFlash
+{
+	color: #7b4e22;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemeKitten .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemeKitten .ValueSavedFlash
+{
+	color: #a51f78;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemeEmo .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemeEmo .ValueSavedFlash
+{
+	color: #ff7382;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemeOcean .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemeOcean .ValueSavedFlash
+{
+	color: #85dcff;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemePsycho .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemePsycho .ValueSavedFlash
+{
+	color: #146348;
+}
+
+#SettingsWindow.SettingsThemeCream .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(157, 100, 44, 0.34) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(255, 113, 197, 0.32) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(255, 47, 67, 0.34) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(114, 215, 255, 0.32) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(20, 99, 72, 0.22) 0px 0px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeCream .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #9d642c;
+	img-shadow: 0px 0px 7px rgba(157, 100, 44, 0.22);
+}
+
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeKitten .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #ff71c5;
+	img-shadow: 0px 0px 8px rgba(255, 113, 197, 0.28);
+}
+
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeEmo .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #ff3045;
+	img-shadow: 0px 0px 8px rgba(255, 47, 67, 0.28);
+}
+
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeOcean .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #72d7ff;
+	img-shadow: 0px 0px 8px rgba(114, 215, 255, 0.26);
+}
+
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn:active .SettingRowResetIcon,
+#SettingsWindow.SettingsThemePsycho .SettingRowResetBtn.SuccessState .SettingRowResetIcon
+{
+	wash-color: #146348;
+	img-shadow: 0px 0px 6px rgba(20, 99, 72, 0.20);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemeCream .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #c6863a;
+	img-shadow: 0px 0px 10px 1 rgba(157, 100, 44, 0.32);
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemeKitten .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #ff71c5;
+	img-shadow: 0px 0px 11px 1 rgba(255, 113, 197, 0.34);
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemeEmo .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #ff3045;
+	img-shadow: 0px 0px 11px 1 rgba(255, 47, 67, 0.34);
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemeOcean .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #72d7ff;
+	img-shadow: 0px 0px 11px 1 rgba(114, 215, 255, 0.32);
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemePsycho .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #146348;
+	img-shadow: 0px 0px 9px 1 rgba(20, 99, 72, 0.22);
+}
+
+#SettingsWindow.SettingsThemeCream .SettingToggleBtn.ToggleOff #handle,
+#SettingsWindow.SettingsThemeCream .SectionInlineToggleBtn.ToggleOff #handle
+{
+	wash-color: #b8a088;
+	img-shadow: 0px 0px 6px 1 rgba(160, 130, 100, 0.18);
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingToggleBtn.ToggleOff #handle,
+#SettingsWindow.SettingsThemeKitten .SectionInlineToggleBtn.ToggleOff #handle
+{
+	wash-color: #c8a0b8;
+	img-shadow: 0px 0px 6px 1 rgba(180, 110, 140, 0.18);
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingToggleBtn.ToggleOff #handle,
+#SettingsWindow.SettingsThemePsycho .SectionInlineToggleBtn.ToggleOff #handle
+{
+	wash-color: #7a9980;
+	img-shadow: 0px 0px 6px 1 rgba(80, 130, 90, 0.18);
+}
+
+#SettingsWindow #LANGUAGE_dropdown.SettingsDropDown.QOLSettingsDropDown
+{
+	width: 150px;
+	min-width: 150px;
+	max-width: 150px;
+}
+
+#SettingsWindow #LANGUAGE_dropdown.SettingsDropDown.QOLSettingsDropDown Label,
+#LANGUAGE_dropdownDropDownMenu .QOLSettingsDropDownItem
+{
+	font-size: 12px;
+	letter-spacing: 0.35px;
+}
+
+#SettingsWindow .ThemeSwitchGroup
+{
+	overflow: noclip;
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .SettingControlRoot:hover,
+#SettingsWindow .ThemeSwitchGroup:hover,
+#SettingsWindow .ThemeSwitchGroup:active,
+#SettingsWindow .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow .ThemeSwitchGroup.SettingButtonGroup:hover
+{
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME
+{
+	overflow: noclip;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .LabelContainer
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	margin-right: 8px;
+	padding-top: 0px;
+	padding-bottom: 0px;
+	padding-left: 16px;
+	vertical-align: center;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .SettingLabel
+{
+	margin-top: 0px;
+	margin-bottom: 0px;
+	vertical-align: center;
+}
+
+#SettingsWindow .SettingRow_SETTINGS_THEME .SettingControlRoot
+{
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+	overflow: noclip;
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ThemeSwitchBtn
+{
+	box-shadow: inset rgba(255, 255, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn:hover
+{
+	box-shadow: inset rgba(255, 255, 255, 0.10) 0px 1px 0px 0px;
+	brightness: 1.10;
+}
+
+#SettingsWindow .ThemeSwitchBtn.Active,
+#SettingsWindow .ThemeSwitchBtn.Active:hover
+{
+	box-shadow: inset rgba(255, 255, 255, 0.10) 0px 1px 0px 0px;
+	border: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault,
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeDefault.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #1d2422 ), color-stop( 0.54, #111716 ), to( #080a0b ) );
+	border-color: rgba(154, 240, 189, 0.30);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream,
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeCream.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #fff5da ), color-stop( 0.55, #e8c48a ), to( #9b6232 ) );
+	border-color: rgba(112, 70, 28, 0.38);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten,
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeKitten.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #ffc5e8 ), color-stop( 0.52, #b34a91 ), to( #231020 ) );
+	border-color: rgba(255, 174, 224, 0.48);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo,
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeEmo.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #2a2a2d ), color-stop( 0.56, #080809 ), to( #39070e ) );
+	border-color: rgba(255, 50, 72, 0.44);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean,
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeOcean.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #9be8ff ), color-stop( 0.54, #25799d ), to( #071d31 ) );
+	border-color: rgba(120, 220, 255, 0.48);
+}
+
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho,
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemePsycho.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #ffffff ), color-stop( 0.55, #dce8df ), to( #7fa394 ) );
+	border-color: rgba(24, 73, 53, 0.34);
+}
+
+#SettingsWindow.SettingsThemeCream .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow.SettingsThemeCream .ThemeSwitchGroup.SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeKitten .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow.SettingsThemeKitten .ThemeSwitchGroup.SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeEmo .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow.SettingsThemeEmo .ThemeSwitchGroup.SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeOcean .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow.SettingsThemeOcean .ThemeSwitchGroup.SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemePsycho .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow.SettingsThemePsycho .ThemeSwitchGroup.SettingButtonGroup:hover,
+#SettingsWindow .SettingRow_SETTINGS_THEME:hover .ThemeSwitchGroup.SettingButtonGroup,
+#SettingsWindow .SettingRow_SETTINGS_THEME:hover .SettingControlRoot
+{
+	background-color: rgba(0, 0, 0, 0.0);
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #1d2422 ), color-stop( 0.54, #111716 ), to( #080a0b ) );
+	border-color: rgba(154, 240, 189, 0.36);
+	box-shadow: inset rgba(255, 255, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #fff5da ), color-stop( 0.55, #e8c48a ), to( #9b6232 ) );
+	border-color: rgba(112, 70, 28, 0.42);
+	box-shadow: inset rgba(255, 255, 255, 0.22) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #ffc5e8 ), color-stop( 0.52, #d954ad ), to( #351127 ) );
+	border-color: rgba(255, 174, 224, 0.54);
+	box-shadow: inset rgba(255, 255, 255, 0.20) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #2a2a2d ), color-stop( 0.56, #080809 ), to( #39070e ) );
+	border-color: rgba(255, 50, 72, 0.52);
+	box-shadow: inset rgba(255, 255, 255, 0.08) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #9be8ff ), color-stop( 0.54, #25799d ), to( #071d31 ) );
+	border-color: rgba(120, 220, 255, 0.54);
+	box-shadow: inset rgba(255, 255, 255, 0.18) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho:hover,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho.Active,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #ffffff ), color-stop( 0.55, #dce8df ), to( #7fa394 ) );
+	border-color: rgba(24, 73, 53, 0.40);
+	box-shadow: inset rgba(255, 255, 255, 0.30) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Default.Active:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Kitten.Active:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Emo.Active:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Ocean.Active:hover Label
+{
+	color: #f7fbfb;
+	text-shadow: 0px 1px 2px 1.0 rgba(0, 0, 0, 0.70);
+}
+
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Cream.Active:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho:hover Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho.Active Label,
+#SettingsWindow .ThemeSwitchBtn.ThemeSwitchBtn_Psycho.Active:hover Label
+{
+	color: #1e2a24;
+	text-shadow: 0px 1px 1px 1.0 rgba(255, 255, 255, 0.42);
+}
+
+#SettingsWindow .ThemeSwitchBtn,
+#SettingsWindow .ThemeSwitchBtn:hover
+{
+	animation-name: none;
+	transform: none;
+	min-width: 48px;
+	max-width: 48px;
+	height: 21px;
+	min-height: 21px;
+	max-height: 21px;
+	padding: 0px 5px;
+	margin-right: 4px;
+}
+
+#SettingsWindow .ThemeSwitchBtn.Active,
+#SettingsWindow .ThemeSwitchBtn.Active:hover
+{
+	brightness: 1.06;
+	animation-name: none;
+	transform: none;
+	min-width: 48px;
+	max-width: 48px;
+	height: 21px;
+	min-height: 21px;
+	max-height: 21px;
+	padding: 0px 5px;
+	margin-right: 4px;
+}
+
+#SettingsWindow .ThemeSwitchBtn Label,
+#SettingsWindow .ThemeSwitchBtn:hover Label,
+#SettingsWindow .ThemeSwitchBtn.Active Label,
+#SettingsWindow .ThemeSwitchBtn.Active:hover Label
+{
+	width: 100%;
+	height: fit-children;
+	min-height: 0px;
+	max-height: 18px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+	padding-top: 0px;
+	vertical-align: center;
+	text-align: center;
+	font-size: 9px;
+	line-height: 10px;
+}
+
+#SettingsWindow.SettingsThemeCream .GroupHeader,
+#SettingsWindow.SettingsThemeCream .SectionTitle Label,
+#SettingsWindow.SettingsThemeCream .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemeCream .MainSectionTitle,
+#SettingsWindow.SettingsThemeCream .SupportTabSectionTitle
+{
+	color: #9d642c;
+	text-shadow: 0px 0px 7px rgba(157, 100, 44, 0.18);
+}
+
+#SettingsWindow.SettingsThemeKitten .GroupHeader,
+#SettingsWindow.SettingsThemeKitten .SectionTitle Label,
+#SettingsWindow.SettingsThemeKitten .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemeKitten .MainSectionTitle,
+#SettingsWindow.SettingsThemeKitten .SupportTabSectionTitle
+{
+	color: #b43882;
+	text-shadow: 0px 0px 8px rgba(255, 154, 214, 0.24);
+}
+
+#SettingsWindow.SettingsThemeEmo .GroupHeader,
+#SettingsWindow.SettingsThemeEmo .SectionTitle Label,
+#SettingsWindow.SettingsThemeEmo .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemeEmo .MainSectionTitle,
+#SettingsWindow.SettingsThemeEmo .SupportTabSectionTitle
+{
+	color: #ff3045;
+	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.24);
+}
+
+#SettingsWindow.SettingsThemeOcean .GroupHeader,
+#SettingsWindow.SettingsThemeOcean .SectionTitle Label,
+#SettingsWindow.SettingsThemeOcean .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemeOcean .MainSectionTitle,
+#SettingsWindow.SettingsThemeOcean .SupportTabSectionTitle
+{
+	color: #72d7ff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.22);
+}
+
+#SettingsWindow.SettingsThemePsycho .GroupHeader,
+#SettingsWindow.SettingsThemePsycho .SectionTitle Label,
+#SettingsWindow.SettingsThemePsycho .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemePsycho .MainSectionTitle,
+#SettingsWindow.SettingsThemePsycho .SupportTabSectionTitle
+{
+	color: #008a5a;
+	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.14);
+}
+
+#SettingsWindow.SettingsThemeCream .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(157, 100, 44, 0.0) ), color-stop( 0.5, rgba(157, 100, 44, 0.30) ), color-stop( 1.0, rgba(157, 100, 44, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 154, 214, 0.0) ), color-stop( 0.5, rgba(255, 154, 214, 0.30) ), color-stop( 1.0, rgba(255, 154, 214, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 47, 67, 0.0) ), color-stop( 0.5, rgba(255, 47, 67, 0.30) ), color-stop( 1.0, rgba(255, 47, 67, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(114, 215, 255, 0.0) ), color-stop( 0.5, rgba(114, 215, 255, 0.30) ), color-stop( 1.0, rgba(114, 215, 255, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemePsycho .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(0, 138, 90, 0.0) ), color-stop( 0.5, rgba(0, 138, 90, 0.22) ), color-stop( 1.0, rgba(0, 138, 90, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeCream Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeCream SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 246, 222, 0.88) ), color-stop( 0.60, #f0c073 ), to( #9d642c ) );
+}
+
+#SettingsWindow.SettingsThemeKitten Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeKitten SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 236, 249, 0.88) ), color-stop( 0.60, #ff9ad6 ), to( #b43882 ) );
+}
+
+#SettingsWindow.SettingsThemeEmo Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeEmo SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 159, 171, 0.80) ), color-stop( 0.60, #ff3045 ), to( #7d101b ) );
+}
+
+#SettingsWindow.SettingsThemeOcean Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeOcean SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(218, 247, 255, 0.84) ), color-stop( 0.60, #72d7ff ), to( #17658f ) );
+}
+
+#SettingsWindow.SettingsThemePsycho Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemePsycho SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(246, 255, 249, 0.90) ), color-stop( 0.60, #79b995 ), to( #008a5a ) );
+}
+
+#SettingsWindow.SettingsThemeCream .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemeCream .ValueInput:focus,
+#SettingsWindow.SettingsThemeCream .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemeCream .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeCream .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeCream .SectionTitleActionBtn:hover,
+.QOLThemeCream .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(157, 100, 44, 0.36);
+	box-shadow: fill rgba(157, 100, 44, 0.10) 0px 0px 10px 0px, inset rgba(157, 100, 44, 0.06) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemeKitten .ValueInput:focus,
+#SettingsWindow.SettingsThemeKitten .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemeKitten .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeKitten .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeKitten .SectionTitleActionBtn:hover,
+.QOLThemeKitten .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(255, 154, 214, 0.38);
+	box-shadow: fill rgba(255, 116, 199, 0.11) 0px 0px 10px 0px, inset rgba(255, 154, 214, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemeEmo .ValueInput:focus,
+#SettingsWindow.SettingsThemeEmo .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemeEmo .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeEmo .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeEmo .SectionTitleActionBtn:hover,
+.QOLThemeEmo .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(255, 47, 67, 0.40);
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 10px 0px, inset rgba(255, 47, 67, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemeOcean .ValueInput:focus,
+#SettingsWindow.SettingsThemeOcean .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemeOcean .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeOcean .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeOcean .SectionTitleActionBtn:hover,
+.QOLThemeOcean .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(114, 215, 255, 0.38);
+	box-shadow: fill rgba(83, 202, 255, 0.11) 0px 0px 10px 0px, inset rgba(114, 215, 255, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemePsycho .ValueInput:focus,
+#SettingsWindow.SettingsThemePsycho .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemePsycho .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemePsycho .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemePsycho .SectionTitleActionBtn:hover,
+.QOLThemePsycho .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(0, 138, 90, 0.28);
+	box-shadow: fill rgba(0, 138, 90, 0.08) 0px 0px 9px 0px, inset rgba(0, 138, 90, 0.05) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemeCream .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemeCream .RuntimeOnOffBtn.Active,
+#SettingsWindow.SettingsThemeCream .SegmentBtn.Active
+{
+	border-color: rgba(157, 100, 44, 0.42);
+	background-color: rgba(157, 100, 44, 0.10);
+	box-shadow: inset rgba(157, 100, 44, 0.12) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemeKitten .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemeKitten .RuntimeOnOffBtn.Active,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn.Active
+{
+	border-color: rgba(255, 154, 214, 0.44);
+	background-color: rgba(255, 154, 214, 0.10);
+	box-shadow: inset rgba(255, 154, 214, 0.13) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemeEmo .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemeEmo .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemeEmo .RuntimeOnOffBtn.Active,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn.Active
+{
+	border-color: rgba(255, 47, 67, 0.44);
+	background-color: rgba(255, 47, 67, 0.10);
+	box-shadow: inset rgba(255, 47, 67, 0.13) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemeOcean .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemeOcean .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemeOcean .RuntimeOnOffBtn.Active,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn.Active
+{
+	border-color: rgba(114, 215, 255, 0.44);
+	background-color: rgba(114, 215, 255, 0.10);
+	box-shadow: inset rgba(114, 215, 255, 0.13) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemePsycho .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemePsycho .RuntimeOnOffBtn.Active
+{
+	border-color: rgba(0, 138, 90, 0.32);
+	background-color: rgba(0, 138, 90, 0.07);
+	box-shadow: inset rgba(0, 138, 90, 0.09) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SegmentBtn.Active
+{
+	border-color: rgba(0, 138, 90, 0.32);
+	background-color: rgba(0, 138, 90, 0.07);
+}
+
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemeCream .MultiCheckboxBtn.IsSelected .TickBox,
+#SettingsWindow.SettingsThemeCream .SectionTitleCheckboxToggle.selected .TickBox,
+#SettingsWindow.SettingsThemeCream .SectionTitleCheckboxToggle.IsSelected .TickBox
+{
+	background-color: #9d642c;
+	border-color: rgba(157, 100, 44, 0.70);
+}
+
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemeKitten .MultiCheckboxBtn.IsSelected .TickBox,
+#SettingsWindow.SettingsThemeKitten .SectionTitleCheckboxToggle.selected .TickBox,
+#SettingsWindow.SettingsThemeKitten .SectionTitleCheckboxToggle.IsSelected .TickBox
+{
+	background-color: #ff9ad6;
+	border-color: rgba(255, 154, 214, 0.72);
+}
+
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemeEmo .MultiCheckboxBtn.IsSelected .TickBox,
+#SettingsWindow.SettingsThemeEmo .SectionTitleCheckboxToggle.selected .TickBox,
+#SettingsWindow.SettingsThemeEmo .SectionTitleCheckboxToggle.IsSelected .TickBox
+{
+	background-color: #ff3045;
+	border-color: rgba(255, 47, 67, 0.72);
+}
+
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemeOcean .MultiCheckboxBtn.IsSelected .TickBox,
+#SettingsWindow.SettingsThemeOcean .SectionTitleCheckboxToggle.selected .TickBox,
+#SettingsWindow.SettingsThemeOcean .SectionTitleCheckboxToggle.IsSelected .TickBox
+{
+	background-color: #72d7ff;
+	border-color: rgba(114, 215, 255, 0.72);
+}
+
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemePsycho .MultiCheckboxBtn.IsSelected .TickBox,
+#SettingsWindow.SettingsThemePsycho .SectionTitleCheckboxToggle.selected .TickBox,
+#SettingsWindow.SettingsThemePsycho .SectionTitleCheckboxToggle.IsSelected .TickBox
+{
+	background-color: #008a5a;
+	border-color: rgba(0, 138, 90, 0.58);
+}
+
+#SettingsWindow.SettingsThemePsycho .SegmentBtn.Active
+{
+	box-shadow: inset rgba(0, 138, 90, 0.09) 0px 0px 0px 1px;
+	animation-name: none;
+}
+
+#SettingsWindow .SegmentBtn,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn,
+#SettingsWindow .SegmentBtn.Active,
+#SettingsWindow .ArcadeDifficultyDefaultGroup .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeCream .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeKitten .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeEmo .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeOcean .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeCream .ThemeSwitchBtn.Active,
+#SettingsWindow.SettingsThemeKitten .ThemeSwitchBtn.Active,
+#SettingsWindow.SettingsThemeEmo .ThemeSwitchBtn.Active,
+#SettingsWindow.SettingsThemeOcean .ThemeSwitchBtn.Active,
+#SettingsWindow.SettingsThemePsycho .ThemeSwitchBtn.Active
+{
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .SectionResetBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .SectionResetBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeCream .SectionResetBtn.HasChanges .SectionTitleActionIcon
+{
+	wash-color: #9d642c;
+	img-shadow: 0px 0px 7px rgba(157, 100, 44, 0.20);
+}
+
+#SettingsWindow.SettingsThemeKitten .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .SectionResetBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .SectionResetBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeKitten .SectionResetBtn.HasChanges .SectionTitleActionIcon
+{
+	wash-color: #ff71c5;
+	img-shadow: 0px 0px 7px rgba(255, 113, 197, 0.22);
+}
+
+#SettingsWindow.SettingsThemeEmo .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .SectionResetBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .SectionResetBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeEmo .SectionResetBtn.HasChanges .SectionTitleActionIcon
+{
+	wash-color: #ff3045;
+	img-shadow: 0px 0px 7px rgba(255, 48, 69, 0.22);
+}
+
+#SettingsWindow.SettingsThemeOcean .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .SectionResetBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .SectionResetBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeOcean .SectionResetBtn.HasChanges .SectionTitleActionIcon
+{
+	wash-color: #72d7ff;
+	img-shadow: 0px 0px 7px rgba(114, 215, 255, 0.22);
+}
+
+#SettingsWindow.SettingsThemePsycho .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .SectionResetBtn:active .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .SectionResetBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemePsycho .SectionResetBtn.HasChanges .SectionTitleActionIcon
+{
+	wash-color: #008a5a;
+	img-shadow: 0px 0px 6px rgba(0, 138, 90, 0.16);
+}
+
+#SettingsWindow .SettingRowResetBtn
+{
+	ignore-parent-flow: true;
+	transform: none;
+	border: 0px solid transparent;
+	background-color: rgba(0, 0, 0, 0.0);
+	box-shadow: none;
+}
+
+#SettingsWindow .SettingRowResetBtn:hover
+{
+	transform: none;
+	border: 0px solid transparent;
+	background-color: rgba(0, 0, 0, 0.0);
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionResetBtn,
+#SettingsWindow .SectionResetBtn:hover,
+#SettingsWindow .SectionTitleRow:hover .SectionResetBtn,
+#SettingsWindow .SettingRow.HasChanged:hover .SettingRowResetBtn.Visible,
+#SettingsWindow .SettingRow:hover .SettingRowResetBtn.RuntimeAlwaysVisible
+{
+	border: 0px solid transparent;
+	background-color: rgba(0, 0, 0, 0.0);
+	box-shadow: none;
+}
+
+#SettingsWindow .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow .SettingRowResetBtn .SettingRowResetIcon,
+#SettingsWindow .SettingRowResetBtn:hover .SettingRowResetIcon
+{
+	img-shadow: none;
+}
+
+#SettingsWindow .DL4DReminderRow
+{
+	height: 32px;
+	min-height: 32px;
+}
+
+#SettingsWindow .DL4DReminderRow .SettingControlRoot
+{
+	vertical-align: center;
+}
+
+#SettingsWindow .DL4DReminderTestBtn
+{
+	width: 30px;
+	min-width: 30px;
+	max-width: 30px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	margin-left: 8px;
+	margin-right: 0px;
+	padding: 0px;
+	vertical-align: center;
+	flow-children: none;
+	border-radius: 5px;
+	border: 1px solid rgba(210, 218, 214, 0.075);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 34, 33, 0.94) ), to( rgba(12, 15, 15, 0.88) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	brightness: 1.0;
+	transform: none;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .DL4DReminderTestBtn:hover
+{
+	margin-left: 8px;
+	margin-right: 0px;
+	border-radius: 5px;
+	border: 1px solid rgba(210, 218, 214, 0.075);
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+}
+
+#SettingsWindow .DL4DReminderTestBtn:active
+{
+	border-radius: 5px;
+	border: 1px solid rgba(210, 218, 214, 0.075);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(29, 34, 33, 0.94) ), to( rgba(12, 15, 15, 0.88) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .DL4DReminderTestBtn.SuccessState
+{
+	border-radius: 5px;
+	border: 1px solid rgba(210, 218, 214, 0.075);
+	brightness: 1.0;
+	transform: none;
+}
+
+#SettingsWindow .DL4DReminderTestBtn:hover
+{
+	width: 30px;
+	min-width: 30px;
+	max-width: 30px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 0px;
+	vertical-align: center;
+	flow-children: none;
+	transform: none;
+	border-color: rgba(106, 231, 154, 0.32);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(38, 50, 45, 0.98) ), to( rgba(15, 21, 19, 0.92) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 8px 0px, inset rgba(255, 255, 255, 0.028) 0px 1px 0px 0px;
+	brightness: 1.06;
+}
+
+#SettingsWindow .DL4DReminderTestBtn:active
+{
+	margin-left: 8px;
+	margin-right: 0px;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+	width: 30px;
+	min-width: 30px;
+	max-width: 30px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 0px;
+	vertical-align: center;
+	flow-children: none;
+	transform: translateY(1px);
+}
+
+#SettingsWindow .DL4DReminderTestBtn.SuccessState
+{
+	width: 30px;
+	min-width: 30px;
+	max-width: 30px;
+	height: 24px;
+	min-height: 24px;
+	max-height: 24px;
+	margin-left: 8px;
+	margin-right: 0px;
+	padding: 0px;
+	vertical-align: center;
+	flow-children: none;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+	border-color: rgba(106, 231, 154, 0.55);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(42, 76, 59, 0.98) ), to( rgba(16, 30, 23, 0.92) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.14) 0px 0px 9px 0px, inset rgba(255, 255, 255, 0.035) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .DL4DReminderTestIcon
+{
+	width: 14px;
+	height: 14px;
+	margin: 0px;
+	align: center center;
+	vertical-align: center;
+	horizontal-align: center;
+	wash-color: rgba(205, 214, 209, 0.86);
+	img-shadow: none;
+}
+
+#SettingsWindow .DL4DReminderTestBtn:hover .DL4DReminderTestIcon
+{
+	wash-color: #9af0bd;
+	img-shadow: 0px 0px 6px rgba(106, 231, 154, 0.20);
+}
+
+#SettingsWindow .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #dcffe8;
+	img-shadow: 0px 0px 7px rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow.SettingsThemeCream .DL4DReminderTestBtn:hover
+{
+	border-color: rgba(157, 100, 44, 0.30);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(80, 58, 36, 0.96) ), to( rgba(33, 24, 16, 0.92) ) );
+	box-shadow: fill rgba(157, 100, 44, 0.08) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemeCream .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #f0c073;
+	img-shadow: 0px 0px 7px rgba(157, 100, 44, 0.24);
+}
+
+#SettingsWindow.SettingsThemeKitten .DL4DReminderTestBtn:hover
+{
+	border-color: rgba(255, 113, 197, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(82, 37, 68, 0.96) ), to( rgba(33, 18, 31, 0.92) ) );
+	box-shadow: fill rgba(255, 113, 197, 0.10) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemeKitten .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #ff9ad6;
+	img-shadow: 0px 0px 8px rgba(255, 113, 197, 0.28);
+}
+
+#SettingsWindow.SettingsThemeEmo .DL4DReminderTestBtn:hover
+{
+	border-color: rgba(255, 47, 67, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(74, 25, 31, 0.96) ), to( rgba(22, 12, 15, 0.92) ) );
+	box-shadow: fill rgba(255, 47, 67, 0.10) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemeEmo .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #ff5f6f;
+	img-shadow: 0px 0px 8px rgba(255, 47, 67, 0.28);
+}
+
+#SettingsWindow.SettingsThemeOcean .DL4DReminderTestBtn:hover
+{
+	border-color: rgba(114, 215, 255, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 70, 90, 0.96) ), to( rgba(12, 27, 37, 0.92) ) );
+	box-shadow: fill rgba(83, 202, 255, 0.10) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemeOcean .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #a1e7ff;
+	img-shadow: 0px 0px 8px rgba(114, 215, 255, 0.26);
+}
+
+#SettingsWindow.SettingsThemePsycho .DL4DReminderTestBtn:hover
+{
+	border-color: rgba(0, 138, 90, 0.26);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(230, 247, 237, 0.98) ), to( rgba(184, 214, 198, 0.94) ) );
+	box-shadow: fill rgba(0, 138, 90, 0.07) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemePsycho .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #008a5a;
+	img-shadow: 0px 0px 6px rgba(0, 138, 90, 0.18);
+}
+
+#SettingsWindow .ThemeSwitchBtn_Munfins,
+#SettingsWindow .ThemeSwitchBtn_Munfins:hover,
+#SettingsWindow .ThemeSwitchBtn_Munfins.Active,
+#SettingsWindow .ThemeSwitchBtn_Munfins.Active:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins:hover,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins.Active,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins.Active:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #15101f ), color-stop( 0.50, #050407 ), to( #180547 ) );
+	border: 1px solid rgba(97, 19, 253, 0.58);
+	box-shadow: inset rgba(190, 157, 255, 0.20) 0px 1px 0px 0px, inset rgba(97, 19, 253, 0.38) 0px -1px 0px 0px, fill rgba(97, 19, 253, 0.20) 0px 0px 12px 0px;
+}
+
+#SettingsWindow .ThemeSwitchBtn_Munfins Label,
+#SettingsWindow .ThemeSwitchBtn_Munfins:hover Label,
+#SettingsWindow .ThemeSwitchBtn_Munfins.Active Label,
+#SettingsWindow .ThemeSwitchBtn_Munfins.Active:hover Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins:hover Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins.Active Label,
+#SettingsWindow .QOLThemeSwatch.QOLThemeMunfins.Active:hover Label
+{
+	color: #f4efff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.46);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingLabel,
+#SettingsWindow.SettingsThemeMunfins .SettingDescription,
+#SettingsWindow.SettingsThemeMunfins .SubInfoLabel,
+#SettingsWindow.SettingsThemeMunfins .SectionTitleInlineLabel,
+#SettingsWindow.SettingsThemeMunfins .InlineSecondaryCheckboxLabel,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxLabel,
+#SettingsWindow.SettingsThemeMunfins .MultiToggleLabel,
+#SettingsWindow.SettingsThemeMunfins .SettingsDropDown.QOLSettingsDropDown Label,
+#SettingsWindow.SettingsThemeMunfins .ValueInput > Label,
+#SettingsWindow.SettingsThemeMunfins .ValueInput #TextEntryContents,
+#SettingsWindow.SettingsThemeMunfins .ValueInput #PlaceholderText,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry Label,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry #PlaceholderText,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry #TextEntryContents,
+#SettingsWindow.SettingsThemeMunfins TextEntry,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ValueInput > Label,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ValueInput #TextEntryContents,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ValueInput #PlaceholderText
+{
+	color: #eee9f8;
+}
+
+#SettingsWindow.SettingsThemeMunfins .GroupHeader,
+#SettingsWindow.SettingsThemeMunfins .SectionTitle Label,
+#SettingsWindow.SettingsThemeMunfins .MainSectionTitle,
+#SettingsWindow.SettingsThemeMunfins .SupportTabSectionTitle
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.44);
+}
+
+#SettingsWindow.SettingsThemeMunfins .RowSeparator
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(97, 19, 253, 0.02) ), color-stop( 0.50, rgba(97, 19, 253, 0.52) ), to( rgba(97, 19, 253, 0.02) ) );
+	box-shadow: fill rgba(97, 19, 253, 0.18) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingRow:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(97, 19, 253, 0.10) ), color-stop( 0.48, rgba(97, 19, 253, 0.045) ), to( rgba(97, 19, 253, 0.00) ) );
+	border-color: rgba(97, 19, 253, 0.18);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingsDropDown.QOLSettingsDropDown,
+#SettingsWindow.SettingsThemeMunfins .ValueInput,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry,
+#SettingsWindow.SettingsThemeMunfins .SettingButtonGroup,
+#SettingsWindow.SettingsThemeMunfins .SegmentBtn,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ValueInput
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(20, 16, 30, 0.88) ), to( rgba(4, 4, 7, 0.84) ) );
+	border-color: rgba(97, 19, 253, 0.24);
+	box-shadow: inset rgba(190, 157, 255, 0.08) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingsDropDown.QOLSettingsDropDown:hover,
+#SettingsWindow.SettingsThemeMunfins .ValueInput:focus,
+#SettingsWindow.SettingsThemeMunfins .ConfigTextEntry:focus,
+#SettingsWindow.SettingsThemeMunfins .SettingButtonGroup:hover,
+#SettingsWindow.SettingsThemeMunfins .SectionTitleActionBtn:hover,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ValueInput:focus
+{
+	border-color: rgba(142, 93, 255, 0.56);
+	box-shadow: inset rgba(190, 157, 255, 0.14) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.18) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.IsSelected,
+#SettingsWindow.SettingsThemeMunfins .MultiToggleBtn.Active,
+#SettingsWindow.SettingsThemeMunfins .MultiToggleBtn.selected,
+#SettingsWindow.SettingsThemeMunfins .RuntimeOnOffBtn.Active,
+#SettingsWindow.SettingsThemeMunfins .SegmentBtn.Active,
+#SettingsWindow.SettingsThemeMunfins .LanguageSwitchBtn.Active
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(97, 19, 253, 0.36) ), to( rgba(31, 10, 83, 0.86) ) );
+	border-color: rgba(142, 93, 255, 0.58);
+	box-shadow: inset rgba(217, 204, 255, 0.18) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.22) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.selected Label,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.IsSelected Label,
+#SettingsWindow.SettingsThemeMunfins .MultiToggleBtn.Active Label,
+#SettingsWindow.SettingsThemeMunfins .MultiToggleBtn.selected Label,
+#SettingsWindow.SettingsThemeMunfins .RuntimeOnOffBtn.Active Label,
+#SettingsWindow.SettingsThemeMunfins .SegmentBtn.Active Label,
+#SettingsWindow.SettingsThemeMunfins .LanguageSwitchBtn.Active Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 8px rgba(190, 157, 255, 0.40);
+}
+
+#SettingsWindow.SettingsThemeMunfins Slider.HorizontalSlider #SliderTrackProgress,
+#SettingsWindow.SettingsThemeMunfins SlottedSlider.HorizontalSlider #SliderTrackProgress
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(185, 156, 255, 0.66) ), color-stop( 0.60, #8e5dff ), to( #6113fd ) );
+}
+
+#SettingsWindow.SettingsThemeMunfins .PalettePickerSwatch.Active
+{
+	border-color: rgba(185, 156, 255, 0.78);
+	box-shadow: inset rgba(255, 255, 255, 0.22) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.30) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingActionBtn,
+#SettingsWindow.SettingsThemeMunfins .VoiceDropdownTestBtn,
+#SettingsWindow.SettingsThemeMunfins .SectionTitleActionBtn
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(21, 16, 34, 0.92) ), to( rgba(5, 4, 8, 0.90) ) );
+	border-color: rgba(97, 19, 253, 0.26);
+	box-shadow: inset rgba(190, 157, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingActionBtn:hover,
+#SettingsWindow.SettingsThemeMunfins .SegmentBtn:hover,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn:hover
+{
+	border-color: rgba(142, 93, 255, 0.62);
+	box-shadow: inset rgba(217, 204, 255, 0.16) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.23) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingActionBtn Label,
+#SettingsWindow.SettingsThemeMunfins .ArcadePlayActionBtn .SettingActionBtnLabel
+{
+	color: #f2edff;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingActionBtn.SuccessState .SettingActionBtnIcon,
+#SettingsWindow.SettingsThemeMunfins .VoiceDropdownTestBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeMunfins .VoiceDropdownTestBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeMunfins .SettingRowResetBtn .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeMunfins .SettingRowResetBtn:hover .SettingRowResetIcon,
+#SettingsWindow.SettingsThemeMunfins .SectionResetBtn .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeMunfins .SectionResetBtn:hover .SectionTitleActionIcon,
+#SettingsWindow.SettingsThemeMunfins .DL4DReminderTestBtn:hover .DL4DReminderTestIcon,
+#SettingsWindow.SettingsThemeMunfins .DL4DReminderTestBtn.SuccessState .DL4DReminderTestIcon
+{
+	wash-color: #8e5dff;
+	img-shadow: 0px 0px 8px rgba(97, 19, 253, 0.36);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingRow.HasChanged .SettingLabel,
+#SettingsWindow.SettingsThemeMunfins .SettingRow.HasChanged:hover .SettingLabel,
+#SettingsWindow.SettingsThemeMunfins .ValueSavedFlash
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.42);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingChangedBadge
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.42);
+	background-color: #6113fd;
+	box-shadow: fill rgba(97, 19, 253, 0.34) 0px 0px 5px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingRow.HasChanged:hover .SettingChangedBadge.Visible
+{
+	box-shadow: fill rgba(97, 19, 253, 0.38) 0px 0px 7px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingToggleBtn.ToggleOn #handle,
+#SettingsWindow.SettingsThemeMunfins .SectionInlineToggleBtn.ToggleOn #handle
+{
+	background-image: url("s2r://panorama/images/qollock/switch_handle_on_white.vsvg");
+	wash-color: #8e5dff;
+	img-shadow: 0px 0px 8px rgba(97, 19, 253, 0.38);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingToggleBtn.ToggleOn .SwitchButton,
+#SettingsWindow.SettingsThemeMunfins .SectionInlineToggleBtn.ToggleOn .SwitchButton
+{
+	border: 1px solid rgba(142, 93, 255, 0.34);
+}
+
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.selected .TickBox,
+#SettingsWindow.SettingsThemeMunfins .MultiCheckboxBtn.IsSelected .TickBox
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #6F47CC ), to( #8E5DFF ) );
+	border: 1px solid rgba(142, 93, 255, 0.60);
+	box-shadow: inset rgba(142, 93, 255, 0.10) 0px 0px 0px 2px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.selected,
+#SettingsWindow.SettingsThemeMunfins .SectionTitleCheckboxToggle.InlineSecondaryCheckboxBtn.MultiCheckboxBtn.IsSelected
+{
+	border-color: rgba(142, 93, 255, 0.30);
+	background-color: rgba(142, 93, 255, 0.06);
+	box-shadow: inset rgba(142, 93, 255, 0.08) 0px 0px 0px 1px;
+}
+
+.ValueInput.Invalid,
+.ValueInput.Invalid:focus
+{
+	border: 1px solid #ed7070;
+	box-shadow: none;
 }

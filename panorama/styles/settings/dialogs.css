@@ -1,303 +1,253 @@
-/* Configuration dialogs, feedback, tooltips and action animations. */
+/* Settings dialogs. */
 
-.ConfigTextEntry
+#SettingsWindow .RowDescriptionTooltipAnchor
 {
-	width: 100%;
-	height: 62px;
-	min-height: 62px;
-	max-height: 62px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	color: #9c968c;
-	border: 0px solid transparent;
-	border-radius: 4px;
-	padding: 8px;
-	font-size: 13px;
-	font-family: monospace;
-	white-space: normal;
-	flow-children: down;
-	margin-bottom: 10px;
-	margin-top: 6px;
-	overflow: clip clip;
+	tooltip-position: right;
+	tooltip-body-position: 0% 50%;
 }
 
-.ConfigTextEntry #Contents
+.QOLCustomRowTooltip
+{
+	horizontal-align: left;
+	vertical-align: top;
+	margin: 0px;
+	flow-children: down;
+	opacity: 0;
+	visibility: collapse;
+	transform: translateX(8px);
+	transition-property: opacity, transform, brightness;
+	transition-duration: 0.11s;
+	transition-timing-function: ease-out;
+	z-index: 6001;
+}
+
+.QOLCustomRowTooltip.Visible
+{
+	opacity: 1;
+	visibility: visible;
+	transform: translateX(0px);
+}
+
+.QOLCustomRowTooltipPerfRow
+{
+	width: 100%;
+	flow-children: right;
+	margin-top: 4px;
+	margin-bottom: 0px;
+}
+
+.QOLCustomRowTooltipPerfPrefix
+{
+	font-weight: normal;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+.QOLCustomRowTooltipPerfValue
+{
+	margin-left: 4px;
+	font-weight: bold;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+.QOLCustomRowTooltipText
+{
+	width: 100%;
+	text-align: left;
+	text-transform: none;
+	margin-bottom: 0px;
+}
+
+.QOLCustomRowTooltipVoiceMetaRow
+{
+	width: 100%;
+	flow-children: right;
+	margin-top: 4px;
+}
+
+.QOLCustomRowTooltip.NoBody .QOLCustomRowTooltipText,
+.QOLCustomRowTooltip.NoPerf .QOLCustomRowTooltipPerfRow,
+.QOLCustomRowTooltip.NoVoiceMeta .QOLCustomRowTooltipVoiceMetaRow,
+.QOLCustomRowTooltip.NoVoiceMetaAuthor #QOLSettingsRowFloatingTooltipVoiceMetaAuthorRow,
+.QOLCustomRowTooltip.NoVoiceMetaActor #QOLSettingsRowFloatingTooltipVoiceMetaActorRow
+{
+	visibility: collapse;
+}
+
+.QOLCustomRowTooltipVoiceMetaPrefix
+{
+	font-weight: bold;
+	text-align: left;
+	text-transform: none;
+}
+
+.QOLCustomRowTooltipVoiceMetaAuthorValue,
+.QOLCustomRowTooltipVoiceMetaActorValue
+{
+	margin-left: 4px;
+	font-weight: normal;
+	text-align: left;
+	text-transform: none;
+}
+
+.QOLCustomRowTooltip.PerfNone .QOLCustomRowTooltipPerfValue
+{
+	color: #9fe8bb;
+}
+
+.QOLCustomRowTooltip.PerfLow .QOLCustomRowTooltipPerfValue
+{
+	color: #66cc99;
+}
+
+.QOLCustomRowTooltip.PerfMedium .QOLCustomRowTooltipPerfValue
+{
+	color: #ffb45c;
+}
+
+.QOLCustomRowTooltip.PerfHigh .QOLCustomRowTooltipPerfValue
+{
+	color: #ff6a6a;
+}
+
+.ModalOverlay
 {
 	width: 100%;
 	height: 100%;
-	vertical-align: top;
+	transition-property: background-color;
+	transition-duration: 0.25s;
 }
 
-.ConfigTextEntry Label
+#ConfigDiffModalContainer
 {
-	color: #9c968c;
-	font-family: monospace;
-	font-size: 13px;
-	width: 100%;
-	text-overflow: clip;
-	white-space: normal;
+	align: center center;
+	width: 760px;
+	height: 85%;
+	max-height: 980px;
+	padding: 20px;
+	flow-children: down;
+	opacity: 0;
+	transform: scale3d(0.9, 0.9, 1);
+	transition-property: opacity, transform;
 }
 
-.ConfigTextEntry #PlaceholderText
+#ConfigDiffModalContainer #ConfigDiffCloseBtn
+{
+	width: 28px;
+	height: 28px;
+	vertical-align: center;
+	horizontal-align: right;
+	margin-right: 2px;
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn Label
+{
+	align: center center;
+	text-align: center;
+	font-size: 20px;
+	transition-property: color, text-shadow;
+	transition-duration: 0.16s;
+}
+
+#ArcadeMinesweeperModalContainer,
+#ArcadeFlappyModalContainer,
+#ArcadeAimTrainerModalContainer,
+#ArcadeTrainTrackingModalContainer,
+#ArcadeWhackRemModalContainer
 {
 	opacity: 0;
-	height: 0px;
+	transform: scale3d(0.9, 0.9, 1);
+	transition-property: opacity, transform;
+	transition-duration: 0.30s;
+	transition-timing-function: ease-in-out;
 }
 
-.ConfigBtnRow
+#ArcadeBlackjackModalContainer
 {
-	width: fill-parent-flow(1.0);
-	margin-top: 2px;
-	flow-children: right;
-	padding-top: 4px;
-	padding-bottom: 4px;
-	overflow: noclip;
+	opacity: 0;
+	transform: scale3d(0.9, 0.9, 1);
 }
 
-#ConfigExportBtnRow
+.ModalOverlay.Show .ArcadeModalContainer,
+.ModalOverlay.Show #ConfigDiffModalContainer,
+.ModalOverlay.Show #ArcadeFlappyModalContainer,
+.ModalOverlay.Show #ArcadeAimTrainerModalContainer,
+.ModalOverlay.Show #ArcadeTrainTrackingModalContainer,
+.ModalOverlay.Show #ArcadeWhackRemModalContainer,
+.ModalOverlay.Show #ArcadeBlackjackModalContainer,
+.ModalOverlay.Show #ArcadeMinesweeperModalContainer
 {
-	width: 550px;
-	min-width: 550px;
-	max-width: 550px;
-	horizontal-align: left;
-	margin-top: 2px;
-	margin-bottom: 4px;
-	overflow: noclip;
+	opacity: 1;
+	transform: scale3d(1, 1, 1);
 }
 
-.ConfigApplyBtn
+#ArcadeMinesweeperModalContainer,
+#ArcadeFlappyModalContainer,
+#ArcadeAimTrainerModalContainer,
+#ArcadeTrainTrackingModalContainer,
+#ArcadeWhackRemModalContainer
 {
-	horizontal-align: left;
-	margin-right: 8px;
-	width: 150px;
-	border: 0px;
-	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( rgba(102, 204, 153, 0.40) ), to( rgba(51, 119, 85, 0.45) ) );
-	brightness: 1.15;
-	animation-name: PulseActiveGreen;
+	align: center center;
+	width: 720px;
+	height: 720px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	box-shadow: rgba(0, 0, 0, 0.7) 0px 0px 36px 0px;
+	padding: 20px;
+	border-radius: 8px;
+	flow-children: down;
+}
+
+#ArcadeBlackjackModalContainer
+{
+	align: center center;
+	transition-property: opacity, transform;
+	transition-duration: 0.30s;
+	transition-timing-function: ease-in-out;
+	width: 720px;
+	height: 720px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	box-shadow: rgba(0, 0, 0, 0.7) 0px 0px 36px 0px;
+	padding: 20px;
+	border-radius: 8px;
+	flow-children: down;
+}
+
+.ArcadeModalContainer .ModalTitle
+{
+	width: 100%;
+	horizontal-align: center;
+	text-align: center;
+	text-transform: uppercase;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	margin-bottom: 14px;
+}
+
+.ArcadeModalContainer #CloseBtn
+{
+	vertical-align: top;
+	horizontal-align: right;
+	margin-top: -4px;
+	margin-right: -4px;
+}
+
+.ModalTitle
+{
+	text-transform: uppercase;
+	margin-bottom: 12px;
+	width: 100%;
+	text-align: center;
 	animation-duration: 3.0s;
 	animation-timing-function: ease-in-out;
 	animation-iteration-count: infinite;
 }
 
-.ConfigApplyBtn:hover
+.ModalInstructions
 {
-	brightness: 1.18;
-}
-
-.ConfigApplyBtn Label
-{
-	color: #ffffff;
-	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
-}
-
-.ConfigCopyBtn
-{
-	horizontal-align: left;
-	margin-right: 8px;
-	width: 170px;
-	border: 1px solid #1c1e2090;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
-	transition-property: brightness, background-color, border, box-shadow, transform;
-	transition-duration: 0.20s;
-	transition-timing-function: ease-in-out;
-}
-
-.ConfigCopyBtn:hover
-{
-	brightness: 1.06;
-	border: 1px solid #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.12) 0px 0px 7px 0px;
-}
-
-.ConfigCopyBtn:active
-{
-	transform: translateY(1px);
-}
-
-.ConfigCopyBtn Label
-{
-	color: #a39c8e;
-	text-shadow: none;
-}
-
-.ConfigPresetBtn
-{
-	horizontal-align: left;
-	margin-right: 6px;
-	width: 96px;
-	height: 30px;
-	min-height: 30px;
-	max-height: 30px;
-	padding: 0px 8px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	border: 1px solid #1c1e2090;
-	border-radius: 4px;
-	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
-	transition-property: brightness, background-color, border, box-shadow, transform;
-	transition-duration: 0.14s;
-	transition-timing-function: ease-in-out;
-}
-
-.ConfigPresetBtn:hover
-{
-	brightness: 1.06;
-	border: 1px solid #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.12) 0px 0px 7px 0px;
-}
-
-.ConfigPresetBtn:active
-{
-	transform: translateY(1px);
-}
-
-.ConfigPresetBtn Label
-{
-	width: 100%;
-	text-align: center;
-	vertical-align: center;
-	color: #a39c8e;
-	font-size: 12px;
-	font-weight: bold;
-	text-transform: uppercase;
-}
-
-.ConfigPresetBtnGreen
-{
-	border: 1px solid rgba(102, 204, 153, 0.82);
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(102, 204, 153, 0.24) ), to( rgba(102, 204, 153, 0.08) ) );
-	box-shadow: fill rgba(102, 204, 153, 0.20) 0px 0px 6px 0px;
-}
-
-.ConfigPresetBtnGreen Label
-{
-	color: #ffffff;
-	text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.45);
-}
-
-.ConfigBuildActionGroup
-{
-	flow-children: right;
-	horizontal-align: left;
-	width: fill-parent-flow(1.0);
-	min-height: 30px;
-	margin-left: 0px;
-	overflow: noclip;
-}
-
-.ConfigBuildActionLeft
-{
-	flow-children: right;
-	horizontal-align: left;
-	vertical-align: center;
-}
-
-.ConfigBuildActionSpacer
-{
-	width: fill-parent-flow(1.0);
-	height: 1px;
-}
-
-.ConfigBuildActionRight
-{
-	flow-children: right;
-	horizontal-align: left;
-	vertical-align: center;
-}
-
-.ConfigBuildActionGroup #ConfigSkyrunnerBtn
-{
-	vertical-align: center;
-	margin-right: 0px;
-}
-
-.ConfigBuildActionGroup #ConfigClearBuildBtn
-{
-	margin-right: 0px;
-}
-
-.ConfigPresetBtnDanger
-{
-	border: 1px solid rgba(255, 116, 116, 0.86);
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 96, 96, 0.30) ), to( rgba(140, 44, 44, 0.22) ) );
-	box-shadow: fill rgba(255, 102, 102, 0.24) 0px 0px 6px 0px;
-}
-
-.ConfigPresetBtnDanger:hover
-{
-	brightness: 1.10;
-	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(255, 116, 116, 0.38) ), to( rgba(160, 52, 52, 0.26) ) );
-}
-
-.ConfigPresetBtnDanger Label
-{
-	color: #ffeaea;
-	text-shadow: 0px 0px 6px rgba(255, 102, 102, 0.55);
-}
-
-#ConfigApplyBtn
-{
-	margin-right: 0px;
-}
-
-#ConfigApplyBtnRow
-{
-	margin-top: 2px;
-	margin-bottom: 8px;
-	overflow: noclip;
-}
-
-#ConfigSaveBuildBtn,#ConfigApplyBtn
-{
-	border: 1px solid #66cc99;
-	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #66cc99 ), to( #337755 ) );
-}
-
-#ConfigSaveBuildBtn Label,#ConfigSkyrunnerBtn Label,#ConfigApplyBtn Label
-{
-	color: #ffffff;
-	text-shadow: 0px 0px 7px rgba(102, 204, 153, 0.4);
-}
-
-#ConfigSaveBuildBtn:hover,#ConfigApplyBtn:hover
-{
-	brightness: 1.09;
-	box-shadow: fill rgba(102, 204, 153, 0.18) 0px 0px 8px 0px;
-}
-
-#ConfigCopyBtn,#ConfigApplyBtn
-{
-	horizontal-align: left;
-}
-
-#ConfigCopyBtn,#ConfigApplyBtn
-{
-	width: 22px;
-	min-width: 22px;
-	max-width: 22px;
-	height: 22px;
-	min-height: 22px;
-	max-height: 22px;
-	margin-left: 0px;
-}
-
-#SettingsWindow.SettingsLangRU #ConfigSaveBuildBtn,#SettingsWindow.SettingsLangRU #ConfigSkyrunnerBtn,#SettingsWindow.SettingsLangRU #ConfigClearBuildBtn
-{
-	width: 158px;
-	min-width: 158px;
-	max-width: 158px;
-}
-
-#ConfigCopyBtn.SuccessState,#ConfigApplyBtn.SuccessState,#ConfigSkyrunnerBtn.SuccessState
-{
-	transform: none;
-	brightness: 1.22;
-}
-
-#ConfigCopyBtn.FailureState,#ConfigApplyBtn.FailureState,#ConfigSkyrunnerBtn.FailureState
-{
-	transform: none;
-	animation-name: none;
-	brightness: 1.25;
+	margin-bottom: 12px;
+	letter-spacing: 0.15px;
 }
 
 .AvailableModalInstruction
@@ -311,60 +261,16 @@
 	text-align: center;
 }
 
-#ExportTextEntry
-{
-	width: 100%;
-	height: 50px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	color: #9c968c;
-	border: 0px solid transparent;
-	padding: 10px;
-	font-size: 14px;
-	font-family: monospace;
-	white-space: normal;
-	flow-children: down;
-}
-
-#ExportTextEntry #Contents
-{
-	width: 100%;
-	vertical-align: top;
-}
-
-#ExportTextEntry Label
-{
-	color: #9c968c;
-	font-family: monospace;
-	font-size: 14px;
-	width: 100%;
-	text-overflow: clip;
-	white-space: normal;
-}
-
-#ExportTextEntry #PlaceholderText
-{
-	opacity: 0;
-	height: 0px;
-}
-
 .ConfigDiffSummary
 {
 	margin-bottom: 6px;
-	color: #a39c8e;
-	font-size: 12px;
-	line-height: 16px;
 	letter-spacing: 0.25px;
 }
 
 .ConfigDiffTitle
 {
 	width: fit-children;
-	color: #ffffff;
-	font-size: 18px;
-	font-weight: bold;
-	letter-spacing: 1.8px;
 	text-transform: uppercase;
-	text-shadow: 0px 0px 7px rgba(255, 255, 255, 0.14);
 	vertical-align: center;
 	margin-left: 8px;
 	margin-bottom: 0px;
@@ -402,9 +308,6 @@
 .ConfigDiffDetails
 {
 	margin-bottom: 10px;
-	color: #878072;
-	font-size: 12px;
-	line-height: 15px;
 }
 
 #ConfigDiffList
@@ -452,11 +355,7 @@
 	transition-timing-function: ease-in-out;
 }
 
-.ConfigDiffCell.Even
-{
-	background-color: rgba(255, 255, 255, 0.012);
-}
-
+.ConfigDiffCell.Even,
 .ConfigDiffCell.Odd
 {
 	background-color: rgba(255, 255, 255, 0.012);
@@ -486,7 +385,6 @@
 	font-weight: bold;
 	text-transform: none;
 	letter-spacing: 0.2px;
-	text-overflow: shrink;
 }
 
 .ConfigDiffValueWrap
@@ -508,7 +406,6 @@
 	color: #a8a094;
 	font-size: 12px;
 	font-family: monospace;
-	text-overflow: shrink;
 }
 
 .ConfigDiffCellArrow
@@ -529,7 +426,6 @@
 	color: #cde5db;
 	font-size: 12px;
 	font-family: monospace;
-	text-overflow: shrink;
 }
 
 .ConfigDiffCellFiller
@@ -557,6 +453,7 @@
 	transition-property: brightness, border;
 	transition-duration: 0.15s;
 }
+
 #ConfigDiffPreviewBtn Label
 {
 	align: center center;
@@ -564,8 +461,19 @@
 	font-weight: bold;
 	color: #a3ffb7;
 }
-#ConfigDiffPreviewBtn:hover, #ConfigDiffPreviewBtn:focus { brightness: 1.3; border: 1px solid #a3ffb7; }
-#ConfigDiffPreviewBtn:active { brightness: 0.85; }
+
+#ConfigDiffPreviewBtn:hover,
+#ConfigDiffPreviewBtn:focus
+{
+	brightness: 1.3;
+	border: 1px solid #a3ffb7;
+}
+
+#ConfigDiffPreviewBtn:active
+{
+	brightness: 0.85;
+}
+
 .ConfigDiffPreviewHint
 {
 	width: 100%;
@@ -576,26 +484,6 @@
 	white-space: normal;
 	text-align: center;
 }
-.QOLPresetPreviewOverlay { width: 100%; height: 100%; z-index: 1000; }
-.QOLPresetPreviewOverlay Label { font-family: oracle; }
-.QOLPresetPreviewBar
-{
-	width: 420px;
-	max-width: 90%;
-	height: fit-children;
-	align: center top;
-	margin-top: 16px;
-	padding: 16px;
-	flow-children: down;
-}
-.QOLPresetPreviewTitle { width: 100%; font-size: 14px; color: #c7c2ba; text-align: center; vertical-align: center; }
-.QOLPresetPreviewName { width: 100%; font-size: 24px; font-weight: bold; color: #a3ffb7; text-align: center; text-overflow: ellipsis; }
-.QOLPresetPreviewStatus { width: 100%; font-size: 14px; color: #c7c2ba; text-align: center; margin: 4px 0px 12px; }
-.QOLPresetPreviewActions { width: 100%; height: fit-children; flow-children: right; }
-.QOLPresetPreviewActions Button { width: fill-parent-flow(1); height: 44px; margin: 0px 4px; }
-.QOLPresetPreviewActions Button Label { align: center center; font-size: 18px; }
-.QOLPresetPreviewActions Button:focus { border: 1px solid #a3ffb7; }
-.QOLPresetPreviewActions Button:disabled { saturation: 0; opacity: 0.5; }
 
 #ConfigDiffModalBtnRow
 {
@@ -616,19 +504,18 @@
 	vertical-align: center;
 	horizontal-align: left;
 	text-align: left;
-	color: #a8a094;
-	font-size: 13px;
 	font-weight: bold;
 	letter-spacing: 0.4px;
-	text-transform: uppercase;
 }
 
-#ConfigDiffList VerticalScrollBar,#ConfigDiffList HorizontalScrollBar
-{
-	background-color: #1c1e2090;
-}
-
-#ConfigDiffList VerticalScrollBar .ScrollThumb,#ConfigDiffList HorizontalScrollBar .ScrollThumb,#ConfigDiffList VerticalScrollBar:hover .ScrollThumb,#ConfigDiffList HorizontalScrollBar:hover .ScrollThumb,#ConfigDiffList VerticalScrollBar:active .ScrollThumb,#ConfigDiffList HorizontalScrollBar:active .ScrollThumb
+#ConfigDiffList VerticalScrollBar,
+#ConfigDiffList HorizontalScrollBar,
+#ConfigDiffList VerticalScrollBar .ScrollThumb,
+#ConfigDiffList HorizontalScrollBar .ScrollThumb,
+#ConfigDiffList VerticalScrollBar:hover .ScrollThumb,
+#ConfigDiffList HorizontalScrollBar:hover .ScrollThumb,
+#ConfigDiffList VerticalScrollBar:active .ScrollThumb,
+#ConfigDiffList HorizontalScrollBar:active .ScrollThumb
 {
 	background-color: #1c1e2090;
 }
@@ -636,17 +523,8 @@
 #ConfigDiffModalContainer .ConfigDiffApplyBtn
 {
 	width: 96px;
-	min-width: 96px;
-	max-width: 96px;
 	height: 30px;
-	min-height: 30px;
-	max-height: 30px;
 	margin-right: 0px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
-	border: 1px solid #66cc99;
-	border-radius: 4px;
-	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
-	brightness: 1.15;
 	animation-name: PulseActiveGreen;
 	animation-duration: 3.0s;
 	animation-timing-function: ease-in-out;
@@ -656,77 +534,20 @@
 	transition-timing-function: ease-in-out;
 }
 
-#ConfigDiffModalContainer .ConfigDiffApplyBtn Label
-{
-	color: #0f1512;
-	font-size: 16px;
-	font-weight: bold;
-	text-transform: uppercase;
-	letter-spacing: 0px;
-	text-shadow: none;
-}
-
-#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover
-{
-	brightness: 1.14;
-	border: 1px solid #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 10px 0px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 30, 27, 0.98) ), to( rgba(15, 18, 16, 0.98) ) );
-	transform: none;
-}
-
-#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover Label
-{
-	color: #0f1512;
-	text-shadow: none;
-}
-
 #ConfigDiffModalContainer .ConfigDiffCancelBtn
 {
 	width: 96px;
-	min-width: 96px;
-	max-width: 96px;
 	height: 30px;
-	min-height: 30px;
-	max-height: 30px;
 	margin-right: 6px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
-	border: 1px solid #1c1e2090;
-	border-radius: 4px;
-	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
 	transition-property: brightness, border, box-shadow, background-color, transform;
 	transition-duration: 0.20s;
 	transition-timing-function: ease-in-out;
 }
 
-#ConfigDiffModalContainer .ConfigDiffCancelBtn Label
-{
-	color: #9e978c;
-	font-size: 16px;
-	font-weight: bold;
-	text-transform: uppercase;
-	letter-spacing: 0px;
-	text-shadow: none;
-}
-
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover,
 #ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
 {
-	brightness: 1.14;
-	border: 1px solid #66cc99;
-	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 10px 0px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 30, 27, 0.98) ), to( rgba(15, 18, 16, 0.98) ) );
 	transform: none;
-}
-
-#ConfigDiffModalContainer .ConfigDiffCancelBtn:hover Label
-{
-	color: #ffffff;
-	text-shadow: 0px 0px 10px rgba(102, 204, 153, 0.55);
-}
-
-#ConfigDiffModalContainer .ConfigDiffApplyBtn:active,#ConfigDiffModalContainer .ConfigDiffCancelBtn:active
-{
-	transform: translateY(1px);
 }
 
 #ModalBtnRow
@@ -739,16 +560,9 @@
 .ModalBtnApply
 {
 	width: 70px;
-	height: 32px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(102, 204, 153, 0.2) ), to( rgba(102, 204, 153, 0.05) ) );
-	border: 1px solid #66cc99;
-	border-radius: 4px;
 	vertical-align: center;
 	horizontal-align: right;
-	margin-right: 5%;
 	transition-property: background-color, border, transform, brightness;
-	transition-duration: 0.3s;
-	transition-timing-function: ease-in-out;
 }
 
 .ModalBtnApply.SuccessState
@@ -762,83 +576,7 @@
 .ModalBtnClose
 {
 	width: 100px;
-	height: 32px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2d2d ), to( #1a1a1a ) );
-	border: 1px solid rgba(255,255,255,0.05);
-	border-radius: 4px;
 	vertical-align: center;
-	transition-property: brightness, transform;
-	transition-duration: 0.15s;
-}
-
-.ModalBtnCloseSingle
-{
-	width: 100px;
-	height: 32px;
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2d2d ), to( #1a1a1a ) );
-	border: 1px solid rgba(255,255,255,0.05);
-	border-radius: 4px;
-	vertical-align: center;
-	transition-property: brightness, transform;
-	transition-duration: 0.15s;
-	horizontal-align: right;
-}
-
-.ModalBtnApply:hover,.ModalBtnClose:hover,.ModalBtnCloseSingle:hover
-{
-	brightness: 1.3;
-	transform: scale3d(1.02, 1.02, 1.0);
-}
-
-.ModalBtnApply:hover
-{
-	brightness: 1.5;
-}
-
-.ModalBtnApply Label
-{
-	color: white;
-	font-weight: bold;
-	text-transform: uppercase;
-	font-size: 13px;
-	width: 100%;
-	text-align: center;
-	vertical-align: center;
-	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.4);
-}
-
-@keyframes 'ShakeError'
-{
-	0%
-	{
-		transform: translateX(0px);
-	}
-
-	20%
-	{
-		transform: translateX(-4px);
-	}
-
-	40%
-	{
-		transform: translateX(4px);
-	}
-
-	60%
-	{
-		transform: translateX(-4px);
-	}
-
-	80%
-	{
-		transform: translateX(4px);
-	}
-
-	100%
-	{
-		transform: translateX(0px);
-	}
-
 }
 
 .ModalBtnApply.FailureState
@@ -857,28 +595,6 @@
 	text-shadow: 0px 0px 8px rgba(255, 102, 102, 0.8);
 }
 
-@keyframes 'PromptFlashRed'
-{
-	0%
-	{
-		brightness: 1.0;
-		box-shadow: fill rgba(255, 102, 102, 0.14) 0px 0px 4px 0px;
-	}
-
-	50%
-	{
-		brightness: 1.9;
-		box-shadow: fill rgba(255, 102, 102, 0.48) 0px 0px 12px 0px;
-	}
-
-	100%
-	{
-		brightness: 1.0;
-		box-shadow: fill rgba(255, 102, 102, 0.14) 0px 0px 4px 0px;
-	}
-
-}
-
 .ModalBtnApply.UserPromptState
 {
 	animation-name: PromptFlashRed;
@@ -893,35 +609,1735 @@
 	text-shadow: 0px 0px 8px rgba(255, 102, 102, 0.95);
 }
 
-.ModalBtnClose Label,.ModalBtnCloseSingle Label
+.ModalBtnApply Label,
+.ModalBtnClose Label
 {
-	color: #cccccc;
-	font-weight: bold;
-	text-transform: uppercase;
-	font-size: 13px;
 	width: 100%;
-	text-align: center;
 	vertical-align: center;
 }
 
-@keyframes 'PulseSegmentText'
+.MetroModalContainer
 {
-	0%
-	{
-		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.05);
-		brightness: 1;
-	}
+	width: 250px;
+}
 
-	50%
-	{
-		text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.6);
-		brightness: 1.2;
-	}
+.MetroModalCenteredText
+{
+	width: 100%;
+	horizontal-align: center;
+	text-align: center;
+}
 
-	100%
-	{
-		text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.05);
-		brightness: 1;
-	}
+.MetroModalBtnRow
+{
+	width: 100%;
+	flow-children: down;
+	horizontal-align: center;
+}
 
+.MetroModalBtn
+{
+	horizontal-align: center;
+	margin-right: 0px;
+}
+
+.ModalOverlay
+{
+	z-index: 99999;
+	background-color: rgba(3, 6, 7, 0.82);
+}
+
+.ModalOverlay.Show
+{
+	background-color: rgba(3, 6, 7, 0.82);
+}
+
+.AvailableModalInstruction
+{
+	color: #b5c2c8;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn Label
+{
+	color: #878072;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn:hover Label
+{
+	color: #d98489;
+	text-shadow: none;
+}
+
+.ModalBtnClose,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.045) ), to( rgba(255, 255, 255, 0.02) ) );
+	brightness: 1.0;
+}
+
+.ModalBtnApply,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	brightness: 1.0;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.78) ), to( rgba(9, 16, 12, 0.60) ) );
+}
+
+.ModalBtnApply Label,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn Label
+{
+	font-weight: bold;
+	color: #c1f6d7;
+}
+
+.ModalBtnClose Label,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn Label
+{
+	font-weight: bold;
+	color: #dbe7eb;
+}
+
+.ModalBtnApply,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 6px 14px 0px;
+}
+
+#ArcadeMinesweeperModalContainer,
+#ArcadeFlappyModalContainer,
+#ArcadeAimTrainerModalContainer,
+#ArcadeTrainTrackingModalContainer,
+#ArcadeWhackRemModalContainer,
+#ArcadeBlackjackModalContainer
+{
+	border: 0px solid transparent;
+}
+
+.ModalBtnApply,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+}
+
+.ModalBtnClose
+{
+	transition-property: brightness, transform;
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 4px 10px 0px;
+	border: 1px solid rgba(220, 225, 220, 0.07);
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 4px 10px 0px;
+	border: 1px solid rgba(220, 225, 220, 0.07);
+}
+
+.ModalBtnApply:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	box-shadow: fill rgba(106, 231, 154, 0.07) 0px 0px 8px 0px;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	brightness: 1.02;
+	border: 1px solid rgba(106, 231, 154, 0.28);
+	box-shadow: fill rgba(106, 231, 154, 0.07) 0px 0px 8px 0px;
+}
+
+#ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	brightness: 1.02;
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
+}
+
+#ConfigDiffModalContainer,
+.ArcadeModalContainer
+{
+	transition-duration: 0.18s;
+	transition-timing-function: ease-out;
+}
+
+.ModalBtnApply
+{
+	transition-duration: 0.14s;
+	transition-timing-function: ease-out;
+}
+
+.ModalBtnApply:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	brightness: 1.08;
+	transform: none;
+}
+
+.ModalBtnClose:hover
+{
+	background-color: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
+	brightness: 1.08;
+	transform: none;
+}
+
+.ModalBtnApply:active,
+.ModalBtnClose:active
+{
+	brightness: 0.94;
+	transform: translateY(1px);
+}
+
+.ModalBtnApply:hover Label,
+.ModalBtnClose:hover Label,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:hover Label,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn:hover Label
+{
+	font-family: oracle;
+	color: #e4ebe7;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer,
+.ArcadeModalContainer,
+.MetroModalContainer
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 24, 26, 0.98) ), to( rgba(10, 13, 15, 0.96) ) );
+	border: 1px solid rgba(210, 218, 214, 0.07);
+	border-radius: 4px;
+	box-shadow: rgba(0, 0, 0, 0.52) 0px 18px 42px 0px;
+}
+
+.ModalTitle
+{
+	animation-name: none;
+	font-family: oracle;
+	font-size: 17px;
+	font-weight: bold;
+	letter-spacing: 0.9px;
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+.ConfigDiffTitle
+{
+	font-family: oracle;
+	font-size: 17px;
+	font-weight: bold;
+	letter-spacing: 0.9px;
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+.ArcadeModalContainer .ModalTitle
+{
+	animation-name: none;
+	font-family: oracle;
+	font-size: 17px;
+	font-weight: bold;
+	letter-spacing: 0.9px;
+	color: #eef4f0;
+	text-shadow: none;
+}
+
+.ModalInstructions,
+.ConfigDiffSummary,
+.ConfigDiffDetails
+{
+	font-family: oracle;
+	font-size: 13px;
+	line-height: 19px;
+	color: #b7c1c6;
+	text-shadow: none;
+}
+
+.ConfigDiffSummaryFooter
+{
+	text-transform: uppercase;
+	font-family: oracle;
+	font-size: 13px;
+	line-height: 19px;
+	color: #b7c1c6;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn
+{
+	border: 0px solid transparent;
+	background-color: rgba(255, 255, 255, 0.03);
+	border-radius: 3px;
+	box-shadow: none;
+}
+
+.ArcadeModalContainer #CloseBtn
+{
+	ignore-parent-flow: true;
+	border: 0px solid transparent;
+	background-color: rgba(255, 255, 255, 0.03);
+	border-radius: 3px;
+	box-shadow: none;
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn:hover,
+.ArcadeModalContainer #CloseBtn:hover
+{
+	background-color: rgba(106, 231, 154, 0.08);
+}
+
+.ModalBtnApply
+{
+	height: 32px;
+	margin-right: 0px;
+	border-radius: 4px;
+	font-family: oracle;
+}
+
+.ModalBtnClose
+{
+	height: 32px;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-out;
+	border-radius: 4px;
+	font-family: oracle;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	min-width: 96px;
+	max-width: 96px;
+	min-height: 30px;
+	max-height: 30px;
+	border-radius: 4px;
+	font-family: oracle;
+}
+
+.ModalBtnApply Label,
+.ModalBtnClose Label
+{
+	text-transform: uppercase;
+	text-align: center;
+	font-family: oracle;
+	font-size: 12px;
+	letter-spacing: 0.9px;
+	text-shadow: none;
+}
+
+#ConfigDiffModalContainer .ConfigDiffApplyBtn Label,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn Label
+{
+	text-transform: uppercase;
+	font-family: oracle;
+	font-size: 12px;
+	letter-spacing: 0.9px;
+	text-shadow: none;
+}
+
+.QOLCustomRowTooltip
+{
+	ignore-parent-flow: true;
+	min-width: 240px;
+	max-width: 340px;
+	padding: 10px 12px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 25, 24, 0.985) ), to( rgba(10, 14, 13, 0.97) ) );
+	border: 1px solid rgba(210, 218, 214, 0.06);
+	border-radius: 4px;
+	box-shadow: rgba(0, 0, 0, 0.56) 0px 18px 40px 0px;
+}
+
+.QOLCustomRowTooltipVoiceMetaAuthorValue,
+.QOLCustomRowTooltipVoiceMetaActorValue
+{
+	font-family: oracle;
+}
+
+.QOLCustomRowTooltipText
+{
+	white-space: normal;
+	font-family: oracle;
+	text-shadow: none;
+	color: #b7c1c6;
+	font-size: 13px;
+	line-height: normal;
+	letter-spacing: 0.2px;
+}
+
+.QOLCustomRowTooltipPerfPrefix
+{
+	font-family: oracle;
+	font-size: 11px;
+}
+
+.QOLCustomRowTooltipPerfValue
+{
+	font-family: oracle;
+	font-size: 11px;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+.QOLCustomRowTooltipPerfPrefix
+{
+	letter-spacing: 0.7px;
+	text-shadow: none;
+	color: #8f9ba0;
+}
+
+.QOLCustomRowTooltipVoiceMetaPrefix
+{
+	font-family: oracle;
+	font-size: 11px;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+	color: #c9d4d8;
+}
+
+.QOLCustomRowTooltipVoiceMetaAuthorValue
+{
+	text-shadow: none;
+	color: #eef4f0;
+	font-size: 12px;
+}
+
+.QOLCustomRowTooltipVoiceMetaActorValue
+{
+	text-shadow: none;
+	color: #9af0c0;
+	font-size: 12px;
+}
+
+#TooltipManager.QOLSettingsTooltipThemeActive TextTooltip,
+.QOLSettingsTooltipThemeActive TextTooltip
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 25, 24, 0.985) ), to( rgba(10, 14, 13, 0.97) ) );
+	border: 1px solid rgba(210, 218, 214, 0.06);
+	border-radius: 4px;
+	box-shadow: rgba(0, 0, 0, 0.56) 0px 18px 40px 0px;
+	padding: 10px 12px;
+}
+
+#TooltipManager.QOLSettingsTooltipThemeActive TextTooltip Label,
+.QOLSettingsTooltipThemeActive TextTooltip Label
+{
+	font-family: oracle;
+	color: #b7c1c6;
+	font-size: 13px;
+	line-height: 20px;
+	letter-spacing: 0.2px;
+	text-shadow: none;
+}
+
+.ConfigDiffCellTitle,
+.ConfigDiffCellBefore,
+.ConfigDiffCellAfter
+{
+	text-overflow: shrink;
+	text-shadow: none;
+}
+
+.ConfigDiffCellArrow
+{
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface
+{
+	padding: 20px 22px 20px 22px;
+	border-radius: 5px;
+	border: 1px solid rgba(210, 224, 216, 0.075);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(24, 29, 29, 0.985) ), color-stop( 0.56, rgba(12, 15, 15, 0.970) ), to( rgba(8, 10, 11, 0.985) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.56) 0px 18px 42px 0px, inset rgba(166, 246, 184, 0.05) 0px 1px 0px 0px;
+}
+
+.QOLModalOverlay,
+.QOLModalOverlay.Show
+{
+	background-color: rgba(3, 5, 6, 0.82);
+}
+
+.QOLUnifiedModalSurface .ModalInstructions,
+.QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLUnifiedModalSurface .ConfigDiffSummaryFooter
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface .ModalTitle,
+.QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	font-family: oracle;
+	font-size: 18px;
+	font-weight: semi-bold;
+	letter-spacing: 1.0px;
+	color: #f2faf5;
+	text-shadow: 0px 0px 7px rgba(152, 255, 181, 0.10);
+}
+
+.QOLUnifiedModalSurface .ModalInstructions,
+.QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLUnifiedModalSurface .ConfigDiffSummaryFooter
+{
+	font-size: 13px;
+	line-height: 19px;
+	letter-spacing: 0.15px;
+	color: #bac6c0;
+}
+
+.QOLUnifiedModalClose,
+.QOLUnifiedModalSurface #CloseBtn,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn
+{
+	align: right top;
+	width: 32px;
+	height: 32px;
+	margin-top: 0px;
+	margin-right: 0px;
+	border: 0px solid transparent;
+	border-radius: 0px;
+	background-color: transparent;
+	box-shadow: none;
+	transition-property: transform;
+	transition-duration: 0.12s;
+}
+
+.QOLUnifiedModalClose:hover,
+.QOLUnifiedModalSurface #CloseBtn:hover,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:hover
+{
+	border: 0px solid transparent;
+	background-color: transparent;
+	box-shadow: none;
+}
+
+.QOLUnifiedModalClose Label,
+.QOLUnifiedModalSurface #CloseBtn Label,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn Label
+{
+	align: center center;
+	text-align: center;
+	color: #5e5953;
+	font-size: 22px;
+	font-weight: normal;
+	text-shadow: none;
+	transition-property: color, text-shadow;
+	transition-duration: 0.4s;
+}
+
+.QOLUnifiedModalClose:hover Label,
+.QOLUnifiedModalSurface #CloseBtn:hover Label,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:hover Label
+{
+	color: #ff4d4d;
+	text-shadow: 0 0 8px rgba(255, 77, 77, 0.8), 0 0 12px rgba(255, 77, 77, 0.4);
+}
+
+#ConfigDiffModalContainer #ConfigDiffCloseBtn:active,
+#ConfigDiffModalContainer .ConfigDiffApplyBtn:active,
+#ConfigDiffModalContainer .ConfigDiffCancelBtn:active,
+.QOLUnifiedModalClose:active,
+.QOLUnifiedModalSurface #CloseBtn:active,
+.QOLUnifiedModalSurface #ConfigDiffCloseBtn:active
+{
+	transform: translateY(1px);
+}
+
+.QOLUnifiedModalPrimary
+{
+	transition-property: brightness, background-color, border, box-shadow, transform;
+	transition-duration: 0.15s;
+	transition-timing-function: ease-out;
+}
+
+.QOLUnifiedModalSecondary
+{
+	border-radius: 4px;
+}
+
+.QOLUnifiedModalPrimary
+{
+	border-radius: 4px;
+	border: 1px solid rgba(166, 246, 184, 0.16);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 43, 38, 0.94) ), color-stop( 0.58, rgba(18, 23, 22, 0.92) ), to( rgba(12, 15, 14, 0.94) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.22) 0px 1px 4px 0px, inset rgba(166, 246, 184, 0.16) 0px 1px 0px 0px;
+}
+
+.QOLUnifiedModalPrimary:hover
+{
+	brightness: 1.08;
+	transform: translateY(-1px);
+	border: 1px solid rgba(166, 246, 184, 0.28);
+	box-shadow: fill rgba(106, 231, 154, 0.11) 0px 0px 12px 0px, inset rgba(166, 246, 184, 0.30) 0px 1px 0px 0px;
+}
+
+.QOLUnifiedModalPrimary:active,
+.QOLUnifiedModalSecondary:active
+{
+	transform: translateY(0px);
+	brightness: 1.02;
+}
+
+.QOLUnifiedModalSecondary
+{
+	transition-property: brightness, background-color, border, box-shadow, transform;
+	transition-duration: 0.15s;
+	transition-timing-function: ease-out;
+	border: 1px solid rgba(210, 224, 216, 0.085);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 34, 36, 0.90) ), to( rgba(15, 17, 18, 0.86) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 4px 0px;
+}
+
+.QOLUnifiedModalSecondary:hover
+{
+	brightness: 1.06;
+	border: 1px solid rgba(210, 224, 216, 0.15);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(39, 42, 44, 0.94) ), to( rgba(18, 20, 21, 0.90) ) );
+	box-shadow: fill rgba(210, 224, 216, 0.035) 0px 0px 10px 0px;
+}
+
+.QOLUnifiedModalPrimary Label,
+.QOLUnifiedModalSecondary Label
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: semi-bold;
+	letter-spacing: 0.85px;
+	text-transform: uppercase;
+	color: #eef6f0;
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLUnifiedModalSurface .ConfigDiffCellArrow
+{
+	border-color: rgba(210, 224, 216, 0.055);
+	color: #bdc9c3;
+}
+
+#SettingsWindow.SettingsThemeEmo .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(23, 23, 25, 0.82) ), to( rgba(5, 5, 6, 0.72) ) );
+	border-color: rgba(255, 47, 67, 0.13);
+}
+
+#SettingsWindow.SettingsThemeCream .ModalInstructions,
+#SettingsWindow.SettingsThemeCream .ConfigDiffSummary,
+#SettingsWindow.SettingsThemeCream .ConfigDiffDetails
+{
+	color: #55381e;
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalInstructions,
+#SettingsWindow.SettingsThemeKitten .ConfigDiffSummary,
+#SettingsWindow.SettingsThemeKitten .ConfigDiffDetails
+{
+	color: #4a1d3d;
+}
+
+#SettingsWindow.SettingsThemeEmo .ModalInstructions,
+#SettingsWindow.SettingsThemeEmo .ConfigDiffSummary,
+#SettingsWindow.SettingsThemeEmo .ConfigDiffDetails
+{
+	color: #eee8ea;
+}
+
+#SettingsWindow.SettingsThemeOcean .ModalInstructions,
+#SettingsWindow.SettingsThemeOcean .ConfigDiffSummary,
+#SettingsWindow.SettingsThemeOcean .ConfigDiffDetails
+{
+	color: #e7f9ff;
+}
+
+#SettingsWindow.SettingsThemePsycho .ModalInstructions,
+#SettingsWindow.SettingsThemePsycho .ConfigDiffSummary,
+#SettingsWindow.SettingsThemePsycho .ConfigDiffDetails
+{
+	color: #1d2924;
+}
+
+#SettingsWindow.SettingsThemeCream .ModalOverlay,
+#SettingsWindow.SettingsThemeCream .ModalOverlay.Show
+{
+	background-color: rgba(246, 229, 194, 0.76);
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalOverlay,
+#SettingsWindow.SettingsThemeKitten .ModalOverlay.Show
+{
+	background-color: rgba(32, 13, 26, 0.72);
+}
+
+#SettingsWindow.SettingsThemeEmo .ModalOverlay,
+#SettingsWindow.SettingsThemeEmo .ModalOverlay.Show
+{
+	background-color: rgba(2, 2, 3, 0.82);
+}
+
+#SettingsWindow.SettingsThemeOcean .ModalOverlay,
+#SettingsWindow.SettingsThemeOcean .ModalOverlay.Show
+{
+	background-color: rgba(7, 33, 50, 0.68);
+}
+
+#SettingsWindow.SettingsThemePsycho .ModalOverlay,
+#SettingsWindow.SettingsThemePsycho .ModalOverlay.Show
+{
+	background-color: rgba(233, 236, 232, 0.72);
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 249, 229, 0.96) ), color-stop( 0.58, rgba(236, 209, 158, 0.94) ), to( rgba(202, 151, 88, 0.94) ) );
+	border-color: rgba(97, 63, 28, 0.22);
+}
+
+.QOLThemeKitten .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 238, 249, 0.98) ), color-stop( 0.58, rgba(245, 169, 212, 0.96) ), to( rgba(177, 76, 141, 0.94) ) );
+	border-color: rgba(180, 56, 130, 0.22);
+}
+
+.QOLThemeEmo .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(26, 26, 29, 0.98) ), color-stop( 0.58, rgba(8, 8, 9, 0.97) ), to( rgba(4, 4, 5, 0.99) ) );
+	border-color: rgba(255, 47, 67, 0.18);
+	box-shadow: fill rgba(0, 0, 0, 0.64) 0px 18px 42px 0px, inset rgba(255, 69, 88, 0.10) 0px 1px 0px 0px;
+}
+
+.QOLThemeOcean .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(28, 83, 111, 0.98) ), color-stop( 0.58, rgba(12, 41, 62, 0.96) ), to( rgba(5, 20, 33, 0.98) ) );
+	border-color: rgba(114, 215, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.48) 0px 18px 42px 0px, inset rgba(165, 232, 255, 0.10) 0px 1px 0px 0px;
+}
+
+.QOLThemePsycho .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(252, 255, 248, 0.98) ), color-stop( 0.58, rgba(221, 232, 224, 0.96) ), to( rgba(179, 200, 189, 0.98) ) );
+	border-color: rgba(29, 48, 40, 0.18);
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #5c3918;
+	text-shadow: 0px 0px 6px rgba(157, 100, 44, 0.16);
+}
+
+.QOLThemeKitten .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #551643;
+	text-shadow: 0px 0px 6px rgba(255, 154, 214, 0.22);
+}
+
+.QOLThemeEmo .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeEmo .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #fff3f4;
+	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.28);
+}
+
+.QOLThemeOcean .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeOcean .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #f1fcff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.28);
+}
+
+.QOLThemePsycho .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #14221c;
+	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.14);
+}
+
+.QOLThemeEmo .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemeEmo .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemeEmo .QOLUnifiedModalSurface .ConfigDiffDetails
+{
+	color: #eee8ea;
+}
+
+.QOLThemeOcean .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemeOcean .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemeOcean .QOLUnifiedModalSurface .ConfigDiffDetails
+{
+	color: #e7f9ff;
+}
+
+.QOLThemeCream .QOLUnifiedModalPrimary
+{
+	border-color: rgba(141, 88, 34, 0.30);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(182, 118, 54, 0.96) ), to( rgba(110, 69, 29, 0.94) ) );
+}
+
+.QOLThemeKitten .QOLUnifiedModalPrimary
+{
+	border-color: rgba(255, 154, 214, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(144, 54, 116, 0.96) ), to( rgba(66, 24, 58, 0.94) ) );
+}
+
+.QOLThemeEmo .QOLUnifiedModalPrimary
+{
+	border-color: rgba(255, 47, 67, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(92, 14, 24, 0.96) ), to( rgba(26, 8, 10, 0.94) ) );
+}
+
+.QOLThemeOcean .QOLUnifiedModalPrimary
+{
+	border-color: rgba(114, 215, 255, 0.34);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(37, 111, 147, 0.96) ), to( rgba(10, 42, 64, 0.94) ) );
+}
+
+.QOLThemePsycho .QOLUnifiedModalPrimary
+{
+	border-color: rgba(0, 138, 90, 0.28);
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(221, 244, 231, 0.96) ), to( rgba(137, 181, 161, 0.94) ) );
+}
+
+.QOLThemeCream .QOLUnifiedModalPrimary Label,
+.QOLThemePsycho .QOLUnifiedModalPrimary Label
+{
+	color: #13201a;
+}
+
+.QOLThemeKitten .QOLUnifiedModalPrimary Label,
+.QOLThemeEmo .QOLUnifiedModalPrimary Label,
+.QOLThemeOcean .QOLUnifiedModalPrimary Label
+{
+	color: #fff8fb;
+}
+
+#SettingsWindow.SettingsThemeCream .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 250, 235, 0.94) ), color-stop( 0.62, rgba(240, 220, 184, 0.88) ), to( rgba(214, 178, 122, 0.82) ) );
+	border-color: rgba(88, 57, 27, 0.22);
+}
+
+#SettingsWindow.SettingsThemeKitten .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 242, 250, 0.95) ), color-stop( 0.60, rgba(247, 188, 223, 0.88) ), to( rgba(224, 123, 188, 0.82) ) );
+	border-color: rgba(174, 42, 126, 0.22);
+}
+
+#SettingsWindow.SettingsThemePsycho .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 255, 251, 0.96) ), color-stop( 0.62, rgba(232, 238, 227, 0.90) ), to( rgba(199, 211, 199, 0.84) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+}
+
+#SettingsWindow.SettingsThemeOcean .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(28, 76, 101, 0.90) ), color-stop( 0.60, rgba(13, 45, 66, 0.86) ), to( rgba(6, 22, 36, 0.82) ) );
+	border-color: rgba(126, 220, 255, 0.18);
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCellArrow
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+.QOLThemeKitten .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCellArrow
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface,
+.QOLThemeKitten .QOLUnifiedModalSurface,
+.QOLThemePsycho .QOLUnifiedModalSurface
+{
+	box-shadow: fill rgba(45, 30, 22, 0.22) 0px 18px 42px 0px, inset rgba(255, 255, 255, 0.48) 0px 1px 0px 0px;
+}
+
+.QOLThemeCream .QOLUnifiedModalClose Label,
+.QOLThemeCream .QOLUnifiedModalSurface #CloseBtn Label,
+.QOLThemeCream .QOLUnifiedModalSurface #ConfigDiffCloseBtn Label
+{
+	text-shadow: none;
+	color: #3c2713;
+}
+
+.QOLThemeKitten .QOLUnifiedModalClose Label,
+.QOLThemeKitten .QOLUnifiedModalSurface #CloseBtn Label,
+.QOLThemeKitten .QOLUnifiedModalSurface #ConfigDiffCloseBtn Label
+{
+	text-shadow: none;
+	color: #3f1636;
+}
+
+.QOLThemePsycho .QOLUnifiedModalClose Label,
+.QOLThemePsycho .QOLUnifiedModalSurface #CloseBtn Label,
+.QOLThemePsycho .QOLUnifiedModalSurface #ConfigDiffCloseBtn Label
+{
+	text-shadow: none;
+	color: #18241e;
+}
+
+#SettingsWindow .ModalBtnApply,
+#SettingsWindow .ModalBtnClose,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .ModalBtnApply:hover,
+#SettingsWindow .ModalBtnClose:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	brightness: 1.03;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .ModalBtnApply:active,
+#SettingsWindow .ModalBtnClose:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .ModalBtnApply.SuccessState
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.94) ), to( rgba(14, 18, 16, 0.88) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .ModalBtnApply.FailureState
+{
+	border: 1px solid rgba(255, 108, 108, 0.20);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(39, 25, 25, 0.94) ), to( rgba(18, 12, 12, 0.88) ) );
+	box-shadow: inset rgba(255, 108, 108, 0.07) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.16) 0px 1px 4px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .ModalBtnApply,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .ModalBtnApply,
+#SettingsWindow.SettingsThemeEmo .ModalBtnClose
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .ModalBtnApply,
+#SettingsWindow.SettingsThemeOcean .ModalBtnClose
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+#SettingsWindow .ModalBtnApply,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn
+{
+	border-color: rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(33, 45, 39, 0.98) ), to( rgba(15, 21, 18, 0.94) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.055) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.05) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ModalBtnClose
+{
+	border-color: rgba(210, 218, 214, 0.07);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 28, 0.88) ), to( rgba(11, 14, 13, 0.82) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn
+{
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+	border-color: rgba(210, 218, 214, 0.07);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 28, 0.88) ), to( rgba(11, 14, 13, 0.82) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .ModalBtnApply:hover,
+#SettingsWindow .ModalBtnClose:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:hover,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:hover
+{
+	border-color: rgba(106, 231, 154, 0.24);
+	box-shadow: fill rgba(106, 231, 154, 0.075) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn:active,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .ModalBtnApply.FailureState:hover
+{
+	border-color: rgba(255, 108, 108, 0.34);
+	box-shadow: fill rgba(255, 108, 108, 0.09) 0px 0px 10px 0px, inset rgba(255, 108, 108, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeCream .ModalBtnApply,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose
+{
+	color: #3c2713;
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose
+{
+	color: #3f1636;
+}
+
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose
+{
+	color: #18241e;
+}
+
+#SettingsWindow.SettingsThemeCream .ModalBtnApply Label,
+#SettingsWindow.SettingsThemeCream .ModalBtnClose Label
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply Label,
+#SettingsWindow.SettingsThemeKitten .ModalBtnClose Label
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+.QOLThemePsycho .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffDetails,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCellArrow,
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply Label,
+#SettingsWindow.SettingsThemePsycho .ModalBtnClose Label
+{
+	color: #18241e;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .ModalBtnApply:hover
+{
+	border-color: rgba(157, 100, 44, 0.34);
+	box-shadow: fill rgba(157, 100, 44, 0.13) 0px 0px 10px 0px, inset rgba(157, 100, 44, 0.09) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .ModalBtnApply:hover
+{
+	border-color: rgba(184, 28, 121, 0.34);
+	box-shadow: fill rgba(255, 113, 197, 0.14) 0px 0px 10px 0px, inset rgba(184, 28, 121, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .ModalBtnApply:hover
+{
+	border-color: rgba(255, 47, 67, 0.34);
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 10px 0px, inset rgba(255, 47, 67, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .ModalBtnApply:hover
+{
+	border-color: rgba(114, 215, 255, 0.34);
+	box-shadow: fill rgba(114, 215, 255, 0.12) 0px 0px 10px 0px, inset rgba(114, 215, 255, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .ModalBtnApply:hover
+{
+	border-color: rgba(0, 138, 90, 0.26);
+	box-shadow: fill rgba(0, 138, 90, 0.10) 0px 0px 8px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow .QOLCustomRowTooltip.FooterSaveWarningTooltip
+{
+	border-color: rgba(255, 105, 105, 0.24);
+	box-shadow: inset rgba(255, 105, 105, 0.06) 0px 0px 0px 1px, fill rgba(255, 70, 70, 0.08) 0px 0px 12px 0px;
+}
+
+#SettingsWindow .QOLCustomRowTooltip.FooterSaveWarningTooltip .QOLCustomRowTooltipText
+{
+	color: #ff7676;
+	font-weight: bold;
+	letter-spacing: 0.45px;
+	text-transform: uppercase;
+	text-shadow: 0px 0px 7px rgba(255, 80, 80, 0.20);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ModalTitle
+{
+	font-family: oracle;
+	font-size: 18px;
+	font-weight: semi-bold;
+	letter-spacing: 1.0px;
+	color: #f2faf5;
+	text-shadow: 0px 0px 7px rgba(152, 255, 181, 0.10);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.08);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 36, 35, 0.96) ), to( rgba(12, 15, 14, 0.91) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	transition-property: brightness, border, background-color;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn:hover
+{
+	brightness: 1.05;
+	border-color: rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(36, 48, 41, 0.98) ), to( rgba(14, 20, 17, 0.95) ) );
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn Label
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: semi-bold;
+	letter-spacing: 0.65px;
+	color: #dbe6e0;
+	text-shadow: none;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn.Active,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn.Active,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn.Active
+{
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 50, 41, 0.98) ), to( rgba(13, 22, 17, 0.95) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyHudRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerHudRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemHudRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingHudRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHudRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperFooterRow,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyGroup,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyGroup,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyGroup
+{
+	border: 1px solid rgba(210, 218, 214, 0.045);
+	border-radius: 4px;
+	background-color: rgba(5, 8, 8, 0.20);
+	box-shadow: none;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStat,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStat,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStat,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStat,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStat,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStat
+{
+	font-family: oracle;
+	color: #bac6c0;
+	text-shadow: none;
+}
+
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStat,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStat,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStat,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStat,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStat,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStat
+{
+	color: #4a2f16;
+	text-shadow: none;
+}
+
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStat,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStat,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStat,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStat,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStat,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStat
+{
+	color: #46153a;
+	text-shadow: none;
+}
+
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ModalTitle,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperStat,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyStat,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerStat,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemStat,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingStat,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStat
+{
+	color: #17231d;
+	text-shadow: none;
+}
+
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn
+{
+	border-color: rgba(116, 78, 38, 0.16);
+	background-color: rgba(255, 246, 224, 0.34);
+}
+
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn
+{
+	border-color: rgba(184, 28, 121, 0.16);
+	background-color: rgba(255, 242, 251, 0.30);
+}
+
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperActionBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperDifficultyBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerDifficultyBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingControlBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingDifficultyBtn
+{
+	border-color: rgba(31, 48, 40, 0.14);
+	background-color: rgba(255, 255, 255, 0.34);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperBoard,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyGameArea,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerArea,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemArea,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingArea,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackArea
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 6px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(12, 17, 17, 0.82) ), to( rgba(7, 10, 11, 0.76) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	background-color: rgba(18, 23, 24, 0.78);
+	box-shadow: none;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow.ResultWin,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel.ResultWin
+{
+	color: #9bf2bd;
+	border-color: rgba(106, 231, 154, 0.22);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow.ResultLoss,
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel.ResultLoss
+{
+	color: #ff8f8f;
+	border-color: rgba(255, 108, 108, 0.22);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackStatusLabel.ResultPush
+{
+	color: #ffd98a;
+	border-color: rgba(255, 217, 138, 0.20);
+}
+
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperBoard,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyGameArea,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerArea,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemArea,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingArea,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackArea,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow
+{
+	border-color: rgba(116, 78, 38, 0.14);
+	background-color: rgba(255, 246, 224, 0.32);
+}
+
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperBoard,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyGameArea,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerArea,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemArea,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingArea,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackArea,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow
+{
+	border-color: rgba(184, 28, 121, 0.14);
+	background-color: rgba(255, 242, 251, 0.28);
+}
+
+.QOLUnifiedModalSurface .ConfigDiffCell
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 4px;
+	background-color: rgba(18, 23, 24, 0.76);
+	box-shadow: none;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffCell:hover
+{
+	border-color: rgba(106, 231, 154, 0.18);
+	background-color: rgba(24, 31, 29, 0.84);
+}
+
+#SettingsWindow .ModalBtnApply Label,
+#SettingsWindow .ModalBtnClose Label,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffApplyBtn Label,
+#SettingsWindow #ConfigDiffModalContainer .ConfigDiffCancelBtn Label,
+.QOLUnifiedModalSurface .ConfigDiffCellTitle,
+.QOLUnifiedModalSurface .ConfigDiffCellBefore,
+.QOLUnifiedModalSurface .ConfigDiffCellAfter,
+.QOLUnifiedModalSurface .ConfigDiffCellArrow,
+.QOLUnifiedModalSurface .ConfigDiffEmpty
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffApplyBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.08);
+	border-radius: 4px;
+	transition-property: brightness, border, background-color;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffCancelBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.08);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 36, 35, 0.96) ), to( rgba(12, 15, 14, 0.91) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	animation-name: none;
+	transition-property: brightness, border, background-color;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffApplyBtn
+{
+	animation-name: none;
+	border-color: rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 50, 41, 0.98) ), to( rgba(13, 22, 17, 0.95) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px;
+}
+
+.QOLUnifiedModalSurface .ConfigDiffApplyBtn:hover,
+.QOLUnifiedModalSurface .ConfigDiffCancelBtn:hover
+{
+	brightness: 1.05;
+	border-color: rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(36, 48, 41, 0.98) ), to( rgba(14, 20, 17, 0.95) ) );
+}
+
+.QOLUnifiedModalSurface .ConfigDiffApplyBtn Label,
+.QOLUnifiedModalSurface .ConfigDiffCancelBtn Label
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: semi-bold;
+	letter-spacing: 0.65px;
+	color: #dbe6e0;
+	text-shadow: none;
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCell,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffApplyBtn,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCancelBtn
+{
+	border-color: rgba(116, 78, 38, 0.14);
+	background-color: rgba(255, 246, 224, 0.34);
+}
+
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCell,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffApplyBtn,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCancelBtn
+{
+	border-color: rgba(184, 28, 121, 0.14);
+	background-color: rgba(255, 242, 251, 0.30);
+}
+
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeMinesweeperBoard,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeFlappyGameArea,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeAimTrainerArea,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeWhackRemArea,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeTrainTrackingArea,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackArea,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface .ArcadeBlackjackHandRow,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCell,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffApplyBtn,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCancelBtn
+{
+	border-color: rgba(31, 48, 40, 0.12);
+	background-color: rgba(255, 255, 255, 0.34);
+}
+
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffApplyBtn Label,
+.QOLThemeCream .QOLUnifiedModalSurface .ConfigDiffCancelBtn Label
+{
+	color: #4a2f16;
+}
+
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffApplyBtn Label,
+.QOLThemeKitten .QOLUnifiedModalSurface .ConfigDiffCancelBtn Label
+{
+	color: #46153a;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	min-width: 108px;
+	padding: 0px 14px;
+	border: 1px solid rgba(106, 231, 154, 0.26);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(35, 52, 43, 0.98) ), to( rgba(14, 23, 18, 0.94) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px;
+	brightness: 1.0;
+	animation-name: none;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	padding: 0px 14px;
+	border: 1px solid rgba(106, 231, 154, 0.26);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(35, 52, 43, 0.98) ), to( rgba(14, 23, 18, 0.94) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.08) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px;
+	brightness: 1.0;
+	animation-name: none;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+	min-width: 222px;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	min-width: 108px;
+	padding: 0px 14px;
+	margin-right: 0px;
+	border: 1px solid rgba(210, 218, 214, 0.10);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 36, 35, 0.96) ), to( rgba(12, 15, 14, 0.91) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	animation-name: none;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn:hover,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn:hover
+{
+	brightness: 1.06;
+	border-color: rgba(106, 231, 154, 0.34);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(43, 66, 52, 0.99) ), to( rgba(17, 29, 22, 0.96) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.14) 0px 0px 13px 0px, inset rgba(151, 255, 193, 0.11) 0px 0px 0px 1px;
+	transform: translateY(-1px);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn:active,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn:active
+{
+	brightness: 0.98;
+	transform: translateY(0px);
+}
+
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn Label,
+.ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn Label
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: semi-bold;
+	letter-spacing: 0.70px;
+	text-transform: uppercase;
+	text-align: center;
+	horizontal-align: center;
+	color: #e8f7ef;
+	text-shadow: none;
+	text-overflow: shrink;
+}
+
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn
+{
+	border-color: rgba(157, 100, 44, 0.24);
+	background-color: rgba(255, 246, 224, 0.38);
+	box-shadow: fill rgba(157, 100, 44, 0.08) 0px 0px 9px 0px, inset rgba(157, 100, 44, 0.10) 0px 0px 0px 1px;
+}
+
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn
+{
+	border-color: rgba(184, 28, 121, 0.24);
+	background-color: rgba(255, 242, 251, 0.34);
+	box-shadow: fill rgba(255, 113, 197, 0.09) 0px 0px 9px 0px, inset rgba(184, 28, 121, 0.10) 0px 0px 0px 1px;
+}
+
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn
+{
+	border-color: rgba(0, 138, 90, 0.20);
+	background-color: rgba(255, 255, 255, 0.38);
+	box-shadow: fill rgba(0, 138, 90, 0.07) 0px 0px 8px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px;
+}
+
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn Label,
+.QOLThemeCream .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn Label
+{
+	color: #4a2f16;
+}
+
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn Label,
+.QOLThemeKitten .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn Label
+{
+	color: #46153a;
+}
+
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffApplyBtn Label,
+.QOLThemePsycho .QOLUnifiedModalSurface .ConfigDiffCancelBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeMinesweeperNewGameBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeAimTrainerNewRunBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeWhackRemNewRunBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeTrainTrackingNewRunBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackNewHandBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackHitBtn Label,
+.QOLThemePsycho .ArcadeModalContainer.QOLUnifiedModalSurface #ArcadeBlackjackStandBtn Label
+{
+	color: #17231d;
+}
+
+#SettingsWindow.SettingsThemeMunfins .QOLUnifiedModalSurface,
+.QOLThemeMunfins .QOLUnifiedModalSurface
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(13, 12, 17, 0.92) ), color-stop( 0.58, rgba(5, 5, 8, 0.84) ), to( rgba(2, 1, 4, 0.78) ) );
+	border-color: rgba(97, 19, 253, 0.18);
+}
+
+#SettingsWindow.SettingsThemeMunfins .ModalInstructions,
+#SettingsWindow.SettingsThemeMunfins .ConfigDiffSummary,
+#SettingsWindow.SettingsThemeMunfins .ConfigDiffDetails,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ModalInstructions,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ConfigDiffSummary,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ConfigDiffDetails
+{
+	color: #eee9f8;
+}
+
+.QOLThemeMunfins .QOLUnifiedModalSurface .ModalTitle,
+.QOLThemeMunfins .QOLUnifiedModalSurface .ConfigDiffTitle
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.44);
+}
+
+#SettingsWindow.SettingsThemeMunfins .ModalBtnApply,
+#SettingsWindow.SettingsThemeMunfins .ModalBtnClose,
+.QOLThemeMunfins .QOLUnifiedModalPrimary
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(21, 16, 34, 0.92) ), to( rgba(5, 4, 8, 0.90) ) );
+	border-color: rgba(97, 19, 253, 0.26);
+	box-shadow: inset rgba(190, 157, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .ModalBtnApply:hover,
+.QOLThemeMunfins .QOLUnifiedModalPrimary:hover
+{
+	border-color: rgba(142, 93, 255, 0.62);
+	box-shadow: inset rgba(217, 204, 255, 0.16) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.23) 0px 0px 14px 0px;
+}
+
+.QOLThemeMunfins .QOLUnifiedModalPrimary Label
+{
+	color: #f2edff;
 }
