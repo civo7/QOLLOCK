@@ -75,7 +75,7 @@
                     uiScale: Math.round(Number(cfg.COMBAT_STATUS_SCALE) || 100) + "%",
                     x: (Math.round(Number(cfg.COMBAT_STATUS_X_OFFSET)) || 0) + "px",
                     y: -(Math.round(Number(cfg.COMBAT_STATUS_Y_OFFSET)) || 0) + "px",
-                    visibility: "visible"
+                    visibility: "visible", opacity: "1"
                 } };
                 hud.refreshRootClasses($.GetContextPanel()); update();
             }

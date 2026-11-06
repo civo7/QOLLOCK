@@ -63,6 +63,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_unsecured_souls_timer"),
             { key: "ENABLE_UNSECURED_SOUL_TIMER", type: "toggle" },
+            { key: "UNSECURED_SOUL_TIMER_OPACITY", type: "slider" },
             { key: "UNSECURED_SOUL_TIMER_X_OFFSET", type: "slider" },
             { key: "UNSECURED_SOUL_TIMER_Y_OFFSET", type: "slider" },
             { key: "UNSECURED_SOUL_TIMER_SCALE", type: "slider" }
@@ -79,10 +80,12 @@
                 const scale = QOL.settings.readNumber("UNSECURED_SOUL_TIMER_SCALE", cfg.UNSECURED_SOUL_TIMER_SCALE);
                 const x = Math.round(Number(cfg.UNSECURED_SOUL_TIMER_X_OFFSET)) || 0;
                 const y = Math.round(Number(cfg.UNSECURED_SOUL_TIMER_Y_OFFSET)) || 0;
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.UNSECURED_SOUL_TIMER_OPACITY ?? 1, 1);
                 return { enabled: Number(cfg.ENABLE_UNSECURED_SOUL_TIMER) === 1,
                     // Saved offsets predate Customize and adjust the centered
                     // margin, whose horizontal movement is half its value.
-                    styles: { marginLeft: (-520 + x) + "px", marginBottom: (110 + y) + "px" },
+                    styles: { marginLeft: (-520 + x) + "px", marginBottom: (110 + y) + "px",
+                        ...(opacity !== 1 ? { opacity: opacity.toFixed(2) } : {}) },
                     fontSize: Math.max(1, Math.round(16 * scale / 100)) + "px" };
             }
 

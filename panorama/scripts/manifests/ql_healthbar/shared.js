@@ -109,8 +109,7 @@
                 if (model.finalOffsetX !== 0) offsets.x = model.finalOffsetX + "px";
                 if (model.finalOffsetY !== 0) offsets.y = model.finalOffsetY + "px";
             }
-            if (model.opacityActive) appearance.opacity = model.opacityText;
-            if (model.hidden) appearance.visibility = "collapse";
+            if (model.hidden || model.opacityActive) appearance.opacity = model.hidden ? "0.00" : model.opacityText;
 
             // Default scale releases geometry overrides without layout reads.
             const target = model.scaleActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;

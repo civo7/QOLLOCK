@@ -56,7 +56,6 @@
                     };
                     // Scale only the square viewport. Magnifying this native
                     // 440x520 host lets screen-height squishing distort the map.
-                    if (hidden) styles.visibility = "collapse";
                     if (drawOverUi) styles.zIndex = "2147483647";
                 } else if (panel.id !== "hud_minimap" && fixedIcons) {
                     styles = { width: sizeText, height: sizeText };
@@ -70,7 +69,7 @@
                     });
                     // Native alpha composition clips to its owner's bounds even
                     // with noclip. Fade the resized square, not the 440x520 host.
-                    if (!diagnosticControls?.releasePlacement) styles.opacity = String(opacity);
+                    if (!diagnosticControls?.releasePlacement) styles.opacity = hidden ? "0.00" : String(opacity);
                 }
                 if (panel === host && diagnosticControls?.releasePlacement) {
                     for (const key of ["align", "horizontalAlign", "verticalAlign", "margin", "marginTop", "marginRight", "marginBottom", "marginLeft", "opacity", "transformOrigin", "zIndex"]) delete styles[key];

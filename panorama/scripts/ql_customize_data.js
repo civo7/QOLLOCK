@@ -82,7 +82,7 @@
         return fields.some(field => field.state === state && Number(config?.[field.key]) === 1);
     }
     const visibilityStyles = (surface, config, root, styles) => shouldHide(surface, config, root)
-        ? { ...styles, visibility: "collapse" } : styles;
+        ? { ...styles, opacity: "0.00" } : styles;
     // Reuse each owner's normal update and lifecycle; no visibility poller or
     // parallel renderer. Native state is observed after the verified event.
     const visibilityConfigs = new WeakMap();
@@ -90,7 +90,14 @@
     const visibilityConfig = ctx => visibilityConfigs.get(ctx) || QOL_DEFAULT_CONFIG;
     function bindVisibility(ctx, hooks, update) {
         const owned = stateFields.filter(field => field.owners.includes(ctx.id));
-        const refresh = () => { if (owned.some(field => Number(visibilityConfig(ctx)[field.key]) === 1)) update(); };
+        let pending = null;
+        const refresh = () => {
+            if (!owned.some(field => Number(visibilityConfig(ctx)[field.key]) === 1)) return;
+            update();
+            // The native global class may settle after CitadelScoreboardToggle.
+            // Event-only owners need the same post-event observation as pollers.
+            if (!pending) pending = Q.core.Scheduler.scheduleOnce(() => { pending = null; update(); }, 0, ctx.id);
+        };
         return { ...hooks,
             onEnable() {
                 ctx.events.on("engine:scoreboard_toggle", refresh);
@@ -98,6 +105,7 @@
             },
             onDisable() {
                 ctx.events.off("engine:scoreboard_toggle", refresh);
+                if (pending) { pending.stop(); pending = null; }
                 visibilityConfigs.delete(ctx);
                 hooks.onDisable?.();
             }

@@ -15,6 +15,7 @@
             { key: "BOTTOM_BAR_Y_OFFSET", type: "slider" },
             { key: "BOTTOM_BAR_WASH_COLOR", type: "palette" },
             { key: "ACTIVE_ITEMS_SCALE", type: "slider" },
+            { key: "ACTIVE_ITEMS_OPACITY", type: "slider" },
             { key: "ACTIVE_ITEMS_X_OFFSET", type: "slider" },
             { key: "ACTIVE_ITEMS_Y_OFFSET", type: "slider" }
         ],
@@ -48,6 +49,8 @@
                 const itemX = QOL.settings.readNumber("ACTIVE_ITEMS_X_OFFSET", cfg.ACTIVE_ITEMS_X_OFFSET);
                 const itemY = QOL.settings.readNumber("ACTIVE_ITEMS_Y_OFFSET", cfg.ACTIVE_ITEMS_Y_OFFSET);
                 const itemStyles = {};
+                const itemOpacity = QOL.utils.NormalizeOpacityNumber(cfg.ACTIVE_ITEMS_OPACITY ?? 1, 1);
+                if (itemOpacity !== 1) itemStyles.opacity = itemOpacity.toFixed(2);
                 if (itemScale !== 100) itemStyles.uiScale = itemScale + "%";
                 if (itemX !== 0) itemStyles.x = itemX + "px";
                 if (itemY !== 0) itemStyles.y = -itemY + "px";

@@ -13,6 +13,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_zipboost"),
             { key: "ENABLE_ZIP_BOOST", type: "toggle" },
+            { key: "ZIP_BOOST_OPACITY", type: "slider" },
             { key: "ZIP_BOOST_SCALE", type: "slider" },
             { key: "ZIP_BOOST_X_OFFSET", type: "slider" },
             { key: "ZIP_BOOST_Y_OFFSET", type: "slider" }
@@ -33,7 +34,9 @@
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.ZIP_BOOST_OPACITY ?? 1, 1);
                 return { enabled: Number(cfg.ENABLE_ZIP_BOOST) === 1, styles: {
+                    ...(opacity !== 1 ? { opacity: opacity.toFixed(2) } : {}),
                     x: (Math.round(Number(cfg.ZIP_BOOST_X_OFFSET)) || 0) + "px",
                     y: -(Math.round(Number(cfg.ZIP_BOOST_Y_OFFSET)) || 0) + "px",
                     uiScale: Math.round(Number(cfg.ZIP_BOOST_SCALE) || 100) + "%"

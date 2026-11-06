@@ -292,11 +292,12 @@ test("stress completion restores canonical settings rather than an expired Custo
     Q.presentation.preview.write(hud.root, { TOP_BAR_HIDE_NORMAL: 1, TOP_BAR_X_OFFSET: 90 },
         "before-benchmark", Q.core.persistence.getConfigChangeStamp(Q.getUIRoot()));
     hud.clock.advance(600);
-    assert.equal(top.style.visibility, "collapse");
+    assert.equal(top.style.opacity, "0.00");
     assert.equal(top.style.x, "90px");
     request("bm_10_stress_expired_preview");
     hud.clock.advance(10600);
     assert.equal(top.style.visibility, undefined);
+    assert.equal(top.style.opacity, undefined);
     assert.equal(top.style.x, "37px");
     assert.equal(Q.core.ConfigAdapter.exportToFlat().TOP_BAR_HIDE_NORMAL, 0);
     assert.equal(g.State.lastConfig.TOP_BAR_X_OFFSET, 37);

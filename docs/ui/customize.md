@@ -421,10 +421,11 @@ Check saved nonzero positions against the previous build: Panorama placement
 can differ between margin offsets and x/y, and offline geometry is insufficient
 to establish pixel-for-pixel native equivalence.
 
-The additional opacity controls are owned by `ql_presentation_scale` using its
-existing poll. At the default they own no native opacity override and skip
-surface discovery; reset/disable releases attempted styles, including rejected
-clears through the shared native-style owner. Ammo opacity reaches its digits
+Opacity belongs to the surface's rendering owner when it also applies state
+suppression. `ql_presentation_scale` retains independent scale and opacity
+controls on the remaining surfaces; its default controls skip discovery.
+Reset/disable releases attempted styles, including rejected clears through the
+shared native-style owner. Ammo opacity reaches its digits
 and available sibling rings; Current/Max inherit it once. Player Stats opacity
 applies to the compact block, preserving conditional hiding on the outer owner.
 These controls never set visibility or replace a feature's content. Custom
@@ -607,14 +608,14 @@ Player Stats and Stats List controls are available only in Customize; the HUD
 and UI tabs have no duplicate sections.
 Stats List exposes additional local position, scale and opacity for the active
 owner's detailed resistances/modifiers, independently of compact-block scale.
-Its local offsets follow the shared Player Stats group position. Stamina suppresses
-through opacity, keeping the dynamic native dash charge tree in layout. The
-presentation owner combines state suppression with its independent opacity
-control and releases both at their defaults. The maintainer's client captures
+Its local offsets follow the shared Player Stats group position. Shared state
+suppression uses opacity zero, keeping native trees in layout. The same owner
+combines it with the surface's custom opacity and restores that opacity when
+the flag clears. Minimap suppression applies to the square viewport rather than
+the larger native host. The maintainer's client captures
 showed that clearing a collapse override restored computed visibility without
 restoring the drawn stamina pips; computed visibility alone is not a client pass.
-Other owners combine hiding
-with their own native style retirement or custom overlay visibility.
+Owned overlays can also retain their content-dependent visibility gates.
 
 `core/ql_hud_state.js` supplies the same verified native scoreboard observation
 in the HUD and settings realms. Gameplay `core.hud.isScoreboardOpen` delegates

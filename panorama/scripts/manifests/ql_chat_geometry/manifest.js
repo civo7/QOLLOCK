@@ -7,6 +7,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_chat_geometry"),
             { key: "ENABLE_CHAT", type: "toggle" },
+            { key: "CHAT_OPACITY", type: "slider" },
             { key: "CHAT_SCALE", type: "slider", label: "Size", description: "Adjust size of the in-game chat." },
             { key: "CHAT_X_OFFSET", type: "slider", label: "Horizontal Offset", description: "Adjust horizontal position of the in-game chat." },
             { key: "CHAT_Y_OFFSET", type: "slider", label: "Vertical Offset", description: "Adjust vertical position of the in-game chat." }
@@ -21,6 +22,8 @@
                 const x = QOL.settings.readNumber("CHAT_X_OFFSET", cfg.CHAT_X_OFFSET);
                 const y = QOL.settings.readNumber("CHAT_Y_OFFSET", cfg.CHAT_Y_OFFSET);
                 const scale = QOL.settings.readNumber("CHAT_SCALE", cfg.CHAT_SCALE);
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.CHAT_OPACITY ?? 1, 1);
+                if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 if (!shown) styles.visibility = "collapse";
                 else {
                     if (x) styles.x = x + "px";
