@@ -1,0 +1,21 @@
+/* Prettified by Source 2 Viewer - https://valveresourceformat.github.io */
+
+CitadelKeyboardBinding
+{
+	width: fit-children;
+	height: fit-children;
+	vertical-align: center;
+	horizontal-align: middle;
+	flow-children: right;
+}
+
+CitadelKeyboardBinding .MultiBindSeparator
+{
+	width: fit-children;
+	height: fit-children;
+	margin: 0px 2px;
+	transform: translateY( 1px );
+	vertical-align: center;
+	horizontal-align: middle;
+	text-align: center;
+}

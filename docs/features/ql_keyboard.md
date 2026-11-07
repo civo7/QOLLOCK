@@ -1,10 +1,13 @@
 # Keyboard overlay ownership
 
-The HUD `ql_keyboard` manifest owns its overlay, layouts, rows and native
-`CitadelBinding` instances. The existing basic/full action lists and Full,
-Compact and Grid choices remain available with the existing themes, offsets,
-scale, wash and Customize controls. Native bindings resolve actions and own
-glyph creation, replacement, input and press-state classes.
+The HUD `ql_keyboard` manifest owns its overlay, layout, mouse-text legends and
+native `CitadelBinding` instances. Full, Compact and Grid follow the original
+Keyboard Overlay geometry and action groups; Full Keys selects its ability,
+item and reload groups where the chosen layout supports them. The former Full
+layout's extra scoreboard, cosmetic and extra-info keys are not part of the
+original layout. Existing theme, offset, scale, wash and Customize controls
+remain available. Native bindings resolve actions and own glyph creation,
+replacement, input and press-state classes.
 
 ## Presentation and lifetime
 
@@ -19,17 +22,22 @@ owning hook reconciles the tracked generation, and disable retires all recorded
 created handles, including moved children.
 
 `ql_feat_keyboard.css` owns the fullscreen wrapper and layout/positioning rules.
-The binding and keyboard-glyph stylesheet extensions also import the scoped
-`ql_feat_native_keyboard_overlay.css` presentation. This puts typography, mouse
-sizes, themes, wheel animation and press-state rules in the actual independently
+The binding, keyboard-binding and keyboard-glyph stylesheet extensions also
+import the scoped `ql_feat_native_keyboard_overlay.css` presentation. This puts
+typography, mouse sizes, themes and press-state rules in the actual independently
 created native component contexts. All selectors remain confined to the keyboard
 overlay; other native bindings and glyphs keep their stylesheet behavior. Native
-wrappers retain their baseline imports. There are no per-glyph inline overrides
-to release when a glyph appears late, is replaced or moves outside the overlay.
+wrappers retain their baseline imports. The complete primary-glyph owner chain
+fills the finite key bounds; secondary bindings and their separator are hidden,
+as in the original. Native flashes and press scaling are reset so they cannot
+override theme colors or multiply the theme's own press transform. There are no
+per-glyph inline overrides to release when a glyph appears late, is replaced or
+moves outside the overlay.
 
-Settings apply `uiScale` to the created layout, retaining base geometry in CSS
-and native units. This uniformly scales keys, glyphs, spacing and borders while
-the outer box retains its configured positioning offsets. Theme, wash and scale
+Settings apply `uiScale` to the created layout, retaining original geometry in
+native units. The manifest derives key rectangles on construction/settings
+changes; CSS owns their contents. This uniformly scales keys, glyphs, spacing and
+borders while the outer box retains its configured positioning offsets. Theme, wash and scale
 changes retain bindings. Only the selected action set is instantiated; Full Keys
 and layout changes retire the previous generation, including its native bindings.
 Only owned layout geometry, outer wash, visibility and theme classes use the
@@ -68,7 +76,9 @@ payload counts. Hidden counts remain zero because inactive action sets are not
 created. `glyphsReady` requires complete census, a selected native payload
 and successful owned presentation. Glyph styles now come from component CSS, so
 a late or replacement payload does not wait for a JavaScript render pass.
-An empty modifier-combiner label alone is not a payload. `glyphWorkload` records
+An empty modifier-combiner label alone is not a payload. Owned mouse-text legends
+are excluded from native census paths, including when native payloads arrive
+after them or return after hiding. `glyphWorkload` records
 payload paths/types/IDs/roles; `glyphEpoch` additionally records handle identities.
 These receipts establish presence and unchanged workload, not computed CSS,
 animation execution or pixel output.
@@ -84,9 +94,11 @@ no active polling mechanism to contrast.
 `keyboard_owner_lifecycle.test.js` covers retained actions/themes, uniform scale,
 settings and Customize delivery, XML-load recovery, deep/late/replaced glyphs,
 no idle native traversal or scheduled work, diagnostic leases and receipts,
-queued re-enable, partial failure and rejected-write/deletion cleanup. Native
-style-chain checks cover both component imports. These offline tests do not
-prove native input, CSS cascade, composition or placement. After maintainer
+queued re-enable, partial failure and rejected-write/deletion cleanup. Original
+key geometry is checked with literal expected rectangles; source-cascade checks
+cover primary/secondary glyphs, themes, mouse legends and all three component
+imports. These offline tests do not prove native input, CSS cascade, composition
+or placement. After maintainer
 compile/repack, check all layouts/themes, low/high scale, keyboard/mouse/modifier
 glyphs, press/release, shop/Customize visibility, HUD reload and the combined
 Expanded Config scene; measure frame time separately from offline work counts.

@@ -11,7 +11,8 @@ function modelKeyboardGlyphs(hud, cacheDelay = 0, releaseHiddenGlyphs = false) {
             let visible = panel.visible;
             Object.defineProperty(panel, "visible", { get: () => visible, set: value => {
                 visible = value;
-                for (const binding of bindings.filter(binding => binding.IsValid() && binding.GetParent().GetParent().GetParent().GetParent() === panel)) {
+                // Created binding -> layout -> bounded box -> overlay.
+                for (const binding of bindings.filter(binding => binding.IsValid() && binding.GetParent().GetParent().GetParent() === panel)) {
                     const glyph = binding.FindChild("KeyboardLetter");
                     if (!value) glyph?.DeleteAsync(0);
                     else if (!glyph) create("Label", binding, "KeyboardLetter");
@@ -22,7 +23,7 @@ function modelKeyboardGlyphs(hud, cacheDelay = 0, releaseHiddenGlyphs = false) {
         if (type === "CitadelBinding") {
             bindings.push(panel);
             const attach = () => { if (panel.IsValid()) create("Label", panel, "KeyboardLetter"); };
-            if (cached.has(parent.GetParent().GetParent()) && cacheDelay) $.Schedule(cacheDelay, attach);
+            if (cached.has(parent.GetParent()) && cacheDelay) $.Schedule(cacheDelay, attach);
             else attach();
         }
         return panel;
@@ -168,7 +169,7 @@ test("keyboard composition waits for delayed native glyph workload before pausin
     for (const window of markers.filter(row => row.type === "window" && row.conditionId === "keyboard-composition")) {
         const before = packets.get(window.beforeProof).keyboard.observed, after = packets.get(window.afterProof).keyboard.observed;
         assert.equal(before.glyphsReady, true);
-        assert.equal(before.census.selected.payloads, 23);
+        assert.equal(before.census.selected.payloads, 20);
         assert.equal(before.glyphEpoch, after.glyphEpoch);
         assert.equal(before.glyphWorkload, after.glyphWorkload);
     }
@@ -190,7 +191,7 @@ test("keyboard visibility permits native payload retirement while preserving hid
     for (const window of markers.filter(row => row.type === "window" && row.conditionId === "keyboard-visibility" && row.side === "B")) {
         const observed = packets.get(window.beforeProof).keyboard.observed;
         assert.equal(observed.rootPresent, true);
-        assert.equal(observed.census.selected.bindings, 23);
+        assert.equal(observed.census.selected.bindings, 20);
         assert.equal(observed.census.selected.payloads, 0);
         assert.equal(observed.stylesReady, true);
     }

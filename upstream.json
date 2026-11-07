@@ -453,6 +453,13 @@
       "auto_sync": true,
       "local_sha256": "793d945c1ecfa7a9dad2c904b75c394e04e2ab3e1086eb30055e348b9f2e1dd1"
     },
+    "styles/citadel_ui_keyboard_binding.css": {
+      "blob": "4d7b3b34a21c15327aea6fae51e6e7f8daa81183",
+      "destination": "panorama/styles/base/citadel_ui_keyboard_binding.css",
+      "kind": "css",
+      "auto_sync": true,
+      "local_sha256": "9e9d6a1a3f4627710b33efe140ac0609d101e23b2a16f4915e33ebcc81778e27"
+    },
     "styles/citadel_ui_keyboard_glyph.css": {
       "blob": "62001d30cab7fb41b795d2a8d4f776f165046f0a",
       "destination": "panorama/styles/base/citadel_ui_keyboard_glyph.css",
