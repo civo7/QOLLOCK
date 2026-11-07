@@ -234,6 +234,9 @@ Unchanged colors produce no style writes, while native replacement or feedback
 can require reapplication through the existing lifecycle.
 Resetting rotation/color releases the owned native style overrides, matching
 initial default startup instead of leaving a forced transform or wash behind.
+Returning rotation to zero neutralizes the code transform before clearing it;
+an existing native code transform is restored instead. This uses the shared
+style owner's retirement path without leaving a permanent identity override.
 
 The editor suppresses hero-testing controls and the native party/friends container
 while active. The session class releases both visibility overrides on exit.

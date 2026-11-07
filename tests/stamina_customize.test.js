@@ -119,3 +119,31 @@ test("stamina dragging uses crosshair density rather than the ring's customized 
     env.click("QOLCustomizeCancel"); env.clock.advance(1200);
     assert.deepEqual(env.doc.eventErrors, []); assert.deepEqual(env.clock.errors, []);
 });
+
+for (const color of [0, 13]) test(`stamina zero-degree reset neutralizes the drawn transform before clearing it, color=${color}`, () => {
+    const env = setup(), { Q, native } = env;
+    env.global.MOD_CONFIG.STAMINA_CHARGE_COLOR = color;
+    env.global.SaveAndSync(); env.clock.advance(1200);
+    // Fault injection for native invalidation: deleting the code property alone
+    // does not update the drawn transform. This is not a Panorama renderer.
+    let drawnTransform = "none", writes = 0;
+    native.charges.style = new Proxy(native.charges.style, { set(target, property, value) {
+        if (property === "transform") { drawnTransform = value; writes++; }
+        target[property] = value; return true;
+    } });
+    Q.ui.customize.start(null, { elementId: "stamina" });
+    const slider = env.em.FindChildTraverse("QOLCustomizeSlider_STAMINA_CHARGE_ANGLE");
+    for (const angle of [90, 180, 45]) {
+        slider.value = angle; slider._fire("onvaluechanged"); env.clock.advance(500);
+        assert.equal(drawnTransform, `rotateZ(${angle}deg)`);
+        slider.value = 1; slider._fire("onvaluechanged"); env.clock.advance(16);
+        slider.value = 0; slider._fire("onvaluechanged"); env.clock.advance(600);
+        assert.equal(env.hud.sandbox.global.QOL.core.ConfigStore.get("ql_stamina", "STAMINA_CHARGE_ANGLE"), 45);
+        assert.equal(drawnTransform, "none", "zero must reset drawing without touching Opacity");
+        assert.equal(native.charges.style.transform, undefined, "native CSS resumes after neutralization");
+    }
+    const settledWrites = writes; env.clock.advance(1600);
+    assert.equal(writes, settledWrites, "zero leaves no repeating transform writes");
+    env.click("QOLCustomizeCancel"); env.clock.advance(1200);
+    assert.deepEqual(env.doc.eventErrors, []); assert.deepEqual(env.clock.errors, []);
+});

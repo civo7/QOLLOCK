@@ -17,7 +17,7 @@
         ],
         create(ctx) {
             const colored = P.createNativeStyleOwner();
-            const rotations = P.createNativeStyleOwner({ preserveStyles: ["transform"] });
+            const rotations = P.createNativeStyleOwner({ resetValues: { transform: "none" }, preserveStyles: ["transform"] });
             let panel = null, root = null, model = null, loop = null, active = false;
             let nextSearchMs = 0;
             function release() {
