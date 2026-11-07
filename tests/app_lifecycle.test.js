@@ -155,8 +155,9 @@ test("App engine event lifecycle: boot registers 6 events, shutdown unregisters 
         registered.push({ name, handle, handler });
         return handle;
     };
-    g.$.UnregisterForUnhandledEvent = (nameOrHandle, maybeHandle) => {
-        unregistered.push({ nameOrHandle, maybeHandle });
+    // Native binding arity is not the API contract: always pass name and handle.
+    g.$.UnregisterForUnhandledEvent = (name, ...args) => {
+        unregistered.push({ name, handle: args[0] });
     };
 
     for (const script of env.scripts.scripts) {
@@ -180,13 +181,8 @@ test("App engine event lifecycle: boot registers 6 events, shutdown unregisters 
     g.QOL.core.App.shutdown();
 
     assert.equal(unregistered.length, 6, "shutdown unregisters all 6 engine events");
-    for (const reg of registered) {
-        const match = unregistered.find(u =>
-            (u.nameOrHandle === reg.name && u.maybeHandle === reg.handle) ||
-            u.nameOrHandle === reg.handle
-        );
-        assert.ok(match, `Event ${reg.name} (handle ${reg.handle}) was unregistered`);
-    }
+    assert.deepEqual(unregistered, registered.map(({ name, handle }) => ({ name, handle })),
+        "shutdown passes each event name with its registered handle regardless of function.length");
     assert.deepEqual(env.clock.errors, []);
 });
 

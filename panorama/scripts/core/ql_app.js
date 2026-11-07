@@ -806,11 +806,7 @@
                 const { eventName, handle } = handles[i];
                 if (handle !== null && handle !== undefined) {
                     try {
-                        if ($.UnregisterForUnhandledEvent.length === 1) {
-                            $.UnregisterForUnhandledEvent(handle);
-                        } else {
-                            $.UnregisterForUnhandledEvent(eventName, handle);
-                        }
+                        $.UnregisterForUnhandledEvent(eventName, handle);
                     } catch (e) {
                         const warnMsg = `UnregisterForUnhandledEvent failed for ${eventName}: ${e?.message || e}`;
                         if (Logger && typeof Logger.logWarn === "function") {

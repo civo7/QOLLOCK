@@ -133,19 +133,6 @@
         }
     };
 
-    const pruneDeadDependents = () => {
-        for (const [depKey, list] of _dependents) {
-            for (const entry of list) {
-                if (!entry || !entry.container || !isAlive(entry.container)) {
-                    list.delete(entry);
-                }
-            }
-            if (list.size === 0) {
-                _dependents.delete(depKey);
-            }
-        }
-    };
-
     const clearDependentsForContainer = (container) => {
         if (!container) return;
         for (const [depKey, list] of _dependents) {
@@ -1247,7 +1234,6 @@
         registerDependent,
         updateDependents,
         clearDependents,
-        pruneDeadDependents,
         clearDependentsForContainer,
         snapToStep,
         localize,

@@ -140,7 +140,6 @@ test("renderer: exports all required factory functions", () => {
         "registerDependent",
         "updateDependents",
         "clearDependents",
-        "pruneDeadDependents",
         "clearDependentsForContainer",
         "snapToStep",
         "localize",
@@ -375,28 +374,8 @@ test("renderer: clearDependentsForContainer removes entries in cleared container
     assert.strictEqual(childB.BHasClass("Collapsed"), false, "childB in live containerB must respond to true value");
 });
 
-test("renderer: pruneDeadDependents cleans up invalid panels and empty keys", () => {
-    const { renderer, rootPanel, doc } = createTestEnvironment();
-
-    const container = doc.create("Panel", { id: "DeadContainer" });
-    rootPanel.addChild(container);
-    const child = doc.create("Panel", { id: "DeadChild" });
-    container.addChild(child);
-
-    renderer.registerDependent("DEAD_DEP", child, true);
-
-    child._destroy();
-    assert.strictEqual(child.IsValid(), false);
-
-    renderer.pruneDeadDependents();
-
-    assert.doesNotThrow(() => {
-        renderer.updateDependents("DEAD_DEP", true);
-    });
-});
-
 test("window: renderTab in globalThis.gSearchCollectMode does not clear live dependents, but normal renderTab does", () => {
-    const { renderer, window: win, sandbox, rootPanel, doc } = createTestEnvironment();
+    const { renderer, window: win, sandbox, rootPanel, doc, clock } = createTestEnvironment();
 
     const tabContainer = doc.create("Panel", { id: "TabContainer" });
     const otherContainer = doc.create("Panel", { id: "OtherContainer" });
@@ -434,13 +413,21 @@ test("window: renderTab in globalThis.gSearchCollectMode does not clear live dep
     otherDepChild.RemoveClass("Collapsed");
 
     // 2. In normal mode (not search collect): renderTab SHOULD clear dependents and container children
+    // Keep retired panels alive until queued deletion to expose retained registry entries.
+    const removeChildren = tabContainer.RemoveAndDeleteChildren.bind(tabContainer);
+    tabContainer.RemoveAndDeleteChildren = () => clock.schedule(0, removeChildren);
     sandbox.globalThis.gSearchCollectMode = false;
     win.renderTab("AnyTab", tabContainer);
 
-    assert.strictEqual(depChild.IsValid(), false, "depChild should be deleted by RemoveAndDeleteChildren");
+    assert.strictEqual(depChild.IsValid(), true, "retired depChild remains alive until queued deletion");
     assert.strictEqual(otherDepChild.IsValid(), true, "otherDepChild should remain alive");
 
-    // Updating search dep should still safely update live controls in other containers
+    // Registry cleanup must precede native destruction and preserve sibling registrations.
     renderer.updateDependents("SEARCH_DEP", false);
+    assert.strictEqual(depChild.BHasClass("Collapsed"), false, "retired living depChild must no longer receive updates");
     assert.strictEqual(otherDepChild.BHasClass("Collapsed"), true, "otherDepChild should still be updated");
+
+    clock.advance(0);
+    assert.strictEqual(depChild.IsValid(), false, "depChild should be deleted by RemoveAndDeleteChildren");
+    assert.deepStrictEqual(clock.errors, []);
 });
