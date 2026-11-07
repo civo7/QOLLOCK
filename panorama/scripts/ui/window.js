@@ -806,6 +806,10 @@
             if (!container || !isAlive(container)) return;
 
             try {
+                Q.ui.renderer?.clearDependentsForContainer?.(container);
+            } catch (_) {}
+
+            try {
                 container.RemoveAndDeleteChildren();
             } catch (_) {}
         }
