@@ -9,7 +9,9 @@
 	<scripts />
 	<CitadelHudTopBar hittest="false">
 		<GlobalClassListener classes="gDetailView gShopOpen gScoreboardOpen gStreetBrawl gPVE" />
-		<Panel id="GradientBacker" />
+		<!-- ==== QOLLOCK: Display-only top-bar background ==== -->
+		<Panel id="GradientBacker" hittest="false" hittestchildren="false" />
+		<!-- ==== END QOLLOCK: Top-bar background input ==== -->
 		<Panel class="GameClock">
 			<Label class="GameTime" id="GameTime" text="{s:game_clock}" />
 			<Label class="Overtime" text="#Citadel_Overtime" />
@@ -53,23 +55,23 @@
 		<!-- ================================================================= -->
 		<!-- QOLLOCK CUSTOM: In-game Buff & Rejuvenator Timer HUD Panels       -->
 		<!-- ================================================================= -->
-		<Panel id="BuffHUD" class="BuffP" hittest="false">
+		<Panel id="BuffHUD" class="BuffP" hittest="false" hittestchildren="false">
 			<Label id="BuffTimeHUD" text="0:00" />
 			<Image id="BuffImgHUD" src="s2r://panorama/images/hud/modifiers/icon_powerup.svg" />
 		</Panel>
-		<Panel id="RejuvHUD" hittest="false">
+		<Panel id="RejuvHUD" hittest="false" hittestchildren="false">
 			<Label id="RejuvTimeHUD" text="0:00" />
 			<Image id="RejuvImgHUD" src="s2r://panorama/images/hud/modifiers/icon_rejuvenator.svg" />
 			<Label id="RejuvNumHUD" text="1" />
 		</Panel>
-		<Panel id="RejuvBuff" hittest="false">
+		<Panel id="RejuvBuff" hittest="false" hittestchildren="false">
 			<Label id="RejuvTimeBuff" text="0:00" />
 		</Panel>
-		<Panel id="Buff" class="BuffP" hittest="false">
+		<Panel id="Buff" class="BuffP" hittest="false" hittestchildren="false">
 			<Label id="BuffTime" text="0:00" />
 			<Image id="BuffImg" src="s2r://panorama/images/hud/modifiers/icon_powerup.svg" />
 		</Panel>
-		<Panel id="Rejuv" hittest="false">
+		<Panel id="Rejuv" hittest="false" hittestchildren="false">
 			<Label id="RejuvTime" text="0:00" />
 			<Image id="RejuvImg" src="s2r://panorama/images/hud/modifiers/icon_rejuvenator.svg" />
 			<Label id="RejuvNum" text="1" />

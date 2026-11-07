@@ -354,7 +354,9 @@
 				<Panel class="clamp_width" hittest="false">
 					<CitadelHudDamageSummary id="hud_damage_summary" />
 					<GlobalClassListener id="minimap_persp" hittest="false" classes="gDetailView gScoreboardOpen gMinimapTargeting">
-						<Panel id="minimap_hints">
+						<!-- ==== QOLLOCK: Display-only minimap hints ==== -->
+						<Panel id="minimap_hints" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap hint input ==== -->
 							<Label id="MinimapTip1" html="true" text="#Minimap_HintControls_MinimapPing" />
 							<Label id="MinimapTip2" html="true" text="#Minimap_HintControls_MinimapRadialMenu" />
 							<Label id="MinimapTip3" html="true" text="#Minimap_HintControls_MinimapDrawing" />
@@ -366,11 +368,15 @@
 								<HudMinimap id="hud_minimap" acceptsinput="false" acceptsfocus="false" />
 							</Panel>
 						</Panel>
-						<Panel id="minimap_location">
+						<!-- ==== QOLLOCK: Display-only minimap location ==== -->
+						<Panel id="minimap_location" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap location input ==== -->
 							<Label class="location_district" text="{s:district_name}" />
 							<Label class="location_building" text="{s:building_name}" />
 						</Panel>
-						<Panel id="MinimapRevealNotif">
+						<!-- ==== QOLLOCK: Display-only minimap reveal notification ==== -->
+						<Panel id="MinimapRevealNotif" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap reveal input ==== -->
 							<Label text="revealed!" />
 						</Panel>
 					</GlobalClassListener>
@@ -445,7 +451,9 @@
 			<Panel id="StatsAndModsContainer" class="clamp_width" hittest="false">
 				<GlobalClassListener id="DamageReportGlobalClassListener" classes="gEditingBuilds gShopOpen gScoreboardOpen" />
 				<Panel id="LowerLeft" hittest="false">
-					<CitadelHudPlayerStats id="hudPlayerStats" />
+					<!-- ==== QOLLOCK: Pass input through the legacy stats wrapper ==== -->
+					<CitadelHudPlayerStats id="hudPlayerStats" hittest="false" />
+					<!-- ==== END QOLLOCK: Legacy stats wrapper input ==== -->
 					<CitadelStatusEffect id="StatusEffects" display_location="bottom_left" />
 					<CitadelHudSoulAPContainer id="gold_and_ap_container" />
 					<Panel id="ModsContainer" class="ModsContainer" hittest="false">
@@ -474,7 +482,9 @@
 						<Label html="true" text="#Citadel_HUD_AbilityUpgradeAvailable" />
 					</Panel>
 				</Panel>
-				<Panel id="APContainer">
+				<!-- ==== QOLLOCK: Display-only ability-point currency ==== -->
+				<Panel id="APContainer" hittest="false" hittestchildren="false">
+					<!-- ==== END QOLLOCK: Ability-point input ==== -->
 					<Panel class="APValues">
 						<Panel class="APCurrencyIcon" />
 						<Label class="APCurrencyAmount" text="{d:current_ap}" />

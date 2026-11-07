@@ -321,6 +321,12 @@ Compact stats scale the content block rather than its full-screen wrapper.
 Souls frames include the level and currency groups scaled by their shared native
 owner, without its empty width reserve. A conditional current-souls row does not
 define the overall frame.
+Editor frames describe visible content, not the full native placement rectangle.
+Souls placement wrappers pass pointer input through their empty space while
+retaining native currency and level tooltips. Display-only AP, health readouts,
+Minecraft decorations, minimap text and QOLLOCK top-bar timers also pass input
+through their descendants; health/status controls and native stats retain their
+interactions.
 Frame geometry uses actual native layout measurements, including stamina pip
 unions, without multiplying them again by the configured scale.
 A panel replacement or hidden owner cancels an active move/resize gesture.
