@@ -278,21 +278,21 @@ test("shared healthbar presentation retries partial writes and releases only its
 });
 
 test("healthbar restores native feedback and retries rejected opacity retirement after disable", () => {
-    const env = fixture(), panel = env.tree.health;
+    const env = fixture(), panel = env.tree.health, alpha = env.tree.canvas;
     const cfg = { HEALTHBAR_TYPE: 0, PLAYER_HEALTHBAR_OPACITY: 0.4, PLAYER_HEALTHBAR_X_OFFSET: 35 };
     const feature = start(env, cfg);
-    panel.style.opacity = "0.9"; panel.style.x = "90px";
+    alpha.style.opacity = "0.9"; panel.style.x = "90px";
     env.clock.advance(700);
-    assert.equal(panel.style.opacity, "0.40"); assert.equal(panel.style.x, "35px");
-    const clear = panel.ClearPropertyFromCode.bind(panel); let reject = true;
-    panel.ClearPropertyFromCode = property => property === "opacity" && reject ? false : clear(property);
+    assert.equal(alpha.style.opacity, "0.40"); assert.equal(panel.style.x, "35px");
+    const clear = alpha.ClearPropertyFromCode.bind(alpha); let reject = true;
+    alpha.ClearPropertyFromCode = property => property === "opacity" && reject ? false : clear(property);
     feature.onDisable();
-    assert.equal(panel.style.opacity, "0.40");
+    assert.equal(alpha.style.opacity, "0.40");
     reject = false; env.clock.advance(700);
-    assert.equal(panel.style.opacity, undefined); assert.equal(panel.style.x, undefined);
+    assert.equal(alpha.style.opacity, undefined); assert.equal(panel.style.x, undefined);
     cfg.PLAYER_HEALTHBAR_OPACITY = 0.2;
     feature.onSettingsChanged(); env.clock.advance(700);
-    assert.equal(panel.style.opacity, undefined, "stopped settings hooks cannot revive presentation");
+    assert.equal(alpha.style.opacity, undefined, "stopped settings hooks cannot revive presentation");
     assert.deepEqual(env.clock.errors, []);
 });
 

@@ -124,7 +124,11 @@ scale. This keeps percentage-sized bar content and fixed-size number groups in
 the same coordinate space. Missing measurements defer scaling; changed native
 dimensions or a replaced canvas invalidate the style signature. Old loaded
 layouts without the canvas retain the outer-scale compatibility path.
-The default, Reset and teardown release canvas dimensions and scale. The shared
+Custom opacity belongs to the same scaled canvas; applying group alpha to the
+smaller outer bounds can crop enlarged content. State hiding remains on the outer
+container. Self-health warnings tint the fill and current-health label once,
+without washing their rotated layout wrappers.
+The default, Reset and teardown release canvas dimensions, scale and opacity. The shared
 owner does not replace rotations or variant-owned child animations. Customize
 measures the scaled canvas but moves the outer container. Owned offsets are
 returned to zero before releasing the composite native `position` property;

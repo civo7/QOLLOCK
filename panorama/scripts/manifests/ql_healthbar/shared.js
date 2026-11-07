@@ -109,19 +109,27 @@
                 if (model.finalOffsetX !== 0) offsets.x = model.finalOffsetX + "px";
                 if (model.finalOffsetY !== 0) offsets.y = model.finalOffsetY + "px";
             }
-            if (model.hidden || model.opacityActive) appearance.opacity = model.hidden ? "0.00" : model.opacityText;
+            if (model.hidden) appearance.opacity = "0.00";
 
             // Default scale releases geometry overrides without layout reads.
-            const target = model.scaleActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;
+            const target = model.scaleActive || model.opacityActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;
             const retired = record.canvas.retain(target ? [target] : []);
             if (target) {
-                const geo = geometry || H.playerScaleGeometry(panel);
-                if (geo.width > 0 && geo.height > 0) {
-                    canvas.width = geo.width + "px";
-                    canvas.height = geo.height + "px";
-                    canvas.uiScale = Math.round(model.finalScale * 100) + "%";
+                // Alpha composition belongs to the scaled surface itself.
+                // The native outer bounds do not grow with this child canvas.
+                if (model.opacityActive) canvas.opacity = model.opacityText;
+                if (model.scaleActive) {
+                    const geo = geometry || H.playerScaleGeometry(panel);
+                    if (geo.width > 0 && geo.height > 0) {
+                        canvas.width = geo.width + "px";
+                        canvas.height = geo.height + "px";
+                        canvas.uiScale = Math.round(model.finalScale * 100) + "%";
+                    }
                 }
-            } else if (model.scaleActive) appearance.uiScale = model.scaleText;
+            } else {
+                if (model.scaleActive) appearance.uiScale = model.scaleText;
+                if (model.opacityActive && !model.hidden) appearance.opacity = model.opacityText;
+            }
             record.moved = Object.keys(offsets).length > 0;
             record.styled = Object.keys(appearance).length > 0 || Object.keys(canvas).length > 0;
             // Run all owners even after a rejected write so unrelated retirement

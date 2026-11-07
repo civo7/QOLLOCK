@@ -86,6 +86,9 @@ test("warning channels keep their existing palette and release only their owned 
     env.feature.onEnable();
     assert.equal(self.fill.style.washColor, "rgb(255, 240, 120)");
     assert.equal(self.currentLabel.style.color, "rgb(255, 240, 120)");
+    assert.equal(self.bars.style.washColor, undefined, "a container wash would composite and clip rotated/scaled descendants");
+    assert.equal(self.bar.style.washColor, undefined, "fill tint must not composite the whole progress owner");
+    assert.equal(self.currentLabel.style.washColor, undefined, "text color is applied once");
     assert.equal(enemy.fill.style.backgroundColor, "rgb(255, 123, 0)");
     assert.equal(ally.fill.style.backgroundColor, "rgb(255, 240, 120)");
     env.feature.onDisable();

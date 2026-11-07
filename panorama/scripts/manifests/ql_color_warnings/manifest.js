@@ -97,8 +97,10 @@
                 if (model.warnings[0] && percent <= thresholds[0]) pulse.advance();
                 const color = pulse.color(channels.self, model, Math.max(0, Math.min(100, percent)));
                 const desired = new Map();
-                for (const panel of [sources.bars, sources.bar, sources.fill]) if (P.isAlive(panel)) desired.set(panel, { washColor: color });
-                if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color, washColor: color });
+                // Tint render leaves, not wrappers whose scaled/rotated children
+                // extend beyond their layout bounds. Group washes flatten them.
+                if (P.isAlive(sources.fill)) desired.set(sources.fill, { washColor: color });
+                if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color });
                 presentation.render(desired);
             },
             release

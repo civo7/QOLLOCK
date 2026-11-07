@@ -562,8 +562,9 @@ healthbar permits its production Budhud/Minecraft renderers in hideout. Minecraf
 uses transient sample health only when native values are missing, without writing
 native health labels; selection withdrawal/expiry restores ordinary hideout gates.
 
-The player healthbar frame measures its shared scale canvas, while position and
-opacity remain on the native owner. See [healthbar contracts](../features/ql_healthbar.md).
+The player healthbar frame measures its shared scale canvas, which also owns
+custom opacity. Position and state hiding remain on the native owner.
+See [healthbar contracts](../features/ql_healthbar.md).
 Other overall scales that compensate CSS baselines read feature classes from
 `CitadelHud`, not its separate native window root.
 
