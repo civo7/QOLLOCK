@@ -699,8 +699,8 @@
         }
 
         function McReadCharges(root) {
-            const native = QOL.presentation.findPath(root, stamina.path);
-            const dash = P.isAlive(native) ? native.GetParent() : null;
+            const dash = QOL.presentation.resolve(stamina, root);
+            const native = P.findChild(dash, "charges_container");
             if (P.hasClassToken(dash, "ability_element_charges") && dash.paneltype === "Citadel_AbilityHUDElement_Dash") {
                 const charges = U.FindPanelsByClass(native, "charge");
                 if (charges.length) return charges;

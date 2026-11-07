@@ -170,6 +170,13 @@
       "auto_sync": true,
       "local_sha256": "bbc73d428c4bcb476dae320ed964d959b31f84e5071d78fbcc55f2cdf9ec7fda"
     },
+    "styles/ability_hud_elements/element_charges.css": {
+      "blob": "20a31980ecafeaa9a3586eef98866e62a8f1549b",
+      "destination": "panorama/styles/base/ability_hud_elements/element_charges.css",
+      "kind": "css",
+      "auto_sync": true,
+      "local_sha256": "fd8603e87f5fed6a68ad72a12f6c45c7eea28ed36fc7cf8ae4d5736b5d829972"
+    },
     "styles/ability_hud_elements/element_gun.css": {
       "blob": "7c88b2886103142f20f8d6ac55d2cdc8e65b5925",
       "destination": "panorama/styles/base/ability_hud_elements/element_gun.css",

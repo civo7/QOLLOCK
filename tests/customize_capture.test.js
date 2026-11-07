@@ -245,7 +245,8 @@ function smallTargets(env) {
     const ammo = add(add(add(crosshair, "gun"), "gun_data"), "ammo_panel");
     const current = add(ammo, "TestCurrent", ["weapon_ammo"], "Label");
     const maximum = add(ammo, "TestMax", ["weapon_ammo_max"], "Label");
-    const stamina = add(add(crosshair, "dash"), "charges_container");
+    const stamina = add(crosshair, "dash");
+    rect(add(stamina, "charges_container"), 20, 14);
     rect(ammo, 80, 22, 900, 500);
     rect(current, 22, 22, 0, 0); rect(maximum, 28, 22, 30, 0);
     rect(stamina, 20, 14, 912, 534);

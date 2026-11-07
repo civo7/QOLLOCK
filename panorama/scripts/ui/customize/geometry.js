@@ -206,12 +206,14 @@
             // The visible pips are clipped arcs inside concentric circles. A
             // rotateZ on their shared owner must not rotate a rectangular hit
             // box's origin; measure the unrotated circles around that center.
-            const foregrounds = QOL_UTILS.FindPanelsByClass(target, "charge_fg");
-            if (!foregrounds.length) for (const child of target.Children()) {
+            const charges = P.findChild(target, "charges_container");
+            const source = charges || target;
+            const foregrounds = QOL_UTILS.FindPanelsByClass(source, "charge_fg");
+            if (!foregrounds.length) for (const child of source.Children()) {
                 const progress = P.findChild(child, "progress");
                 if (progress) foregrounds.push(progress);
             }
-            return union(foregrounds, host) || box(target, host);
+            return union(foregrounds, host) || box(charges, host) || box(target, host);
         }
         if (element.id === "healthbar") return box(P.findChild(target, "QOLHealthbarGeometry") || target, host);
         const measured = element.measureId ? (P.findChild(target, element.measureId) || P.findTraverse(target, element.measureId)) : null;

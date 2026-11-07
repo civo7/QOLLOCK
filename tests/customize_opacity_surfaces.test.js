@@ -119,7 +119,7 @@ test("stamina state suppression keeps native visibility and child presentation i
     assert.equal(first.style.visibility, "visible");
     assert.equal(progress.style.clip, "radial(50% 50%, 197deg, -28deg)");
     const parent = first.GetParent(); first.SetParent(add(env.hud.root, "RetiredStamina"));
-    const second = add(parent, "charges_container"); second.style.visibility = "visible";
+    const second = add(parent, "dash"); second.style.visibility = "visible";
     clock.advance(700);
     assert.equal(first.style.opacity, undefined);
     assert.equal(second.style.opacity, "0.00");

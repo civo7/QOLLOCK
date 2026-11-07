@@ -211,9 +211,10 @@ test("Stamina Customize releases normal and TAB suppression when its checkbox re
     const env = load(), g = env.global, Q = env.hud.sandbox.global.QOL;
     g.QOL.ui.window.setOpen(true); env.clock.advance(500);
     let panel = env.hud.root;
-    for (const [id, classes] of [["", ["HudCore"]], ["gameplay_hud", []], ["gameplay_hud_alive", []], ["crosshair", []], ["dash", []], ["charges_container", []]]) {
+    for (const [id, classes] of [["", ["HudCore"]], ["gameplay_hud", []], ["gameplay_hud_alive", []], ["crosshair", []], ["dash", []]]) {
         panel = panel.addChild(env.doc.create("Panel", { id, classes }));
     }
+    panel.addChild(env.doc.create("Panel", { id: "charges_container" }));
     Object.assign(panel, { actuallayoutwidth: 100, actuallayoutheight: 20 });
     g.QOL.ui.customize.start(null, { elementId: "stamina" }); env.clock.advance(700);
     const click = key => {

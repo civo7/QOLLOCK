@@ -222,9 +222,16 @@ and do not enlarge the compact block's hit box. The coexisting legacy owner is
 selected only when its content has layout; otherwise the active owner is used by
 both editor and gameplay manifest. Stamina frames measure the native foreground
 pips rather than an unrelated ability-charge widget.
-The stamina runtime first resolves the same named dash owner as the editor.
-Tint writes the complete native logical border rather than a color-only border
-component, so palette changes cannot reuse scale-resolved border geometry.
+The stamina runtime and editor resolve the same named dash owner through direct
+HUD breadcrumbs. Overall scale, offsets and opacity belong to that outer owner,
+so its native bounds follow its contents; the inner charges container retains
+native anticipation opacity and owns relative rotation. The native charge panels
+and their radial clips stay under their original parents.
+Tint owns wash color rather than code border geometry. The native charges style
+chain supplies a white drained-arc base only while tinted; foreground feedback
+states release tint, including dash-jump anticipation and the roll-jump window.
+Unchanged colors produce no style writes, while native replacement or feedback
+can require reapplication through the existing lifecycle.
 Resetting rotation/color releases the owned native style overrides, matching
 initial default startup instead of leaving a forced transform or wash behind.
 

@@ -784,7 +784,10 @@ test("ql_compass standalone speed offset updates without compass offset change",
 function createStaminaRing(hud) {
     const $ = hud.sandbox.global.$;
     // Valve ability_hud_elements/element_charges.xml, reduced to three pips.
-    const element = $.CreatePanel("Panel", hud.root, "");
+    let owner = hud.root.Children().find(panel => panel.BHasClass("HudCore"));
+    if (!owner) { owner = $.CreatePanel("Panel", hud.root, ""); owner.AddClass("HudCore"); }
+    for (const id of ["gameplay_hud", "gameplay_hud_alive", "crosshair"]) owner = owner.FindChild(id) || $.CreatePanel("Panel", owner, id);
+    const element = $.CreatePanel("Citadel_AbilityHUDElement_Dash", owner, "dash");
     element.AddClass("ability_element_charges");
     const container = $.CreatePanel("Panel", element, "charges_container");
     const foregrounds = [];
@@ -809,19 +812,19 @@ test("stamina tint follows current native charge states without a finished class
     const { charges, foregrounds } = createStaminaRing(hud);
     charges[2].AddClass("charging");
     Q.core.ConfigAdapter.loadFromFlat({ STAMINA_CHARGE_COLOR: 13 });
-    const blue = "8px solid " + Q.core.panel.resolvePaletteColor(13);
-    assert.strictEqual(foregrounds[0].style.border, blue);
-    assert.strictEqual(foregrounds[1].style.border, blue);
+    const blue = Q.core.panel.resolvePaletteColor(13);
+    assert.strictEqual(foregrounds[0].style.washColor, blue);
+    assert.strictEqual(foregrounds[1].style.washColor, blue);
 
     charges[2].RemoveClass("charging");
     charges[0].AddClass("draining");
     hud.clock.advance(600);
-    assert.strictEqual(foregrounds[2].style.border, blue, "Recovered pip must not remain uncolored");
-    assert.strictEqual(foregrounds[0].style.border, undefined, "Recharging pip must recover its native feedback colors");
+    assert.strictEqual(foregrounds[2].style.washColor, blue, "Recovered pip must not remain uncolored");
+    assert.strictEqual(foregrounds[0].style.washColor, undefined, "Recharging pip must recover its native feedback colors");
 
-    foregrounds[1].style.border = "transparent";
+    foregrounds[1].style.washColor = "transparent";
     hud.clock.advance(600);
-    assert.strictEqual(foregrounds[1].style.border, blue, "Native updates must not permanently replace the selected border color");
+    assert.strictEqual(foregrounds[1].style.washColor, blue, "Native updates must not permanently replace the selected tint");
 });
 
 test("stamina preset changes restore both native color and default rotation", () => {
@@ -833,9 +836,9 @@ test("stamina preset changes restore both native color and default rotation", ()
     apply({ STAMINA_CHARGE_COLOR: 13, STAMINA_CHARGE_ANGLE: 90 });
     assert.strictEqual(container.style.transform, "rotateZ(45deg)");
     apply({ STAMINA_CHARGE_COLOR: 4, STAMINA_CHARGE_ANGLE: 120 });
-    for (const fg of foregrounds) assert.strictEqual(fg.style.border, "8px solid " + Q.core.panel.resolvePaletteColor(4));
+    for (const fg of foregrounds) assert.strictEqual(fg.style.washColor, Q.core.panel.resolvePaletteColor(4));
     apply({ STAMINA_CHARGE_COLOR: 0, STAMINA_CHARGE_ANGLE: 45 });
-    for (const fg of foregrounds) assert.strictEqual(fg.style.border, undefined);
+    for (const fg of foregrounds) assert.strictEqual(fg.style.washColor, undefined);
     assert.strictEqual(container.style.transform, undefined, "default must release the owned transform, as on initial startup");
 });
 
@@ -852,14 +855,14 @@ test("stamina composes relative rotation with native transform and leaves feedba
     assert.equal(container.style.transform, "translateX(3px) rotateZ(-45deg)");
     for (const state of ["charging", "draining", "disabled", "drained"]) {
         charges[0].AddClass(state); hud.clock.advance(600);
-        assert.equal(foregrounds[0].style.border, undefined, state);
+        assert.equal(foregrounds[0].style.washColor, undefined, state);
         charges[0].RemoveClass(state);
     }
     charges[0].RemoveClass("has_charge"); hud.clock.advance(600);
-    assert.equal(foregrounds[0].style.border, undefined, "an empty pip is not ready");
+    assert.equal(foregrounds[0].style.washColor, undefined, "an empty pip is not ready");
     Q.core.FeatureRegistry.disable("ql_stamina");
     assert.equal(container.style.transform, "translateX(3px)");
-    for (const panel of container.FindChildrenWithClassTraverse("charge_drained")) assert.equal(panel.style.border, undefined);
+    for (const panel of container.FindChildrenWithClassTraverse("charge_drained")) assert.equal(panel.style.washColor, undefined);
 });
 
 test("stamina reapplies settings to a recreated ring without styling ability icon charges", () => {
@@ -877,7 +880,7 @@ test("stamina reapplies settings to a recreated ring without styling ability ico
     ring = createStaminaRing(hud);
     hud.clock.advance(600);
     assert.strictEqual(ring.container.style.transform, "rotateZ(45deg)");
-    for (const fg of ring.foregrounds) assert.strictEqual(fg.style.border, "8px solid " + Q.core.panel.resolvePaletteColor(13));
+    for (const fg of ring.foregrounds) assert.strictEqual(fg.style.washColor, Q.core.panel.resolvePaletteColor(13));
 });
 
 function createItemsContainer(hud) {

@@ -181,8 +181,9 @@ the canonical border symbol, including for alias parsing. The
 `panoramauiclient.dll` `ClearPropertyFromCode` binding (RVA `0xCD170`) checks for
 an exact stored symbol before removing it. It returns void even when that check
 finds nothing. Clearing a color alias therefore cannot be treated as evidence
-that the override was released. The simulator models this composite boundary;
-the Default-preset bridge regression exercises the resulting stamina cleanup.
+that the override was released. The simulator and native-style-owner regressions
+model this composite boundary. Stamina keeps border geometry in native CSS and
+owns wash tint separately.
 Native rendering still requires a compiled/repacked client check.
 
 Font and margin component setters likewise store one `font` or `margin` code

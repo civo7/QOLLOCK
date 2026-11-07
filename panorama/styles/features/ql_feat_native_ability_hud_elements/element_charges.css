@@ -1,0 +1,6 @@
+/* Tint the native drained arc without creating a code-owned border. Ready
+ * foregrounds already have the white elementBGColor base in native CSS. */
+.ability_element_charges .charge_drained.QOLStaminaTint
+{
+    border: 8px solid white;
+}

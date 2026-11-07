@@ -50,7 +50,11 @@
             { key: "AMMO_MAX_Y_OFFSET", label: "Max Vertical Offset", unit: "px", hidden: true },
             { key: "AMMO_CLIP_ANGLE", label: "Rotation" }, opacity("AMMO_HUD_"), color("AMMO_TEXT_COLOR")
         ] },
-        { id: "stamina", name: "Stamina", group: "Crosshair", path: [...crosshair, "dash", "charges_container"], frame: true, fields: [
+        { id: "stamina", name: "Stamina", group: "Crosshair", path: [...crosshair, "dash"], frame: true,
+            resolve(hud) {
+                const owner = Q.core.panel.findChildByClass(hud, "HudCore");
+                return findPath(owner, ["gameplay_hud", "gameplay_hud_alive", "crosshair", "dash"]);
+            }, fields: [
             ...geometry("STAMINA_"), { key: "STAMINA_SCALE", label: "Scale", resize: true }, opacity("STAMINA_"), { key: "STAMINA_CHARGE_ANGLE", label: "Rotation" }, color("STAMINA_CHARGE_COLOR")
         ] },
         { id: "playerStats", name: "Player Stats", path: [...lower, "hudPlayerStats"], fallbackPath: [...core, "hudActivePlayerStats"],

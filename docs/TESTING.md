@@ -108,9 +108,15 @@ scale baselines and topbar visibility transitions retain their existing regressi
 the ordinary control and Customize input/slider/wheel/history/reset while
 preserving the published stored field. Native-owner cases cover color-only
 no-op rotation, living ring/HUD replacement, rejected writes/restores, native
-transform overwrite, loading roots and stopped hooks. Existing native feedback
-state tests remain; actual ring orientation/pivot and recharge/drain animations
-require client verification after compilation/repacking.
+transform overwrite, loading roots and stopped hooks. Tint cases check that
+unchanged colors do not rewrite styles or own border dimensions, and that native
+dash-jump/roll-jump feedback releases tint. `stamina_customize.test.js` exercises
+scaled outer bounds, custom color with opacity changes, parent-density drag,
+living source replacement, independent owner disable/re-enable and Cancel through
+the production preview bridge. These checks do not model native clipping or CSS
+composition. After compilation/repacking, verify small/large scales with native
+and custom colors, sweep opacity, move the ring across the viewport, and exercise
+recharge, drain, dash-jump/roll-jump, Reset and Cancel in the client.
 
 `ui_friends.test.js` exercises the escape-context search owner against late and
 living replaced lists, late/changed native names, rejected class writes and
