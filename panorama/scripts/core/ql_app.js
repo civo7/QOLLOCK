@@ -794,13 +794,55 @@
     };
 
     let _engineEventsRegistered = false;
+    let _engineEventGeneration = 0;
+    const _engineEventHandles = [];
+
+    const _unregisterEngineEvents = () => {
+        _engineEventGeneration++;
+        _engineEventsRegistered = false;
+        const handles = _engineEventHandles.splice(0, _engineEventHandles.length);
+        if (typeof $.UnregisterForUnhandledEvent === "function") {
+            for (let i = 0; i < handles.length; i++) {
+                const { eventName, handle } = handles[i];
+                if (handle !== null && handle !== undefined) {
+                    try {
+                        if ($.UnregisterForUnhandledEvent.length === 1) {
+                            $.UnregisterForUnhandledEvent(handle);
+                        } else {
+                            $.UnregisterForUnhandledEvent(eventName, handle);
+                        }
+                    } catch (e) {
+                        const warnMsg = `UnregisterForUnhandledEvent failed for ${eventName}: ${e?.message || e}`;
+                        if (Logger && typeof Logger.logWarn === "function") {
+                            Logger.logWarn("App", warnMsg);
+                        } else if (Logger && typeof Logger.logWarning === "function") {
+                            Logger.logWarning("App", warnMsg);
+                        }
+                        if (typeof $.Msg === "function") {
+                            $.Msg(`[QOLLock] App: ${warnMsg}`);
+                        }
+                    }
+                }
+            }
+        }
+    };
+
     const _registerEngineEvents = () => {
         if (_engineEventsRegistered) return;
         if (typeof $.RegisterForUnhandledEvent !== "function") return;
         _engineEventsRegistered = true;
+        const generation = ++_engineEventGeneration;
+
+        const track = (eventName, handle) => {
+            _engineEventHandles.push({ eventName, handle });
+        };
+        const wrap = (callback) => (...args) => {
+            if (!_booted || generation !== _engineEventGeneration) return;
+            callback(...args);
+        };
 
         try {
-            $.RegisterForUnhandledEvent("CitadelGameStateChanged", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelGameStateChanged", wrap(() => {
                 const hud = _hudPanel || _findHud();
                 if (hud && typeof hud.IsValid === "function" && !hud.IsValid()) {
                     shutdown();
@@ -815,57 +857,63 @@
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:game_state_changed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelGameStateChanged", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelGameStateChanged event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelUserMsg_ForceShopClosed", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelUserMsg_ForceShopClosed", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_closed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelUserMsg_ForceShopClosed", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelUserMsg_ForceShopClosed event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_opened"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelOpenUpgradeShop", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelOpenUpgradeShop event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelExitUpgradeShop", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelExitUpgradeShop", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_closed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelExitUpgradeShop", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelExitUpgradeShop event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelScoreboardToggle", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelScoreboardToggle", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:scoreboard_toggle"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelScoreboardToggle", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelScoreboardToggle event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:escape_menu_toggled"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelToggleEscapeMenu", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelToggleEscapeMenu event not available: ${e?.message || e}`);
         }
@@ -883,15 +931,16 @@
             }
         }
 
-        _registerEngineEvents();
-
         $.Msg(`[QOLLock] App: booting QOLLock v${QOL.VERSION || "?.?.?"} (build ${QOL.BUILD || "?"})`);
 
         const hud = _findHud();
         if (!hud) {
+            _unregisterEngineEvents();
             $.Msg("[QOLLock] App: Hud panel not found — cannot boot.");
             return false;
         }
+
+        _registerEngineEvents();
 
         _enableKeyMap = _buildEnableKeyMap();
 
@@ -950,6 +999,7 @@
     };
 
     const shutdown = () => {
+        _unregisterEngineEvents();
         if (!_booted) return;
         const hud = _hudPanel;
         _stopConfigPolling();
