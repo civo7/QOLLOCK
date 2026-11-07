@@ -109,8 +109,9 @@ the ordinary control and Customize input/slider/wheel/history/reset while
 preserving the published stored field. Native-owner cases cover color-only
 no-op rotation, living ring/HUD replacement, rejected writes/restores, native
 transform overwrite, loading roots and stopped hooks. Tint cases check that
-unchanged colors do not rewrite styles or own border dimensions, and that native
-dash-jump/roll-jump feedback releases tint. `stamina_customize.test.js` exercises
+unchanged colors do not rewrite styles or own border dimensions. The shared
+charge owner's wash stays present through spending/recharge and dash-jump/roll-jump
+states, including pips created between discovery passes. `stamina_customize.test.js` exercises
 scaled outer bounds, custom color with opacity changes, parent-density drag,
 living source replacement, independent owner disable/re-enable and Cancel through
 the production preview bridge. These checks do not model native clipping or CSS

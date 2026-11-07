@@ -29,28 +29,60 @@ function setup() {
     return { ...env, Q, $, cfg, feature, add, ring, crosshair };
 }
 
+test("stamina tint is inherited from the stable charges owner across spent states and late pips", () => {
+    const env = setup(), native = env.ring();
+    native.charge.DeleteAsync(0); env.clock.advance(1);
+    let writes = 0;
+    native.container.style = new Proxy(native.container.style, { set(target, key, value) {
+        if (key === "washColor") writes++;
+        target[key] = value; return true;
+    } });
+    env.feature.onEnable();
+    assert.equal(native.container.style.washColor, "#44e3ff", "color must exist before native pips appear");
+    assert.equal(native.container.BHasClass("QOLStaminaTint"), true);
+    const charge = env.add(native.container, "", ["charge", "has_charge"]);
+    const foreground = env.add(charge, "progress", ["charge_fg"]);
+    const drained = env.add(charge, "", ["charge_drained"]);
+    const stable = writes;
+    for (const state of ["charging", "draining", "disabled", "drained"]) {
+        charge.AddClass(state); env.clock.advance(50);
+        assert.equal(native.container.style.washColor, "#44e3ff", state + " cannot withdraw the inherited tint");
+        env.clock.advance(600); charge.RemoveClass(state); env.clock.advance(600);
+    }
+    for (const state of ["anticipating_dash_jump", "roll_jump_window"]) {
+        native.wrapper.AddClass(state); env.clock.advance(600);
+        assert.equal(native.container.style.washColor, "#44e3ff");
+        native.wrapper.RemoveClass(state); env.clock.advance(600);
+    }
+    assert.equal(writes, stable, "native state changes must not remove or repaint color");
+    for (const panel of [foreground, drained]) {
+        assert.equal(panel.style.washColor, undefined, "late pips inherit tint without waiting for a poll");
+        assert.equal(panel.style.border, undefined, "native CSS keeps border geometry and animations");
+    }
+    env.cfg.STAMINA_CHARGE_COLOR = 0; env.feature.onSettingsChanged();
+    assert.equal(native.container.style.washColor, undefined);
+    assert.equal(native.container.BHasClass("QOLStaminaTint"), false);
+    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
+});
+
 test("stamina palette owns tint without writing border geometry or repainting unchanged settings", () => {
     const env = setup(), native = env.ring();
     const writes = [];
-    for (const panel of [native.foreground, native.drained]) {
-        panel.style = new Proxy(panel.style, { set(target, key, value) {
-            writes.push({ panel, key, value }); target[key] = value; return true;
-        } });
-    }
+    native.container.style = new Proxy(native.container.style, { set(target, key, value) {
+        writes.push({ key, value }); target[key] = value; return true;
+    } });
     env.feature.onEnable();
-    for (const panel of [native.foreground, native.drained]) {
-        assert.equal(panel.style.washColor, "#44e3ff");
-        assert.equal(panel.style.border, undefined, "color must not replace native logical border geometry");
-    }
-    assert.equal(native.drained.BHasClass("QOLStaminaTint"), true, "drained red needs a stylesheet-owned white tint base");
+    assert.equal(native.container.style.washColor, "#44e3ff");
+    assert.equal(native.container.style.border, undefined, "color must not replace native logical border geometry");
+    assert.equal(native.container.BHasClass("QOLStaminaTint"), true, "drained red needs a stylesheet-owned white tint base");
     const initial = writes.length;
     for (let i = 0; i < 4; i++) { env.feature.onSettingsChanged(); env.clock.advance(600); }
     assert.equal(writes.length, initial, "stable colors have no periodic style writes");
     env.cfg.STAMINA_CHARGE_COLOR = env.Q.utils.EncodeHexColor("#000000"); env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.washColor, "#000000");
+    assert.equal(native.container.style.washColor, "#000000");
     env.feature.onDisable();
-    for (const panel of [native.foreground, native.drained]) assert.equal(panel.style.washColor, undefined);
-    assert.equal(native.drained.BHasClass("QOLStaminaTint"), false);
+    assert.equal(native.container.style.washColor, undefined);
+    assert.equal(native.container.BHasClass("QOLStaminaTint"), false);
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -68,18 +100,18 @@ test("stamina follows captured breadcrumbs and living replacements without whole
     let wholeHudScans = 0;
     env.root.FindChildrenWithClassTraverse = name => { wholeHudScans++; return find(name); };
     env.feature.onEnable(); env.clock.advance(1200);
-    assert.equal(first.foreground.style.washColor, "#44e3ff");
+    assert.equal(first.container.style.washColor, "#44e3ff");
     assert.equal(first.container.style.transform, "rotateZ(45deg)");
-    assert.equal(decoy.foreground.style.washColor, undefined, "the captured dash path wins over other charge containers");
+    assert.equal(decoy.container.style.washColor, undefined, "the captured dash path wins over other charge containers");
     assert.equal(wholeHudScans, 0, "an active native path cannot scan the full HUD every tick");
     first.core.SetParent(env.add(null, "RetiredCore"));
     const next = mount(); env.clock.advance(600);
-    assert.equal(first.foreground.style.washColor, undefined);
+    assert.equal(first.container.style.washColor, undefined);
     assert.equal(first.container.style.transform, undefined);
-    assert.equal(next.foreground.style.washColor, "#44e3ff");
+    assert.equal(next.container.style.washColor, "#44e3ff");
     assert.equal(wholeHudScans, 0, "living owner replacement still resolves by breadcrumbs");
     env.feature.onDisable();
-    assert.equal(next.foreground.style.washColor, undefined);
+    assert.equal(next.container.style.washColor, undefined);
     assert.equal(next.container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
@@ -93,33 +125,13 @@ test("native stamina settings suspend polling and custom color resumes it reacti
     assert.equal(env.clock.pendingCount(), pending, "native presentation has no feature poll");
     env.cfg.STAMINA_CHARGE_COLOR = env.Q.utils.EncodeHexColor("#000000");
     env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.washColor, "#000000");
+    assert.equal(native.container.style.washColor, "#000000");
     assert.equal(env.clock.pendingCount(), pending + 1);
-    for (const state of ["charging", "draining", "disabled", "drained"]) {
-        native.charge.AddClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, undefined, state + " keeps its native feedback");
-        assert.equal(native.drained.style.washColor, "#000000");
-        native.charge.RemoveClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, "#000000");
-    }
     env.cfg.STAMINA_CHARGE_COLOR = 0; env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.washColor, undefined);
-    assert.equal(native.drained.style.washColor, undefined);
+    assert.equal(native.container.style.washColor, undefined);
     assert.equal(env.clock.pendingCount(), pending);
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
-});
-
-test("stamina tint releases native dash-jump and roll-jump feedback and resumes afterward", () => {
-    const env = setup(), native = env.ring();
-    env.feature.onEnable();
-    for (const state of ["anticipating_dash_jump", "roll_jump_window"]) {
-        native.wrapper.AddClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, undefined, state + " must keep its animated native color");
-        native.wrapper.RemoveClass(state); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, "#44e3ff");
-    }
-    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
 test("scaled stamina tint leaves native logical border geometry intact across feedback and palette changes", () => {
@@ -129,12 +141,12 @@ test("scaled stamina tint leaves native logical border geometry intact across fe
     for (const color of [3, 4, 13, 8]) {
         env.cfg.STAMINA_CHARGE_COLOR = color; env.feature.onSettingsChanged();
         native.charge.AddClass("charging"); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, undefined, "charging resumes the native feedback border");
+        assert.equal(native.container.style.washColor, env.Q.core.panel.resolvePaletteColor(color), "charging retains the same inherited wash");
         native.charge.RemoveClass("charging"); env.clock.advance(600);
-        assert.equal(native.foreground.style.washColor, env.Q.core.panel.resolvePaletteColor(color));
+        assert.equal(native.container.style.washColor, env.Q.core.panel.resolvePaletteColor(color));
     }
     env.cfg.STAMINA_CHARGE_COLOR = 0; env.feature.onSettingsChanged();
-    assert.equal(native.foreground.style.washColor, undefined);
+    assert.equal(native.container.style.washColor, undefined);
     assert.equal(native.wrapper.style.uiScale, "235%");
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
@@ -148,7 +160,7 @@ test("missing stamina sources back off and recover when native charges appear", 
     assert.equal(searches, 0, "missing stamina cannot trigger whole-HUD compatibility scans");
     const native = env.ring();
     env.clock.advance(2000);
-    assert.equal(native.foreground.style.washColor, "#44e3ff");
+    assert.equal(native.container.style.washColor, "#44e3ff");
     assert.equal(native.container.style.transform, "rotateZ(45deg)");
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
@@ -167,11 +179,12 @@ test("Default preset releases native stamina wash tint through the settings-to-H
     const drained = $.CreatePanel("Panel", charge, ""); drained.AddClass("charge_drained");
     Object.assign(g.MOD_CONFIG, { STAMINA_CHARGE_COLOR: 13, STAMINA_CHARGE_ANGLE: 90 });
     g.SaveAndSync(); env.clock.advance(1000);
-    assert.equal(foreground.style.washColor, "#44e3ff");
-    assert.equal(drained.style.washColor, "#44e3ff");
+    assert.equal(container.style.washColor, "#44e3ff");
+    assert.equal(foreground.style.washColor, undefined);
+    assert.equal(drained.style.washColor, undefined);
     assert.equal(g.ApplyPresetByName("Default"), true); env.clock.advance(1000);
     assert.equal(Q.core.ConfigStore.get("ql_stamina", "STAMINA_CHARGE_COLOR"), 0);
-    assert.equal(foreground.style.washColor, undefined, "a void alias clear cannot strand the old tint");
+    assert.equal(container.style.washColor, undefined, "Default releases the inherited tint");
     assert.equal(drained.style.washColor, undefined);
     assert.equal(container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
@@ -182,9 +195,9 @@ test("stamina instance handoff keeps native transform baseline and retries rotat
     native.container.style.transform = "translateX(8px)";
     env.feature.onEnable();
     assert.equal(native.container.style.transform, "translateX(8px) rotateZ(45deg)");
-    const clear = native.foreground.ClearPropertyFromCode.bind(native.foreground);
+    const clear = native.container.ClearPropertyFromCode.bind(native.container);
     let reject = true;
-    native.foreground.ClearPropertyFromCode = property => reject && property === "wash-color" ? false : clear(property);
+    native.container.ClearPropertyFromCode = property => reject && property === "wash-color" ? false : clear(property);
     native.container.style = new Proxy(native.container.style, { set(target, property, value) {
         if (reject && property === "transform" && value === "translateX(8px)") throw Error("restore rejected");
         target[property] = value; return true;
@@ -195,11 +208,11 @@ test("stamina instance handoff keeps native transform baseline and retries rotat
     next.onEnable(); assert.equal(native.container.style.transform, "translateX(8px) rotateZ(90deg)");
     reject = false; env.clock.advance(300);
     assert.equal(native.container.style.transform, "translateX(8px) rotateZ(90deg)");
-    assert.ok(native.foreground.style.washColor);
+    assert.ok(native.container.style.washColor);
     reject = true; next.onDisable();
     reject = false; env.clock.advance(300);
     assert.equal(native.container.style.transform, "translateX(8px)");
-    assert.equal(native.foreground.style.washColor, undefined);
+    assert.equal(native.container.style.washColor, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -280,21 +293,21 @@ test("stamina follows living ring/HUD generations, retries native restore and co
         if (reject && key === "transform" && value === "translateX(3px)") throw Error("native restore unavailable");
         target[key] = value; return true;
     } });
-    const clear = first.foreground.ClearPropertyFromCode.bind(first.foreground);
-    first.foreground.ClearPropertyFromCode = prop => reject ? false : clear(prop);
+    const clear = first.container.ClearPropertyFromCode.bind(first.container);
+    first.container.ClearPropertyFromCode = prop => reject ? false : clear(prop);
     env.clock.advance(600);
     assert.equal(second.container.style.transform, "rotateZ(45deg)");
-    assert.equal(first.foreground.style.washColor, env.Q.core.panel.resolvePaletteColor(13));
+    assert.equal(first.container.style.washColor, env.Q.core.panel.resolvePaletteColor(13));
     reject = false; env.clock.advance(600);
     assert.equal(first.container.style.transform, "translateX(3px)");
-    assert.equal(first.foreground.style.washColor, undefined);
+    assert.equal(first.container.style.washColor, undefined);
     const currentHud = env.add(null, "Hud", [], "CitadelHud"), current = env.ring(env.crosshair(currentHud));
     env.$.GetContextPanel = () => currentHud; env.clock.advance(600);
     assert.equal(second.container.style.transform, undefined);
     assert.equal(current.container.style.transform, "rotateZ(45deg)");
     env.feature.onDisable();
     assert.equal(current.container.style.transform, undefined);
-    assert.equal(current.foreground.style.washColor, undefined);
+    assert.equal(current.container.style.washColor, undefined);
     env.cfg.STAMINA_CHARGE_ANGLE = 180; env.feature.onSettingsChanged(); env.clock.advance(1500);
     assert.equal(current.container.style.transform, undefined);
     assert.deepEqual(env.clock.errors, []);
@@ -304,7 +317,7 @@ test("stamina cannot style a loading-root lookalike and retries partially reject
     const env = setup();
     const loading = env.add(null, "LoadingRoot"), fake = env.ring(loading);
     env.$.GetContextPanel = () => loading; env.feature.onEnable();
-    assert.equal(fake.container.style.transform, undefined); assert.equal(fake.foreground.style.washColor, undefined);
+    assert.equal(fake.container.style.transform, undefined); assert.equal(fake.container.style.washColor, undefined);
     const current = env.ring(); env.$.GetContextPanel = () => env.root;
     let reject = true;
     current.container.style = new Proxy({}, { set(target, key, value) {

@@ -20,6 +20,9 @@ The ordinary palette rows preserve an existing custom value when synchronizing.
 Choosing a swatch replaces it with that palette index; choosing Default uses the
 owning feature's native reset path. Custom RGB does not replace charge-state,
 warning or team logic. Opacity remains a separate setting.
+Stamina inherits one continuous wash from its native charges owner, including
+new pips and spending/recharge transitions. Native visibility, radial clips and
+animation timing remain native, with their colors composed under the selected tint.
 
 Offline tests cover tagged black/white, malformed input, HUD delivery,
 export/import and historical schema preservation. Actual native tint and reset

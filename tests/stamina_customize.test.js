@@ -41,7 +41,7 @@ test("stamina Customize moves and scales native dash bounds while preserving its
     input("STAMINA_Y_OFFSET", -300);
     input("STAMINA_CHARGE_ANGLE", 90);
     const colorWrites = [];
-    for (const panel of [native.progress, native.drained]) {
+    for (const panel of [native.charges, native.progress, native.drained]) {
         panel.style = new Proxy(panel.style, { set(target, key, value) {
             if (key === "washColor" || key === "border") colorWrites.push({ key, value });
             target[key] = value; return true;
@@ -56,7 +56,7 @@ test("stamina Customize moves and scales native dash bounds while preserving its
         assert.equal(native.charges.style.x, undefined); assert.equal(native.charges.style.y, undefined);
         assert.equal(native.charges.style.opacity, undefined, "native anticipation alpha stays authoritative");
         assert.equal(native.charges.style.transform, "rotateZ(90deg)");
-        assert.equal(native.progress.style.washColor, "#123ABC");
+        assert.equal(native.charges.style.washColor, "#123ABC");
         assert.equal(native.progress.style.border, undefined);
         assert.equal(native.progress.style.clip, "radial(50% 50%, 197deg, -28deg)");
     }
@@ -77,27 +77,27 @@ test("stamina Customize retires living owners and independently restores color a
     const current = env.ring(); env.clock.advance(2000);
     for (const property of ["uiScale", "opacity"]) assert.equal(native.dash.style[property], undefined);
     assert.equal(native.charges.style.transform, undefined);
-    assert.equal(native.progress.style.washColor, undefined);
-    assert.equal(native.drained.BHasClass("QOLStaminaTint"), false);
+    assert.equal(native.charges.style.washColor, undefined);
+    assert.equal(native.charges.BHasClass("QOLStaminaTint"), false);
     assert.equal(current.dash.style.uiScale, "235%"); assert.equal(current.dash.style.opacity, "0.42");
     assert.equal(current.charges.style.transform, "rotateZ(90deg)");
-    assert.equal(current.progress.style.washColor, "#123ABC");
+    assert.equal(current.charges.style.washColor, "#123ABC");
     const registry = env.hud.sandbox.global.QOL.core.FeatureRegistry;
     registry.disable("ql_stamina");
-    assert.equal(current.progress.style.washColor, undefined);
-    assert.equal(current.drained.BHasClass("QOLStaminaTint"), false);
+    assert.equal(current.charges.style.washColor, undefined);
+    assert.equal(current.charges.BHasClass("QOLStaminaTint"), false);
     assert.equal(current.dash.style.uiScale, "235%");
     registry.enable("ql_stamina");
-    assert.equal(current.progress.style.washColor, "#123ABC");
+    assert.equal(current.charges.style.washColor, "#123ABC");
     registry.disable("ql_presentation_scale");
     assert.equal(current.dash.style.uiScale, undefined); assert.equal(current.dash.style.opacity, undefined);
-    assert.equal(current.progress.style.washColor, "#123ABC");
+    assert.equal(current.charges.style.washColor, "#123ABC");
     registry.enable("ql_presentation_scale");
     assert.equal(current.dash.style.uiScale, "235%"); assert.equal(current.dash.style.opacity, "0.42");
     click("QOLCustomizeCancel"); env.clock.advance(1200);
     assert.equal(current.dash.style.uiScale, undefined); assert.equal(current.dash.style.opacity, undefined);
     assert.equal(current.charges.style.transform, undefined);
-    assert.equal(current.progress.style.washColor, "#123ABC", "Cancel restores the saved color");
+    assert.equal(current.charges.style.washColor, "#123ABC", "Cancel restores the saved color");
     assert.deepEqual(env.doc.eventErrors, []); assert.deepEqual(env.clock.errors, []);
 });
 

@@ -1,6 +1,6 @@
-/* Tint the native drained arc without creating a code-owned border. Ready
- * foregrounds already have the white elementBGColor base in native CSS. */
-.ability_element_charges .charge_drained.QOLStaminaTint
+/* The stable charge owner supplies wash color to current and future arcs.
+ * Ready foregrounds already have the white elementBGColor native base. */
+.ability_element_charges #charges_container.QOLStaminaTint .charge_drained
 {
     border: 8px solid white;
 }

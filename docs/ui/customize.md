@@ -227,11 +227,13 @@ HUD breadcrumbs. Overall scale, offsets and opacity belong to that outer owner,
 so its native bounds follow its contents; the inner charges container retains
 native anticipation opacity and owns relative rotation. The native charge panels
 and their radial clips stay under their original parents.
-Tint owns wash color rather than code border geometry. The native charges style
-chain supplies a white drained-arc base only while tinted; foreground feedback
-states release tint, including dash-jump anticipation and the roll-jump window.
-Unchanged colors produce no style writes, while native replacement or feedback
-can require reapplication through the existing lifecycle.
+Tint owns one continuous wash on the charges container rather than code border
+geometry or state-dependent per-pip writes. Existing and newly created pips
+inherit it during spending, recharge and dash-jump/roll-jump feedback. Native
+visibility, radial clips and animation timing remain intact under that wash.
+The native charges style chain supplies a white drained-arc base only while its
+owner is tinted. Unchanged colors produce no style writes; owner replacement or
+a native overwrite can require reapplication through the existing lifecycle.
 Resetting rotation/color releases the owned native style overrides, matching
 initial default startup instead of leaving a forced transform or wash behind.
 Returning rotation to zero neutralizes the code transform before clearing it;

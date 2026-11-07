@@ -1,5 +1,4 @@
-// Native-relative stamina rotation and ready/drained pip tint.
-// Preserve main's native baseline and feedback contract (11e0434).
+// Native-relative stamina rotation and a persistent wash over native charges.
 // Source: element_charges.xml; captured crosshair > dash > charges_container.
 (() => {
     "use strict";
@@ -25,24 +24,6 @@
                 panel = null;
                 nextSearchMs = 0;
             }
-            function renderColor() {
-                const targets = new Set();
-                if (model.color) {
-                    const wrapper = panel.GetParent();
-                    const nativeFeedback = P.hasClassToken(wrapper, "anticipating_dash_jump") || P.hasClassToken(wrapper, "roll_jump_window");
-                    for (const target of nativeFeedback ? [] : QOL_UTILS.FindPanelsByClass(panel, "charge_fg")) {
-                        const charge = target.GetParent();
-                        if (P.hasClassToken(charge, "has_charge") &&
-                            !P.hasClassToken(charge, "charging") && !P.hasClassToken(charge, "draining") &&
-                            !P.hasClassToken(charge, "disabled") && !P.hasClassToken(charge, "drained")) targets.add(target);
-                    }
-                    for (const target of QOL_UTILS.FindPanelsByClass(panel, "charge_drained")) targets.add(target);
-                }
-                colored.retain(targets);
-                for (const target of targets) {
-                    colored.apply(target, model.colorStyles, P.hasClassToken(target, "charge_drained") ? { QOLStaminaTint: true } : {});
-                }
-            }
             function update() {
                 if (!active) return;
                 if (!model.active) { release(); return; }
@@ -57,13 +38,16 @@
                 }
                 if (!current) nextSearchMs = now + 1500;
                 rotations.retain(model.rotation && P.isAlive(panel) ? [panel] : []);
+                colored.retain(model.color && P.isAlive(panel) ? [panel] : []);
                 if (!P.isAlive(panel)) return;
                 if (model.rotation) {
                     const native = rotations.baseline(panel, "transform");
                     const transform = (native ? native + " " : "") + "rotateZ(" + model.rotation + "deg)";
                     rotations.apply(panel, { transform });
                 }
-                renderColor();
+                // Native pips and their animations inherit one wash immediately,
+                // including children created between discovery passes.
+                if (model.color) colored.apply(panel, model.colorStyles, { QOLStaminaTint: true });
             }
             function refreshSettings() {
                 if (!active) return;

@@ -4,6 +4,12 @@ const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
 const { readStyleSource } = require("./helpers/style_source");
 
+test("stamina drained tint base follows its owning container, including pips without per-child classes", () => {
+    const css = readStyleSource("panorama/styles/ability_hud_elements/element_charges.css");
+    assert.match(css, /\.ability_element_charges #charges_container\.QOLStaminaTint \.charge_drained\s*\{\s*border:\s*8px solid white;/);
+    assert.doesNotMatch(css, /^\s*\.charge_drained\s*\{/m, "native default drained color must remain untouched");
+});
+
 function setup(id, overrides = {}) {
     const env = createHud({ inHideout: false }); env.assertLoaded();
     const { QOL: Q, $ } = env.sandbox.global;
