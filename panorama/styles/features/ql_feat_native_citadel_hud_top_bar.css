@@ -64,7 +64,9 @@ CitadelHudTopBar CitadelHudItemBarGraph
 }
 
 /* InHideout marks the main hideout; the practice area only keeps connectedToHideout. */
-.connectedToHideout:not(.InHideout) CitadelHudTopBar#TopBar
+.connectedToHideout:not(.InHideout) CitadelHudTopBar#TopBar,
+.InHideout.QOLCustomizeLiveHud CitadelHudTopBar#TopBar,
+.InHideout.QOLVisualCheckActive CitadelHudTopBar#TopBar
 {
 	visibility: visible;
 	opacity: 1;

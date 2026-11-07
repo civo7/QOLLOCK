@@ -48,7 +48,7 @@
             { key: "ALT_ZOOM_REM_TUNNELS_OPACITY", type: "slider" },
             { key: "ENABLE_TAB_ZOOM_REM_TUNNELS", type: "toggle" },
             { key: "TAB_ZOOM_REM_TUNNELS_OPACITY", type: "slider" },
-            { key: "MINIMAP_ICON_COLOR", type: "palette" },
+            { key: "MINIMAP_ICON_COLOR", type: "palette", label: "Map Tint" },
             { key: "MINIMAP_FLIP", type: "toggle", label: "Flip", description: "Rotates the static minimap 180 degrees." },
             { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle", label: "Spinny Mode", description: "Makes the minimap rotate with player view, this is just for fun." },
             { key: "ENABLE_MINIMAP_ELEVATION_MARKERS", type: "toggle", label: "Elevation Markers", description: "Shows relative elevation difference between you and players." }

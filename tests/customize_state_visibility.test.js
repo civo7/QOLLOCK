@@ -123,7 +123,6 @@ test("Player Stats hide-only keeps dormant offsets and the mirrored data source 
 
 for (const [id, ownerId, enabled, targetId] of [
     ["zipBoost", "ql_zipboost", { ENABLE_ZIP_BOOST: 1 }, "QOLZipBoostOverlay"],
-    ["combatStatus", "ql_combat_status", { ENABLE_COMBAT_STATUS: 1 }, "QOLCombatStatusOverlay"],
     ["unsecuredTimer", "ql_unsecured_souls_timer", { ENABLE_UNSECURED_SOUL_TIMER: 1 }, "QOLUnsecuredSoulsOverlay"],
     ["unsecuredSouls", "ql_better_unsecured_hud", { ENABLE_BETTER_UNSECURED: 1 }, "QOLBetterUnsecuredOverlay"],
     ["keyboard", "ql_keyboard", { ENABLE_KEYBOARD_OVERLAY: 1 }, "QOLKeyboardOverlayRoot"],
@@ -150,7 +149,7 @@ for (const [id, ownerId, enabled, targetId] of [
         Q.core.ConfigStore.set(ownerId, normal, true);
         Q.core.FeatureRegistry.getInstance(ownerId).onSettingsChanged({ key: normal, value: true });
         const panel = env.hud.root.FindChildTraverse(targetId); assert.ok(panel, targetId);
-        const sharedOpacity = ["zipBoost", "combatStatus", "unsecuredTimer", "unsecuredSouls", "keyboard", "purchaseNotifications"].includes(id) || ownerId === "ql_passive_cooldown";
+        const sharedOpacity = ["zipBoost", "unsecuredTimer", "unsecuredSouls", "keyboard", "purchaseNotifications"].includes(id) || ownerId === "ql_passive_cooldown";
         const property = sharedOpacity ? "opacity" : "visibility", hidden = sharedOpacity ? "0.00" : "collapse";
         assert.equal(panel.style[property], hidden, id);
         Q.core.ConfigStore.set(ownerId, normal, false);

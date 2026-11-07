@@ -95,7 +95,6 @@
 		<include src="s2r://panorama/scripts/manifests/ql_sigflash/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_zipboost/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_spm/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_combat_status/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_combat_indicator/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_heroshop/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_keyboard/diagnostics.vjs_c" />
@@ -191,6 +190,9 @@
 		<!-- END QOLLOCK CUSTOM                                            -->
 		<!-- ============================================================= -->
 		<Panel class="HudCore" hittest="false" disallowedstyleflags="hover,descendantfocus">
+			<!-- ==== QOLLOCK: native combat state ==== -->
+			<GlobalClassListener id="QOLCombatStateListener" classes="gInCombat" hittest="false" />
+			<!-- ==== END QOLLOCK: native combat state ==== -->
 			<CitadelPingIndicator id="PingIndicator" hittest="false" />
 			<CitadelHudEventIndicatorsPanel id="HudEventIndicatorsPanel" />
 			<CitadelModifierMessage id="ModifierMessages" />

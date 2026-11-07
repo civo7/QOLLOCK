@@ -27,11 +27,11 @@ release the previous owner's QOLLOCK classes and receive the accepted config;
 retirement and partial root/ability-class writes retry, including rejected returns and mismatched native readback. Only accepted class writes enter a completed signature; successful members of a partial pass avoid redundant writes. Mode observations bind the
 current supplied HUD instead of inheriting an older live context's cache.
 
-Core reports native combat evidence through a private resolver for the current
-shop alert and the retained root class signals. `ql_combat_indicator` owns
-healthbar/root indicator classes and recovery history independently of the
-`ql_combat_status` text readout. Disabling that readout preserves the indicator;
-each owner releases its own classes/panels/work. Reload-circle exception evidence
+Core reads native combat evidence from its static HudCore global-class listener
+(`gInCombat`), with the current shop alert and retained root signals as compatibility
+sources. `ql_combat_indicator` owns healthbar/root indicator classes and recovery
+history. The former text readout is retired; historical settings slots remain
+readable and export their defaults without recreating a runtime owner. Reload-circle exception evidence
 also follows the current native progress source. The former unconsumed legacy
 cooldown attribute writer is removed; working root CSS settings remain.
 

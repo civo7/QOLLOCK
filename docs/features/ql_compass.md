@@ -27,6 +27,9 @@ Static Flip adds a half-turn through `pre-transform-rotate2d`, leaving the nativ
 team transform intact. Renderer CSS compensates marker and reference-label
 orientation without applying a second map half-turn. The native-style owner
 reasserts overwritten rotation and retries retirement after disable/replacement.
+After an accepted changed rotation it publishes
+`ql_compass:minimap_rotation_changed` with `{panel, degrees}`. Objective timers
+consume only their current renderer's signal; they do not discover heading again.
 Tunnel and objective-timer orientation rules load in the HUD stylesheet because
 those overlays are viewport children outside the native renderer context.
 

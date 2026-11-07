@@ -37,6 +37,12 @@ instead of running another pulse or clearing the native label. Presentation and 
 signatures are cached only after successful writes; partial writes remain
 retryable. Default presentation never clears unrelated native transforms.
 
+The independent combat indicator reads the shipped HUD's
+`QOLCombatStateListener` (`gInCombat`), with the verified native shop warning as a
+compatibility source. It retains its own recovery interval. The former text
+combat-status overlay is retired; its saved keys remain import/export compatible
+but have no runtime or Customize owner.
+
 Self warnings follow the current health container's shipped canvas or captured
 native `HealthBarContent` owners directly. Number labels come from the immediate
 `HealthRegenAndTotal > .healthContainer` group; retired labels elsewhere cannot

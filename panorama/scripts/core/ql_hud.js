@@ -266,6 +266,9 @@
 
         const hud = findHud(root);
 
+        // Native hud.css hides and tints the main-hideout bar blue. Custom alpha
+        // must not reveal it; the practice room only retains connectedToHideout.
+        if (!walkthrough && hasAnyClass(hud, ["InHideout"])) return false;
         if (hasAnyClass(root, hiddenUiClasses)) return false;
         if (hasAnyClass(hud, hiddenUiClasses)) return false;
         // gameplay_hud is a sibling of TopBar in hud.xml: its suppression
@@ -477,6 +480,11 @@
     const isCombatSignalActive = root => {
         const hud = findHud(root || $.GetContextPanel());
         if (!isAlive(hud)) return false;
+        // Native active-player stats and unit indicators listen to gInCombat.
+        // Our static listener remains available while the shop is absent.
+        const core = _panelHelpers.findChildByClass(hud, "HudCore");
+        const listener = _panelHelpers.findChild(core, "QOLCombatStateListener");
+        if (isAlive(listener) && listener.BHasClass("gInCombat")) return true;
         if (!combatAlertResolver && Q.panelCache) combatAlertResolver = Q.panelCache.createIdResolver("InCombatAlert", {
             retryMs: 3000,
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroShop", "Shop", "NavPanel"]

@@ -784,7 +784,7 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"TAB_ZOOM_DRAW_OVER_UI","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime"]},
     {"key":"ALT_ZOOM_DRAW_OVER_UI","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime"]},
     {"key":"ENABLE_HIDE_TROOPER_DAMAGE","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_damage_numbers"]},
-    {"key":"MINIMAP_ROTATE_WITH_PLAYER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime","ql_compass"]},
+    {"key":"MINIMAP_ROTATE_WITH_PLAYER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime","ql_compass","ql_minimap_timers"]},
     {"key":"ENABLE_UNSECURED_SOUL_TIMER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_unsecured_souls_timer"]},
     {"key":"UNSECURED_SOUL_TIMER_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_unsecured_souls_timer"]},
     {"key":"UNSECURED_SOUL_TIMER_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_unsecured_souls_timer"]},
@@ -847,10 +847,10 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"AMMO_CURRENT_SCALE","kind":"number","role":"fontScale","unit":"%","displayFactor":1,"owners":["ql_ammo"]},
     {"key":"AMMO_TOTAL_SCALE","kind":"number","role":"fontScale","unit":"%","displayFactor":1,"owners":["ql_ammo"]},
     {"key":"ENABLE_IMPROVED_HINT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_target_shapes"]},
-    {"key":"ENABLE_COMBAT_STATUS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_combat_status"]},
-    {"key":"COMBAT_STATUS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_combat_status"]},
-    {"key":"COMBAT_STATUS_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_combat_status"]},
-    {"key":"COMBAT_STATUS_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_combat_status"]},
+    {"key":"ENABLE_COMBAT_STATUS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
+    {"key":"COMBAT_STATUS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":[]},
+    {"key":"COMBAT_STATUS_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
+    {"key":"COMBAT_STATUS_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
     {"key":"ENABLE_ENEMY_ULT_INDICATOR","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_NICKNAMES","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_nicknames"]},
     {"key":"MINIMAL_MINIMAP_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_minimap_runtime"]},
@@ -1069,7 +1069,7 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"COMPASS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
     {"key":"COMPASS_SPEED_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
     {"key":"ZIP_BOOST_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_zipboost"]},
-    {"key":"COMBAT_STATUS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
+    {"key":"COMBAT_STATUS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":[]},
     {"key":"UNSECURED_SOUL_TIMER_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_unsecured_souls_timer"]},
     {"key":"UNSECURED_SOULS_HUD_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_better_unsecured_hud"]},
     {"key":"KEYBOARD_OVERLAY_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
@@ -1667,6 +1667,12 @@ QOL_SETTINGS_FIELDS.forEach(field => {
     }
 });
 
+// Retired readout keys remain serializable without an active UI/runtime owner.
+for (const key of ["COMBAT_STATUS_HIDE_NORMAL", "COMBAT_STATUS_HIDE_SCOREBOARD"]) {
+    QOL_DEFAULT_CONFIG[key] = 0;
+    QOL_SETTINGS_FIELDS.push({ key, min: 0, max: 1, step: 1, kind: "toggle", role: "toggle", unit: "", displayFactor: 1, owners: [] });
+}
+
 // State visibility is independent of placement and feature content. Defaults
 // approved by the maintainer: neither normal nor TAB state adds suppression.
 for (const [surfaces, prefix, owners] of [
@@ -1683,7 +1689,6 @@ for (const [surfaces, prefix, owners] of [
     ["compass","COMPASS_","ql_compass"],
     ["speed","COMPASS_SPEED_","ql_compass"],
     ["zipBoost","ZIP_BOOST_","ql_zipboost"],
-    ["combatStatus","COMBAT_STATUS_","ql_combat_status"],
     ["unsecuredTimer","UNSECURED_SOUL_TIMER_","ql_unsecured_souls_timer"],
     ["unsecuredSouls","UNSECURED_SOULS_HUD_","ql_better_unsecured_hud"],
     ["keyboard","KEYBOARD_OVERLAY_","ql_keyboard"],

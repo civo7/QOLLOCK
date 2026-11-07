@@ -211,7 +211,7 @@ test("window: renderTab renders layout-driven tab into content list", () => {
     const { QOL } = env.sandbox;
 
     QOL.core.FeatureRegistry.register({
-        id: "ql_combat_status",
+        id: "ql_combat_indicator",
         settings: [
             { key: "ENABLE_COMBAT_INDICATOR", type: "toggle", label: "Combat Indicator", default: false },
         ],

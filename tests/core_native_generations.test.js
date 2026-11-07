@@ -19,6 +19,27 @@ function setup(patch = {}) {
     return { ...env, $, Q, add, tree, refresh: () => Q.core.hud.refreshRootClasses(env.doc.root) };
 }
 
+test("combat evidence reads the global native signal without a shop and follows a living listener replacement", () => {
+    const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), native = env.tree();
+    const listener = env.add(native.core, "QOLCombatStateListener", "GlobalClassListener");
+    listener.AddClass("gInCombat");
+    assert.equal(env.Q.core.hud.isCombatSignalActive(env.root), true);
+    env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
+    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    listener.SetParent(env.add(null, "RetiredListener"));
+    const next = env.add(native.core, "QOLCombatStateListener", "GlobalClassListener");
+    assert.equal(env.Q.core.hud.isCombatSignalActive(env.root), false);
+    env.clock.advance(3500);
+    assert.equal(native.health.BHasClass("combat_indicator_active"), false);
+    next.AddClass("gInCombat"); env.clock.advance(300);
+    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
+    env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
+    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
+    assert.deepEqual(env.clock.errors, []);
+});
+
 test("combat evidence prefers the current living native shop and retries a late verified alert", () => {
     const env = setup(), native = env.tree(); native.alert.AddClass("Visible");
     assert.equal(env.Q.core.hud.isCombatSignalActive(env.root), true);

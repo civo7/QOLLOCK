@@ -22,7 +22,10 @@ test("buff, minimap and Rift countdowns update on the same observed game second"
 
     const registry = Q.core.FeatureRegistry;
     const rejuv = registry.getManifest("ql_rejuv_hud").create({ config: { view: () => ({ ENABLE_BUFF_HUD: 1 }) } });
-    const minimap = registry.getManifest("ql_minimap_timers").create({ config: { view: () => ({ ENABLE_MINIMAP_BUFF_TIMER: 1 }) } });
+    const minimap = registry.getManifest("ql_minimap_timers").create({
+        config: { view: () => ({ ENABLE_MINIMAP_BUFF_TIMER: 1 }) },
+        events: Q.core.EventBus
+    });
     const rift = registry.getManifest("ql_urn_timer").create({ config: { view: () => ({ ENABLE_URN_TIMER: 1 }) } });
     rejuv.onEnable();
     minimap.onEnable();

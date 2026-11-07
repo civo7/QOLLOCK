@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const load = require("./load_settings_environment");
 
 const IDS = ["activeItems", "abilityPoints", "ammo", "stamina", "playerStats", "compass", "speed", "zipBoost",
-    "combatStatus", "unsecuredTimer", "unsecuredSouls", "keyboard", "damageReport", "chat"];
-const PRESENTATION_IDS = ["abilityPoints", "stamina", "playerStats", "compass", "speed", "combatStatus", "keyboard"];
+    "unsecuredTimer", "unsecuredSouls", "keyboard", "damageReport", "chat"];
+const PRESENTATION_IDS = ["abilityPoints", "stamina", "playerStats", "compass", "speed", "keyboard"];
 function setup() {
     const env = load(), q = env.hud.sandbox.global.QOL;
     q.core.App.shutdown();

@@ -33,6 +33,10 @@ declared by the map marker snippets and confirmed by the captured renderer.
 Nested overlay content cannot act as a spawner. The current direct children,
 their live classes and positions are sampled again each update, so moved or
 late markers do not leave a cached spawn state.
+On Bridge positions rotate with the accepted Spinny map angle. The compass event
+updates only the two position vectors between objective polls, leaving labels
+upright and independent offsets intact. Static team/user flip remains CSS-owned.
+The timer instance removes its subscription on disable and ignores old renderers.
 
 Capture countdowns distinguish missing native sources from explicit cleared
 signals. Source replacement must not terminate a running capture merely because

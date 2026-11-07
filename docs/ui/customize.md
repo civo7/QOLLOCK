@@ -419,7 +419,7 @@ one active owner cannot remove the overflow needed by the other. This is a
 source-level clipping fix, not proof that native engine culling is absent.
 Confirm distant offsets, normal gun and Tokamak layouts in the client.
 
-Feature-created Reload, Zip Boost, Active Stats, Combat Status, Compass/Speed
+Feature-created Reload, Zip Boost, Active Stats, Compass/Speed
 and unsecured overlays apply offsets through x/y over their fixed baseline.
 Offset changes no longer enlarge their margins and consume layout space.
 Better Unsecured retains its stored down-positive default-relative adapter;
@@ -567,6 +567,9 @@ custom opacity. Position and state hiding remain on the native owner.
 See [healthbar contracts](../features/ql_healthbar.md).
 Other overall scales that compensate CSS baselines read feature classes from
 `CitadelHud`, not its separate native window root.
+The top bar releases custom presentation in the main hideout so user opacity
+cannot expose the native blue hidden-state wash. The practice room and active
+HUD previews retain their normal presentation; preview CSS clears that wash.
 
 The native souls, inventory, top bar and signature owners use an owned collapse
 style while their visibility setting is off. This cannot be outbid by native

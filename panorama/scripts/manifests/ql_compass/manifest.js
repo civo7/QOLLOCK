@@ -192,6 +192,12 @@
             const imageResolver = QOL.panelCache.createIdResolver("MainImage");
             const layoutStyles = new Map();
             const rotationStyles = P.createNativeStyleOwner();
+            let publishedRotationPanel = null, publishedRotationDegrees = null;
+            function publishRotation(panel, degrees) {
+                if (panel === publishedRotationPanel && degrees === publishedRotationDegrees) return;
+                publishedRotationPanel = panel; publishedRotationDegrees = degrees;
+                ctx.events.emit("minimap_rotation_changed", { panel, degrees });
+            }
             const overlays = P.createOwnedTree();
             let active = false, model = null, rootOwner = null;
             let minimapScope = null;
@@ -468,6 +474,7 @@
                 // transform; CSS transform alone can lose to native code styles.
                 if (!rotationStyles.apply(target, Math.abs(roundedDeg) < 0.001 ? {} :
                     { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                publishRotation(target, roundedDeg);
                 _minimapRotateSmoothedDeg = roundedDeg;
                 _minimapRotateLastUpdateMs = nowMs;
                 _minimapRotateLastHeadingDeg = null;
@@ -588,6 +595,7 @@
 
                 let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 100) / 100;
                 if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                publishRotation(target, roundedDeg);
             }
 
             let _lastRenderedHeadingDeg = null;
@@ -656,6 +664,7 @@
                 // Cleanup must not discover panels: on match exit the minimap
                 // can be absent while the HUD root remains alive.
                 rotationStyles.clear();
+                publishedRotationPanel = publishedRotationDegrees = null;
                 [_minimapFlipClassTarget, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {
                         panel.SetHasClass("qol_minimap_flip_active", false);

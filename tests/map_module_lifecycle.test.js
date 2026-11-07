@@ -49,6 +49,13 @@ function onceFailStyle(panel, property) {
     return () => failures;
 }
 
+test("tunnel overlay clips the unused credit bands while retaining the central map artwork", () => {
+    const sheet = readStyleSource("panorama/styles/features/ql_feat_minimap.css");
+    const rule = sheet.match(/#tunnel_overlay\s*\{([^}]+)\}/)?.[1] || "";
+    assert.match(rule, /clip:\s*rect\(20%,\s*100%,\s*80%,\s*0%\)/);
+    assert.match(rule, /background-size:\s*100% 100%/);
+});
+
 test("minimap reconciles its host once per update while retaining native overwrite recovery", () => {
     const e = fixture();
     e.configure({ ENABLE_ALT_ZOOM: 1, MINIMAP_SMALL_SIZE: 600 });
@@ -569,6 +576,32 @@ function directCompass(e, settings = {}) {
     const create = () => e.Q.core.FeatureRegistry.getManifest("ql_compass").create({ events: e.Q.core.EventBus, id: "ql_compass", config });
     return { feature: create(), create, reads: () => reads };
 }
+
+test("bridge timers follow accepted Spinny rotations between objective polls and ignore retired renderers", () => {
+    const e = fixture(), source = localPlayer(e, e.renderer, 40);
+    e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
+    e.clock.advance(700);
+    const left = e.viewport.FindChildTraverse("QOLMinimapBuffBridgeLeftTimer");
+    const check = (plate, renderer) => {
+        const angle = Number.parseFloat(renderer.style.preTransformRotate2d) * Math.PI / 180;
+        assert.ok(Math.abs(Number.parseFloat(plate.style.marginLeft) + 144 * Math.cos(angle)) < 0.01);
+        assert.ok(Math.abs(Number.parseFloat(plate.style.marginTop) + 144 * Math.sin(angle)) < 0.01);
+        assert.equal(plate.style.preTransformRotate2d, undefined, "labels stay upright");
+    };
+    check(left, e.renderer);
+    source.image.style.preTransformRotate2d = "120deg"; e.clock.advance(50);
+    check(left, e.renderer);
+    e.host.SetParent(e.orphan); const next = e.map(); localPlayer(e, next.renderer, 10); e.clock.advance(900);
+    const current = next.viewport.FindChildTraverse("QOLMinimapBuffBridgeLeftTimer");
+    check(current, next.renderer);
+    const before = current.style.marginTop;
+    e.Q.core.EventBus.emit("ql_compass:minimap_rotation_changed", { panel: e.renderer, degrees: 0 });
+    assert.equal(current.style.marginTop, before);
+    e.Q.core.FeatureRegistry.disable("ql_minimap_timers"); e.clock.advance(20);
+    source.image.style.preTransformRotate2d = "70deg"; e.clock.advance(100);
+    assert.equal(current.IsValid(), false);
+    e.clean();
+});
 
 test("compass translates one tape between graduations and retains heading geometry through wrap and resize", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40);

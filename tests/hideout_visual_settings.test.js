@@ -350,27 +350,6 @@ test("reload label gets its configured style after replacement", () => {
     assert.deepEqual(hud.clock.errors, []);
 });
 
-test("combat status reapplies layout to a recreated overlay", () => {
-    const hud = createHud({ inHideout: true });
-    hud.assertLoaded();
-    const { $, QOL: Q } = hud.sandbox.global;
-    const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
-    $.CreatePanel("Panel", core, "gameplay_hud");
-    Q.core.ConfigStore.set("ql_combat_status", "ENABLE_COMBAT_STATUS", true);
-    Q.core.ConfigStore.set("ql_combat_status", "COMBAT_STATUS_X_OFFSET", 100);
-    hud.clock.advance(500);
-    const first = hud.root.FindChildTraverse("QOLCombatStatusOverlay");
-    assert.ok(first);
-    assert.equal(first.style.x, "100px");
-    first.DeleteAsync(0);
-    hud.clock.advance(500);
-    const replacement = hud.root.FindChildTraverse("QOLCombatStatusOverlay");
-    assert.ok(replacement);
-    assert.notEqual(replacement, first);
-    assert.equal(replacement.style.x, "100px");
-    assert.deepEqual(hud.clock.errors, []);
-});
-
 test("build ID reapplies text and layout to a recreated label", () => {
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();

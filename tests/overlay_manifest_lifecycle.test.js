@@ -150,36 +150,18 @@ for (const scenario of [
     env.clean();
 });
 
-test("combat overlay preserves indicator history, recovers owned labels and transitions phases", () => {
+test("retired combat readout does not affect independent indicator recovery", () => {
     const env = fixture();
-    const { Q, hud, gameplay, add, config, find } = env;
-    const alert = add(gameplay, "InCombatAlert");
-    alert.AddClass("Visible");
-    config({ ENABLE_COMBAT_STATUS: 1, ENABLE_COMBAT_INDICATOR: 1, COMBAT_STATUS_SCALE: 150, COMBAT_STATUS_X_OFFSET: 80 });
-    const overlay = find("QOLCombatStatusOverlay");
-    assert.equal(overlay.style.visibility, "visible");
-    assert.equal(overlay.style.uiScale, "150%");
-    assert.equal(find("QOLCombatStatusState").text, "IN COMBAT");
-    hud.clock.advance(1000);
-    assert.equal(find("QOLCombatStatusTimer").text, "1.0s");
-    const oldLabel = find("QOLCombatStatusState");
-    oldLabel.DeleteAsync(0); hud.clock.advance(250);
-    assert.notEqual(find("QOLCombatStatusState"), oldLabel);
-    assert.equal(find("QOLCombatStatusState").text, "IN COMBAT");
-    alert.RemoveClass("Visible"); hud.clock.advance(250);
-    assert.equal(overlay.BHasClass("phase_recover"), true);
-    assert.equal(find("QOLCombatStatusState").text, "RECOVERING");
-    hud.clock.advance(3200);
-    assert.equal(overlay.BHasClass("phase_idle"), true);
-    alert.AddClass("Visible"); hud.clock.advance(250);
-    Q.core.ConfigStore.set("ql_combat_status", "ENABLE_COMBAT_STATUS", false); hud.clock.advance(1);
+    const { hud, config, find } = env;
+    hud.root.AddClass("InCombat");
+    config({ ENABLE_COMBAT_STATUS: 1, ENABLE_COMBAT_INDICATOR: 1 });
+    hud.clock.advance(300);
     assert.equal(find("QOLCombatStatusOverlay"), null);
     assert.equal(hud.root.BHasClass("combat_indicator_active"), true);
-    alert.RemoveClass("Visible"); hud.clock.advance(500);
-    assert.equal(hud.root.BHasClass("combat_indicator_active"), true, "disabling the readout preserves indicator recovery");
-    hud.clock.advance(3200); assert.equal(hud.root.BHasClass("combat_indicator_active"), false);
-    assert.equal(Object.hasOwn(Q.state, "combatStatus"), false);
-    assert.equal(alert.IsValid(), true);
+    hud.root.RemoveClass("InCombat"); hud.clock.advance(500);
+    assert.equal(hud.root.BHasClass("combat_indicator_active"), true);
+    hud.clock.advance(3200);
+    assert.equal(hud.root.BHasClass("combat_indicator_active"), false);
     env.clean();
 });
 

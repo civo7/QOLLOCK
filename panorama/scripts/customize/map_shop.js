@@ -32,7 +32,7 @@
             f("MINIMAP_BASE_OPACITY", "Opacity"),
             t("MINIMAL_MINIMAP", "Minimalist"),
             f("MINIMAL_MINIMAP_OPACITY", "Minimalist Opacity", null, { when: session => Number(session.value("MINIMAL_MINIMAP")) === 1 }),
-            t("MINIMAP_FIXED_ICON_SIZE", "Fixed Icon Size"), f("MINIMAP_ICON_COLOR", "Icons", "palette"),
+            t("MINIMAP_FIXED_ICON_SIZE", "Fixed Icon Size"), f("MINIMAP_ICON_COLOR", "Map Tint", "palette"),
             t("MINIMAP_FLIP", "Flip"), t("MINIMAP_ROTATE_WITH_PLAYER", "Spinny Mode"),
             t("ENABLE_MINIMAP_ELEVATION_MARKERS", "Elevation Markers"),
             t("ENABLE_MINIMAP_BUFF_TIMER", "Bridge Buff Timer"),

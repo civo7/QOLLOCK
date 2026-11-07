@@ -27,6 +27,7 @@
             { key: "ENABLE_MINIMAP_REJUV_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", type: "toggle" },
+            { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle" },
             { key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", type: "toggle" },
             { key: "ENABLE_TAB_ZOOM", type: "toggle" },
             { key: "ENABLE_ALT_ZOOM", type: "toggle" },
@@ -45,6 +46,7 @@
             let active = false, model = null, rootOwner = null;
             let host = null, anchor = null, renderer = null, panels = null;
             let loop = null, unsubscribeSecond = null;
+            let bridgeSize = 400;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -64,7 +66,7 @@
                 const bridge = buff && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE");
                 const customized = role => geometry[role].x !== 0 || geometry[role].y !== 0 || geometry[role].scale !== 100;
                 return {
-                    geometry, buff, rejuv, bridge,
+                    geometry, buff, rejuv, bridge, spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
                     freePlacement: rejuv && customized("rejuv") || buff &&
                         (bridge ? customized("left") || customized("right") : customized("buff")),
                     midboss: rejuv && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS"),
@@ -192,6 +194,7 @@
             function render(model, observed) {
                 const overlay = ensureOverlay();
                 if (!overlay) return;
+                bridgeSize = observed.size;
                 nativePlacement.retain([host, anchor]);
                 for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
                 // A stable map-sized canvas lets each plate own its position.
@@ -225,8 +228,8 @@
                 for (const [role, direction] of [["left", -1], ["right", 1]]) {
                     const geometry = model.geometry[role];
                     style(panels[role], { width: "48px", height: "18px", margin: "0px", padding: "0px 3px", borderRadius: "4px",
-                        horizontalAlign: "center", verticalAlign: "center", marginLeft: (direction * 144 * observed.size / 400) + "px",
-                        ignoreParentFlow: "true", marginTop: "0px", marginBottom: "0px", marginRight: "0px",
+                        horizontalAlign: "center", verticalAlign: "center", ...bridgeMargins(direction),
+                        ignoreParentFlow: "true", marginBottom: "0px", marginRight: "0px",
                         x: geometry.x + "px", y: -geometry.y + "px",
                         uiScale: geometry.scale + "%", opacity: String(geometry.opacity) });
                     style(overlay[role + "Time"], { fontSize: "11px" });
@@ -251,6 +254,21 @@
                     if (overlay[role + "Time"].text !== text) overlay[role + "Time"].text = text;
                 }
                 show(overlay.root, true);
+            }
+
+            function bridgeMargins(direction, degrees = null) {
+                const rotation = model.spin ? Number.parseFloat(degrees ?? renderer?.style?.preTransformRotate2d) || 0 : 0;
+                const angle = rotation * Math.PI / 180, distance = direction * 144 * bridgeSize / 400;
+                const px = value => (Math.round(value * 1000) / 1000) + "px";
+                return { marginLeft: px(distance * Math.cos(angle)), marginTop: px(distance * Math.sin(angle)) };
+            }
+
+            function onRotationChanged({ panel, degrees }) {
+                if (!active || !model?.bridge || !model.spin || panel !== renderer ||
+                    rootOwner !== P.findHud($.GetContextPanel()) || !P.isAlive(panels?.root)) return;
+                for (const [role, direction] of [["left", -1], ["right", 1]]) {
+                    for (const [key, value] of Object.entries(bridgeMargins(direction, degrees))) U.SetStyleIfChanged(panels[role], key, value);
+                }
             }
 
             function update() {
@@ -281,6 +299,7 @@
 
             function release() {
                 active = false;
+                ctx.events.off("ql_compass:minimap_rotation_changed", onRotationChanged);
                 if (unsubscribeSecond) { unsubscribeSecond(); unsubscribeSecond = null; }
                 if (loop) { loop.stop(); loop = null; }
                 releaseOverlay();
@@ -289,7 +308,9 @@
 
             return {
                 onEnable() {
-                    active = true; refresh();
+                    active = true;
+                    ctx.events.on("ql_compass:minimap_rotation_changed", onRotationChanged);
+                    refresh();
                     unsubscribeSecond = Q.core.time.subscribeGameSecond(update, 1);
                     loop = Q.core.Scheduler.createPollLoop(update, 0.3, id);
                 },

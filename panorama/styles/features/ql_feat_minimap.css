@@ -149,6 +149,8 @@
 #tunnel_overlay
 {
     background-image: url("s2r://panorama/images/minimap/base/mm_tunnel_overlay_png_png.vtex");
+    /* The map paths occupy the center; keep the unused credit bands off HUD. */
+    clip: rect(20%, 100%, 80%, 0%);
     background-size: 100% 100%;
     background-repeat: no-repeat;
     background-position: center;

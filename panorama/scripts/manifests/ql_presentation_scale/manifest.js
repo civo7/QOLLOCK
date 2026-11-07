@@ -5,7 +5,7 @@
     const Q = QOL;
     const P = Q.core.panel;
     const scaled = new Set(["souls", "items", "stamina", "playerStats", "statsList", "speed", "abilityPoints", "damageReport", "quickbuy"]);
-    const opacityOwners = ["abilityPoints", "stamina", "playerStats", "statsList", "compass", "speed", "combatStatus", "keyboard"];
+    const opacityOwners = ["abilityPoints", "stamina", "playerStats", "statsList", "compass", "speed", "keyboard"];
     const positions = new Set(["abilityPoints", "stamina", "statsList", "quickbuy"]);
     const elements = [...new Set([...scaled, ...opacityOwners, ...positions])].map(id => Q.presentation.elements.find(element => element.id === id));
     const opacityKeys = new Map(opacityOwners.map(id => [id,
