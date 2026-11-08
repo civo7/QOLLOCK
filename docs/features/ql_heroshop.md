@@ -17,6 +17,11 @@ shop presentation.
 Offsets retain their existing paired-margin units, and scale applies to the
 native `MainPanel`. Default geometry and opacity release code overrides so native
 training-page layout, simplified-shop CSS and shop animation remain authoritative.
+Shop Stats has independent presentation on `Shop/NavPanel/TestPanel`; its frame
+measures the three native stat components rather than the full-height container.
+Customized stat geometry leaves the navigation flow and releases ancestor clipping;
+defaults restore native flow and styles. The same owner handles late or replaced
+stats panels and releases their styles on disable.
 The owner preserves the native content and navigation hierarchy. Hero-scene,
 shop-stat and quickbuy root flags use the complete HUD configuration projection;
 the existing enhanced-quickbuy toggle is declared here so config load/export keeps

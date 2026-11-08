@@ -572,12 +572,16 @@
                 }
                 if (loop) loop.reschedule(inHideout ? 0.5 : 0.2);
                 const preview = Q.presentation.preview.selected(root, "purchaseNotifications");
-                if (inHideout && !preview) { clearSample(); releaseNative(); return; }
+                const shopPreview = inHideout && (Q.presentation.preview.selected(root, "shop") ||
+                    Q.presentation.preview.selected(root, "shopStats") || Q.presentation.preview.selected(root, "recentPurchases"));
+                if (inHideout && !preview && !shopPreview) { clearSample(); releaseShop(); return; }
                 if (mode !== model.mode) { resetNotifications(); mode = model.mode; }
                 if (!model.shop && !mode) { releaseShop(); return; }
                 resolveSources(root);
                 const purchases = readPurchases();
                 renderShop(purchases);
+                // Shop editing in hideout must apply geometry without delivering purchases.
+                if (inHideout && !preview) { clearSample(); return; }
                 if (!P.isAlive(container) && !preview) { clearSample(); return; }
                 if (mode === 1) renderCentral(purchases, root);
                 else if (mode === 2) renderHeroes(purchases);

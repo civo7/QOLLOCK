@@ -113,6 +113,25 @@ for (const hero of [false, true]) test(`selected purchase sample remains stable 
     env.stop(); env.clean();
 });
 
+test("shop preview in hideout applies presentation without notification delivery and releases on withdrawal", () => {
+    const env = fixture();
+    env.root.AddClass("connectedToHideout"); env.purchase(); env.start();
+    const preview = env.Q.presentation.preview;
+    const canonical = env.Q.core.ConfigAdapter.exportToFlat();
+    env.root.AddClass("QOLCustomizeActive");
+    preview.write(env.root, {}, "shop-preview", env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot()), "recentPurchases");
+    preview.commit(preview.consume(env.root, canonical));
+    env.set({ RECENT_PURCHASES_PANEL_X_OFFSET: 120 }); env.clock.advance(600);
+    assert.equal(env.shop.panel.style.x, "120px");
+    env.purchase(env.shop.list, { time: "01:01" }); env.clock.advance(600);
+    assert.equal(env.feed(), null); assert.equal(env.entries().length, 0);
+    preview.clear(env.root, "shop-preview"); env.clock.advance(600);
+    assert.equal(env.shop.panel.style.x, undefined);
+    assert.equal(!!env.shop.panel.FindChild("PurchaseFiltersContainer"), false, "preview controls retire with the lease");
+    assert.equal(env.shop.panel.FindChild("RecentPurchasesContainer"), env.shop.list);
+    env.stop(); env.clean();
+});
+
 test("purchase sample needs no native history and retires when its lease expires", () => {
     const env = fixture(); env.shop.panel.DeleteAsync(0); env.clock.advance(0); env.start();
     const preview = env.Q.presentation.preview;

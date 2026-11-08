@@ -1,5 +1,13 @@
 /* QOLLOCK overrides for citadel_hud_hero_shop.css; loaded after the native baseline. */
 
+/* Open only the layout ancestors of moved shop surfaces in this component's
+ * own style chain. Native purchase history retains its scrolling clip. */
+.qol_free_shop_placement CitadelHudHeroShop #Shop,
+.qol_free_shop_placement CitadelHudHeroShop #Shop #NavPanel
+{
+    overflow: noclip;
+}
+
 CitadelHudHeroShop #RecentPurchasesPanel
 {
 	visibility: collapse;
@@ -322,12 +330,12 @@ CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel
 {
 	visibility: visible;
 	opacity: 1;
-	margin-left: 110px;
+	margin-left: 20px;
 	ui-scale: 130%;
 	opacity-brush: gradient(linear, 0% 100%, 0% 100%, from(#ffffff), to(#ffffff00));
-	margin-top: 450px;
-	margin-bottom: 0px;
-	vertical-align: top;
+	margin-top: 0px;
+	margin-bottom: 400px;
+	vertical-align: bottom;
 }
 
 .shop_recent_purchases_active #RecentPurchases,

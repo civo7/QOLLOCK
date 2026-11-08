@@ -387,6 +387,13 @@
 
         createSep(list);
         createTitle(list, "Shop Display", null, "shop");
+        if (createRow) {
+            createRow(list, "Hero", "ENABLE_HERO_SCENE_PANEL", "toggle", null, null, null, null);
+            createRow(list, "Minimalist", "ENABLE_SIMPLIFY_SHOP", "toggle", null, null, null, null);
+            createRow(list, "Blur", "DISABLE_SHOP_BLUE", "toggle", null, null, null, [{ invert: true }]);
+        }
+        createSep(list);
+        createTitle(list, "Shop Stats", null, "shopStats");
         if (createSecondaryCheckboxRow) {
             createSecondaryCheckboxRow(
                 list,
@@ -397,11 +404,6 @@
                 "",
                 "Only simplifies the shop stats display."
             );
-        }
-        if (createRow) {
-            createRow(list, "Hero", "ENABLE_HERO_SCENE_PANEL", "toggle", null, null, null, null);
-            createRow(list, "Minimalist", "ENABLE_SIMPLIFY_SHOP", "toggle", null, null, null, null);
-            createRow(list, "Blur", "DISABLE_SHOP_BLUE", "toggle", null, null, null, [{ invert: true }]);
         }
     }
 

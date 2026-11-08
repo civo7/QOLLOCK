@@ -484,7 +484,11 @@
         ["QUICKBUY_X_OFFSET",0],
         ["QUICKBUY_Y_OFFSET",0],
         ["MINIMAP_LOCATION_SCALE",100],
-        ["QUICKBUY_SCALE",100]
+        ["QUICKBUY_SCALE",100],
+        ["SHOP_STATS_X_OFFSET",0],
+        ["SHOP_STATS_Y_OFFSET",0],
+        ["SHOP_STATS_SCALE",100],
+        ["SHOP_STATS_OPACITY",1]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     const keys = new Set(dictionary.map(entry => entry[0]));

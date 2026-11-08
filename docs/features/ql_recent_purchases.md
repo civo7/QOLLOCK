@@ -68,6 +68,10 @@ on selection/lease withdrawal, mode or owner replacement and disable. Hero
 selection measures the sampled container rather than the central-only path.
 Stopped settings
 hooks neither derive configuration nor project presentation.
+Leased Shop, Shop Stats and Recent Purchases edits also permit shop presentation
+in hideout. They do not enable notification delivery there; the separate Item
+Notifications sample lease retains that preview behavior. Ending the shop lease
+releases native purchase styles and owned filter controls through the ordinary hideout gate.
 
 The HUD poll retries a missing native shop panel at a bounded interval instead
 of walking the full HUD on every tick. The existing `engine:shop_opened` signal

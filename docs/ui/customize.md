@@ -7,8 +7,9 @@ Gameplay section headers also expose Customize for their declared surface. These
 entries call the same editor with `start(onStop, {elementId})`. A scoped session
 creates only that element's frame and inspector and hides the full catalog.
 Ammo opens its family frame plus Current and Max Ammo, with a catalog limited
-to those three selections. Its
-key whitelist rejects edits and resets belonging to other elements. Unknown IDs
+to those three selections.
+Shop opens MainPanel, Shop Stats and Recent Purchases as independent selections.
+The session key whitelist rejects edits and resets belonging to other elements. Unknown IDs
 fail before opening or changing HUD state.
 AP and Active Items have no empty standalone subsection in the ordinary HUD
 settings. They remain separate selections in the full Customize catalog.
@@ -72,6 +73,15 @@ retaining its right docking and native dimensions. Independent x/y offsets do
 not consume flow space or overwrite simplified/training margins; zero offsets
 release the flow/alignment overrides. Navigation and recent purchases keep their
 own placement.
+Shop placement overflow rules load through the native shop's own stylesheet;
+the purchase list retains its scrolling clip.
+Shop Stats measures the three native stat components under `NavPanel/TestPanel`,
+excluding the owner's empty full-height space. Its offsets, scale and opacity
+remain independent of MainPanel and purchases, with native ownership restored on
+reset, disable and replacement. Recent Purchases starts along the left HUD edge
+above the compact player stats. During a leased shop edit in hideout, its ordinary
+owner applies geometry and filters without delivering purchase notifications;
+withdrawing the lease restores the ordinary hideout gate.
 Properties exposes the feature's existing content modes, filters and notification lifetime/count
 alongside appearance and visibility. Quick Buy has a scoped action in Shop as well
 as a shortcut in Customize. Its frame measures the compact HUD contents, including

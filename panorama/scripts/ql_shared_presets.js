@@ -1090,7 +1090,11 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"STATS_LIST_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
     {"key":"STATS_LIST_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_presentation_scale"]},
     {"key":"STATS_LIST_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_presentation_scale"]},
-    {"key":"ENABLE_UPDATE_CHECKER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]}
+    {"key":"ENABLE_UPDATE_CHECKER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]},
+    {"key":"SHOP_STATS_X_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
+    {"key":"SHOP_STATS_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
+    {"key":"SHOP_STATS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_heroshop"]},
+    {"key":"SHOP_STATS_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_heroshop"]}
 ];
 
 QOL_CODEC.SerializeSettings = config => WrapConfigForStorage(Object.assign({}, QOL_DEFAULT_CONFIG, QOL_CODEC.ReadSettingsEnvelope(WrapConfigForStorage(config))));
@@ -1537,6 +1541,10 @@ var QOL_DEFAULT_CONFIG = {
         ON_DEATH_GAME_WHACK_A_REM: 0,
         ENABLE_SHOP_STATS: 0,
         ENABLE_SIMPLIFY_SHOP_STATS: 0,
+        SHOP_STATS_X_OFFSET: 0,
+        SHOP_STATS_Y_OFFSET: 0,
+        SHOP_STATS_SCALE: 100,
+        SHOP_STATS_OPACITY: 1,
         HUD_SHOP_ENABLED: 1,
         DISABLE_SHOP_BLUE: 0,
         SHOP_OFFSET_X: 0,

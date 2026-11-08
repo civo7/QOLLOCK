@@ -350,7 +350,7 @@ test("all gameplay entry buttons open their declared element and full Customize 
     const Q = env.global.QOL;
     const tabs = {
         HUD: ["topBar", "bottomBar", "items", "souls", "unsecuredTimer", "unsecuredSouls", "chat", "damageReport"],
-        Shop: ["recentPurchases", "purchaseNotifications", "shop"],
+        Shop: ["recentPurchases", "purchaseNotifications", "shop", "shopStats"],
         Crosshair: ["cooldowns", "activeStats", "damageImpact", "stamina", "ammo", "hitMarker", "reload", "targetShapes"],
         Healthbar: ["healthbar"], Minimap: ["minimap", "minimapAlt", "minimapTab"],
         Overlay: ["keyboard", "zipBoost", "speed", "compass"], UI: ["chat", "damageReport"]
@@ -361,9 +361,10 @@ test("all gameplay entry buttons open their declared element and full Customize 
             activate(env, "QOLCustomizeEntry_" + id);
             assert.equal(Q.ui.customize.isRunning(), true, id);
             const frames = env.em.FindChildrenWithClassTraverse("QOLCustomizeFrame");
-            assert.equal(frames.length, id === "ammo" ? 3 : 1, id);
+            const family = id === "ammo" || id === "shop";
+            assert.equal(frames.length, family ? 3 : 1, id);
             assert.ok(frames.some(frame => frame.id === "QOLCustomizeFrame_" + id));
-            assert.equal(env.em.FindChildTraverse("QOLCustomizeCatalog").visible, id === "ammo");
+            assert.equal(env.em.FindChildTraverse("QOLCustomizeCatalog").visible, family);
             activate(env, "QOLCustomizeCancel"); env.clock.advance(300);
         }
     }

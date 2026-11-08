@@ -88,6 +88,11 @@
             t("DISABLE_SHOP_BLUE", "Blur", { inverted: true }), t("ENABLE_SHOP_STATS", "Shop Stats"),
             t("ENABLE_SIMPLIFY_SHOP_STATS", "Simplify Shop Stats", { when: session => Number(session.value("ENABLE_SHOP_STATS")) === 1 })
         ] },
+        { id: "shopStats", name: "Shop Stats", group: "Shop", path: [...core, "CitadelHudHeroShop", "Shop", "NavPanel", "TestPanel"],
+            measurePanels: target => ["HeroStatsWeapon", "HeroStatsArmor", "HeroStatsTech"]
+                .map(id => QOL.core.panel.findChild(target, id)).filter(QOL.core.panel.isAlive),
+            fields: [toggle("ENABLE_SHOP_STATS"), t("ENABLE_SIMPLIFY_SHOP_STATS", "Simplify Shop Stats"),
+                ...geometry("SHOP_STATS_", true), opacity("SHOP_STATS_")] },
         { id: "quickbuy", name: "Quick Buy", group: "Shop", path: [...lower, "CitadelHudQuickbuy"], scaleKey: "QUICKBUY_SCALE",
             resolve(hud) {
                 const P = QOL.core.panel;
