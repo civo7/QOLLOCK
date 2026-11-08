@@ -92,9 +92,30 @@ test("shop axes use parent coordinates without consuming native flow space at ev
         assert.equal(e.nav.style.x, undefined, "independent navigation/purchases stay native");
         assert.equal(e.main.GetParent(), e.body);
     }
-    e.configure({ SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0 });
+    e.configure({ SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0, SHOP_SCALE: 1 });
     assert.equal(e.main.style.ignoreParentFlow, undefined); assert.equal(e.main.style.horizontalAlign, undefined);
     assert.equal(e.main.style.marginLeft, "50px"); e.clean();
+});
+
+test("shop scale alone leaves native leftward flow so sibling stats retain their owner geometry", () => {
+    const e = fixture();
+    const stats = e.add(e.nav, "TestPanel");
+    stats.style.marginTop = "100px"; stats.style.marginLeft = "15px";
+    e.enable();
+    for (const scale of [0.5, 0.8, 1.35, 3]) {
+        e.configure({ SHOP_SCALE: scale, SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0 });
+        assert.equal(e.main.style.ignoreParentFlow, "true", "scaled MainPanel cannot consume NavPanel's layout space");
+        assert.equal(e.main.style.horizontalAlign, "right");
+        assert.equal(e.main.style.x, undefined); assert.equal(e.main.style.y, undefined);
+        assert.equal(stats.style.x, undefined); assert.equal(stats.style.y, undefined);
+        assert.equal(stats.style.uiScale, undefined);
+        assert.equal(stats.style.marginTop, "100px"); assert.equal(stats.style.marginLeft, "15px");
+        assert.equal(stats.GetParent(), e.nav);
+    }
+    e.configure({ SHOP_SCALE: 1 });
+    assert.equal(e.main.style.ignoreParentFlow, undefined);
+    assert.equal(e.main.style.horizontalAlign, undefined);
+    e.clean();
 });
 
 test("shop presentation reuses the current HUD without searching the shop for Hud", () => {

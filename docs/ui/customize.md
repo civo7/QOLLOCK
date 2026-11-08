@@ -68,10 +68,10 @@ HUD families, overlays, map/shop states and additions in other script contexts.
 
 The shop surface uses `Shop/MainPanel`, while recent purchases use the sibling
 `Shop/NavPanel/RecentPurchasesPanel` from the native shop layout.
-Shop offsets temporarily remove MainPanel from the native leftward flow while
+Shop offsets or scale temporarily remove MainPanel from the native leftward flow while
 retaining its right docking and native dimensions. Independent x/y offsets do
-not consume flow space or overwrite simplified/training margins; zero offsets
-release the flow/alignment overrides. Navigation and recent purchases keep their
+not consume flow space or overwrite simplified/training margins; default offsets
+and scale release the flow/alignment overrides. Navigation and recent purchases keep their
 own placement.
 Shop placement overflow rules load through the native shop's own stylesheet;
 the purchase list retains its scrolling clip.
@@ -82,6 +82,9 @@ reset, disable and replacement. Recent Purchases starts along the left HUD edge
 above the compact player stats. During a leased shop edit in hideout, its ordinary
 owner applies geometry and filters without delivering purchase notifications;
 withdrawing the lease restores the ordinary hideout gate.
+Shop and Recent Purchases selections show an owned example list even when no
+items have been purchased. Its rows and icons stay outside native history and
+retire on selection withdrawal, owner replacement or exit.
 Properties exposes the feature's existing content modes, filters and notification lifetime/count
 alongside appearance and visibility. Quick Buy has a scoped action in Shop as well
 as a shortcut in Customize. Its frame measures the compact HUD contents, including

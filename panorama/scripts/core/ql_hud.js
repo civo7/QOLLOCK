@@ -692,9 +692,10 @@
             moved(["RELOAD_COOLDOWN_X_OFFSET", "RELOAD_COOLDOWN_Y_OFFSET"]));
         const freeShopStatsPlacement = available("ql_heroshop") && Number(cfg?.ENABLE_SHOP_STATS) === 1 &&
             (moved(["SHOP_STATS_X_OFFSET", "SHOP_STATS_Y_OFFSET"]) || (cfg?.SHOP_STATS_SCALE != null && Number(cfg.SHOP_STATS_SCALE) !== 100));
-        const freeShopPlacement = freeShopStatsPlacement || (available("ql_heroshop") && moved(["SHOP_OFFSET_X", "SHOP_OFFSET_Y"])) ||
+        const freeShopPlacement = freeShopStatsPlacement || (available("ql_heroshop") &&
+            (moved(["SHOP_OFFSET_X", "SHOP_OFFSET_Y"]) || Number(cfg?.SHOP_SCALE ?? 1) !== 1)) ||
             (available("ql_recent_purchases") && Number(cfg?.ENABLE_SHOP_RECENT_PURCHASES) === 1 &&
-                moved(["RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET"]));
+                (moved(["RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET"]) || Number(cfg?.RECENT_PURCHASES_PANEL_SCALE ?? 1) !== 1));
         const freeQuickbuyPlacement = available("ql_presentation_scale") && (
             moved(["QUICKBUY_X_OFFSET", "QUICKBUY_Y_OFFSET"]) ||
             (cfg?.QUICKBUY_SCALE != null && Number(cfg.QUICKBUY_SCALE) !== 100));

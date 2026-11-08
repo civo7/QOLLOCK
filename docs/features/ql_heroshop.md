@@ -17,6 +17,9 @@ shop presentation.
 Offsets retain their existing paired-margin units, and scale applies to the
 native `MainPanel`. Default geometry and opacity release code overrides so native
 training-page layout, simplified-shop CSS and shop animation remain authoritative.
+Nondefault offsets or scale remove MainPanel from native leftward flow while
+retaining its right docking, so scale-only edits cannot consume the layout space
+of sibling navigation, shop stats or recent purchases.
 Shop Stats has independent presentation on `Shop/NavPanel/TestPanel`; its frame
 measures the three native stat components rather than the full-height container.
 Customized stat geometry leaves the navigation flow and releases ancestor clipping;

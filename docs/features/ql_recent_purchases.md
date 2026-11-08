@@ -72,6 +72,13 @@ Leased Shop, Shop Stats and Recent Purchases edits also permit shop presentation
 in hideout. They do not enable notification delivery there; the separate Item
 Notifications sample lease retains that preview behavior. Ending the shop lease
 releases native purchase styles and owned filter controls through the ordinary hideout gate.
+Shop and Recent Purchases selections also create a stable example list beside
+the native history, using existing catalog item names and images. A scoped class
+hides native history only during that preview; real rows stay engine-owned and
+are still observed normally. Selection withdrawal, source replacement and disable
+remove the example list with the other owned shop controls. The native shop
+stylesheet explicitly restores recent-purchase icon visibility because current
+native item components collapse the generic `mod_icon` class.
 
 The HUD poll retries a missing native shop panel at a bounded interval instead
 of walking the full HUD on every tick. The existing `engine:shop_opened` signal

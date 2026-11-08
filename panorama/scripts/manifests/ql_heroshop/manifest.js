@@ -57,9 +57,9 @@
                 const hidden = !on(cfg, "HUD_SHOP_ENABLED");
                 const styles = {};
                 // Native #Shop flows left; MainPanel is its only flowing child
-                // and has fixed native dimensions. Leave that flow for offsets
+                // and has fixed native dimensions. Leave that flow for offsets or scale
                 // so margins cannot consume its layout or couple the two axes.
-                if (x !== 0 || y !== 0) {
+                if (x !== 0 || y !== 0 || scale !== 1) {
                     styles.ignoreParentFlow = "true";
                     styles.horizontalAlign = "right";
                     if (x !== 0) styles.x = x + "px";

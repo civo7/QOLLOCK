@@ -350,6 +350,20 @@ CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesContainer
 	height: 160px;
 }
 
+#RecentPurchasesPanel.QOLCustomizeRecentPurchasesPreview #RecentPurchasesContainer
+{
+	visibility: collapse;
+}
+
+#QOLCustomizeRecentPurchasesSample
+{
+	width: 100%;
+	height: 160px;
+	flow-children: up;
+	overflow: squish scroll;
+	padding-right: 25px;
+}
+
 .shop_recent_purchases_active #RecentPurchaseHeroImage,
 CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchaseHeroImage
 {
@@ -371,6 +385,7 @@ CitadelHudHeroShop.shop_recent_purchases_active .recentModPurchaserHero
 .shop_recent_purchases_active .recentPurchase .mod_icon,
 CitadelHudHeroShop.shop_recent_purchases_active .recentPurchase .mod_icon
 {
+	visibility: visible;
 	background-image: none;
 	margin: 0px 5px 0px 0px;
 	border-radius: 2px;

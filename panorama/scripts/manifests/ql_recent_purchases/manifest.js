@@ -108,6 +108,7 @@
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
             let cards = [], cardsReady = false, mapping = false, filterControlsReady = false, filtersVisible = true;
+            let shopSample = null;
             let forceSearch = false, overlapPending = false;
 
             function readModel() {
@@ -175,6 +176,7 @@
             function removeControls() {
                 controlsGeneration++;
                 controlTree.clear(); toggles.clear(); filterControlsReady = false;
+                shopSample = null;
             }
             function releaseShop() { removeControls(); releaseNative(); }
             function resetSources() {
@@ -259,12 +261,39 @@
                 if (ratio !== 1) styles.uiScale = Math.round(baseline * ratio) + "%";
                 return styles;
             }
+            function renderShopSample(wanted) {
+                if (!wanted) {
+                    if (shopSample) controlTree.remove(shopSample);
+                    shopSample = null;
+                    return;
+                }
+                if (P.isAlive(shopSample) && shopSample.GetParent() === shop) return;
+                if (shopSample) controlTree.remove(shopSample);
+                shopSample = controlTree.create("Panel", shop, "QOLCustomizeRecentPurchasesSample");
+                try {
+                    for (const [name, tierName] of [["Mystic Burst", "T1"], ["Focus Lens", "T4"], ["Boundless Spirit", "T4"]]) {
+                        const row = controlTree.create("Panel", shopSample);
+                        row.AddClass("recentPurchase"); row.AddClass("isTechPurchase");
+                        const time = controlTree.create("Label", row); time.AddClass("recentTimePurchased"); time.text = "00:00";
+                        const icon = controlTree.create("Panel", row); icon.AddClass("mod_icon");
+                        icon.style.backgroundImage = icons()[name]; icon.style.washColor = "none";
+                        const label = controlTree.create("Label", row); label.AddClass("recentModPurchaseName"); label.text = name;
+                        const tier = controlTree.create("Label", row); tier.AddClass("recentModTierCost"); tier.text = tierName;
+                    }
+                } catch (error) {
+                    controlTree.remove(shopSample); shopSample = null;
+                    throw error;
+                }
+            }
             function renderShop(purchases) {
                 const usedStyles = new Set(), usedClasses = new Set();
                 if (model.shop && P.isAlive(shop)) {
                     nativeStyles.apply(shop, Q.presentation.visibilityStyles("recentPurchases", QOL.presentation.visibilityConfig(ctx), rootPanel, geometry(model.shopX, model.shopY, model.shopOpacity, model.shopScale, SHOP_SCALE)));
                     usedStyles.add(shop);
                     createControls();
+                    const preview = Q.presentation.preview.selected(rootPanel, "recentPurchases") || Q.presentation.preview.selected(rootPanel, "shop");
+                    renderShopSample(preview);
+                    nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview); usedClasses.add(shop);
                     const context = filterContext();
                     const hiddenClasses = [];
                     for (const filter of filters) {

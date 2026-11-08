@@ -132,6 +132,44 @@ test("shop preview in hideout applies presentation without notification delivery
     env.stop(); env.clean();
 });
 
+test("Recent Purchases has an owned sample without a purchase and never adds preview rows to native history", () => {
+    const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 }); env.start();
+    const preview = env.Q.presentation.preview, canonical = env.Q.core.ConfigAdapter.exportToFlat();
+    const select = id => {
+        env.root.AddClass("QOLCustomizeActive");
+        preview.write(env.root, {}, "shop-sample", env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot()), id);
+        preview.commit(preview.consume(env.root, canonical)); env.clock.advance(600);
+    };
+    select("recentPurchases");
+    const sample = env.shop.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    assert.ok(sample, "empty native history must still have a visible editing footprint");
+    assert.equal(sample.GetChildCount(), 3);
+    assert.equal(env.shop.list.GetChildCount(), 0);
+    for (const row of sample.Children()) {
+        const icon = row.FindChildrenWithClassTraverse("mod_icon")[0]; assert.ok(icon);
+        assert.match(icon.style.backgroundImage, /^url\("s2r:\/\/panorama\/images\/items\//);
+    }
+    env.purchase(); env.clock.advance(600);
+    assert.equal(env.shop.list.GetChildCount(), 1);
+    assert.equal(sample.IsValid(), true, "live history cannot replace the stable sample");
+    select("shop"); assert.equal(sample.IsValid(), true);
+    select("souls");
+    assert.equal(sample.IsValid(), false); assert.equal(env.shop.list.GetChildCount(), 1);
+    assert.equal(env.shop.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    select("recentPurchases");
+    const retiredSample = env.shop.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    env.shop.panel.SetParent(env.retired);
+    const replacement = env.createShop(); env.set({}); env.clock.advance(1);
+    const replacementSample = replacement.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    assert.ok(replacementSample); assert.equal(retiredSample.IsValid(), false);
+    assert.equal(env.shop.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    assert.equal(env.shop.list.GetChildCount(), 1);
+    env.stop();
+    assert.equal(replacementSample.IsValid(), false);
+    assert.equal(replacement.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    env.clean();
+});
+
 test("purchase sample needs no native history and retires when its lease expires", () => {
     const env = fixture(); env.shop.panel.DeleteAsync(0); env.clock.advance(0); env.start();
     const preview = env.Q.presentation.preview;

@@ -38,6 +38,16 @@ test("shop layout exposes the current catalog surfaces and navigation tabs", () 
     }
 });
 
+test("recent purchase icons explicitly remain visible beside the native collapsed mod_icon rules", () => {
+    const shop = read("panorama/styles/citadel_hud_hero_shop.css");
+    for (const file of ["citadel_shop_mod_icon.css", "citadel_shop_mod_view.css"]) {
+        assert.match(ruleBody(read("panorama/styles/base/" + file), ".mod_icon"), /visibility:\s*collapse;/);
+    }
+    const icon = ruleBody(shop, "CitadelHudHeroShop.shop_recent_purchases_active .recentPurchase .mod_icon");
+    assert.match(icon, /visibility:\s*visible;/);
+    assert.doesNotMatch(icon, /!important/);
+});
+
 test("minimalist catalog removes parchment while preserving refreshed controls", () => {
     const shop = read("panorama/styles/citadel_hud_hero_shop.css");
     const filtered = read("panorama/styles/citadel_shop_mods_filtered.css");

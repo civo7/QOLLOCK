@@ -101,6 +101,23 @@ test("shop placement overflow loads in the native shop stylesheet without changi
     assert.deepEqual(match.declarations.map(item => [item.property, item.value]), [["overflow", "noclip"]]);
 });
 
+test("shop and recent purchase scale-only geometry releases their ancestor clipping", () => {
+    const env = setup(), registry = env.Q.core.FeatureRegistry;
+    const refresh = () => env.Q.core.hud.refreshRootClasses(env.root);
+    const free = () => env.root.BHasClass("qol_free_shop_placement");
+    registry.enable("ql_heroshop");
+    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_SCALE", 1.35);
+    refresh(); assert.equal(free(), true);
+    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_SCALE", 1);
+    refresh(); assert.equal(free(), false);
+    env.Q.core.ConfigStore.set("ql_recent_purchases", "ENABLE_SHOP_RECENT_PURCHASES", true);
+    registry.enable("ql_recent_purchases");
+    env.Q.core.ConfigStore.set("ql_recent_purchases", "RECENT_PURCHASES_PANEL_SCALE", 1.5);
+    refresh(); assert.equal(free(), true);
+    registry.disable("ql_recent_purchases"); refresh(); assert.equal(free(), false);
+    assert.deepEqual(env.clock.errors, []);
+});
+
 test("inventory and souls placement release ultrawide clipping only while their geometry owners are active", () => {
     const env = setup(), registry = env.Q.core.FeatureRegistry;
     env.Q.core.ConfigAdapter.loadFromFlat({ ITEMS_X_OFFSET: 0, ITEMS_Y_OFFSET: 0, ITEMS_SCALE: 100,
