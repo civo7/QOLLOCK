@@ -71,53 +71,6 @@ test("Quick Buy overflow opens verified layout owners through their own native s
     assert.deepEqual(match.declarations.map(item => [item.property, item.value]), [["overflow", "noclip"]]);
 });
 
-test("shop overflow projection leaves native scrolling alone and combines geometry owners", () => {
-    const env = setup(), registry = env.Q.core.FeatureRegistry;
-    const refresh = () => env.Q.core.hud.refreshRootClasses(env.root);
-    const unclipped = () => env.root.BHasClass("qol_free_shop_placement");
-    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_OFFSET_X", 1000);
-    registry.enable("ql_heroshop"); refresh(); assert.equal(unclipped(), true);
-    env.Q.core.ConfigStore.set("ql_recent_purchases", "ENABLE_SHOP_RECENT_PURCHASES", true);
-    env.Q.core.ConfigStore.set("ql_recent_purchases", "RECENT_PURCHASES_PANEL_Y_OFFSET", -1500);
-    registry.enable("ql_recent_purchases");
-    registry.disable("ql_heroshop"); refresh(); assert.equal(unclipped(), true);
-    registry.disable("ql_recent_purchases"); refresh(); assert.equal(unclipped(), false);
-    registry.enable("ql_heroshop"); refresh(); assert.equal(unclipped(), true);
-    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_OFFSET_X", 0);
-    refresh(); assert.equal(unclipped(), false);
-    registry.disable("ql_heroshop");
-    assert.deepEqual(env.clock.errors, []);
-});
-
-test("shop placement overflow loads in the native shop stylesheet without changing purchase scrolling", () => {
-    const report = inspect({ root: path.resolve(__dirname, ".."), token: ".qol_free_shop_placement", property: "overflow",
-        layout: "panorama/layout/citadel_hud_hero_shop.xml" });
-    assert.equal(report.matches.length, 1);
-    const match = report.matches[0];
-    assert.equal(match.selectedLayoutRoute, true, "independent shop component must load its geometry styles");
-    assert.equal(match.file, "panorama/styles/features/ql_feat_native_citadel_hud_hero_shop.css");
-    assert.deepEqual(match.selector.split(",").map(selector => selector.trim()),
-        [".qol_free_shop_placement CitadelHudHeroShop #Shop", ".qol_free_shop_placement CitadelHudHeroShop #Shop #NavPanel"]);
-    assert.deepEqual(match.declarations.map(item => [item.property, item.value]), [["overflow", "noclip"]]);
-});
-
-test("shop and recent purchase scale-only geometry releases their ancestor clipping", () => {
-    const env = setup(), registry = env.Q.core.FeatureRegistry;
-    const refresh = () => env.Q.core.hud.refreshRootClasses(env.root);
-    const free = () => env.root.BHasClass("qol_free_shop_placement");
-    registry.enable("ql_heroshop");
-    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_SCALE", 1.35);
-    refresh(); assert.equal(free(), true);
-    env.Q.core.ConfigStore.set("ql_heroshop", "SHOP_SCALE", 1);
-    refresh(); assert.equal(free(), false);
-    env.Q.core.ConfigStore.set("ql_recent_purchases", "ENABLE_SHOP_RECENT_PURCHASES", true);
-    registry.enable("ql_recent_purchases");
-    env.Q.core.ConfigStore.set("ql_recent_purchases", "RECENT_PURCHASES_PANEL_SCALE", 1.5);
-    refresh(); assert.equal(free(), true);
-    registry.disable("ql_recent_purchases"); refresh(); assert.equal(free(), false);
-    assert.deepEqual(env.clock.errors, []);
-});
-
 test("inventory and souls placement release ultrawide clipping only while their geometry owners are active", () => {
     const env = setup(), registry = env.Q.core.FeatureRegistry;
     env.Q.core.ConfigAdapter.loadFromFlat({ ITEMS_X_OFFSET: 0, ITEMS_Y_OFFSET: 0, ITEMS_SCALE: 100,

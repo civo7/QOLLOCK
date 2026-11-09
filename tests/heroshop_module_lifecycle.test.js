@@ -53,7 +53,7 @@ function onceFailStyle(panel, property) {
     return () => attempts;
 }
 
-test("shop defaults preserve native animation and layout, including simplified CSS margins", () => {
+test("shop defaults leave animation and docking to the stylesheet", () => {
     const e = fixture();
     const native = { x: "native opening position", y: "native closing position",
         preTransformScale2d: "native animation scale", transform: "native content transition" };
@@ -61,7 +61,7 @@ test("shop defaults preserve native animation and layout, including simplified C
     Object.assign(e.nativeContent.style, { uiScale: "native content scale", opacity: "native content opacity" });
     e.enable();
     for (const [key, value] of Object.entries(native)) assert.equal(e.main.style[key], value);
-    for (const property of ["marginLeft", "marginRight", "marginTop", "marginBottom", "uiScale", "opacity", "visibility"]) {
+    for (const property of ["marginLeft", "marginRight", "marginTop", "marginBottom", "uiScale", "opacity", "visibility", "ignoreParentFlow", "horizontalAlign"]) {
         assert.equal(e.main.style[property], undefined, `${property} remains native/CSS-owned`);
     }
     e.configure({ ENABLE_SIMPLIFY_SHOP: 1 });
@@ -82,8 +82,8 @@ test("shop axes use parent coordinates without consuming native flow space at ev
     for (const scale of [0.5, 0.8, 1, 1.35, 3]) {
         e.configure({ SHOP_SCALE: scale, SHOP_OFFSET_X: 120, SHOP_OFFSET_Y: 0 });
         assert.equal(e.main.style.x, "120px"); assert.equal(e.main.style.y, undefined);
-        assert.equal(e.main.style.ignoreParentFlow, "true");
-        assert.equal(e.main.style.horizontalAlign, "right", "matches native #Shop flow-children:left docking");
+        assert.equal(e.main.style.ignoreParentFlow, undefined);
+        assert.equal(e.main.style.horizontalAlign, undefined);
         assert.equal(e.main.style.marginLeft, "50px");
         assert.equal(e.main.style.marginRight, undefined); assert.equal(e.main.style.marginBottom, undefined);
         e.configure({ SHOP_OFFSET_Y: 75 });
@@ -93,29 +93,7 @@ test("shop axes use parent coordinates without consuming native flow space at ev
         assert.equal(e.main.GetParent(), e.body);
     }
     e.configure({ SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0, SHOP_SCALE: 1 });
-    assert.equal(e.main.style.ignoreParentFlow, undefined); assert.equal(e.main.style.horizontalAlign, undefined);
     assert.equal(e.main.style.marginLeft, "50px"); e.clean();
-});
-
-test("shop scale alone leaves native leftward flow so sibling stats retain their owner geometry", () => {
-    const e = fixture();
-    const stats = e.add(e.nav, "TestPanel");
-    stats.style.marginTop = "100px"; stats.style.marginLeft = "15px";
-    e.enable();
-    for (const scale of [0.5, 0.8, 1.35, 3]) {
-        e.configure({ SHOP_SCALE: scale, SHOP_OFFSET_X: 0, SHOP_OFFSET_Y: 0 });
-        assert.equal(e.main.style.ignoreParentFlow, "true", "scaled MainPanel cannot consume NavPanel's layout space");
-        assert.equal(e.main.style.horizontalAlign, "right");
-        assert.equal(e.main.style.x, undefined); assert.equal(e.main.style.y, undefined);
-        assert.equal(stats.style.x, undefined); assert.equal(stats.style.y, undefined);
-        assert.equal(stats.style.uiScale, undefined);
-        assert.equal(stats.style.marginTop, "100px"); assert.equal(stats.style.marginLeft, "15px");
-        assert.equal(stats.GetParent(), e.nav);
-    }
-    e.configure({ SHOP_SCALE: 1 });
-    assert.equal(e.main.style.ignoreParentFlow, undefined);
-    assert.equal(e.main.style.horizontalAlign, undefined);
-    e.clean();
 });
 
 test("shop presentation reuses the current HUD without searching the shop for Hud", () => {
@@ -277,7 +255,7 @@ test("shop source replacement retries failed release and does not rewrite stable
     const clear = e.main.ClearPropertyFromCode;
     let releaseAttempts = 0;
     e.main.ClearPropertyFromCode = function(name) {
-        if (name === "ignore-parent-flow" && releaseAttempts++ < 2) return false;
+        if (name === "ui-scale" && releaseAttempts++ < 2) return false;
         return clear.call(this, name);
     };
     e.body.SetParent(e.orphan);
@@ -287,8 +265,7 @@ test("shop source replacement retries failed release and does not rewrite stable
     assert.equal(main.style.uiScale, "115%");
     e.clock.advance(1200);
     assert.ok(releaseAttempts >= 3);
-    assert.equal(e.main.style.ignoreParentFlow, undefined, "retired living owner remains tracked until native cleanup succeeds");
-    assert.equal(e.main.style.uiScale, undefined);
+    assert.equal(e.main.style.uiScale, undefined, "retired living owner remains tracked until native cleanup succeeds");
     assert.equal(e.body.IsValid(), true, "only owned presentation changes are released");
     e.clean();
 });
@@ -299,14 +276,14 @@ test("shop restores native defaults and retries a transient ClearPropertyFromCod
     const clear = e.main.ClearPropertyFromCode;
     let clears = 0;
     e.main.ClearPropertyFromCode = function(name) {
-        if (name === "ignore-parent-flow" && clears++ === 0) return false;
+        if (name === "ui-scale" && clears++ === 0) return false;
         return clear.call(this, name);
     };
     e.configure(baseline);
-    assert.equal(e.main.style.ignoreParentFlow, "true", "failed cleanup remains pending");
+    assert.equal(e.main.style.uiScale, "80%", "failed cleanup remains pending");
     e.clock.advance(1200);
     assert.ok(clears >= 2);
-    for (const property of ["x", "y", "ignoreParentFlow", "horizontalAlign", "uiScale", "opacity"]) {
+    for (const property of ["x", "y", "uiScale", "opacity"]) {
         assert.equal(e.main.style[property], undefined, `${property} is restored through native clearing`);
     }
     e.clean();

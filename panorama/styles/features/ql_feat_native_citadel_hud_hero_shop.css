@@ -1,11 +1,26 @@
 /* QOLLOCK overrides for citadel_hud_hero_shop.css; loaded after the native baseline. */
 
-/* Open only the layout ancestors of moved shop surfaces in this component's
- * own style chain. Native purchase history retains its scrolling clip. */
-.qol_free_shop_placement CitadelHudHeroShop #Shop,
-.qol_free_shop_placement CitadelHudHeroShop #Shop #NavPanel
+/* Keep the shared layout the same at zero and nonzero offsets. Purchase
+ * history remains scrollable inside its own container. */
+CitadelHudHeroShop > #Shop,
+CitadelHudHeroShop > #Shop > #NavPanel
 {
     overflow: noclip;
+}
+
+/* Keep the native leftward flow's right dock without contributing to it. */
+CitadelHudHeroShop > #Shop > #MainPanel
+{
+    ignore-parent-flow: true;
+    horizontal-align: right;
+}
+
+/* Stats was the first child of the down-flowing navigation panel. */
+CitadelHudHeroShop > #Shop > #NavPanel > #TestPanel
+{
+    ignore-parent-flow: true;
+    horizontal-align: left;
+    vertical-align: top;
 }
 
 CitadelHudHeroShop #RecentPurchasesPanel
@@ -310,20 +325,6 @@ CitadelHudHeroShop.simplify_shop_stats_active .hero_stats .GreenUpArrow,CitadelH
 }
 
 /* ── Recent Purchases runtime styles ── */
-
-.shop_recent_purchases_active #NavPanel,
-CitadelHudHeroShop.shop_recent_purchases_active #NavPanel
-{
-	width: 100%;
-}
-
-.shop_recent_purchases_active #HeroScenePanel,
-CitadelHudHeroShop.shop_recent_purchases_active #HeroScenePanel
-{
-	width: 650px;
-    horizontal-align: left;
-}
-
 
 .shop_recent_purchases_active #RecentPurchasesPanel,
 CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel

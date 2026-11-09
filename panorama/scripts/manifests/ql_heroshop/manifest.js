@@ -56,22 +56,14 @@
                 const scale = number(cfg, "SHOP_SCALE"), opacity = U.NormalizeOpacityNumber(cfg.SHOP_OPACITY ?? 1, 1);
                 const hidden = !on(cfg, "HUD_SHOP_ENABLED");
                 const styles = {};
-                // Native #Shop flows left; MainPanel is its only flowing child
-                // and has fixed native dimensions. Leave that flow for offsets or scale
-                // so margins cannot consume its layout or couple the two axes.
-                if (x !== 0 || y !== 0 || scale !== 1) {
-                    styles.ignoreParentFlow = "true";
-                    styles.horizontalAlign = "right";
-                    if (x !== 0) styles.x = x + "px";
-                    if (y !== 0) styles.y = -y + "px";
-                }
+                if (x !== 0) styles.x = x + "px";
+                if (y !== 0) styles.y = -y + "px";
                 if (scale !== 1) styles.uiScale = Math.round(scale * 100) + "%";
                 if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 if (hidden) styles.visibility = "collapse";
                 const statsStyles = {};
                 const statsX = number(cfg, "SHOP_STATS_X_OFFSET"), statsY = number(cfg, "SHOP_STATS_Y_OFFSET");
                 const statsScale = number(cfg, "SHOP_STATS_SCALE"), statsOpacity = number(cfg, "SHOP_STATS_OPACITY");
-                if (statsX !== 0 || statsY !== 0 || statsScale !== 100) statsStyles.ignoreParentFlow = "true";
                 if (statsX !== 0) statsStyles.x = statsX + "px";
                 if (statsY !== 0) statsStyles.y = -statsY + "px";
                 if (statsScale !== 100) statsStyles.uiScale = statsScale + "%";

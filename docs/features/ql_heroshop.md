@@ -14,17 +14,16 @@ readback and retains rejected cleanup, including after disable, without requirin
 another settings change. Stopped hooks and temporary loading roots cannot resume
 shop presentation.
 
-Offsets retain their existing paired-margin units, and scale applies to the
-native `MainPanel`. Default geometry and opacity release code overrides so native
-training-page layout, simplified-shop CSS and shop animation remain authoritative.
-Nondefault offsets or scale remove MainPanel from native leftward flow while
-retaining its right docking, so scale-only edits cannot consume the layout space
-of sibling navigation, shop stats or recent purchases.
+Offsets retain their stored units, and scale applies to the native `MainPanel`.
+Default geometry and opacity release code overrides so training-page margins,
+simplified-shop CSS and shop animation remain authoritative. The shop stylesheet
+keeps MainPanel out of the native leftward flow at all settings, retaining its
+right dock. Shop and NavPanel use the same clipping policy before, during and
+after edits; they do not relayout when a panel first moves away from defaults.
 Shop Stats has independent presentation on `Shop/NavPanel/TestPanel`; its frame
 measures the three native stat components rather than the full-height container.
-Customized stat geometry leaves the navigation flow and releases ancestor clipping;
-defaults restore native flow and styles. The same owner handles late or replaced
-stats panels and releases their styles on disable.
+The stylesheet keeps it outside the navigation flow at all settings. The same
+owner handles late or replaced stats panels and releases code styles on disable.
 The owner preserves the native content and navigation hierarchy. Hero-scene,
 shop-stat and quickbuy root flags use the complete HUD configuration projection;
 the existing enhanced-quickbuy toggle is declared here so config load/export keeps
@@ -76,3 +75,6 @@ config load/export, event bursts and disable/re-enable through the production
 registry. Shop CSS, quickbuy companion and Customize-corner regressions complement
 those checks. Native shop composition, training-page margins, animation, preview
 binding and input still require maintainer compilation/repacking and client checks.
+On 16:9, 16:10 and 21:9, move and resize each of the three shop surfaces from
+defaults, then reset it. Compare the other two panels before and after each edit
+and verify that the purchase list still scrolls.

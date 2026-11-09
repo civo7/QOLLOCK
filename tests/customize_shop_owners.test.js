@@ -32,11 +32,9 @@ test("Shop Customize exposes independent stats geometry, history, reset and save
     assert.equal(stats.style.x, "83px"); assert.equal(stats.style.y, "42px");
     assert.equal(stats.style.uiScale, "135%"); assert.equal(stats.style.opacity, "0.47");
     assert.equal(main.style.x, undefined);
-    assert.equal(e.hud.root.BHasClass("qol_free_shop_placement"), true);
     assert.equal(e.global.MOD_CONFIG.SHOP_STATS_X_OFFSET, 0);
     find("QOLCustomizeReset")._fire("onactivate"); e.clock.advance(1200);
     assert.equal(stats.style.x, undefined); assert.equal(stats.style.uiScale, undefined);
-    assert.equal(e.hud.root.BHasClass("qol_free_shop_placement"), false);
     find("QOLCustomizeUndo")._fire("onactivate"); e.clock.advance(1200);
     assert.equal(stats.style.x, "83px");
     find("QOLCustomizeCancel")._fire("onactivate"); e.clock.advance(1200);
@@ -58,6 +56,52 @@ test("Shop Customize exposes independent stats geometry, history, reset and save
     assert.equal(replacement.style.x, undefined); assert.equal(replacement.style.uiScale, undefined);
     e.hud.sandbox.global.QOL.core.FeatureRegistry.enable("ql_heroshop"); e.clock.advance(1200);
     assert.equal(replacement.style.x, "83px"); assert.equal(replacement.style.uiScale, "135%");
+    assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
+
+test("shop Customize moves and scales each surface without switching the shared layout", () => {
+    const e = load(), Q = e.global.QOL;
+    Q.ui.window.setOpen(true); e.clock.advance(500);
+    const add = (parent, id, classes = []) => parent.addChild(e.doc.create("Panel", { id, classes }));
+    const core = add(e.hud.root, "", ["HudCore"]);
+    const shop = add(add(core, "CitadelHudHeroShop"), "Shop");
+    const nav = add(shop, "NavPanel");
+    const main = add(shop, "MainPanel"), stats = add(nav, "TestPanel"), purchases = add(nav, "RecentPurchasesPanel");
+    add(stats, "HeroStatsWeapon"); add(purchases, "RecentPurchasesContainer");
+    e.hud.root.AddClass("gShopOpen");
+    assert.equal(Q.ui.customize.start(null, { elementId: "shop" }), true);
+    const find = id => e.em.FindChildTraverse(id);
+    const select = id => find("QOLCustomizeSelect_" + id)._fire("onactivate");
+    const edit = (key, value) => {
+        const input = find("QOLCustomize_" + key);
+        input.text = String(value); input._fire("oninputsubmit");
+    };
+    select("shopStats"); find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    select("recentPurchases"); find("QOLCustomize_ENABLE_SHOP_RECENT_PURCHASES")._fire("onactivate");
+    e.clock.advance(1200);
+    const geometry = panel => [panel.style.x, panel.style.y, panel.style.uiScale, panel.style.ignoreParentFlow];
+    const layout = () => [e.hud.root.BHasClass("qol_free_shop_placement"), ...[shop, nav].map(geometry)];
+    const baseline = layout();
+    for (const [id, panel, x, y, scale, renderedScale] of [
+        ["shop", main, "SHOP_OFFSET_X", "SHOP_OFFSET_Y", "SHOP_SCALE", "150%"],
+        ["shopStats", stats, "SHOP_STATS_X_OFFSET", "SHOP_STATS_Y_OFFSET", "SHOP_STATS_SCALE", "150%"],
+        ["recentPurchases", purchases, "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET", "RECENT_PURCHASES_PANEL_SCALE", "195%"]
+    ]) {
+        select(id);
+        const otherPanels = [main, stats, purchases].filter(other => other !== panel);
+        const otherGeometry = otherPanels.map(geometry);
+        edit(x, 120); edit(y, -80); edit(scale, 150);
+        e.clock.advance(1200);
+        assert.deepEqual(layout(), baseline, `${id} leaves shared placement unchanged`);
+        assert.deepEqual(otherPanels.map(geometry), otherGeometry, `${id} leaves the other owners alone`);
+        assert.deepEqual(geometry(panel), ["120px", "80px", renderedScale, undefined]);
+        edit(x, 0); edit(y, 0); edit(scale, 100);
+        e.clock.advance(1200);
+        assert.deepEqual(layout(), baseline);
+        assert.deepEqual(geometry(panel), [undefined, undefined, undefined, undefined]);
+        assert.deepEqual(otherPanels.map(geometry), otherGeometry);
+    }
+    find("QOLCustomizeCancel")._fire("onactivate");
     assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
 });
 

@@ -68,16 +68,15 @@ HUD families, overlays, map/shop states and additions in other script contexts.
 
 The shop surface uses `Shop/MainPanel`, while recent purchases use the sibling
 `Shop/NavPanel/RecentPurchasesPanel` from the native shop layout.
-Shop offsets or scale temporarily remove MainPanel from the native leftward flow while
-retaining its right docking and native dimensions. Independent x/y offsets do
-not consume flow space or overwrite simplified/training margins; default offsets
-and scale release the flow/alignment overrides. Navigation and recent purchases keep their
-own placement.
-Shop placement overflow rules load through the native shop's own stylesheet;
-the purchase list retains its scrolling clip.
+The native shop stylesheet gives MainPanel, Shop Stats and Recent Purchases
+independent docking outside their parents' flow at every setting, including
+defaults. The shared Shop and NavPanel clipping policy and aspect-ratio sizing
+are fixed across edits. Showing purchases does not widen NavPanel. X/Y and
+scale apply to the selected panel and leave the simplified/training margins
+and the purchase list's scrolling clip in place.
 Shop Stats measures the three native stat components under `NavPanel/TestPanel`,
 excluding the owner's empty full-height space. Its offsets, scale and opacity
-remain independent of MainPanel and purchases, with native ownership restored on
+remain independent of MainPanel and purchases, with code overrides released on
 reset, disable and replacement. Recent Purchases starts along the left HUD edge
 above the compact player stats. During a leased shop edit in hideout, its ordinary
 owner applies geometry and filters without delivering purchase notifications;
