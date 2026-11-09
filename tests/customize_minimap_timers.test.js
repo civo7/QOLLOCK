@@ -33,14 +33,15 @@ function timerFixture() {
     const gameplay = add(core, "gameplay_hud");
     const host = add(add(gameplay, "", ["clamp_width"]), "minimap_persp");
     const viewport = add(host, "minimap_container");
-    add(add(viewport, "HudMinimapContainer"), "hud_minimap");
+    const native = add(viewport, "HudMinimapContainer");
+    const renderer = add(native, "hud_minimap");
     Object.assign(g.MOD_CONFIG, { ENABLE_MINIMAP_REJUV_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER: 1 });
     g.SaveAndSync(); e.clock.advance(1200);
     const find = id => e.em.FindChildTraverse(id) || e.hud.root.FindChildTraverse(id);
     const click = id => { assert.ok(find(id), id); find(id)._fire("onactivate"); };
     const edit = (key, value) => { const input = find("QOLCustomize_" + key); assert.ok(input, key);
         input.text = String(value); input._fire("oninputsubmit"); e.clock.advance(800); };
-    return { ...e, g, viewport, find, click, edit };
+    return { ...e, g, viewport, native, renderer, find, click, edit };
 }
 
 test("timer placement keeps fixed insets and uses independent offsets in every mode", () => {
@@ -167,19 +168,29 @@ test("timer sliders, Reset and history survive lost layout and allow a new drag 
 
 test("each timer inspector previews, resets, cancels and saves its own geometry through the codec", () => {
     const e = timerFixture();
-    Object.assign(e.g.MOD_CONFIG, { ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1 }); e.g.SaveAndSync(); e.clock.advance(800);
-    for (const [id, prefix, panelId] of [
+    const surfaces = [
         ["midBossTimer", "MINIMAP_MID_BOSS_", "QOLMinimapRejuvTimer"],
         ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"],
         ["bridgeBuffLeft", "MINIMAP_BRIDGE_LEFT_", "QOLMinimapBuffBridgeLeftTimer"],
         ["bridgeBuffRight", "MINIMAP_BRIDGE_RIGHT_", "QOLMinimapBuffBridgeRightTimer"]
-    ]) {
+    ];
+    for (const [id, prefix, panelId] of surfaces) {
+        e.g.MOD_CONFIG.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE = Number(id.startsWith("bridge"));
+        e.g.SaveAndSync(); e.clock.advance(800);
+        const otherPlates = surfaces.filter(row => row[0] !== id).map(row => e.find(row[2]));
+        const neighbors = [e.viewport.GetParent(), e.viewport, e.native, e.renderer, ...otherPlates];
+        assert.ok(neighbors.every(Boolean));
+        // Clipping classes intentionally change; inline geometry of the map and
+        // other timers must not. Native relayout needs a separate client check.
+        const snapshot = () => neighbors.map(panel => ({ ...panel.style }));
+        const baseline = snapshot();
         assert.equal(e.g.QOL.ui.customize.start(null, { elementId: id }), true, id);
         for (const [suffix, value] of [["X_OFFSET", 20], ["Y_OFFSET", 30], ["SCALE", 150], ["OPACITY", 60]]) e.edit(prefix + suffix, value);
         const panel = e.find(panelId);
         assert.equal(panel.style.uiScale, "150%");
         assert.equal(panel.style.opacity, "0.6");
         assert.equal(panel.style.x, "20px"); assert.equal(panel.style.y, "-30px");
+        assert.deepEqual(snapshot(), baseline, id + " does not write geometry to the map or other timers");
         if (id === "midBossTimer") { assert.equal(panel.style.marginRight, "103px"); assert.equal(panel.style.marginBottom, "58px"); }
         if (id === "buffTimer") { assert.equal(panel.style.marginLeft, "60px"); assert.equal(panel.style.marginBottom, "58px"); }
         if (id === "bridgeBuffLeft") { assert.equal(panel.style.marginLeft, "-144px"); assert.equal(panel.style.marginTop, "0px"); }
@@ -187,10 +198,12 @@ test("each timer inspector previews, resets, cancels and saves its own geometry 
         assert.equal(e.g.MOD_CONFIG[prefix + "SCALE"], 100, "preview stays transient");
         e.click("QOLCustomizeReset"); e.clock.advance(800);
         assert.equal(panel.style.opacity, "1"); assert.equal(panel.style.uiScale, "100%");
+        assert.deepEqual(snapshot(), baseline);
         e.click("QOLCustomizeUndo"); e.clock.advance(800);
         assert.equal(panel.style.opacity, "0.6");
         e.click("QOLCustomizeCancel"); e.clock.advance(800);
         assert.equal(panel.style.opacity, "1");
+        assert.deepEqual(snapshot(), baseline);
         e.g.QOL.ui.customize.start(null, { elementId: id });
         e.edit(prefix + "X_OFFSET", -123); e.edit(prefix + "SCALE", 175);
         e.click("QOLCustomizeApply"); e.clock.advance(800);

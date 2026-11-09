@@ -8,6 +8,16 @@ const activate = (env, id) => { const p = env.em.FindChildTraverse(id); assert.o
 const input = (env, key, value) => { const p = env.em.FindChildTraverse("QOLCustomize_" + key); assert.ok(p, key); p.text = String(value); p._fire("oninputsubmit"); return p; };
 const add = (env, parent, id, classes = []) => parent.addChild(env.doc.create("Panel", { id, classes }));
 
+test("editable position and resize settings belong to one Customize selection", () => {
+    const { global: { QOL: Q } } = load();
+    const owners = new Map();
+    for (const element of Q.presentation.elements) for (const field of element.fields) {
+        if (field.hidden || (!field.axis && !field.resize)) continue;
+        assert.equal(owners.get(field.key), undefined, `${element.id} reuses ${field.key} from another geometry inspector`);
+        owners.set(field.key, element.id);
+    }
+});
+
 test("retired Stat Bonuses cannot be activated by old config or exposed in Customize", () => {
     const env = setup(), g = env.global;
     const Q = env.hud.sandbox.global.QOL;

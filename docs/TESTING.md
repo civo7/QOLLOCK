@@ -137,6 +137,30 @@ cannot establish native DragStart/DragEnd routing. Run `node --test tests/ui_cus
 tests/customize_catalog.test.js` for the editor subset. Modeled dimensions and
 input events do not establish native rendering or interaction.
 
+`customize_catalog.test.js` rejects reused editable position/resize keys across
+selections. `customize_geometry_isolation.test.js` uses live draft delivery in
+the simulator to check edits and resets among Souls/Items/Quick Buy,
+Abilities/Active Items/AP, and Ammo/Reload. The shop and minimap timer suites
+also check neighbors: an edit must not change their inline styles or, for the
+shop, switch the shared layout policy.
+
+After repacking, verify shared layout in the client on 16:9, 16:10 and 21:9:
+keep the same HUD state, move one selection on each axis and change its scale or
+size separately. Compare the other visible selections before the edit and after
+it settles; repeat on Reset. If an unedited panel appears to move, use Panorama
+Debugger measurements of its visible content and ancestors. Compare panels
+within each aspect ratio and test from both default and customized placement.
+
+- Shop: compare the catalog, Shop Stats and Recent Purchases with one another.
+- Lower HUD: compare Souls, Items, Quick Buy and compact Player Stats in gameplay.
+  Also compare Abilities, Active Items and AP with one another.
+- Reticle: compare Ammo and Reload with the crosshair on normal and Tokamak
+  layouts. Moving the Ammo group also moves its digits and rings.
+- Minimap: compare each timer against the map and other plates in ordinary and
+  On Bridge modes. Moving the map itself carries its map-relative overlays.
+- Top Bar: compare the central and per-hero purchase feeds separately. The
+  current central feed is a child of Top Bar; per-hero popups follow their cards.
+
 `tests/customize_rework.test.js` checks canvas-density conversions, padded AP
 targets, magnet candidates and truthful guides, undoable Reset of off-screen
 elements, delayed
