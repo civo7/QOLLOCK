@@ -90,3 +90,21 @@ test("FG full fill covers the alpha opening; reported partial HP retains an empt
     assert.ok(covered(1150 / 1374) < 0.9);
     assert.ok(covered(0.5) > 0.47 && covered(0.5) < 0.53);
 });
+
+test("FG fits the complete rotated frame inside the opacity canvas", () => {
+    const sheet = readStyleSource("panorama/styles/hud_health.css");
+    const placement = readStyleSource("panorama/styles/features/ql_feat_healthbar.css");
+    const rule = (css, selector) => css.match(new RegExp(selector + "\\s*\\{([^}]+)\\}"))?.[1] || "";
+    const canvas = rule(placement, "\\.fg_healthbar_active:not\\(\\.minimalist_healthbar_active\\) #health_and_abilities_container");
+    const border = rule(sheet, "\\.fg_healthbar_active:not\\(\\.minimalist_healthbar_active\\) \\.health_bar_border");
+    const dim = (body, name) => Number(body.match(new RegExp(name + ": (\\d+)px;"))?.[1]);
+    assert.match(border, /horizontal-align: center;/);
+    assert.match(border, /vertical-align: center;/);
+    assert.match(border, /margin: 0px;/);
+    assert.match(border, /transform: rotateZ\(90deg\);/);
+    const frame = rule(sheet, "\\.fg_healthbar_active:not\\(\\.minimalist_healthbar_active\\) #health_bar_frame");
+    assert.ok(dim(frame, "height") <= dim(border, "height"));
+    assert.ok(dim(frame, "width") <= dim(border, "width"));
+    assert.ok(dim(border, "height") <= dim(canvas, "width"));
+    assert.ok(dim(border, "width") <= dim(canvas, "height"));
+});

@@ -777,6 +777,18 @@
 	vertical-align: center;
 }
 
+.combat_indicator_active #HealthRegenAndTotal .healthRegenLabel,
+#HealthRegenAndTotal.combat_indicator_active .healthRegenLabel
+{
+	color: #fa6969;
+}
+
+.combat_indicator_active #HealthRegenAndTotal .healtRegenArrows,
+#HealthRegenAndTotal.combat_indicator_active .healtRegenArrows
+{
+	wash-color: #fa6969;
+}
+
 .klutz_healthbar_active .shieldNumbersContainer
 {
 	margin-top: 80px;

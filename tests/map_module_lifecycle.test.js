@@ -73,6 +73,23 @@ test("minimap reconciles its host once per update while retaining native overwri
     e.clean();
 });
 
+test("minimap state hiding suppresses its separate district label and releases it on disable", () => {
+    const e = fixture();
+    const label = e.add(e.host, "minimap_location");
+    label.style.visibility = "visible";
+    e.configure({ MINIMAP_HIDE_NORMAL: 1 });
+    assert.equal(e.viewport.style.opacity, "0.00");
+    assert.equal(label.style.opacity, "0.00");
+    e.configure({ MINIMAP_HIDE_NORMAL: 0, MINIMAP_HIDE_SCOREBOARD: 1 });
+    assert.equal(label.style.opacity, undefined);
+    e.root.AddClass("gScoreboardOpen");
+    e.Q.core.EventBus.emit("engine:scoreboard_toggle"); e.clock.advance(100);
+    assert.equal(label.style.opacity, "0.00");
+    e.clean();
+    assert.equal(label.style.opacity, undefined);
+    assert.equal(label.style.visibility, "visible", "the native district gate stays independent");
+});
+
 test("minimap decoration rebinds canvas and map_render without a viewport change", () => {
     const e = fixture();
     e.canvas.style.transform = "native icon positioning";

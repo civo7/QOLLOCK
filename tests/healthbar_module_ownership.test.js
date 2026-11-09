@@ -287,7 +287,7 @@ test("healthbar restores native feedback and retries rejected opacity retirement
     const clear = alpha.ClearPropertyFromCode.bind(alpha); let reject = true;
     alpha.ClearPropertyFromCode = property => property === "opacity" && reject ? false : clear(property);
     feature.onDisable();
-    assert.equal(alpha.style.opacity, "0.40");
+    assert.equal(alpha.style.opacity, "1.00");
     reject = false; env.clock.advance(700);
     assert.equal(alpha.style.opacity, undefined); assert.equal(panel.style.x, undefined);
     cfg.PLAYER_HEALTHBAR_OPACITY = 0.2;

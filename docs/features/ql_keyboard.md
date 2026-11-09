@@ -38,7 +38,10 @@ Settings apply `uiScale` to the created layout, retaining original geometry in
 native units. The manifest derives key rectangles on construction/settings
 changes; CSS owns their contents. This uniformly scales keys, glyphs, spacing and
 borders while the outer box retains its configured positioning offsets. Theme, wash and scale
-changes retain bindings. Only the selected action set is instantiated; Full Keys
+changes retain bindings. The bottom-anchored composition box uses the scaled
+layout bounds, so theme and glyph relayout cannot change its placement. A wash
+reset submits neutral white before returning control to native styles.
+Only the selected action set is instantiated; Full Keys
 and layout changes retire the previous generation, including its native bindings.
 Only owned layout geometry, outer wash, visibility and theme classes use the
 shared native-style owner. Rejected writes keep the overlay hidden and schedule

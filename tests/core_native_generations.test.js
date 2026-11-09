@@ -51,6 +51,20 @@ test("combat evidence prefers the current living native shop and retries a late 
     assert.equal(env.Q.getCachedPanel("combatStatusAlertPanel"), null); assert.deepEqual(env.clock.errors, []);
 });
 
+test("combat follows the native announcements and shop classes without a visible alert", () => {
+    const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), native = env.tree();
+    const announcements = env.add(native.gameplay, "CitadelHudGameAnnouncements", "CitadelHudGameAnnouncements");
+    announcements.AddClass("gInCombat");
+    env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
+    assert.equal(native.bars.BHasClass("combat_indicator_active"), true);
+    announcements.RemoveClass("gInCombat");
+    native.shop.AddClass("inCombat"); env.clock.advance(3500);
+    assert.equal(native.bars.BHasClass("combat_indicator_active"), true);
+    native.shop.RemoveClass("inCombat"); env.clock.advance(3500);
+    assert.equal(native.bars.BHasClass("combat_indicator_active"), false);
+    env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
+});
+
 test("combat indicator owns independent recovery and releases living old healthbar targets", () => {
     const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), first = env.tree();
     first.alert.AddClass("Visible"); env.Q.core.FeatureRegistry.enable("ql_combat_indicator");

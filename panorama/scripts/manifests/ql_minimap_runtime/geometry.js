@@ -9,7 +9,7 @@
         const resolver = Q.panelCache.createIdResolver("minimap_persp", {
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }]
         });
-        let host = null;
+        let host = null, location = null;
         let panels = [];
         const owned = P.createNativeStyleOwner();
         let diagnosticPlans = [];
@@ -20,14 +20,16 @@
         function resolve(root) {
             const nextHost = resolver.resolve(root);
             host = nextHost;
+            const nextLocation = P.findChild(host, "minimap_location");
             const container = P.findChild(host, "minimap_container");
             const nativeContainer = P.findChild(container, "HudMinimapContainer");
             // Retain the previous discovery path for a renderer in the viewport.
             const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap");
             const next = [host, container, P.findChild(container, "minimap_frame"), nativeContainer, renderer].filter(P.isAlive);
             const changed = next.length !== panels.length || next.some((panel, index) => panel !== panels[index]);
-            if (changed) {
-                owned.retain(next);
+            if (changed || location !== nextLocation) {
+                location = nextLocation;
+                owned.retain(location ? [...next, location] : next);
                 panels = next;
             }
             return { host, panels, renderer, changed };
@@ -81,6 +83,11 @@
                 complete = applied && complete;
                 if (diagnosticControls) diagnosticPlans.push({ role: role(panel), desired: { ...wantedStyles }, classes, applied });
             }
+            if (location) {
+                // The district label is a sibling of the viewport. Leave its
+                // native district visibility gate and custom placement alone.
+                complete = owned.apply(location, hidden && !diagnosticControls?.releasePlacement ? { opacity: "0.00" } : {}) && complete;
+            }
             return complete;
         }
 
@@ -88,7 +95,7 @@
             diagnosticTargets = retainDiagnosticTargets ? panels : null;
             const complete = owned.clear();
             panels = [];
-            host = null;
+            host = location = null;
             resolver.reset();
             diagnosticPlans = [];
             return complete;

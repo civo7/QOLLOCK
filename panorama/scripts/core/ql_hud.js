@@ -484,7 +484,12 @@
         // Our static listener remains available while the shop is absent.
         const core = _panelHelpers.findChildByClass(hud, "HudCore");
         const listener = _panelHelpers.findChild(core, "QOLCombatStateListener");
-        if (isAlive(listener) && listener.BHasClass("gInCombat")) return true;
+        const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
+        // Native announcements apply gInCombat to the listener's owner.
+        const announcements = _panelHelpers.findChild(gameplay, "CitadelHudGameAnnouncements");
+        if ([hud, core, listener, announcements].some(panel => isAlive(panel) && panel.BHasClass("gInCombat"))) return true;
+        const shop = _panelHelpers.findChild(core, "CitadelHudHeroShop");
+        if (isAlive(shop) && shop.BHasClass("inCombat")) return true;
         if (!combatAlertResolver && Q.panelCache) combatAlertResolver = Q.panelCache.createIdResolver("InCombatAlert", {
             retryMs: 3000,
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroShop", "Shop", "NavPanel"]

@@ -27,9 +27,10 @@ release the previous owner's QOLLOCK classes and receive the accepted config;
 retirement and partial root/ability-class writes retry, including rejected returns and mismatched native readback. Only accepted class writes enter a completed signature; successful members of a partial pass avoid redundant writes. Mode observations bind the
 current supplied HUD instead of inheriting an older live context's cache.
 
-Core reads native combat evidence from its static HudCore global-class listener
-(`gInCombat`), with the current shop alert and retained root signals as compatibility
-sources. `ql_combat_indicator` owns healthbar/root indicator classes and recovery
+Core reads `gInCombat` from the HUD listener, its owner and the native game
+announcements, plus the shop's `inCombat` class. The current shop alert and older
+root signals remain compatibility sources.
+`ql_combat_indicator` owns healthbar/root indicator classes and recovery
 history. The former text readout is retired; historical settings slots remain
 readable and export their defaults without recreating a runtime owner. Reload-circle exception evidence
 also follows the current native progress source. The former unconsumed legacy
@@ -80,7 +81,7 @@ unsecured-souls timer intentionally has no hideout suppression.
 The former always-true custom-context predicate and gameplay-root fallback are
 removed. Content owners resolve their verified native parents and wait when
 those parents are absent; a menu/loading root is not a gameplay anchor. Zip
-boost, unsecured readouts and combat text own their complete
+boost and unsecured readouts own their complete
 created trees through the panel helper, including moved children and rapid
 disable/re-enable generations. New HUDs reset their private observation history.
 

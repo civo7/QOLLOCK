@@ -181,7 +181,9 @@ disable releases the owned geometry without changing saved sizes or offsets.
 Configured Base/Alt/Tab opacity applies to the square viewport, including its map
 overlays. The smaller native host remains opaque: native alpha composition clips
 an enlarged viewport to that host's bounds even with `noclip`. Location labels
-and hints outside the viewport retain their native opacity. Check translucent
+and hints outside the viewport retain their native opacity when the map is
+faded. State hiding also suppresses the separate location label and releases
+that override without changing the native district gate. Check translucent
 views as well as fully opaque views after repacking.
 Check markers, click targets, range circles, Alt/Tab switching and reset in the
 repacked client.

@@ -494,7 +494,13 @@ test("keyboard preserves each selected action list and reacts to geometry/palett
     assert.equal(full.FindChildrenWithClassTraverse("Key").length, 20);
     assert.equal(env.box().style.marginLeft, "70px"); assert.equal(full.style.uiScale, "70%");
     assert.equal(env.overlay().style.washColor, "#010203");
+    let drawnWash = env.overlay().style.washColor;
+    env.overlay().style = new Proxy(env.overlay().style, { set(target, property, value) {
+        if (property === "washColor") drawnWash = value;
+        target[property] = value; return true;
+    } });
     env.cfg.KEYBOARD_OVERLAY_WASH_COLOR = 0; env.feature.onSettingsChanged();
+    assert.equal(drawnWash, "#ffffff", "reset submits a neutral tint before releasing the compositor property");
     assert.equal(env.overlay().style.washColor, undefined);
     env.clock.advance(2000); assert.equal(env.reads(), 3);
     env.feature.onDisable(); env.clock.advance(20); assert.equal(env.overlay(), null); assert.deepEqual(env.clock.errors, []);
@@ -572,9 +578,13 @@ test("keyboard leaves private layout children idle and retires moved created key
 test("keyboard themes update in place and alternate layouts retain native actions and generation cleanup", () => {
     const env = setup(); env.feature.onEnable();
     const original = env.overlay();
+    const box = env.box();
+    assert.equal(box.style.width, "230px");
+    assert.equal(box.style.height, "120px");
     for (let theme = 0; theme < 8; theme++) {
         env.cfg.KEYBOARD_OVERLAY_THEME = theme; env.feature.onSettingsChanged();
         assert.equal(env.overlay(), original, "theme selection does not recreate native bindings");
+        assert.deepEqual([box.style.width, box.style.height], ["230px", "120px"]);
         for (let other = 0; other < 8; other++) assert.equal(env.box().BHasClass("QOLKeyboardTheme" + other), other === theme);
     }
     env.cfg.KEYBOARD_OVERLAY_LAYOUT = 1; env.feature.onSettingsChanged(); env.clock.advance(250);
@@ -673,7 +683,7 @@ test("keyboard keeps a failed wash reset hidden until native clearing succeeds",
     const overlay = env.overlay(), clear = overlay.ClearPropertyFromCode.bind(overlay); let reject = true;
     overlay.ClearPropertyFromCode = property => property === "wash-color" && reject ? false : clear(property);
     env.cfg.KEYBOARD_OVERLAY_WASH_COLOR = 0; env.feature.onSettingsChanged();
-    assert.equal(overlay.style.washColor, "#ff3b47"); assert.equal(overlay.visible, false);
+    assert.equal(overlay.style.washColor, "#ffffff"); assert.equal(overlay.visible, false);
     reject = false; env.clock.advance(350); assert.equal(overlay.style.washColor, undefined); assert.equal(overlay.visible, true);
     env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
 });

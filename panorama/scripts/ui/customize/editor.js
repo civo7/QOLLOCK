@@ -540,11 +540,6 @@
             width: `${Math.round(measured.width)}px`, height: `${Math.round(measured.height)}px`
         }, item.outlineSignature).sig;
         P.setClass(item.frame, "SmallTarget", measured.width < bounds.width || measured.height < bounds.height);
-        const selected = owner.selected?.id === item.id;
-        item.borderSignature = P.syncStyles(item.outline, {
-            border: selected ? "2px solid #7fe5b8" : item.hovered ? "1px solid rgba(127, 229, 184, 0.75)" :
-                owner.showFrames ? "1px solid rgba(127, 229, 184, 0.35)" : "1px solid transparent"
-        }, item.borderSignature).sig;
     }
     function refreshFrames(owner) {
         const view = G.viewport(owner.overlay);
@@ -822,15 +817,10 @@
                 bindDrag(owner, element, frame);
                 frame.SetPanelEvent("onmouseover", () => {
                     if (current !== owner || owner.drag) return;
-                    owner.frames.get(element.id).hovered = true;
                     $.DispatchEvent("UIShowTextTooltip", frame, localize(element.name));
-                    refreshFrames(owner);
                 });
                 frame.SetPanelEvent("onmouseout", () => {
                     $.DispatchEvent("UIHideTextTooltip", frame);
-                    if (current !== owner) return;
-                    owner.frames.get(element.id).hovered = false;
-                    refreshFrames(owner);
                 });
                 const handles = [];
                 let cornerHost = null;

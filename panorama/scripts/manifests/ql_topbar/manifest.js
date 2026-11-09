@@ -57,7 +57,7 @@
             const resolver = QOL.panelCache.createIdResolver("TopBar", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
-            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
+            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             let model = null;
             let loop = null;
             let active = false;

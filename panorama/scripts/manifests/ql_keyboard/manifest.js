@@ -83,7 +83,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils;
-            const styles = P.createNativeStyleOwner();
+            const styles = P.createNativeStyleOwner({ resetValues: { washColor: "#ffffff", opacity: "1.00" } });
             const tree = P.createOwnedTree();
             let generation = null, model = null, retry = null, enabled = false, root = null, lastParent = null;
             const diagnostics = QOL.features.keyboardDiagnostics.create({
@@ -100,7 +100,7 @@
                 const x = Math.round(Number(cfg.KEYBOARD_OVERLAY_X_OFFSET)) || 0;
                 const y = Math.round(Number(cfg.KEYBOARD_OVERLAY_Y_OFFSET)) || 0;
                 return { full, layout, layoutKey: layout + ":" + full,
-                    scale: scale + "%",
+                    scale,
                     themeClasses: Object.fromEntries(Array.from({ length: 8 }, (_, i) => ["QOLKeyboardTheme" + i, i === theme])),
                     wash: P.resolvePaletteColor(cfg.KEYBOARD_OVERLAY_WASH_COLOR),
                     box: { marginLeft: (full ? 70 : 150) + "px", x: x + "px", y: -y + "px" }
@@ -161,10 +161,13 @@
                 const desired = new Map();
                 desired.set(generation.overlay, QOL.presentation.visibilityStyles("keyboard", QOL.presentation.visibilityConfig(ctx), root,
                     model.wash ? { washColor: model.wash } : {}));
-                desired.set(generation.box, model.box);
                 const geometry = generation.geometry;
                 const px = value => Math.round(value * 40) + "px";
-                desired.set(geometry.panel, { uiScale: model.scale, width: px(geometry.width), height: px(geometry.height) });
+                // Anchor the composition box on the layout's explicit scaled
+                // bounds; glyph/theme relayout must not resize the anchor.
+                desired.set(generation.box, { ...model.box, width: px(geometry.width * model.scale / 100),
+                    height: px(geometry.height * model.scale / 100) });
+                desired.set(geometry.panel, { uiScale: model.scale + "%", width: px(geometry.width), height: px(geometry.height) });
                 for (const { panel, x, y, w, h } of geometry.keys) desired.set(panel, {
                     x: px(x + 0.05), y: px(y + 0.05), width: px(w - 0.1), height: px(h - 0.1)
                 });

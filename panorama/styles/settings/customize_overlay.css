@@ -595,6 +595,11 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 	box-shadow: none;
 }
 
+.QOLCustomizeOverlay.ShowFrames .QOLCustomizeOutline
+{
+	border: 1px solid #7fe5b8b3;
+}
+
 .QOLCustomizeOverlay .QOLCustomizeFrame:hover .QOLCustomizeOutline
 {
 	border: 1px solid rgba(102, 204, 153, 0.75);

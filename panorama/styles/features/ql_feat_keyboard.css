@@ -3,6 +3,7 @@
 
 #QOLKeyboardOverlayRoot
 {
+    ignore-parent-flow: true;
     width: 100%;
     height: 100%;
     horizontal-align: left;
@@ -17,7 +18,6 @@
 .keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox
 {
     ignore-parent-flow: true;
-    width: fit-children;
     vertical-align: bottom;
     horizontal-align: left;
     margin-left: 150px;

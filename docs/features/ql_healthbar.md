@@ -37,9 +37,9 @@ instead of running another pulse or clearing the native label. Presentation and 
 signatures are cached only after successful writes; partial writes remain
 retryable. Default presentation never clears unrelated native transforms.
 
-The independent combat indicator reads the shipped HUD's
-`QOLCombatStateListener` (`gInCombat`), with the verified native shop warning as a
-compatibility source. It retains its own recovery interval. The former text
+The independent combat indicator reads `gInCombat` from the HUD listener or
+its owner and the native game announcements. It also recognizes the shop's
+native `inCombat` class and retains its own recovery interval. The former text
 combat-status overlay is retired; its saved keys remain import/export compatible
 but have no runtime or Customize owner.
 
@@ -50,6 +50,8 @@ supply health. Bar/fill colors use `hud_health_bars > .health_bar_line >
 .health_bar_border > health_bar > health_bar_Left`, including the native fill's
 case-sensitive ID. Unreadable number bindings retain the existing native progress
 value/max fallback; unavailable health evidence releases the warning styles.
+At enlarged player-bar scales, the 25% warning pulses the fill color without
+the additional native geometry pulses.
 Shared offsets, appearance and canvas geometry use separate instances of the
 common native-style owner. They observe native readback instead of trusting a
 desired-style signature; rejected retirement remains pending after disable.
@@ -74,6 +76,8 @@ the shipped geometry canvas and the captured native number-container placement.
 Generated heart content is outside those owners. FG and Klutz hide native health
 division lines. FG also hides the health-container modifier icons; the native
 crosshair statuses keep their own presentation.
+The rotated FG frame is centered within the scaled opacity canvas, and its
+health, damage, heal, shield and armor tracks use the same opening.
 
 Minecraft Hearts has a different layout and animation path from the native
 bar. Do not generalize geometry or performance results from mode 0 to it.

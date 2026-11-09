@@ -313,18 +313,13 @@ clock searches. It also covers living verified clock/root replacement, upgrading
 construction fallbacks, equal-second generation notifications, requested-root
 reads and subscription mutation/cancellation.
 
-`core_native_generations.test.js` checks current shop combat evidence, independent
+`core_native_generations.test.js` checks native announcement and shop combat evidence, independent
 indicator recovery and retired native targets, living root class release, partial
 ability-class retries, reload exception source replacement and mode observations.
-The status/indicator regression observes visible phases and class state rather
-than modifying private history through shared State. Native visuals/timing remain
-maintainer client checks.
-
-`combat_status_owner.test.js` exercises the text readout through its lifecycle:
-late native gameplay, reactive geometry, living parent/label replacement, retained
-same-HUD phase history, reset on a new HUD, partial construction/styles and stopped
-hooks. The registry failure case verifies both UI and work cleanup; indicator
-independence remains covered by the combined status/indicator regression.
+The indicator regression observes class state and recovery through production
+hooks. Native visuals and timing remain maintainer client checks.
+`combat_status_owner.test.js` verifies that legacy settings still load without
+creating the retired text overlay, a Customize entry or scheduled work.
 
 `owned_overlay_trees.test.js` exercises production zip/unsecured/stat owners and
 the shared created-tree helper against late native parents, living HUD/scope

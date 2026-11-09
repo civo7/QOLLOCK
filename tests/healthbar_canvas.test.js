@@ -109,6 +109,19 @@ test("healthbar opacity follows the scaled canvas through replacement and releas
     assert.deepEqual(env.clock.errors, []);
 });
 
+test("scaled health warning color pulse does not stack with native geometry pulses", () => {
+    const { env, health, q } = fixture();
+    const cfg = { PLAYER_HEALTHBAR_SCALE: 150, ENABLE_COLOR_WARNING_25: 1 };
+    const update = () => q.healthbar.minimalist.update(env.hud.root, cfg, false);
+    update();
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), true);
+    cfg.PLAYER_HEALTHBAR_SCALE = 100; update();
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), false);
+    cfg.PLAYER_HEALTHBAR_SCALE = 150; update();
+    q.healthbar.resetPlayerStyle(health);
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), false);
+});
+
 test("replaced or not-yet-laid-out health canvas retries unchanged configuration and cleans up", () => {
     const { env, health, canvas, add, q } = fixture();
     const cfg = { PLAYER_HEALTHBAR_SCALE: 200 };

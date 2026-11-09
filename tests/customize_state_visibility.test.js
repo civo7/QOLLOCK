@@ -295,3 +295,37 @@ for (const [id, ownerId, alphaKey, enabled] of [
     Q.core.FeatureRegistry.disable(ownerId); env.clock.advance(1);
     assert.equal(panel.style.opacity, undefined); assert.deepEqual(env.clock.errors, []);
 });
+
+for (const [id, feature, key] of [
+    ["topBar", "ql_topbar", "TOP_BAR_OPACITY"],
+    ["bottomBar", "ql_bottom_bar", "BOTTOM_BAR_OPACITY"],
+    ["activeItems", "ql_bottom_bar", "ACTIVE_ITEMS_OPACITY"],
+    ["healthbar", "ql_healthbar", "PLAYER_HEALTHBAR_OPACITY"]
+]) test(`${id}: returning to native alpha submits a full-opacity frame first`, () => {
+    const env = fixture(), { Q } = env;
+    const element = Q.presentation.elements.find(item => item.id === id);
+    const owner = env.owner(element);
+    const panel = id === "healthbar" ? env.add(owner, "QOLHealthbarGeometry") : owner;
+    const normal = element.fields.find(field => Q.settings.get(field.key).state === "normal").key;
+    const cfg = { ...Q.buildDefaultConfig(), [key]: 0.6 };
+    let drawnAlpha = 1;
+    panel.style = new Proxy(panel.style, { set(target, property, value) {
+        if (property === "opacity") drawnAlpha = Number(value);
+        target[property] = value; return true;
+    } });
+    const instance = Q.core.FeatureRegistry.getManifest(feature).create({
+        id: feature, events: Q.core.EventBus, config: { view: () => cfg }
+    });
+    instance.onEnable();
+    assert.equal(drawnAlpha, 0.6);
+    cfg[key] = 0.8; instance.onSettingsChanged();
+    assert.equal(drawnAlpha, 0.8);
+    cfg[key] = 1; instance.onSettingsChanged();
+    assert.equal(drawnAlpha, 1, "clearing a code style alone may leave the last composed opacity");
+    assert.equal(panel.style.opacity, undefined, "native CSS still owns the final default");
+    if (id === "activeItems") {
+        cfg[normal] = 1; instance.onSettingsChanged(); assert.equal(drawnAlpha, 0);
+        cfg[normal] = 0; instance.onSettingsChanged(); assert.equal(drawnAlpha, 1);
+    }
+    instance.onDisable();
+});

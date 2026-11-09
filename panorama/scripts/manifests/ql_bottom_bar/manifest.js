@@ -21,7 +21,7 @@
         ],
         create(ctx) {
             const panelAPI = QOL.core.panel;
-            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
+            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             let model = null;
             let loop = null;
             let active = false;

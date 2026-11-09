@@ -34,11 +34,15 @@ test("custom hit markers keep normal and critical appearance independent and lea
     assert.equal(e.line(false).style.width, "32px");
     assert.equal(e.line(false).style.backgroundColor, "#112233");
     assert.equal(e.line(true).style.width, "20px"); assert.equal(e.line(true).style.backgroundColor, "yellow");
-    assert.equal(e.line(true).style.boxShadow, "0px 0px 10px red");
+    assert.match(e.line(true).style.boxShadow, /#ff0000/);
+    e.set("ENABLE_CUSTOM_HITMARKER_SHADOW", true);
+    assert.match(e.line(false).style.boxShadow, /#000000/);
+    assert.match(e.line(true).style.boxShadow, /#000000.*#ff0000/, "crit keeps both outline and glow");
     e.set("CUSTOM_HITMARKER_CRIT_SIZE", 12); e.set("CUSTOM_HITMARKER_CRIT_COLOR", 3);
     assert.equal(e.line(true).style.width, "12px");
-    e.set("ENABLE_CUSTOM_HITMARKER_HIDE_GLOW", true); e.set("ENABLE_CUSTOM_HITMARKER_SHADOW", true);
-    assert.match(e.line(true).style.boxShadow, /rgba\(0, 0, 0, 0.6\)/);
+    e.set("ENABLE_CUSTOM_HITMARKER_HIDE_GLOW", true);
+    assert.match(e.line(true).style.boxShadow, /#000000/);
+    assert.doesNotMatch(e.line(true).style.boxShadow, /#ff0000/);
     assert.equal(e.host.BHasClass("show_hit_marker"), false); assert.equal(e.host.BHasClass("show_crit_hit_marker"), false);
     let selected = true; e.Q.presentation.preview.selected = () => selected; e.clock.advance(600);
     assert.equal(e.host.style.opacity, "1");

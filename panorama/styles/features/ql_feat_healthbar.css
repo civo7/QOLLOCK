@@ -438,3 +438,12 @@
     animation-iteration-count: 1;
     animation-timing-function: ease-in;
 }
+
+/* The color warning still pulses the fill. Avoid a second geometry pulse on
+   the already enlarged canvas, which can push content past its bounds. */
+#health_and_abilities_container.qol-scaled-health-warning.localPlayerMidHealth,
+#health_and_abilities_container.qol-scaled-health-warning.localPlayerLowHealth,
+.fg_healthbar_active .qol-scaled-health-warning #QOLFGPortrait.qol_fg_portrait
+{
+    animation-name: none;
+}

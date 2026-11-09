@@ -3,6 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const load = require("./load_settings_environment");
 const startDrag = require("./customize_drag_fixture");
+const { readStyleSource } = require("./helpers/style_source");
+const { compile, matches } = require("./helpers/settings_style_model");
 const click = (env, id) => { const panel = env.em.FindChildTraverse(id); assert.ok(panel, id); panel._fire("onactivate"); };
 const rect = (panel, width, height, x = 0, y = 0) => Object.assign(panel, {
     actuallayoutwidth: width, actuallayoutheight: height, actualxoffset: x, actualyoffset: y
@@ -489,9 +491,14 @@ test("Hide panels changes the actual editor windows; Show frames changes outline
     const frame = env.find("QOLCustomizeFrame_souls");
     const outline = frame.Children().find(child => child.BHasClass("QOLCustomizeOutline"));
     click(env, "QOLCustomizeSelect_stamina");
-    assert.equal(outline.style.border, "1px solid transparent");
-    click(env, "QOLCustomizeToggleFrames"); assert.match(outline.style.border, /0\.35/);
-    click(env, "QOLCustomizeToggleFrames"); assert.equal(outline.style.border, "1px solid transparent");
+    const css = readStyleSource("panorama/styles/settings/customize_overlay.css");
+    const visibleRule = css.match(/^([^\r\n]+\.ShowFrames[^\r\n]*)\s*\{\s*border:\s*1px solid #[0-9a-f]{8};/m);
+    assert.ok(visibleRule, "show frames has a visible border in the settings stylesheet");
+    const visibleOutline = () => matches(compile(visibleRule[1]), outline, new Set());
+    assert.equal(outline.style.border, undefined, "inline styles must not override the outline cascade");
+    assert.equal(visibleOutline(), false);
+    click(env, "QOLCustomizeToggleFrames"); assert.equal(visibleOutline(), true);
+    click(env, "QOLCustomizeToggleFrames"); assert.equal(visibleOutline(), false);
     click(env, "QOLCustomizeTogglePanels");
     assert.equal(env.find("QOLCustomizeTools").visible, false);
     assert.equal(env.find("QOLCustomizeCatalog").visible, false);

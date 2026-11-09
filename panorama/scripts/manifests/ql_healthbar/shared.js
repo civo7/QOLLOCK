@@ -63,6 +63,7 @@
             finalOffsetX: x + mx, finalOffsetY: -y - my,
             finalScale: scale / 100, scaleText: Number((baseline * scale / 100).toFixed(2)) + "%",
             hidden, playerOpacity: opacity, opacityText: opacity.toFixed(2),
+            scaledColorWarning: scale > 100 && QOL.utils.IsCfgEnabled(cfg, "ENABLE_COLOR_WARNING_25"),
             scaleActive: scale !== 100, opacityActive: opacity !== 1,
             scaleOpacityActive: scale !== 100 || opacity !== 1 || hidden
         };
@@ -75,8 +76,8 @@
             if (!record) {
                 record = {
                     offsets: P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true }),
-                    appearance: P.createNativeStyleOwner(),
-                    canvas: P.createNativeStyleOwner(),
+                    appearance: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
+                    canvas: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
                     moved: false, styled: false
                 };
                 owners.set(panel, record);
@@ -131,11 +132,11 @@
                 if (model.opacityActive && !model.hidden) appearance.opacity = model.opacityText;
             }
             record.moved = Object.keys(offsets).length > 0;
-            record.styled = Object.keys(appearance).length > 0 || Object.keys(canvas).length > 0;
+            record.styled = model.scaledColorWarning || Object.keys(appearance).length > 0 || Object.keys(canvas).length > 0;
             // Run all owners even after a rejected write so unrelated retirement
             // can finish; each shared owner retains its own cleanup-only retry.
             const positioned = record.offsets.apply(panel, offsets);
-            const styled = record.appearance.apply(panel, appearance);
+            const styled = record.appearance.apply(panel, appearance, model.scaledColorWarning ? { "qol-scaled-health-warning": true } : {});
             const scaled = target ? record.canvas.apply(target, canvas) : true;
             return positioned && styled && scaled && retired;
         }
