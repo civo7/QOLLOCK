@@ -90,8 +90,9 @@ as a shortcut in Customize. Its frame measures the compact HUD contents, includi
 enhanced prices and upcoming items. Runtime moves and scales the native Quick Buy
 root in gameplay so its bounds travel with its contents. Opening the shop releases
 that geometry; closing it reapplies the HUD placement through the verified shop
-events, with ordinary discovery as recovery. The shop queue and summary retain
-native docking and scrolling. Customized geometry releases ancestor clipping on
+events, with ordinary discovery as recovery. **Quick Buy in Shop** has its own
+position, scale and opacity for the queue and summary together; defaults keep
+their native docking and scrolling. Customized HUD geometry releases ancestor clipping on
 LowerLeft and StatsAndModsContainer through the shared root-class projector.
 Reset or disabling its presentation owner restores native ancestor clipping.
 Customized inventory and souls geometry releases the same LowerLeft/StatsAndMods
@@ -538,7 +539,8 @@ and an observed shop that closes natively is not reopened by cleanup. Commands a
 never transferred to a replacement HUD. Quick Buy edits compact gameplay HUD
 content, so selecting, dragging or resizing it does not open the shop. Switching
 from a session-opened Shop selection to Quick Buy closes that owned shop first;
-an already-open shop remains untouched. Native command execution and ESC/shop
+an already-open shop remains untouched. Quick Buy in Shop follows the shop
+preview lifecycle. Native command execution and ESC/shop
 coexistence require client verification after repack.
 
 `core/ql_customize_preview.js` carries a leased draft through HUD attributes.
@@ -700,7 +702,7 @@ The surface audit retains these capability boundaries:
 | Healthbar variants | Shared placement/scale/opacity and state suppression; variant content and animations stay native or variant-owned. |
 | Ammo digits | Independent text geometry; shared group scale, opacity and state suppression. |
 | Basic/Advanced cooldowns | Shared reference-size/percentage-position contract, separate native/custom renderers and common suppression flags. |
-| Quick Buy | Compact HUD content moves and scales together; the open-shop queue and summary retain native docking. |
+| Quick Buy | Independent gameplay HUD and open-shop presentation; the shop queue and summary share their settings. |
 | Inherited HUD details | Existing feature/content controls; no invented independent geometry or additional state renderer. |
 | World-target indicators and damage numbers | Their actual size, formatting and opacity controls; no screen offsets. |
 | Other contexts, fixed visuals and diagnostics | Existing contextual controls and owner lifetimes; no fabricated screen-level capabilities. |

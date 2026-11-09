@@ -8,6 +8,12 @@
     const t = (key, label, extra = {}) => content(key, label, "toggle", extra);
     const mapHost = [...C.paths.gameplay, { className: "clamp_width" }, "minimap_persp"];
     const mapPath = [...mapHost, "minimap_container"];
+    const quickbuyPath = [...lower, "CitadelHudQuickbuy"];
+    function resolveQuickbuy(hud) {
+        const P = QOL.core.panel;
+        const stats = P.findChild(P.findChildByClass(hud, "HudCore"), "StatsAndModsContainer");
+        return P.findChild(P.findChild(stats, "LowerLeft"), "CitadelHudQuickbuy");
+    }
     function activeMapMode(hud, config) {
         const host = C.findPath(hud, mapHost) || QOL.core.panel.findTraverse(hud, "minimap_persp");
         const active = cls => QOL_UTILS.HasClassInHierarchy(host, cls) || hud.BHasClass(cls);
@@ -93,12 +99,7 @@
                 .map(id => QOL.core.panel.findChild(target, id)).filter(QOL.core.panel.isAlive),
             fields: [toggle("ENABLE_SHOP_STATS"), t("ENABLE_SIMPLIFY_SHOP_STATS", "Simplify Shop Stats"),
                 ...geometry("SHOP_STATS_", true), opacity("SHOP_STATS_")] },
-        { id: "quickbuy", name: "Quick Buy", group: "Shop", path: [...lower, "CitadelHudQuickbuy"], scaleKey: "QUICKBUY_SCALE",
-            resolve(hud) {
-                const P = QOL.core.panel;
-                const stats = P.findChild(P.findChildByClass(hud, "HudCore"), "StatsAndModsContainer");
-                return P.findChild(P.findChild(stats, "LowerLeft"), "CitadelHudQuickbuy");
-            },
+        { id: "quickbuy", name: "Quick Buy", group: "Shop", path: quickbuyPath, scaleKey: "QUICKBUY_SCALE", resolve: resolveQuickbuy,
             // Measure compact contents rather than the screen-height root.
             // Runtime moves the root in gameplay and releases it in shop view.
             measurePanels(target) {
@@ -111,6 +112,19 @@
             content("ENHANCED_QUICKBUY_COUNT", "Enhanced Count", null, { when: session => Number(session.value("DISABLE_QUICK_BUY")) !== 1 && Number(session.value("ENABLE_ENHANCED_QUICKBUY")) === 1 }),
             t("ENABLE_QUICKBUY_CLICK_TO_NOTIFY", "Click to Notify")
         ] },
+        { id: "shopQuickbuy", name: "Quick Buy in Shop", group: "Shop", path: quickbuyPath,
+            scaleKey: "SHOP_QUICKBUY_SCALE", resolve: resolveQuickbuy,
+            available: (hud, config) => hud.BHasClass("gShopOpen") && Number(config.DISABLE_QUICK_BUY) !== 1,
+            presentationPanels(target) {
+                const P = QOL.core.panel;
+                return [P.findChild(target, "QuickBuyQueueContainer"), P.findChildByClass(target, "QuickbuyShopSummaryContainer")];
+            },
+            measurePanels(target) {
+                const [queue, summary] = this.presentationPanels(target);
+                if (!target.BHasClass("gQuickbuyShopShowQueue")) return [summary];
+                return [QOL.core.panel.findChildByClass(queue, "QuickbuyQueueOuter"), summary];
+            },
+            fields: [...geometry("SHOP_QUICKBUY_", true), opacity("SHOP_QUICKBUY_")] },
         { id: "recentPurchases", name: "Recent Purchases", group: "Shop", path: [...core, "CitadelHudHeroShop", "Shop", "NavPanel", "RecentPurchasesPanel"], fields: [
             toggle("ENABLE_SHOP_RECENT_PURCHASES"), ...geometry("RECENT_PURCHASES_PANEL_", true), opacity("RECENT_PURCHASES_PANEL_")
         ] },

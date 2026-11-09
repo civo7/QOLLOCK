@@ -366,6 +366,7 @@
         if (createRow) {
             createRow(list, "Click to Notify", "ENABLE_QUICKBUY_CLICK_TO_NOTIFY", "toggle", null, null, null, null);
         }
+        createTitle(list, "Quick Buy in Shop", null, "shopQuickbuy");
 
         createSep(list);
 

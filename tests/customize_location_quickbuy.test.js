@@ -53,6 +53,38 @@ function recordShopCommands(env) {
     return commands;
 }
 
+test("shop Quick Buy previews and saves separate geometry for the summary and queue", () => {
+    const e = fixture("quickbuy");
+    const { owner, targets, shop: queue } = e.make();
+    const summary = owner.FindChildrenWithClassTraverse("QuickbuyShopSummaryContainer")[0];
+    const queueContents = e.add(queue, "", ["QuickbuyQueueOuter"]);
+    for (const panel of [queue, summary]) Object.assign(panel, { actuallayoutwidth: 160, actuallayoutheight: 60 });
+    Object.assign(queueContents, { actuallayoutwidth: 200, actuallayoutheight: 200, actualyoffset: 60 });
+    const commands = recordShopCommands(e);
+    e.Q.ui.window.setActiveTabAndRefresh("Shop"); e.clock.advance(300);
+    e.activate("QOLCustomizeEntry_shopQuickbuy");
+    assert.deepEqual(commands, ["citadel_open_hero_sheet"]);
+    const frame = e.find("QOLCustomizeFrame_shopQuickbuy");
+    assert.equal(frame.style.height, "60px", "a closed queue has no edit frame");
+    owner.AddClass("gQuickbuyShopShowQueue"); e.clock.advance(300);
+    assert.equal(frame.style.height, "260px", "opening the queue extends the shared frame to the visible contents");
+    for (const [suffix, value] of [["X_OFFSET", 75], ["Y_OFFSET", 40], ["SCALE", 135], ["OPACITY", 47]]) e.edit("SHOP_QUICKBUY_" + suffix, value);
+    e.clock.advance(1200);
+    const presentation = panel => [panel.style.x, panel.style.y, panel.style.uiScale, panel.style.opacity];
+    for (const panel of [queue, summary]) assert.deepEqual(presentation(panel), ["75px", "-40px", "135%", "0.47"]);
+    for (const panel of [owner, ...targets]) assert.deepEqual(presentation(panel), [undefined, undefined, undefined, undefined]);
+    e.activate("QOLCustomizeApply"); e.clock.advance(1200);
+    assert.equal(e.g.MOD_CONFIG.SHOP_QUICKBUY_X_OFFSET, 75);
+    assert.equal(e.g.MOD_CONFIG.QUICKBUY_X_OFFSET, 0);
+    const imported = e.Q.ui.modal.tryApplyImportStringWithDiagnostics(e.Q.ui.configTab.getCurrentExportSettingsString());
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig.SHOP_QUICKBUY_OPACITY, 0.47);
+    assert.equal(e.hud.root.BHasClass("gShopOpen"), false);
+    for (const panel of [queue, summary]) assert.deepEqual(presentation(panel), [undefined, undefined, undefined, undefined]);
+    e.hud.root.AddClass("gShopOpen"); e.clock.advance(600);
+    assert.deepEqual(presentation(queue), ["75px", "-40px", "135%", "0.47"]);
+});
+
 for (const entry of ["section", "shortcut", "catalog", "frame", "drag", "resize"]) {
     test(`Quick Buy ${entry} keeps the shop closed while selecting and moving compact HUD content`, () => {
         const e = fixture("quickbuy"), { Q, clock } = e;

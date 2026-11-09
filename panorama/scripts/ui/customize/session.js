@@ -5,7 +5,7 @@
     const P = Q.core.panel;
     let nextToken = 0;
     const scopedElements = element => {
-        if (element.id === "shop") return Q.presentation.elements.filter(item => ["shop", "shopStats", "recentPurchases"].includes(item.id));
+        if (element.id === "shop") return Q.presentation.elements.filter(item => ["shop", "shopStats", "recentPurchases", "shopQuickbuy"].includes(item.id));
         return ["ammo", "playerStats"].includes(element.id)
             ? [element, ...Q.presentation.elements.filter(item => item.parentId === element.id)] : [element];
     };

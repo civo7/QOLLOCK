@@ -4,9 +4,9 @@
     "use strict";
     const Q = QOL;
     const P = Q.core.panel;
-    const scaled = new Set(["souls", "items", "stamina", "playerStats", "statsList", "speed", "abilityPoints", "damageReport", "quickbuy"]);
-    const opacityOwners = ["abilityPoints", "stamina", "playerStats", "statsList", "compass", "speed", "keyboard"];
-    const positions = new Set(["abilityPoints", "stamina", "statsList", "quickbuy"]);
+    const scaled = new Set(["souls", "items", "stamina", "playerStats", "statsList", "speed", "abilityPoints", "damageReport", "quickbuy", "shopQuickbuy"]);
+    const opacityOwners = ["abilityPoints", "stamina", "playerStats", "statsList", "compass", "speed", "keyboard", "shopQuickbuy"];
+    const positions = new Set(["abilityPoints", "stamina", "statsList", "quickbuy", "shopQuickbuy"]);
     const elements = [...new Set([...scaled, ...opacityOwners, ...positions])].map(id => Q.presentation.elements.find(element => element.id === id));
     const opacityKeys = new Map(opacityOwners.map(id => [id,
         elements.find(element => element.id === id).fields.find(field => Q.settings.get(field.key).role === "opacity").key]));
@@ -31,7 +31,7 @@
         ])],
         create(ctx) {
             const geometryStyles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true });
-            const opacityStyles = P.createNativeStyleOwner();
+            const opacityStyles = P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } });
             let loop = null;
             let shopUpdate = null;
             let active = false;
@@ -44,9 +44,9 @@
                 const geometryPanels = [];
                 for (const element of elements) {
                     // Move Quick Buy's native bounds with its contents in the
-                    // gameplay HUD. Release the root in shop view so its queue
-                    // and summary keep native docking, scale and hit targets.
+                    // gameplay HUD. In the shop, use only the queue and summary.
                     if (element.id === "quickbuy" && hud?.BHasClass("gShopOpen")) continue;
+                    if (element.id === "shopQuickbuy" && (!hud || !element.available(hud, cfg))) continue;
                     const value = scaled.has(element.id) ? QOL.settings.readNumber(element.scaleKey, cfg[element.scaleKey]) / 100 : 1;
                     const alpha = opacityKeys.has(element.id)
                         ? QOL_UTILS.NormalizeOpacityNumber(cfg[opacityKeys.get(element.id)] ?? 1, 1) : 1;
@@ -58,12 +58,12 @@
                     if (!hud || (value === 1 && !moved && alpha === 1 && !hidden)) continue;
                     const owner = Q.presentation.resolve(element, hud, cfg);
                     const panel = Q.presentation.scaleTarget(element, owner);
+                    const shopQuickbuy = element.id === "shopQuickbuy" ? element.presentationPanels(owner) : null;
                     if (alpha !== 1 || hidden) {
                         // Stats visibility is owned on the outer wrapper. Apply
                         // custom opacity only to the compact block, never over
                         // the wrapper's conditional opacity=0.
-                        const targets = element.id === "playerStats" ? [P.findChild(owner, "HudStatBlock")]
-                            : element.id === "ammo" && P.isAlive(owner) ? element.measurePanels(owner) : [panel];
+                        const targets = shopQuickbuy || (element.id === "playerStats" ? [P.findChild(owner, "HudStatBlock")] : [panel]);
                         for (const target of targets.filter(P.isAlive)) {
                             opacityStyles.apply(target, { opacity: (hidden ? 0 : alpha).toFixed(2) });
                             opacityPanels.push(target);
@@ -79,7 +79,7 @@
                     if (Object.keys(styles).length) {
                         // Native active-player-stats XML keeps particle effects
                         // beside HudStatBlock; scale or hide them with it.
-                        const targets = element.id === "playerStats" ? [panel, P.findChild(owner, "CoreStatFXLayer")] : [panel];
+                        const targets = shopQuickbuy || (element.id === "playerStats" ? [panel, P.findChild(owner, "CoreStatFXLayer")] : [panel]);
                         for (const target of targets.filter(P.isAlive)) {
                             let targetStyles = styles;
                             if (element.id === "playerStats" && target !== panel) {

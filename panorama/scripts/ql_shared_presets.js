@@ -1094,7 +1094,11 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"SHOP_STATS_X_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
     {"key":"SHOP_STATS_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
     {"key":"SHOP_STATS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_heroshop"]},
-    {"key":"SHOP_STATS_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_heroshop"]}
+    {"key":"SHOP_STATS_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_heroshop"]},
+    {"key":"SHOP_QUICKBUY_X_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
+    {"key":"SHOP_QUICKBUY_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
+    {"key":"SHOP_QUICKBUY_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_presentation_scale"]},
+    {"key":"SHOP_QUICKBUY_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_presentation_scale"]}
 ];
 
 QOL_CODEC.SerializeSettings = config => WrapConfigForStorage(Object.assign({}, QOL_DEFAULT_CONFIG, QOL_CODEC.ReadSettingsEnvelope(WrapConfigForStorage(config))));
@@ -1292,6 +1296,10 @@ var QOL_DEFAULT_CONFIG = {
         QUICKBUY_Y_OFFSET: 0,
         MINIMAP_LOCATION_SCALE: 100,
         QUICKBUY_SCALE: 100,
+        SHOP_QUICKBUY_X_OFFSET: 0,
+        SHOP_QUICKBUY_Y_OFFSET: 0,
+        SHOP_QUICKBUY_SCALE: 100,
+        SHOP_QUICKBUY_OPACITY: 1,
         MINIMAP_LARGE_SIZE: 750,
         ZOOM_X_OFFSET: 0,
         ZOOM_Y_OFFSET: 0,
