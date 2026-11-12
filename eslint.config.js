@@ -438,6 +438,7 @@ const BUG_RULES = {
     "no-dupe-keys": "error",
     "no-dupe-args": "error",
     "no-duplicate-case": "error",
+    "no-redeclare": ["error", { builtinGlobals: false }],
     "no-func-assign": "error",
     "no-cond-assign": ["error", "except-parens"],
     "no-constant-condition": ["error", { checkLoops: false }],
