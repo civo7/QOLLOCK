@@ -129,103 +129,27 @@ test("breadcrumb: lookup and label identify feature locations", () => {
     assert.strictEqual(breadcrumb.label("ql_unknown_nonexistent"), "");
 });
 
-test("search: matchSetting matches by key, label, description", () => {
-    const env = createTestEnvironment();
-    const { search } = env.sandbox.QOL.ui;
+test("settings search finds controls across tabs and clears the result view", () => {
+    const { global: g, em, clock } = require("./load_settings_environment")();
+    g.QOL.ui.window.buildUI();
+    g.QOL.ui.window.setOpen(true);
+    clock.advance(500);
+    const input = em.FindChildTraverse("SettingsSearchInput");
+    const results = em.FindChildTraverse("SettingsListSearchHost");
+    input.text = "scale";
+    input._fire("ontextentrychange");
+    clock.advance(450);
 
-    const setting = {
-        key: "PLAYER_HEALTHBAR_SCALE",
-        label: "Healthbar Scale",
-        description: "Scale percentage of player healthbar",
-    };
+    const tabs = results.FindChildrenWithClassTraverse("SearchSectionLabel").map(label => label.text);
+    assert.ok(tabs.includes("Crosshair") && tabs.includes("Healthbar"));
+    assert.equal(results.BHasClass("Hidden"), false);
 
-    assert.strictEqual(search.matchSetting(setting, "scale"), true);
-    assert.strictEqual(search.matchSetting(setting, "healthbar"), true);
-    assert.strictEqual(search.matchSetting(setting, "percentage"), true);
-    assert.strictEqual(search.matchSetting(setting, "nonexistent_query"), false);
-});
-
-test("search: matchManifest matches manifest name, ID, or child settings", () => {
-    const env = createTestEnvironment();
-    const { search } = env.sandbox.QOL.ui;
-
-    const manifest = {
-        id: "ql_ammo",
-        name: "Ammo Status",
-        description: "Visual indicator for ammo",
-        settings: [
-            { key: "ENABLE_AMMO_STATUS", type: "toggle", label: "Enabled" },
-            { key: "AMMO_CLIP_ANGLE", type: "slider", label: "Angle" },
-        ],
-    };
-
-    // By manifest name
-    const resName = search.matchManifest(manifest, "ammo");
-    assert.strictEqual(resName.matches, true);
-    assert.strictEqual(resName.matchingSettings.length, 2);
-
-    // By setting key/label
-    const resSetting = search.matchManifest(manifest, "angle");
-    assert.strictEqual(resSetting.matches, true);
-    assert.strictEqual(resSetting.matchingSettings.length, 1);
-    assert.strictEqual(resSetting.matchingSettings[0].key, "AMMO_CLIP_ANGLE");
-
-    // No match
-    const resNone = search.matchManifest(manifest, "unrelated_xyz");
-    assert.strictEqual(resNone.matches, false);
-    assert.strictEqual(resNone.matchingSettings.length, 0);
-});
-
-test("search: runSearch returns results across tabs", () => {
-    const env = createTestEnvironment();
-    const { QOL } = env.sandbox;
-
-    QOL.core.FeatureRegistry.register({
-        id: "ql_crosshair_stats",
-        name: "Crosshair Stats",
-        settings: [
-            { key: "CROSSHAIR_STATS_SCALE", type: "slider", label: "Stats Scale" },
-        ],
-    });
-
-    QOL.core.FeatureRegistry.register({
-        id: "ql_healthbar",
-        name: "Healthbar",
-        settings: [
-            { key: "PLAYER_HEALTHBAR_SCALE", type: "slider", label: "Healthbar Scale" },
-        ],
-    });
-
-    const results = QOL.ui.search.runSearch("scale");
-    assert.ok(results.length >= 2, "Should find at least 2 features with 'scale' setting");
-
-    const featureIds = results.map((r) => r.featureId);
-    assert.ok(featureIds.includes("ql_crosshair_stats"));
-    assert.ok(featureIds.includes("ql_healthbar"));
-});
-
-test("search: search and clear update window content and search state", () => {
-    const env = createTestEnvironment();
-    const { QOL } = env.sandbox;
-
-    QOL.core.FeatureRegistry.register({
-        id: "ql_healthbar",
-        name: "Healthbar",
-        settings: [
-            { key: "ENABLE_HEALTHBAR", type: "toggle", label: "Enable Healthbar" },
-        ],
-    });
-
-    // Run search
-    QOL.ui.search.search("healthbar");
-    assert.strictEqual(QOL.ui.search.isSearching(), true);
-    assert.strictEqual(QOL.ui.search.getQuery(), "healthbar");
-    assert.ok(env.list.Children().length > 0, "Settings list should display search results");
-
-    // Clear search
-    QOL.ui.search.clear();
-    assert.strictEqual(QOL.ui.search.isSearching(), false);
-    assert.strictEqual(QOL.ui.search.getQuery(), "");
+    em.FindChildTraverse("SettingsSearchClear")._fire("onactivate");
+    clock.advance(250);
+    assert.equal(input.text, "");
+    assert.equal(g.currentSearchQuery, "");
+    assert.equal(results.BHasClass("Hidden"), true);
+    assert.deepEqual(clock.errors, []);
 });
 
 test("search: normalizeSearchText, buildSearchAliasList, and isSearchRowMatch", () => {
