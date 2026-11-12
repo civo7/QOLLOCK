@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore, gameplay, lowerLeft, pregameHeroOwner, crosshair: mountCrosshair } = require("./native_hud_fixture");
 const loadSettingsEnvironment = require("./load_settings_environment");
 
 // Only the ownership path from the shipped hud_health / gold XML is modeled.
@@ -13,17 +14,18 @@ function fixture(env) {
         if (cls) p.AddClass(cls);
         return p;
     }
-    const health = add(hud.root, "health_and_abilities_container");
+    const $ = hud.sandbox.global.$;
+    const health = add(gameplay($, hud.root), "health_and_abilities_container");
     Object.assign(health, { actuallayoutwidth: 300, actuallayoutheight: 456, actualuiscale_x: 1.2, actualuiscale_y: 1.2 });
     const geometry = add(health, "QOLHealthbarGeometry");
     const bars = add(geometry, "hud_health_bars");
     const border = add(bars, "", "health_bar_border");
-    const gold = add(hud.root, "gold_and_ap_container");
+    const gold = add(lowerLeft($, hud.root), "gold_and_ap_container");
     add(gold, "Before");
     const portrait = add(gold, "LevelAmount");
     add(portrait, "HeroImage");
     add(gold, "After");
-    const crosshair = add(hud.root, "crosshair");
+    const crosshair = mountCrosshair($, hud.root);
     const dash = add(crosshair, "", "citadel_ability_dash");
     dash.AddClass("hero_atlas");
     const imageCalls = [];
@@ -142,8 +144,7 @@ test("FG uses the native pregame hero before crosshair creation and in hero test
     const env = loadSettingsEnvironment();
     const { border, crosshair, add, imageCalls } = fixture(env);
     const hud = env.hud.root;
-    const pregame = add(hud, "Pregame");
-    const reveal = add(pregame, "", "HeroLoaded");
+    const reveal = pregameHeroOwner(env.hud.sandbox.global.$, hud);
     const abilities = add(reveal, "HeroAbilities", "ShowingHero");
     abilities.AddClass("hero_frank");
     const update = () => env.hud.sandbox.global.QOL.healthbar.fg.update(hud, { HEALTHBAR_TYPE: 2 });
@@ -209,7 +210,7 @@ test("FG reads current top-bar badges after native dash hero classes disappear",
     const env = loadSettingsEnvironment();
     const { border, dash, add, imageCalls } = fixture(env);
     dash.RemoveClass("hero_atlas");
-    const top = add(env.hud.root, "TopBar");
+    const top = add(hudCore(env.hud.sandbox.global.$, env.hud.root), "TopBar");
     const teams = add(top, "TeamsContainer");
     const roster = add(add(add(teams, "TeamFriendly"), "PlayerContents"), "PlayersContainer");
     const player = add(roster, "TopBarPlayer0", "LocalPlayer");
@@ -268,7 +269,7 @@ for (const [key, id, expected] of [["TOP_BAR_SCALE", "TopBar", "150%"], ["BOTTOM
             const core = doc.create("Panel", { classes: ["HudCore"] });
             const abilities = doc.create("Panel", { id: "AbilitiesContainer" });
             hud.root.addChild(core); core.addChild(abilities); abilities.addChild(panel);
-        } else if (!panel.GetParent()) hud.root.addChild(panel);
+        } else if (!panel.GetParent()) hudCore(hud.sandbox.global.$, hud.root).addChild(panel);
         const row = g.CreateSliderRow(list, "Size", key, "scale_0_5_1_5");
         const input = row.FindChildrenWithClassTraverse("ValueInput")[0];
         input.text = "150";

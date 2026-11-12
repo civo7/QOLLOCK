@@ -16,20 +16,17 @@
             const channel = (id, bottom, ownerPath) => ({ id, bottom,
                 resolver: QOL.panelCache.createIdResolver(id, { retryMs: 500, ownerPath }),
                 container: null, records: new Map(), nextScan: 0, watermark: null, idle: 0 });
-            const top = channel("Messages", false, [{ id: "Hud", optional: true }, { className: "HudCore" },
-                "TopBar", { className: "ChatContainer" }, "Team1Chat"]);
-            const bottom = channel("ChatMessages", true, [{ id: "Hud", optional: true }, { className: "HudCore" },
-                "Chat", "ChatLinesArea", { className: "ChatLinesWrapper" }]);
+            const core = [{ className: "HudCore" }];
+            const channels = [
+                ...["Team1Chat", "Team2Chat"].map(id => channel("Messages", false, [...core, "TopBar", { className: "ChatContainer" }, id])),
+                channel("ChatMessages", true, [...core, "Chat", "ChatLinesArea", { className: "ChatLinesWrapper" }])
+            ];
             let root = null, hud = null, loop = null, enabled = false, owner = null;
-            let ownerDeadline = null, nextOwnerCheck = 0, nextFallback = 0, imageSerial = 0;
+            let ownerDeadline = null, nextOwnerCheck = 0, imageSerial = 0;
 
             function parent(panel) { try { return P.isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; } }
             function belongs(panel, target) {
                 for (let depth = 0; depth < 64 && P.isAlive(panel); depth++, panel = parent(panel)) if (panel === target) return true;
-                return false;
-            }
-            function ancestorId(panel, id) {
-                for (let depth = 0; depth < 32 && P.isAlive(panel); depth++, panel = parent(panel)) if (panel.id === id) return true;
                 return false;
             }
             function ownerHosts() { return root === hud ? [root] : [root, hud]; }
@@ -94,8 +91,8 @@
                 source.resolver.reset();
             }
             function release() {
-                releaseChannel(top); releaseChannel(bottom);
-                root = null; hud = null; owner = null; ownerDeadline = null; nextOwnerCheck = 0; nextFallback = 0;
+                for (const source of channels) releaseChannel(source);
+                root = null; hud = null; owner = null; ownerDeadline = null; nextOwnerCheck = 0;
             }
             function render(record) {
                 const host = parent(record.label);
@@ -118,9 +115,9 @@
                 // SetImage acceptance is not proof that localhost returned an
                 // image. Keep the native text readable without guessed load APIs.
             }
-            function processMessages(source, messages, origin) {
+            function processMessages(source, messages) {
                 const current = new Set(messages);
-                for (const [message, record] of source.records) if (record.origin === origin && !current.has(message)) {
+                for (const [message, record] of source.records) if (!current.has(message)) {
                     retireImage(record); source.records.delete(message);
                 }
                 for (const message of messages.slice(-MAX_MESSAGES)) {
@@ -128,10 +125,9 @@
                     const label = messageLabel(message), text = readText(label);
                     let record = source.records.get(message);
                     if (!record) {
-                        record = { message, origin, label: null, text: null, model: null, image: null, signature: null, requested: null };
+                        record = { message, label: null, text: null, model: null, image: null, signature: null, requested: null };
                         source.records.set(message, record);
                     }
-                    record.origin = origin;
                     if (label !== record.label || text !== record.text) {
                         retireImage(record); record.label = label; record.text = text; record.model = translationModel(text, source.bottom);
                     }
@@ -153,11 +149,10 @@
                 return parts.join("|");
             }
             function discoverContainer(source, now) {
-                const current = source.resolver.resolve(root);
+                const current = source.resolver.resolve(hud);
                 if (current !== source.container) {
-                    for (const [message, record] of source.records) if (record.origin === "container") {
-                        retireImage(record); source.records.delete(message);
-                    }
+                    for (const record of source.records.values()) retireImage(record);
+                    source.records.clear();
                     source.container = current; source.nextScan = 0; source.watermark = null; source.idle = 0;
                 }
                 if (now < source.nextScan) return;
@@ -167,24 +162,22 @@
                 source.watermark = next;
                 // Commit the scan deadline only after rendering succeeds, so
                 // temporary native failures remain retryable at the active cadence.
-                processMessages(source, U.FindPanelsByClass(source.container, "ChatMessage"), "container");
+                processMessages(source, U.FindPanelsByClass(source.container, "ChatMessage"));
                 source.nextScan = now + Math.min(2000, 200 + source.idle * 225);
             }
             function validRecord(source, record) {
-                if (!P.isAlive(record.message) || !record.message.BHasClass("ChatMessage") || !belongs(record.message, root)) return false;
-                if (record.origin === "container") return belongs(record.message, source.container);
-                return !ancestorId(record.message, "ChatMessages") && !belongs(record.message, top.container);
+                return P.isAlive(record.message) && record.message.BHasClass("ChatMessage") && belongs(record.message, source.container);
             }
             function prune() {
-                for (const source of [top, bottom]) for (const [message, record] of source.records) {
+                for (const source of channels) for (const [message, record] of source.records) {
                     if (!validRecord(source, record)) {
                         retireImage(record); source.records.delete(message);
-                        source.nextScan = 0; nextFallback = 0;
+                        source.nextScan = 0;
                     } else if (record.label && (!P.isAlive(record.label) || !belongs(record.label, message))) {
                         retireImage(record); record.label = null; record.text = null; record.model = null;
-                        source.nextScan = 0; nextFallback = 0;
+                        source.nextScan = 0;
                     } else if (record.model && (!P.isAlive(record.image) || parent(record.image) !== parent(record.label))) {
-                        retireImage(record); source.nextScan = 0; nextFallback = 0;
+                        retireImage(record); source.nextScan = 0;
                     }
                 }
             }
@@ -196,13 +189,8 @@
                 const now = U.PerfNowMs(), match = resolveOwner(now);
                 if (match === false) { if (loop) { loop.stop(); loop = null; } return; }
                 if (match !== true) return;
-                discoverContainer(top, now); discoverContainer(bottom, now); prune();
-                if (now >= nextFallback) {
-                    const messages = U.FindPanelsByClass(root, "ChatMessage").filter(message => P.isAlive(message) &&
-                        !ancestorId(message, "ChatMessages") && !belongs(message, top.container));
-                    processMessages(top, messages, "fallback");
-                    nextFallback = now + 2000;
-                }
+                for (const source of channels) discoverContainer(source, now);
+                prune();
             }
             return {
                 onEnable() { enabled = true; loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id); update(); },

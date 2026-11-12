@@ -29,7 +29,8 @@ function fixture({ latch = "1", account = "" } = {}) {
     const text = (parent, id, value) => { const panel = add(parent, id, [], "Label"); panel.text = value; return panel; };
     const core = add(hud.root, "", ["HudCore"]), retired = add(hud.doc.absRoot, "RetiredTranslationGeneration");
     const party = add(add(hud.root, "CitadelPartyContainer"), "CitadelParty");
-    const avatar = add(add(party, "LocalPlayer"), "AvatarImage"); avatar.accountid = account;
+    const list = add(party, "", ["PartyList"]);
+    const avatar = add(add(list, "LocalPlayer"), "AvatarImage"); avatar.accountid = account;
     const top = add(core, "TopBar"), chats = add(top, "", ["ChatContainer"]);
     const topContainer = add(add(chats, "Team1Chat", [], "CitadelHudTopBarChat"), "Messages");
     const otherTop = add(add(chats, "Team2Chat", [], "CitadelHudTopBarChat"), "Messages");
@@ -92,6 +93,7 @@ test("missing account evidence stays pending beyond startup and ignores an obsol
 test("translation selects both native layouts independently of images-in-chat feature", () => {
     const env = fixture(), top = env.message(env.topContainer, "Привет мир"), bottom = env.message(env.bottomContainer, "Салют", true);
     const fallback = env.message(env.otherTop, "До встречи");
+    const unrelated = env.message(env.add(env.hud.root, "Unrelated"), "Не переводить");
     assert.equal(env.registry.isEnabled("ql_chat_images"), false);
     assert.equal(env.Q.findChatMessageLabel, undefined);
     env.enable(); env.hud.clock.advance(1000);
@@ -105,6 +107,7 @@ test("translation selects both native layouts independently of images-in-chat fe
     assert.equal(params.searchParams.get("text"), "Салют");
     assert.equal(topImage.style.width, "104px"); assert.equal(topImage.style.height, "18px");
     assert.ok(imageFor(env, fallback.label).requestedUrl.includes("layout=top"));
+    assert.equal(imageFor(env, unrelated.label), undefined);
 });
 
 test("translation skips English, oversized and malformed text while retaining existing direct-label selection", () => {
@@ -185,7 +188,9 @@ test("translation follows root generation and preserves existing latch on disabl
     const env = fixture(), first = env.message(env.topContainer, "Привет"); env.enable();
     const image = imageFor(env, first.label);
     const replacement = env.add(env.hud.doc.absRoot, "Hud", [], "CitadelHud"); replacement.SetAttributeString(LATCH, "1");
-    const container = env.add(replacement, "Messages"), current = env.message(container, "Салют");
+    const core = env.add(replacement, "", ["HudCore"]), top = env.add(core, "TopBar");
+    const chat = env.add(env.add(top, "", ["ChatContainer"]), "Team1Chat");
+    const container = env.add(chat, "Messages"), current = env.message(container, "Салют");
     env.$.GetContextPanel = () => replacement; env.hud.clock.advance(250);
     assert.equal(image.IsValid(), false); assert.ok(imageFor(env, current.label));
     env.disable(); env.hud.clock.advance(1);

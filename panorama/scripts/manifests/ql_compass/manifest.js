@@ -185,11 +185,7 @@
             const P = QOL.core.panel;
             const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
             const hostResolver = QOL.panelCache.createIdResolver("minimap_persp", { ownerPath });
-            const containerResolver = QOL.panelCache.createIdResolver("minimap_container");
-            const rendererResolver = QOL.panelCache.createIdResolver("hud_minimap");
-            const fallbackRenderResolver = QOL.panelCache.createIdResolver("map_render");
             const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", { ownerPath: ownerPath.slice(0, 2) });
-            const imageResolver = QOL.panelCache.createIdResolver("MainImage");
             const layoutStyles = new Map();
             const rotationStyles = P.createNativeStyleOwner();
             let publishedRotationPanel = null, publishedRotationDegrees = null;
@@ -260,15 +256,14 @@
                 _minimapRotateLastHeadingDeg = null;
                 _minimapRotateLastHeadingMs = 0;
                 _minimapRotateHeadingVelDegPerSec = 0;
-                imageResolver.reset();
             }
 
             function discover(hud) {
                 const host = hostResolver.resolve(hud);
-                const container = P.findChild(host, "minimap_container") || containerResolver.resolve(host || hud);
+                const container = P.findChild(host, "minimap_container");
                 const nativeContainer = P.findChild(container, "HudMinimapContainer");
-                const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap") || rendererResolver.resolve(container || host || hud);
-                const nextRotate = renderer || container || host || fallbackRenderResolver.resolve(hud);
+                const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap");
+                const nextRotate = renderer || container || host;
                 const nextFlip = renderer || nativeContainer || nextRotate;
                 rotationStyles.retain([nextRotate]);
                 if (_minimapRotateTarget !== nextRotate) {
@@ -423,7 +418,7 @@
 
             function _findLocalMinimapMainImage(hud, nowMs, aggressiveScan) {
                 const player = _findLocalMinimapPlayerPanel(hud, nowMs, aggressiveScan);
-                const image = P.findChild(player, "MainImage") || imageResolver.resolve(player);
+                const image = P.findChild(player, "MainImage");
                 if (_minimapLocalMainImage !== image) {
                     _minimapLocalMainImage = image;
                     _headingSnapshotMs = -1;
@@ -671,7 +666,7 @@
                     }
                 });
                 minimapScope = null;
-                hostResolver.reset(); containerResolver.reset(); rendererResolver.reset(); fallbackRenderResolver.reset();
+                hostResolver.reset();
                 _minimapRotateTarget = null;
                 _minimapFlipClassTarget = null;
                 _minimapContainer = null;
@@ -839,7 +834,7 @@
                     return;
                 }
 
-                if (_loop) _loop.reschedule(COMPASS_INTERVAL_SEC);
+                if (_loop) _loop.reschedule(cfg.compass || cfg.speed || cfg.spin ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC);
 
                 const nowMs = _nowMs();
                 discover(hud);
@@ -868,7 +863,7 @@
                     if (_loop) { _loop.stop(); _loop = null; }
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
-                    gameplayResolver.reset(); imageResolver.reset(); model = rootOwner = null;
+                    gameplayResolver.reset(); model = rootOwner = null;
                     _resetCompassRuntimeState();
                     _inHideout = false;
                 },

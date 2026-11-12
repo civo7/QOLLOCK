@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore, gameplay, lowerLeft } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 const gunData = require("./helpers/native_gun");
 
@@ -9,7 +10,7 @@ test("healthbar accent and native position react in hideout and reset", () => {
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
-    const container = $.CreatePanel("Panel", hud.root, "health_and_abilities_container");
+    const container = $.CreatePanel("Panel", gameplay($, hud.root), "health_and_abilities_container");
     const content = $.CreatePanel("Panel", container, "HealthBarContent");
     const bars = $.CreatePanel("Panel", content, "hud_health_bars");
     const line = $.CreatePanel("Panel", bars, ""); line.AddClass("health_bar_line");
@@ -200,13 +201,13 @@ test("damage impact styles follow a replacement panel and release on default", (
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
-    const first = $.CreatePanel("Panel", hud.root, "damage_impact");
+    const first = $.CreatePanel("Panel", hudCore($, hud.root), "damage_impact");
     Q.core.ConfigStore.set("ql_damage_impact", "DAMAGE_IMPACT_X_OFFSET", 100);
     hud.clock.advance(600);
     assert.equal(first.style.x, "100px");
     first.DeleteAsync(0);
     hud.clock.advance(1);
-    const replacement = $.CreatePanel("Panel", hud.root, "damage_impact");
+    const replacement = $.CreatePanel("Panel", hudCore($, hud.root), "damage_impact");
     hud.clock.advance(600);
     assert.equal(replacement.style.x, "100px");
     Q.core.ConfigStore.set("ql_damage_impact", "DAMAGE_IMPACT_X_OFFSET", 0);
@@ -218,13 +219,13 @@ test("damage impact visibility toggle hides current and newly created panels", (
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
-    const first = $.CreatePanel("Panel", hud.root, "damage_impact");
+    const first = $.CreatePanel("Panel", hudCore($, hud.root), "damage_impact");
     Q.core.ConfigStore.set("ql_damage_impact", "ENABLE_DAMAGE_IMPACT", false);
     assert.equal(first.BHasClass("qol-hidden"), true);
 
     first.DeleteAsync(0);
     hud.clock.advance(1);
-    const replacement = $.CreatePanel("Panel", hud.root, "damage_impact");
+    const replacement = $.CreatePanel("Panel", hudCore($, hud.root), "damage_impact");
     hud.clock.advance(600);
     assert.equal(replacement.BHasClass("qol-hidden"), true);
 
@@ -237,24 +238,18 @@ for (const scenario of [
     { feature: "ql_topbar", key: "HUD_TOP_BAR_ENABLED", id: "TopBar", offsetKey: "TOP_BAR_X_OFFSET" },
     { feature: "ql_bottom_bar", key: "HUD_BOTTOM_BAR_ENABLED", id: "hud_signature", offsetKey: "BOTTOM_BAR_X_OFFSET" },
     { feature: "ql_souls", key: "HUD_SOULS_ENABLED", id: "gold_and_ap_container", offsetKey: "SOULS_X_OFFSET" },
-    { feature: "ql_items", key: "HUD_ITEMS_ENABLED", id: "ModsContainer", parentId: "StatsAndModsContainer", panelClass: "ModsContainer", offsetKey: "ITEMS_X_OFFSET" },
+    { feature: "ql_items", key: "HUD_ITEMS_ENABLED", id: "ModsContainer", panelClass: "ModsContainer", offsetKey: "ITEMS_X_OFFSET" },
     { feature: "ql_heroshop", key: "HUD_SHOP_ENABLED", id: "MainPanel", shop: true }
 ]) {
     test(`${scenario.feature} hides native panels created after its toggle is off`, () => {
         const hud = createHud({ inHideout: true });
         hud.assertLoaded();
         const { $, QOL: Q } = hud.sandbox.global;
-        let parent = scenario.shop ? $.CreatePanel("Panel", hud.root, "CitadelHudHeroShop") :
-            scenario.parentId ? $.CreatePanel("Panel", hud.root, scenario.parentId) : hud.root;
-        if (scenario.feature === "ql_souls") {
-            const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
-            const stats = $.CreatePanel("Panel", core, "StatsAndModsContainer");
-            parent = $.CreatePanel("Panel", stats, "LowerLeft");
-        }
-        if (scenario.feature === "ql_bottom_bar") {
-            const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
-            parent = $.CreatePanel("Panel", core, "AbilitiesContainer");
-        }
+        const core = hudCore($, hud.root);
+        let parent = core;
+        if (scenario.shop) parent = shopBody($, core);
+        if (scenario.feature === "ql_souls" || scenario.feature === "ql_items") parent = lowerLeft($, hud.root);
+        if (scenario.feature === "ql_bottom_bar") parent = $.CreatePanel("Panel", core, "AbilitiesContainer");
         const first = $.CreatePanel("Panel", parent, scenario.id);
         if (scenario.panelClass) first.AddClass(scenario.panelClass);
         if (scenario.offsetKey) Q.core.ConfigStore.set(scenario.feature, scenario.offsetKey, 100);
@@ -281,11 +276,15 @@ for (const scenario of [
     });
 }
 
+function shopBody($, core) {
+    return $.CreatePanel("Panel", $.CreatePanel("Panel", core, "CitadelHudHeroShop"), "Shop");
+}
+
 test("shop layout follows replacement MainPanel with unchanged settings", () => {
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
-    const shop = $.CreatePanel("Panel", hud.root, "CitadelHudHeroShop");
+    const shop = shopBody($, hudCore($, hud.root));
     const first = $.CreatePanel("Panel", shop, "MainPanel");
     Q.core.ConfigStore.set("ql_heroshop", "SHOP_OFFSET_X", 100);
     assert.equal(Q.core.FeatureRegistry.isEnabled("ql_heroshop"), true);
@@ -298,9 +297,9 @@ test("shop layout follows replacement MainPanel with unchanged settings", () => 
     const replacement = $.CreatePanel("Panel", shop, "MainPanel");
     hud.clock.advance(2200);
     assert.equal(replacement.style.x, "100px");
-    shop.DeleteAsync(0);
+    shop.GetParent().DeleteAsync(0);
     hud.clock.advance(1);
-    const newShop = $.CreatePanel("Panel", hud.root, "CitadelHudHeroShop");
+    const newShop = shopBody($, hudCore($, hud.root));
     const newMain = $.CreatePanel("Panel", newShop, "MainPanel");
     hud.clock.advance(2200);
     assert.equal(newMain.style.x, "100px");

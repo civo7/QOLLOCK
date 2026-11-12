@@ -10,7 +10,8 @@ function addLocalPartyAccount(hud, accountId) {
     const $ = hud.sandbox.global.$;
     const partyContainer = $.CreatePanel("Panel", hud.root, "CitadelPartyContainer");
     const party = $.CreatePanel("Panel", partyContainer, "CitadelParty");
-    const localPlayer = $.CreatePanel("Panel", party, "LocalPlayer");
+    const list = $.CreatePanel("Panel", party, ""); list.AddClass("PartyList");
+    const localPlayer = $.CreatePanel("Panel", list, "LocalPlayer");
     const avatar = $.CreatePanel("Panel", localPlayer, "AvatarImage");
     avatar.accountid = accountId;
     return avatar;

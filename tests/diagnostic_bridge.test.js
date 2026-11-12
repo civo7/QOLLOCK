@@ -83,17 +83,24 @@ test("QOL_DiagRequest with bm_ token triggers benchmark and writes benchmark rep
     hud.assertLoaded();
     const Scheduler = hud.sandbox.global.QOL.core.Scheduler;
     assert.ok(Scheduler && typeof Scheduler.startBenchmark === "function", "Scheduler.startBenchmark must be available");
-    const nativeLookup = hud.root.FindChildTraverse;
+    const methods = ["FindChildTraverse", "FindChildrenWithClassTraverse", "Children"];
+    const bindings = methods.map(method => hud.root[method]);
+    const fixture = Scheduler.createPollLoop(() => {
+        hud.root.FindChildTraverse("LookupFixture");
+        hud.root.FindChildrenWithClassTraverse("LookupFixture");
+        hud.root.Children();
+    }, 0.25, "lookup_fixture");
 
     const bmToken = "bm_2_normal_" + Date.now();
     hud.root.SetAttributeString("QOL_DiagRequest", bmToken);
 
     hud.clock.advance(300);
-    assert.notStrictEqual(hud.root.FindChildTraverse, nativeLookup, "Diagnostic lookup hook should be active during the sample");
+    methods.forEach((method, i) => assert.notStrictEqual(hud.root[method], bindings[i]));
 
     // Advance beyond the 2s benchmark and verify that the native method is restored.
     hud.clock.advance(2700);
-    assert.strictEqual(hud.root.FindChildTraverse, nativeLookup, "Diagnostic lookup hook must be removed after the sample");
+    methods.forEach((method, i) => assert.strictEqual(hud.root[method], bindings[i]));
+    fixture.stop();
 
     const rawDiag = hud.root.GetAttributeString("QOL_Diag", "");
     assert.ok(rawDiag, "QOL_Diag must exist after benchmark");
@@ -112,7 +119,10 @@ test("QOL_DiagRequest with bm_ token triggers benchmark and writes benchmark rep
     assert.strictEqual(lookups.panelsCovered, lookups.panelsScanned);
     assert.ok(lookups.totalCalls >= lookups.pollCalls);
     assert.ok(lookups.pollCalls > 0);
-    assert.ok(Object.keys(lookups.byFeature).length > 0);
+    assert.ok(lookups.byFeature.lookup_fixture > 0);
+    for (const method of methods) {
+        assert.ok(lookups.byMethod[method].pollCalls > 0, method);
+    }
     assert.match(diag.benchmark.report, /not engine-internal panel visits/);
 });
 

@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function fixture() {
@@ -47,7 +48,7 @@ function enableCrosshair(env) {
 
 function addTopbar(env, clock = "20:00") {
     const top = env.add(env.core, "TopBar");
-    const gameTime = env.text(top, "GameTime", clock);
+    const gameTime = gameClock(env.$, top); gameTime.text = clock;
     return { top, gameTime };
 }
 
@@ -181,13 +182,15 @@ test("ultimate mirror waits within an empty native roster without searching unre
     feature.onDisable(); assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("ultimate mirror retains legacy slot discovery when native team owners are absent", () => {
+test("ultimate mirror ignores off-path slots while native teams are absent", () => {
     const env = fixture(); env.Q.core.App.shutdown();
     const { top } = addTopbar(env), slot = addUlt(env, top, "13"); slot.player.id = "TopBarPlayer1";
     const feature = env.Q.core.FeatureRegistry.getManifest("ql_ult_cooldowns").create({
         config: { view: () => ({ ENABLE_ULT_COOLDOWNS: 1 }) }
     });
-    feature.onEnable(); env.hud.clock.advance(300); assert.equal(slot.shown.text, "13");
+    feature.onEnable(); env.hud.clock.advance(300); assert.equal(slot.shown.text, "");
+    const current = addUlt(env, addRoster(env, top).players, "13");
+    env.hud.clock.advance(300); assert.equal(current.shown.text, "13");
     feature.onDisable(); assert.equal(slot.shown.text, ""); assert.deepEqual(env.hud.clock.errors, []);
 });
 
@@ -245,7 +248,7 @@ for (const def of createdOwners) {
         env.hud.doc.root = env.$.CreatePanel("CitadelHud", null, "Hud"); env.hud.doc.root.AddClass("joined_team");
         const core = env.add(env.hud.doc.root, "", ["HudCore"]), gameplay = env.add(core, "gameplay_hud");
         addFire(env, core, "+36");
-        const top = env.add(core, "TopBar"); env.text(top, "GameTime", "12:05");
+        const top = env.add(core, "TopBar"); gameClock(env.$, top).text = "12:05";
         const map = addNativeMinimap(env, gameplay); env.add(map, "NextCapturePoint", ["map_button", "capture_point", "koth_warning"]);
         feature.onSettingsChanged(); env.hud.clock.advance(600);
         const label = env.hud.doc.root.FindChildTraverse(def.label);

@@ -48,13 +48,11 @@ persistent configuration or a codec revision.
 
 ## Statlocker and profile companions
 
-The HUD Statlocker owner discovers native hero-row `coreRating` sources and owns
-only its dynamically created STAT buttons. Discovery includes the document
-ancestor because profile pages are outside the HUD subtree. Each source retains
-its own button, label, event and successful style signatures. Departed sources
-retire their buttons, and disable invalidates activation before asynchronous
-deletion. Activations resolve the current viewed account rather than a captured
-account from an earlier scan.
+The HUD Statlocker manifest publishes its toggle on the shared document. The
+profile-page script discovers native hero-row `coreRating` sources within the
+active profile and owns each STAT button, label and activation handler. Departed
+sources retire their buttons. Activation verifies the setting, active page and
+current source, then reads the viewed profile's canonical account binding.
 
 Canonical QOL profile account bindings take precedence, including a blank
 binding while native data is loading. A known profile binding that disappears

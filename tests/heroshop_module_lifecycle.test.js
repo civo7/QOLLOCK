@@ -139,7 +139,8 @@ test("shop offsets, scale, opacity and visibility react while the shop is closed
 
 test("shop root projection retains hero scene and quickbuy settings without replacing companion content", () => {
     const e = fixture();
-    const quickbuy = e.add(e.core, "CitadelHudQuickbuy", "CitadelHudQuickbuy");
+    const lower = e.add(e.add(e.core, "StatsAndModsContainer"), "LowerLeft");
+    const quickbuy = e.add(lower, "CitadelHudQuickbuy", "CitadelHudQuickbuy");
     const queue = e.add(quickbuy, "QuickbuyQueue");
     const item = e.add(queue, "QueuedNativeItem");
     e.enable();
@@ -178,7 +179,7 @@ test("shop discovery binds late verified sources and bounds missing-source tree 
     e.configure({ SHOP_OFFSET_X: 90, HUD_SHOP_ENABLED: 0 });
     e.enable();
     e.clock.advance(6500);
-    assert.ok(searches >= 2 && searches <= 5, `bounded discovery performed ${searches} full searches`);
+    assert.equal(searches, 0, "missing shop owner never triggers a full HUD search");
     const current = e.mount();
     e.clock.advance(1200);
     assert.equal(current.main.style.x, "90px");

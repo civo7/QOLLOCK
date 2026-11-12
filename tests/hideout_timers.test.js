@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const sim = require("../scripts/simulator");
 
 function fixture(id, config, inHideout = false) {
@@ -34,7 +35,7 @@ test("urn retries missing minimap and restores replaced timer and hideout transi
     const { hud, Q, $, tick, instance } = fixture("ql_urn_timer", { ENABLE_URN_TIMER: 1 });
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
     const top = $.CreatePanel("Panel", core, "TopBar");
-    $.CreatePanel("Label", top, "GameTime").text = "12:00";
+    gameClock($, top).text = "12:00";
     const find = hud.root.FindChildTraverse.bind(hud.root);
     let searches = 0;
     hud.root.FindChildTraverse = id => { if (id === "hud_minimap") searches++; return find(id); };
@@ -89,7 +90,7 @@ test("urn discovers the native minimap through its owner and follows a living re
     const { hud, $, tick, instance } = fixture("ql_urn_timer", { ENABLE_URN_TIMER: 1 });
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
     const top = $.CreatePanel("Panel", core, "TopBar");
-    $.CreatePanel("Label", top, "GameTime").text = "12:00";
+    gameClock($, top).text = "12:00";
     const gameplay = $.CreatePanel("Panel", core, "gameplay_hud");
     const clamp = $.CreatePanel("Panel", gameplay, ""); clamp.AddClass("clamp_width");
     const host = $.CreatePanel("Panel", clamp, "minimap_persp");
@@ -127,20 +128,18 @@ test("urn discovers the native minimap through its owner and follows a living re
     assert.deepEqual(hud.clock.errors, []);
 });
 
-test("urn retries a missing timer parent without requiring a clock text change", () => {
+test("urn follows a late native timer parent without searching the full HUD", () => {
     const { hud, $, tick } = fixture("ql_urn_timer", { ENABLE_URN_TIMER: 1 });
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
-    $.CreatePanel("Label", hud.root, "GameTime").text = "12:00";
+
     const find = hud.root.FindChildTraverse.bind(hud.root);
     let searches = 0;
     hud.root.FindChildTraverse = id => { if (id === "TopBar") searches++; return find(id); };
     tick();
-    const firstSearches = searches;
-    assert.ok(firstSearches > 0);
     tick();
-    assert.equal(searches, firstSearches, "missing native parent is not rescanned on the next callback");
+    assert.equal(searches, 0, "missing native parent never causes a HUD-wide search");
     assert.equal(find("RiftTimer"), null);
-    $.CreatePanel("Panel", core, "TopBar");
+    gameClock($, $.CreatePanel("Panel", core, "TopBar")).text = "12:00";
     hud.clock.advance(2100);
     tick();
     assert.ok(find("RiftTimer"));

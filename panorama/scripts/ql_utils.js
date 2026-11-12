@@ -111,6 +111,16 @@
     }
     exports.FindAncestorWithClass = FindAncestorWithClass;
 
+    function FindDocumentRoot(panel) {
+        for (let depth = 0; depth < 80 && IsPanelValid(panel); depth++) {
+            const parent = panel.GetParent();
+            if (!IsPanelValid(parent) || parent === panel) return panel;
+            panel = parent;
+        }
+        return null;
+    }
+    exports.FindDocumentRoot = FindDocumentRoot;
+
     /**
      * Check if a panel or any ancestor has the given class.
      */

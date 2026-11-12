@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const sim = require("../scripts/simulator");
 
 function fixture() {
@@ -275,7 +276,8 @@ test("only selected Unsecured Souls previews a zero amount in its owned mirror a
 
 test("selected Unsecured Souls can edit its owned sample before native source discovery and cleans up on withdrawal", () => {
     const env = fixture();
-    const { hud, Q, config, find } = env;
+    const { hud, Q, core, add, config, find } = env;
+    add(core, "StatsAndModsContainer");
     config({ ENABLE_BETTER_UNSECURED: 1 });
     assert.equal(find("QOLBetterUnsecuredOverlay"), null);
     const preview = Q.presentation.preview, canonical = Q.core.ConfigAdapter.exportToFlat();
@@ -294,8 +296,8 @@ test("selected Unsecured Souls can edit its owned sample before native source di
 
 test("unsecured timer forecasts gains and spending, resets on source replacement and owns only its overlay", () => {
     const env = fixture();
-    const { Q, hud, core, gameplay, add, label, config, find } = env;
-    const top = add(core, "TopBar"); label(top, "GameTime", "0:00");
+    const { Q, hud, $, core, gameplay, add, label, config, find } = env;
+    const top = add(core, "TopBar"); gameClock($, top).text = "0:00";
     const stats = add(core, "StatsAndModsContainer"), lower = add(stats, "LowerLeft");
     const gold = add(lower, "gold_and_ap_container"), body = add(gold, "hudGoldContainer");
     const container = add(body, "", ["hudDeathGoldContainer"]);
@@ -442,7 +444,7 @@ test("unsecured timer counts down between changes without extrapolating the nati
 test("unsecured mirrors rebind still-live native sources and reset the timer estimate", () => {
     const env = fixture();
     const { hud, $, core, gameplay, add, label, config, find } = env;
-    const top = add(core, "TopBar"); label(top, "GameTime", "0:00");
+    const top = add(core, "TopBar"); gameClock($, top).text = "0:00";
     const stats = add(core, "StatsAndModsContainer");
     const lower = add(stats, "LowerLeft"), gold = add(lower, "gold_and_ap_container");
     const body = add(gold, "hudGoldContainer");
@@ -579,14 +581,13 @@ test("zip boost ignores other components and follows the current native hint and
     assert.ok(!find("QOLZipBoostOverlay")); env.clean();
 });
 
-test("zip boost cannot retain a living class-fallback hint outside the current hint owner", () => {
+test("zip boost ignores class-only lookalikes and follows the native hint", () => {
     const env = fixture(), native = zipSources(env);
-    const old = env.add(native.bucket, "", ["citadel_ability_zipline_boost", "in_use"]);
+    env.add(native.bucket, "", ["citadel_ability_zipline_boost", "in_use"]);
     env.config({ ENABLE_ZIP_BOOST: 1 });
-    assert.equal(env.find("QOLZipBoostOverlay").BHasClass("in_use"), true);
-    old.SetParent(env.add(env.gameplay, "RetiredClassHint"));
-    env.add(native.bucket, "", ["citadel_ability_zipline_boost", "active"]);
-    env.hud.clock.advance(500);
+    assert.equal(env.find("QOLZipBoostOverlay").BHasClass("in_use"), false);
+    env.add(native.bucket, "citadel_ability_zipline_boost_", ["active"]);
+    env.hud.clock.advance(2000);
     assert.equal(env.find("QOLZipBoostState").text, "READY");
     env.Q.core.FeatureRegistry.disable("ql_zipboost"); env.hud.clock.advance(20); env.clean();
 });

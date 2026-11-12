@@ -10,7 +10,7 @@
         let overlay = null, row = null, overlayParent = null, slots = [], inventoryRoots = [];
         let sampleSlot = null;
         let nextScanMs = 0, rootLayoutSig = null, rowLayoutSig = null, lastShopOpen = false;
-        const emptyInventory = () => ({ sources: [], slotStates: {}, runtimePanelIds: [],
+        const emptyInventory = () => ({ sources: [], slotStates: {}, runtimePanelIds: new WeakMap(),
             exceptionGroupAssignments: {}, nextSourceId: 0, nextAcquireOrder: 0 });
         let _mirror = emptyInventory();
         const native = N.createSources(() => _mirror);

@@ -138,6 +138,7 @@ for (const [id, ownerId, enabled, targetId] of [
         const env = fixture(), { Q } = env, element = Q.presentation.elements.find(item => item.id === id);
         const native = env.owner({ path: Q.presentation.paths.gameplay });
         env.owner({ path: [...Q.presentation.paths.core, "TopBar"] });
+        if (id === "unsecuredSouls") env.owner({ path: element.path.slice(0, -1) });
         if (id === "reload") env.owner({ path: element.path.slice(0, -1) });
         if (ownerId === "ql_passive_cooldown") env.owner({ path: [...Q.presentation.paths.abilities, "hud_passive_items"] });
         Q.presentation.preview.selected = (_root, selected) => selected === id;
@@ -268,6 +269,7 @@ for (const [id, ownerId, alphaKey, enabled] of [
     const env = fixture(), { Q } = env, element = Q.presentation.elements.find(item => item.id === id);
     env.owner({ path: Q.presentation.paths.gameplay });
     env.owner({ path: [...Q.presentation.paths.core, "TopBar"] });
+    if (id === "unsecuredSouls") env.owner({ path: element.path.slice(0, -1) });
     if (!["zipBoost", "unsecuredTimer", "unsecuredSouls"].includes(id)) env.owner(element);
     Q.presentation.preview.selected = (_root, selected) => selected === id;
     const normal = element.fields.find(field => Q.settings.get(field.key).state === "normal").key;

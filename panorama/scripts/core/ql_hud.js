@@ -151,7 +151,7 @@
     const ensureTopBarGated = (featureId) => {
         const hud = findHud();
         if (!isAlive(hud)) return null;
-        const topBar = hud.FindChildTraverse("TopBar");
+        const topBar = _panelHelpers.findChild(_panelHelpers.findChildByClass(hud, "HudCore"), "TopBar");
         if (!isAlive(topBar)) return null;
         topBar.SetHasClass(`ql_${featureId}_enabled_active`, true);
         return topBar;
@@ -194,8 +194,6 @@
         return true;
     };
 
-    const gameplayVisibility = { hud: null, panel: null, nextSearchMs: 0 };
-    const GAMEPLAY_HUD_DISCOVERY_MS = 800;
     // Native hud.css gates. InHideout is area-specific; connectedToHideout
     // remains set in the combat room and must not suppress this predicate.
     const isGameplayHudShown = (root) => {
@@ -212,28 +210,10 @@
                 ancestor = ancestor.GetParent();
             }
             if (ancestor || !joined) return false;
-            if (gameplayVisibility.hud !== hud) {
-                gameplayVisibility.hud = hud;
-                gameplayVisibility.panel = null;
-                gameplayVisibility.nextSearchMs = 0;
-            }
-            let panel = gameplayVisibility.panel;
-            // Validate current ancestry, including a live old generation moved
-            // away from this Hud. Never retain a cached ancestor list.
-            let current = panel;
-            for (let depth = 0; isAlive(current) && current !== hud && depth < 64; depth++) current = current.GetParent();
-            if (panel && current !== hud) {
-                gameplayVisibility.panel = panel = null;
-                gameplayVisibility.nextSearchMs = 0;
-            }
-            if (!panel) {
-                const now = Date.now();
-                if (now < gameplayVisibility.nextSearchMs) return false;
-                gameplayVisibility.nextSearchMs = now + GAMEPLAY_HUD_DISCOVERY_MS;
-                gameplayVisibility.panel = panel = _panelHelpers.findTraverse(hud, PANEL_ID_GAMEPLAY_HUD);
-            }
+            const core = _panelHelpers.findChildByClass(hud, "HudCore");
+            const panel = _panelHelpers.findChild(core, PANEL_ID_GAMEPLAY_HUD);
             if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return false;
-            current = panel;
+            let current = panel;
             for (let depth = 0; isAlive(current) && depth < 64; depth++) {
                 if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return false;
                 if (current === hud) return true;
@@ -321,50 +301,32 @@
         if (!Q.panelCache) return null;
         let owner = nativeResolvers.get(cacheKey);
         if (!owner || owner.id !== childId) {
-            const options = { retryMs: 2000 };
-            if (childId === "gameplay_hud") options.ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }];
+            let ownerPath = [];
+            if (childId === "gameplay_hud") ownerPath = [{ className: "HudCore" }];
+            if (childId === "active_reload_progress_bar") ownerPath = [{ className: "HudCore" },
+                "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"];
+            const options = { ownerPath };
             owner = { id: childId, resolver: Q.panelCache.createIdResolver(childId, options) };
             nativeResolvers.set(cacheKey, owner);
         }
-        const panel = owner.resolver.resolve(root || findHud());
+        const panel = owner.resolver.resolve(owner.id === "gameplay_hud" || owner.id === "active_reload_progress_bar" ? findHud(root) : root || findHud());
         if (getCachedPanel(cacheKey) !== panel) setCachedPanel(cacheKey, panel);
         return panel;
     };
 
-    let abilitiesResolver = null;
-    let abilitiesFallbacks = null;
-    const resolveAbilitiesContainer = (root) => {
-        const target = root || findHud();
-        if (!isAlive(target)) return null;
-        let panel = null;
-        // PanelCache loads after core HUD; create owned resolvers only on use.
-        if (Q.panelCache?.createIdResolver) {
-            if (!abilitiesResolver) abilitiesResolver = Q.panelCache.createIdResolver("AbilitiesContainer", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
-            panel = abilitiesResolver.resolve(target);
-            if (!panel) {
-                if (!abilitiesFallbacks) abilitiesFallbacks = ["CitadelHudAbilitiesContainer", "abilitiesContainer", "abilities_container"]
-                    .map(id => Q.panelCache.createIdResolver(id));
-                for (const resolver of abilitiesFallbacks) {
-                    panel = resolver.resolve(target);
-                    if (panel) break;
-                }
-            }
-        } else {
-            panel = _panelHelpers.findTraverse(target, "AbilitiesContainer") ||
-                resolveCachedPanel(target, "abilitiesContainer", "abilitiesContainer");
-        }
-        // Preserve the shared lookup alias while keeping current root/ancestry
-        // validation with its core owner, rather than relying on audio to seed it.
+    const resolveAbilitiesContainer = root => {
+        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
+        const panel = _panelHelpers.findChild(core, "AbilitiesContainer");
         if (getCachedPanel("abilitiesContainer") !== panel) setCachedPanel("abilitiesContainer", panel);
         return panel;
     };
 
-    const ensureMinimapOverlayAnchor = (root) => {
-        const target = root || findHud();
-        if (!target?.FindChildTraverse) return null;
-        return target.FindChildTraverse("minimap_container") || target.FindChildTraverse("minimap_persp") || null;
+    const ensureMinimapOverlayAnchor = root => {
+        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
+        const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
+        const clamp = _panelHelpers.findChildByClass(gameplay, "clamp_width");
+        const host = _panelHelpers.findChild(clamp, "minimap_persp");
+        return _panelHelpers.findChild(host, "minimap_container") || host;
     };
 
     const ensurePanelClassCache = (cacheObj, panel) => {
@@ -417,7 +379,7 @@
             if (kind === "quickbuy") quickbuyResolver = resolver;
             else healthBridgeResolver = resolver;
         }
-        const panel = resolver ? resolver.resolve(root, force) : _panelHelpers.findTraverse(root, id);
+        const panel = resolver?.resolve(root, force) || null;
         const alias = kind === "quickbuy" ? "quickbuy" : "healthContainer";
         if (getCachedPanel(alias) !== panel) setCachedPanel(alias, panel);
         return panel;
@@ -518,15 +480,10 @@
     const tryReadAccountIdFromKnownPartyPath = (root) => {
         if (!root) return "";
         const partyContainer = _panelHelpers.findChild(findHud(root), "CitadelPartyContainer");
-        if (!partyContainer) return "";
-        let party = null;
-        try { party = partyContainer.FindChildTraverse ? partyContainer.FindChildTraverse("CitadelParty") : null; } catch (_) {}
-        if (!party) return "";
-        let localPlayer = null;
-        try { localPlayer = party.FindChildTraverse ? party.FindChildTraverse("LocalPlayer") : null; } catch (_) {}
-        if (!localPlayer) return "";
-        let avatar = null;
-        try { avatar = localPlayer.FindChildTraverse ? localPlayer.FindChildTraverse("AvatarImage") : null; } catch (_) {}
+        const party = _panelHelpers.findChild(partyContainer, "CitadelParty");
+        const list = _panelHelpers.findChildByClass(party, "PartyList");
+        const localPlayer = _panelHelpers.findChild(list, "LocalPlayer");
+        const avatar = _panelHelpers.findChild(localPlayer, "AvatarImage");
         if (!avatar) return "";
         if (typeof Q.readAccountIdFromPanel === "function") return Q.readAccountIdFromPanel(avatar);
         try {

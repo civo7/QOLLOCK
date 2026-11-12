@@ -28,11 +28,11 @@ function createMatchHudTree({ inHideout = false, isGameplayHudAlive = true } = {
     const root = hud.root;
 
     // Native Valve HUD panels
-    const topBar = hud.sandbox.global.$.CreatePanel("CitadelHudTopBar", root, "TopBar");
     const minimap = hud.sandbox.global.$.CreatePanel("Panel", root, "minimap_container");
     const health = hud.sandbox.global.$.CreatePanel("Panel", root, "hud_health");
     const core = hud.sandbox.global.$.CreatePanel("Panel", root, "");
     core.AddClass("HudCore");
+    const topBar = hud.sandbox.global.$.CreatePanel("CitadelHudTopBar", core, "TopBar");
     const stats = hud.sandbox.global.$.CreatePanel("Panel", core, "StatsAndModsContainer");
     const left = hud.sandbox.global.$.CreatePanel("Panel", stats, "LowerLeft");
     const souls = hud.sandbox.global.$.CreatePanel("Panel", left, "gold_and_ap_container");

@@ -10,6 +10,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert");
+const { hudCore, gameplay, crosshair, lowerLeft, minimapHost, minimapOwner, nativeHealthLabels } = require("./native_hud_fixture");
 const sim = require("../scripts/simulator/index.js");
 
 test("ConfigStore and ConfigAdapter coerce MINIMAP_FLIP and non-prefixed toggles", () => {
@@ -63,7 +64,7 @@ test("QOL.ensureMinimapOverlayAnchor resolves minimap container or persp", () =>
     assert.strictEqual(Q.ensureMinimapOverlayAnchor(root), null);
 
     // Create minimap_container in HUD tree
-    const container = $.CreatePanel("Panel", root, "minimap_container");
+    const container = $.CreatePanel("Panel", minimapHost($, root), "minimap_container");
     const anchor = Q.ensureMinimapOverlayAnchor(root);
     assert.strictEqual(anchor, container, "Anchor must resolve to minimap_container");
 });
@@ -78,7 +79,7 @@ test("Urn Tracker overlay creation, state calculation, and root classes", () => 
     Q.core.App.shutdown();
     Q.core.ConfigAdapter.loadFromFlat({ ...hud.sandbox.evalJson("QOL.buildDefaultConfig()"), ENABLE_URN_DIFF: 1 });
     const root = hud.root;
-    const topBar = $.CreatePanel("Panel", root, "TopBar");
+    const topBar = $.CreatePanel("Panel", hudCore($, root), "TopBar");
     const networth = $.CreatePanel("Panel", topBar, "TeamNetworth");
     networth.AddClass("TeamNetworth");
     Q.core.FeatureRegistry.enable("ql_urn_tracker");
@@ -140,7 +141,8 @@ test("Combat signal, passive cooldown mode, and account lookup functions exporte
 
     const partyContainer = $.CreatePanel("Panel", root, "CitadelPartyContainer");
     const party = $.CreatePanel("Panel", partyContainer, "CitadelParty");
-    const localPlayer = $.CreatePanel("Panel", party, "LocalPlayer");
+    const partyList = $.CreatePanel("Panel", party, ""); partyList.AddClass("PartyList");
+    const localPlayer = $.CreatePanel("Panel", partyList, "LocalPlayer");
     const avatar = $.CreatePanel("Panel", localPlayer, "AvatarImage");
     avatar.text = "12345678";
     assert.strictEqual(Q.tryReadAccountIdFromKnownPartyPath(root), "12345678");
@@ -182,7 +184,7 @@ test("ql_ui_controls manifest and multitoggle settings are properly registered a
     assert.strictEqual(ConfigStore.get("ql_topbar", "ENABLE_TOPBAR_ENEMY_HP_WARNING_75"), false);
 });
 
-test("Minecraft healthbar parses health from currentHealthOverHearts and tracks stamina charges for hunger", () => {
+test("Minecraft healthbar parses native health and tracks stamina charges for hunger", () => {
     const hud = sim.createHud({ inHideout: false });
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
@@ -194,16 +196,13 @@ test("Minecraft healthbar parses health from currentHealthOverHearts and tracks 
     const root = hud.root;
 
     // Build Minecraft healthbar DOM
-    const healthContainerRoot = $.CreatePanel("Panel", root, "HealthContainerRoot");
+    const healthContainerRoot = $.CreatePanel("Panel", $.CreatePanel("Panel", gameplay($, root), "health_and_abilities_container"), "QOLHealthbarGeometry");
     const heartsRoot = $.CreatePanel("Panel", healthContainerRoot, "MinecraftHeartsRoot");
     const heartsContainer = $.CreatePanel("Panel", heartsRoot, "MinecraftHeartsContainer");
-    const numbersContainer = $.CreatePanel("Panel", heartsContainer, "MinecraftHeartsHealthNumbersContainer");
-    const numbers = $.CreatePanel("Panel", numbersContainer, "MinecraftHeartsHealthNumbers");
-    const currentHealthLabel = $.CreatePanel("Label", numbers, "currentHealthOverHearts");
-    currentHealthLabel.text = "750";
-    const totalHealthLabel = $.CreatePanel("Label", numbers, "totalHealthOverHearts");
-    totalHealthLabel.text = "/ 1000";
+    const numbersBox = $.CreatePanel("Panel", heartsContainer, "MinecraftHeartsHealthNumbersContainer");
+    const numbers = $.CreatePanel("Panel", numbersBox, "MinecraftHeartsHealthNumbers");
     const percentLabel = $.CreatePanel("Label", numbers, "MinecraftHealthPercent");
+    nativeHealthLabels($, healthContainerRoot, "750", "/ 1000");
     const heartsGrid = $.CreatePanel("Panel", heartsContainer, "MinecraftHearts");
     const foodContainer = $.CreatePanel("Panel", heartsContainer, "MinecraftFoodContainer");
     for (let i = 0; i < 10; i++) {
@@ -212,7 +211,7 @@ test("Minecraft healthbar parses health from currentHealthOverHearts and tracks 
     }
 
     // Build stamina reticle container with .ability_element_charges
-    const abilityElem = $.CreatePanel("Panel", root, "");
+    const abilityElem = $.CreatePanel("Citadel_AbilityHUDElement_Dash", crosshair($, root), "dash");
     abilityElem.AddClass("ability_element_charges");
     const chargesContainer = $.CreatePanel("Panel", abilityElem, "charges_container");
     const charge1 = $.CreatePanel("Panel", chargesContainer, "charge1");
@@ -258,7 +257,7 @@ test("ql_minimap_runtime scales the square viewport via uiScale and preserves ba
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -296,7 +295,7 @@ test("ql_minimap_timers hides bridge buff timer when powerup rune is spawned on 
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -362,7 +361,7 @@ test("ql_minimap_timers ordinary plates retain Peer insets when either timer is 
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -425,7 +424,7 @@ test("ql_minimap_runtime handles zero opacity, offsets, and zoom modes on the vi
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     const frame = $.CreatePanel("Panel", container, "minimap_frame");
     $.CreatePanel("Panel", container, "hud_minimap");
@@ -474,7 +473,7 @@ test("ql_minimap_runtime retains its CSS range gate across doorway recasts witho
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -515,7 +514,7 @@ test("ql_minimap_timers maintains calibrated base coordinates across minimap sca
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -570,8 +569,9 @@ test("ql_minimap_runtime ALT_ZOOM_DRAW_OVER_UI preserves the native minimap hier
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const gameplayHud = $.CreatePanel("Panel", root, "CitadelGameplayHud");
-    const persp = $.CreatePanel("Panel", gameplayHud, "minimap_persp");
+    const gameplayHud = gameplay($, root);
+    const owner = minimapOwner($, gameplayHud);
+    const persp = $.CreatePanel("Panel", owner, "minimap_persp");
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     $.CreatePanel("Panel", container, "hud_minimap");
 
@@ -586,14 +586,14 @@ test("ql_minimap_runtime ALT_ZOOM_DRAW_OVER_UI preserves the native minimap hier
     // The patch's location labels inherit dialog variables through gameplayHud,
     // so draw-over mode must zoom without reparenting minimap_persp.
     assert.strictEqual(persp.style.align, "center center", "Minimap must be centered in alt zoom");
-    assert.strictEqual(persp.GetParent(), gameplayHud, "Minimap must retain its native parent under draw over ui");
+    assert.strictEqual(persp.GetParent(), owner, "Minimap must retain its native parent under draw over ui");
     assert.strictEqual(persp.style.zIndex, "2147483647", "Draw over ui must use the stacking override");
 
     // Advance multiple ticks while holding Alt
     for (let i = 0; i < 5; i++) {
         hud.clock.advance(50);
         assert.strictEqual(persp.style.align, "center center", `Tick ${i + 1}: Minimap must remain centered without oscillating`);
-        assert.strictEqual(persp.GetParent(), gameplayHud, `Tick ${i + 1}: Minimap must retain its native parent`);
+        assert.strictEqual(persp.GetParent(), owner, `Tick ${i + 1}: Minimap must retain its native parent`);
     }
 
     // Release Alt
@@ -601,7 +601,7 @@ test("ql_minimap_runtime ALT_ZOOM_DRAW_OVER_UI preserves the native minimap hier
     hud.clock.advance(100);
 
     assert.strictEqual(persp.style.align, "right bottom", "Releasing Alt restores right bottom alignment");
-    assert.strictEqual(persp.GetParent(), gameplayHud, "Releasing Alt restores original parent");
+    assert.strictEqual(persp.GetParent(), owner, "Releasing Alt restores original parent");
 
     Q.core.FeatureRegistry.disable("ql_minimap_runtime");
 });
@@ -612,13 +612,13 @@ test("ql_minimap_runtime Tab draw over UI does not reparent the map while Tab st
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
     const root = hud.root;
-    const hudCore = $.CreatePanel("Panel", root, "HudCore");
-    const gameplayHud = $.CreatePanel("Panel", hudCore, "gameplay_hud");
-    const minimapHost = $.CreatePanel("Panel", gameplayHud, "minimap_host");
-    const persp = $.CreatePanel("Panel", minimapHost, "minimap_persp");
+    const core = hudCore($, root);
+    const gameplayHud = gameplay($, root);
+    const mapOwner = minimapOwner($, gameplayHud);
+    const persp = $.CreatePanel("Panel", mapOwner, "minimap_persp");
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     $.CreatePanel("Panel", container, "hud_minimap");
-    const stableListener = $.CreatePanel("Panel", gameplayHud, "DamageReportGlobalClassListener");
+    const stableListener = $.CreatePanel("Panel", $.CreatePanel("Panel", core, "StatsAndModsContainer"), "DamageReportGlobalClassListener");
     $.CreatePanel("Panel", root, "scoreboard_overlay");
 
     let moves = 0;
@@ -633,7 +633,7 @@ test("ql_minimap_runtime Tab draw over UI does not reparent the map while Tab st
     stableListener.AddClass("gScoreboardOpen");
     hud.clock.advance(500);
 
-    assert.strictEqual(persp.GetParent(), minimapHost, "Tab draw over UI preserves the native minimap hierarchy");
+    assert.strictEqual(persp.GetParent(), mapOwner, "Tab draw over UI preserves the native minimap hierarchy");
     assert.strictEqual(persp.style.align, "center center", "Tab zoom remains active");
     assert.strictEqual(moves, 0, "Draw over UI does not reorder the native hierarchy");
 
@@ -643,14 +643,14 @@ test("ql_minimap_runtime Tab draw over UI does not reparent the map while Tab st
     for (let i = 0; i < 4; i++) {
         $.CreatePanel("Panel", root, `temporary_hud_overlay_${i}`);
         hud.clock.advance(500);
-        assert.strictEqual(persp.GetParent(), minimapHost, `Tick ${i + 1}: the map stays in its native hierarchy`);
+        assert.strictEqual(persp.GetParent(), mapOwner, `Tick ${i + 1}: the map stays in its native hierarchy`);
         assert.strictEqual(persp.style.align, "center center", `Tick ${i + 1}: Tab zoom stays active`);
         assert.strictEqual(moves, 0, `Tick ${i + 1}: the map is not moved again`);
     }
 
     stableListener.RemoveClass("gScoreboardOpen");
     hud.clock.advance(500);
-    assert.strictEqual(persp.GetParent(), minimapHost, "Closing Tab restores the original parent");
+    assert.strictEqual(persp.GetParent(), mapOwner, "Closing Tab restores the original parent");
     Q.core.FeatureRegistry.disable("ql_minimap_runtime");
 });
 
@@ -661,7 +661,7 @@ test("ql_compass MINIMAP_FLIP sets flip classes on hud_minimap and overlays corr
     const $ = hud.sandbox.global.$;
 
     const root = hud.root;
-    const persp = $.CreatePanel("Panel", root, "minimap_persp");
+    const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
     const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
     hudMinimap.AddClass("HudMinimap");
@@ -879,7 +879,7 @@ test("stamina reapplies settings to a recreated ring without styling ability ico
 
 function createItemsContainer(hud) {
     const $ = hud.sandbox.global.$;
-    const stats = hud.root.FindChildTraverse("StatsAndModsContainer") || $.CreatePanel("Panel", hud.root, "StatsAndModsContainer");
+    const stats = hudCore($, hud.root).FindChild("StatsAndModsContainer") || $.CreatePanel("Panel", hudCore($, hud.root), "StatsAndModsContainer");
     const container = $.CreatePanel("Panel", stats, "");
     container.AddClass("ModsContainer");
     const addIcon = () => {
@@ -953,7 +953,7 @@ test("stats position and hide option apply in hideout and reset on disable", () 
     const hud = sim.createHud({ inHideout: false });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
-    const panel = $.CreatePanel("Panel", hud.root, "hudPlayerStats");
+    const panel = $.CreatePanel("Panel", lowerLeft($, hud.root), "hudPlayerStats");
     Q.core.ConfigAdapter.loadFromFlat({ ENABLE_STATS_POSITION: 1, STATS_POSITION_X_OFFSET: 120 });
     hud.clock.advance(300);
     assert.strictEqual(panel.style.x, "120px");
@@ -972,7 +972,7 @@ test("stats position and hide option apply in hideout and reset on disable", () 
 
     panel.DeleteAsync(0);
     hud.clock.advance(1);
-    const replacement = $.CreatePanel("Panel", hud.root, "hudPlayerStats");
+    const replacement = $.CreatePanel("Panel", lowerLeft($, hud.root), "hudPlayerStats");
     hud.clock.advance(1100);
     assert.strictEqual(replacement.style.x, "120px", "Replaced stats panel must receive unchanged offset");
 

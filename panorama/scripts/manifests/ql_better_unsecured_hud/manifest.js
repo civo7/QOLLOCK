@@ -93,7 +93,7 @@
                 const container = P.findChildByClass(body, "hudDeathGoldContainer");
                 if (!container && !preview) { release(false); return; }
                 const source = P.findChild(container, "hudDeathGoldLabel");
-                if (!ensureOverlay(stats || P.findChild(core, "gameplay_hud"))) return;
+                if (!ensureOverlay(stats)) return;
                 const sourceText = P.hasClassToken(source, "death_penalty_gold") && typeof source.text === "string" ? source.text : "";
                 const hasAmount = parseSouls(sourceText) > 0;
                 const shown = hasAmount || preview;

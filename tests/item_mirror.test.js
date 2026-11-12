@@ -28,8 +28,16 @@ function fixture() {
             features: {},
             // This private renderer fixture does not run the HUD lifecycle.
             presentation: { stateSettings: () => [], bindVisibility: (_ctx, hooks) => hooks },
-            panelCache: { createIdResolver: () => ({ resolve: () => null, reset() {} }) },
+            panelCache: { createIdResolver: (id, options) => ({
+                resolve: root => {
+                    let owner = root;
+                    for (const step of options?.ownerPath || []) owner = owner?.children.find(child => child.BHasClass(step.className));
+                    return owner?.FindChild(id) || null;
+                },
+                reset() {}
+            }) },
             core: {
+                panel: { findChild: (owner, id) => owner?.FindChild(id) || null },
                 FeatureRegistry: { register: m => { manifest = m; } },
                 Logger: { logWarn: m => { throw new Error(m); } },
                 Scheduler: { scheduleOnce: (callback, delay) => {
@@ -39,7 +47,8 @@ function fixture() {
                 } },
                 hud: { isGameplayHudShown: () => gameplayShown }
             },
-            utils: { PerfNowMs: () => now, IsPanelValid: p => !!p && p.valid !== false }
+            utils: { PerfNowMs: () => now, IsPanelValid: p => !!p && p.valid !== false,
+                FindPanelsByClass: (owner, cls) => owner?.FindChildrenWithClassTraverse(cls) || [] }
         },
         QOL_UTILS: { SetPanelOpacitySafe: (p, value) => { p.style.opacity = value; } },
         $: { Schedule: (delay, callback) => { scheduled.push({ delay, callback }); } }
@@ -99,6 +108,7 @@ function makeTreePanel(id, classes = [], attributes = {}) {
         GetParent() { return this.parent; },
         Children() { return this.children; },
         GetAttributeString(key, fallback) { return Object.hasOwn(this.attributes, key) ? this.attributes[key] : fallback; },
+        FindChild(childId) { return this.children.find(child => child.id === childId) || null; },
         FindChildTraverse(childId) {
             const queue = [...this.children];
             while (queue.length) {
@@ -287,7 +297,7 @@ test("item mirror keeps fractional estimates monotonic and resets them on a rapi
 test("item mirror discovers every purchased item when native classes live on anonymous owner panels", () => {
     const f = fixture();
     const root = makeTreePanel("Hud");
-    const stats = root.add(makeTreePanel("StatsAndModsContainer"));
+    const stats = root.add(makeTreePanel("", ["HudCore"])).add(makeTreePanel("StatsAndModsContainer"));
     const lowerLeft = stats.add(makeTreePanel("LowerLeft"));
     const mods = lowerLeft.add(makeTreePanel("ModsContainer", ["ModsContainer"]));
     addPurchasedItem(mods, { itemClass: "activeReload", kindClass: "isWeapon", tier: 2, cooldownClass: "OffCooldown" });

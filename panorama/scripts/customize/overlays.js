@@ -30,8 +30,7 @@
         overlay("zipBoost", "Zipline Boost", "QOLZipBoostOverlay", [toggle("ENABLE_ZIP_BOOST"), ...geometry("ZIP_BOOST_", true), opacity("ZIP_BOOST_")]),
         overlay("unsecuredTimer", "Unsecured Souls Timer", "QOLUnsecuredSoulsOverlay", [toggle("ENABLE_UNSECURED_SOUL_TIMER"),
             ...geometry("UNSECURED_SOUL_TIMER_", true).map(item => item.axis === "x" ? { ...item, movementRatio: 0.5 } : item), opacity("UNSECURED_SOUL_TIMER_")]),
-        { id: "unsecuredSouls", name: "Better Unsecured Souls", group: "Overlay", path: [...C.paths.core, "StatsAndModsContainer", "QOLBetterUnsecuredOverlay"],
-            fallbackPath: [...gameplay, "QOLBetterUnsecuredOverlay"], fields: [
+        { id: "unsecuredSouls", name: "Better Unsecured Souls", group: "Overlay", path: [...C.paths.core, "StatsAndModsContainer", "QOLBetterUnsecuredOverlay"], fields: [
             toggle("ENABLE_BETTER_UNSECURED"), ...geometry("UNSECURED_SOULS_HUD_", true).map(item => item.axis === "y" ? Object.assign({}, item, { direction: 1 }) : item),
             opacity("UNSECURED_SOULS_HUD_"),
             content("ENABLE_BETTER_UNSECURED_SHOW_ICON", "Icon"),

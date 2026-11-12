@@ -33,10 +33,6 @@
             const P = QOL.core.panel;
             const time = QOL.core.time;
             const State = QOL.state;
-            const makeResolver = (id, ownerPath = []) => QOL.panelCache.createIdResolver(id, { ownerPath, retryMs: 1000, refreshMs: 2000 });
-            const topResolver = makeResolver("TopBar");
-            const legacyTopResolver = makeResolver("CitadelHudTopBar");
-            const chargesResolver = makeResolver("RejuvenatorCharges", [{ id: "TopBar", optional: true }]);
             const outputs = new Map();
             let active = false, settings = null, root = null, loop = null, unsubscribe = null;
             let chargeOwner = null, mapOwner = null, midBoss = null, nextMidBossSearch = 0;
@@ -72,8 +68,9 @@
             }
 
             function readSources(now) {
-                const top = topResolver.resolve(root) || legacyTopResolver.resolve(root);
-                const charges = P.isAlive(top) ? chargesResolver.resolve(top) : null;
+                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const top = P.findChild(core, "TopBar");
+                const charges = P.findChild(top, "RejuvenatorCharges");
                 if (charges !== chargeOwner) { chargeOwner = charges; tracker.nativeBuff = false; }
                 const friendly = P.findChild(charges, "RejuvenatorFriendly");
                 const enemy = P.findChild(charges, "RejuvenatorEnemy");
@@ -81,7 +78,6 @@
                 const chargeCount = P.isAlive(friendly) || P.isAlive(enemy)
                     ? Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendly), QOL.getHighestRejuvChargeTokenOnPanel(enemy)) : null;
                 const nativeBuff = P.isAlive(timer) ? timer.BHasClass("has_rejuv") : null;
-                const core = P.findChildByClass(P.findHud(root), "HudCore");
                 const gameplay = P.findChild(core, "gameplay_hud");
                 const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
@@ -181,7 +177,6 @@
             function release() {
                 for (const [key, panel] of outputs) releaseOutput(key, panel);
                 outputs.clear();
-                for (const resolver of [topResolver, legacyTopResolver, chargesResolver]) resolver.reset();
                 chargeOwner = null; mapOwner = null; midBoss = null; nextMidBossSearch = 0;
                 presentation = null;
             }

@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 const { readStyleSource } = require("./helpers/style_source");
 
@@ -21,7 +22,7 @@ function fixture({ boot = true } = {}) {
         const frame = add(viewport, "minimap_frame");
         const inner = add(viewport, "HudMinimapContainer");
         const renderer = add(inner, "hud_minimap");
-        const canvas = add(renderer, "canvas");
+        const canvas = add(add(renderer, "MinimapBackgroundTest"), "canvas");
         const render = add(renderer, "map_render");
         return { host, viewport, frame, inner, renderer, canvas, render };
     };
@@ -99,7 +100,7 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     assert.equal(e.canvas.style.washColor, color);
     assert.equal(e.render.style.opacity, "0.25");
     e.canvas.SetParent(e.orphan); e.render.SetParent(e.orphan);
-    const canvas = e.add(e.renderer, "canvas"), render = e.add(e.renderer, "map_render");
+    const canvas = e.add(e.renderer.FindChild("MinimapBackgroundTest"), "canvas"), render = e.add(e.renderer, "map_render");
     e.clock.advance(1200);
     assert.equal(canvas.style.washColor, color);
     assert.equal(render.style.opacity, "0.25");
@@ -118,7 +119,7 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
 test("minimap follows the native background canvas without descendant discovery", () => {
     const e = fixture();
     e.canvas.SetParent(e.orphan);
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     let scans = 0;
     const traverse = e.renderer.FindChildTraverse;
     e.renderer.FindChildTraverse = function (id) {
@@ -154,7 +155,7 @@ test("compass selects the renderer player instead of a viewport decoration", () 
 test("minimalist opacity follows native background images without fading their canvas sibling", () => {
     const e = fixture();
     e.render.DeleteAsync(0); e.clock.advance(1);
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     e.canvas.SetParent(background);
     const images = [1, 2, 3].map(index => {
         const image = e.add(background, "", "Image");
@@ -193,7 +194,7 @@ test("minimalist opacity follows native background images without fading their c
 
 test("minimalist backgrounds preserve native map-layer classes on an ancestor", () => {
     const e = fixture();
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     const images = [1, 2, 3].map(index => {
         const image = e.add(background, "", "Image");
         image.AddClass("backgroundImage" + index);
@@ -348,9 +349,9 @@ test("stable crate markers are enumerated only by the ownership sweep and moved 
     let enumerations = 0;
     markers.Children = function () { enumerations++; return children.call(this); };
     e.clock.advance(500);
-    assert.ok(enumerations > 0 && enumerations <= 11, `stable markers were enumerated ${enumerations} times in ten ticks`);
+    assert.ok(enumerations > 0 && enumerations <= 2, "steady Base runs at most one reconciliation per half second");
     const old = markers.GetChild(0); old.SetParent(e.orphan);
-    e.clock.advance(150);
+    e.clock.advance(550);
     assert.equal(old.IsValid(), false);
     assert.equal(markers.GetChildCount(), 1);
     assert.match(markers.FindChild("QOLMinimapCrateImage").style.backgroundImage, /minimap_references_crates\.vsvg/);
@@ -397,9 +398,9 @@ test("minimap hides partial crate and tunnel trees until construction and styles
     const crates = e.renderer.FindChild("minimap_overlay_root"), tunnel = e.viewport.FindChild("tunnel_overlay");
     assert.equal(crates.BHasClass("qol-hidden"), true); assert.equal(tunnel.BHasClass("qol-hidden"), true);
     assert.equal(tunnel.BHasClass("tunnel_locked_on"), false);
-    rejectCreation = false; e.clock.advance(150);
+    rejectCreation = false; e.clock.advance(550);
     assert.equal(crates.BHasClass("qol-hidden"), true, "a created image with rejected styling remains hidden");
-    rejectStyle = false; e.clock.advance(150);
+    rejectStyle = false; e.clock.advance(550);
     assert.equal(crates.BHasClass("qol-hidden"), false); assert.equal(tunnel.BHasClass("qol-hidden"), false);
     assert.equal(crates.FindChild("minimap_markers").GetChildCount(), 1);
     assert.match(crates.FindChild("minimap_markers").GetChild(0).style.backgroundImage, /minimap_references_crates\.vsvg/);
@@ -434,14 +435,14 @@ test("minimap rapid replacement waits for queued previous trees and leaves one c
 test("minimap releases a still living old HUD while waiting for the current native scene", () => {
     const e = fixture(), { feature } = directMinimap(e); e.host.style.transform = "native host transform"; feature.onEnable();
     const old = e.renderer.FindChild("minimap_overlay_root"), moved = old.FindChildTraverse("QOLMinimapCrateImage"); moved.SetParent(e.orphan);
-    e.doc.root = e.add(null, "LoadingRoot"); e.clock.advance(150);
+    e.doc.root = e.add(null, "LoadingRoot"); e.clock.advance(550);
     assert.equal(old.IsValid(), false); assert.equal(moved.IsValid(), false); assert.equal(e.root.IsValid(), true);
     assert.equal(e.host.style.uiScale, undefined); assert.equal(e.host.style.transform, "native host transform");
     assert.equal(e.doc.root.GetChildCount(), 0);
     const root = e.add(null, "Hud", "CitadelHud"), core = e.add(root, ""); core.AddClass("HudCore");
     const gameplay = e.add(core, "gameplay_hud"), clamp = e.add(gameplay, ""); clamp.AddClass("clamp_width");
     const host = e.add(clamp, "minimap_persp"), viewport = e.add(host, "minimap_container"), inner = e.add(viewport, "HudMinimapContainer");
-    e.add(inner, "hud_minimap"); e.doc.root = root; e.clock.advance(150);
+    e.add(inner, "hud_minimap"); e.doc.root = root; e.clock.advance(550);
     assert.equal(host.style.uiScale, "100%"); assert.equal(viewport.style.uiScale, "150%");
     assert.ok(viewport.FindChildTraverse("minimap_overlay_root"));
     assert.equal(e.renderer.FindChild("minimap_overlay_root"), null); feature.onDisable(); e.clock.advance(20); e.clean();
@@ -569,7 +570,7 @@ test("objective timers release a living HUD and loading roots before rebinding c
     assert.equal(fake.FindChild("QOLMinimapTimersRoot"), null); assert.equal(e.root.IsValid(), true);
     e.doc.root = e.add(null, "Hud", "CitadelHud");
     const core = e.add(e.doc.root, ""); core.AddClass("HudCore");
-    const top = e.add(core, "TopBar"); e.add(top, "GameTime", "Label").text = "12:00";
+    const top = e.add(core, "TopBar"); gameClock(e.$, top).text = "12:00";
     const gameplay = e.add(core, "gameplay_hud"), clamp = e.add(gameplay, ""); clamp.AddClass("clamp_width");
     const host = e.add(clamp, "minimap_persp"), viewport = e.add(host, "minimap_container");
     const inner = e.add(viewport, "HudMinimapContainer"); e.add(inner, "hud_minimap");

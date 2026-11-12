@@ -168,7 +168,9 @@ test("settings arcade closes owned Escape targets through the same named bridge"
     env.settings.eval("MOD_CONFIG.ENABLE_ON_DEATH_GAMES = 1; MOD_CONFIG.ON_DEATH_GAME_MINESWEEPER = 1;");
     env.settings.eval("QOL.arcade.updateBridgePollerState();");
     const $ = hud.sandbox.global.$;
-    const source = $.CreatePanel("Panel", hud.root, "respawn_timer");
+    const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
+    const dead = $.CreatePanel("Panel", core, "gameplay_hud_dead");
+    const source = $.CreatePanel("Panel", dead, "respawn_timer");
     const label = $.CreatePanel("Label", source, ""); label.AddClass("respawn_number"); label.text = "20";
     env.em.AddClass("ShowEscapeMenu");
     const feature = Q.core.FeatureRegistry.getManifest("ql_on_death_arcade").create({ events: Q.core.EventBus, id: "ql_on_death_arcade", config: { view: () => Q.core.ConfigStore.view("ql_on_death_arcade") } });

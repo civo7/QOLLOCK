@@ -293,8 +293,7 @@
 
             function syncLoop() {
                 if (!active) return;
-                // rate-exempt: preserve native view/source refresh for enlarged maps.
-                const rate = model.alt || Math.abs(model.base.size - 400) >= 0.5 ? 0.05 : 0.5;
+                const rate = model.alt ? 0.05 : 0.5;
                 if (loop && currentRate !== rate) { loop.stop(); loop = null; }
                 if (!loop) { currentRate = rate; loop = Q.core.Scheduler.createPollLoop(update, rate, id); }
             }

@@ -301,7 +301,11 @@ for (const scene of ["scoreboard", "detail"]) test(`native ${scene} evidence sto
     const Q = hud.sandbox.global.QOL;
     hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_104_benchmark-instrumentation");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advance(10000);
-    if (scene === "scoreboard") hud.root.addChild(hud.doc.create("Panel", { id: "DamageReportGlobalClassListener", classes: ["gScoreboardOpen"] }));
+    if (scene === "scoreboard") {
+        const core = hud.root.addChild(hud.doc.create("Panel", { classes: ["HudCore"] }));
+        const stats = core.addChild(hud.doc.create("Panel", { id: "StatsAndModsContainer" }));
+        stats.addChild(hud.doc.create("Panel", { id: "DamageReportGlobalClassListener", classes: ["gScoreboardOpen"] }));
+    }
     else hud.root.AddClass("gDetailView");
     hud.clock.advanceBy(100000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));

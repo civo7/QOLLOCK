@@ -87,7 +87,7 @@ function value(root, key) {
 test("crosshair plain labels normalize internal whitespace like formatted labels", () => {
     const hud = createCrosshairHud(), { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: " +10   20 ", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: " +10   20 ", postfix: "%", classes: ["shouldShow", "isPositive"] });
     enableActiveStats(Q); hud.clock.advance(300);
     assert.equal(value(hud.root, "fireRate").text, "+10 20%");
 });
@@ -95,7 +95,7 @@ test("crosshair plain labels normalize internal whitespace like formatted labels
 test("crosshair skips static decoration of inactive rows and repairs them before reveal", () => {
     const hud = createCrosshairHud(), { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    const fire = addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    const fire = addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     enableActiveStats(Q); hud.clock.advance(300);
     fire.RemoveClass("shouldShow"); hud.clock.advance(100);
     const icon = row(hud.root, "fireRate").FindChild("QOLCrosshairStatRow_fireRate_icon");
@@ -119,7 +119,7 @@ test("crosshair skips static decoration of inactive rows and repairs them before
 test("crosshair defers its entire overlay tree until a visible modifier needs it", () => {
     const hud = createCrosshairHud(), { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    const fire = addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["isPositive"] });
+    const fire = addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["isPositive"] });
     enableActiveStats(Q); hud.clock.advance(1200);
     assert.equal(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay"), null, "idle stats must not allocate or reconcile an invisible tree");
     fire.AddClass("shouldShow"); hud.clock.advance(100);
@@ -135,7 +135,7 @@ test("crosshair defers its entire overlay tree until a visible modifier needs it
 test("Active Stats scoreboard visibility is controlled by Customize", () => {
     const hud = createCrosshairHud(), { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     enableActiveStats(Q); hud.clock.advance(300);
     const overlay = hud.root.FindChildTraverse("QOLCrosshairStatsOverlay");
     const scoreboard = open => {
@@ -166,7 +166,7 @@ test("crosshair ignores retired damage amplification and bullet evasion rows fro
     const hud = createCrosshairHud();
     const { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     const retired = ["damageAmpContainer", "bulletEvasionContainer"];
     for (const id of retired) addModifier($, source, id, { number: "+99", classes: ["shouldShow", "isPositive"] });
     const probes = [];
@@ -191,7 +191,7 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
     const hud = createCrosshairHud();
     const { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     enableActiveStats(Q); hud.clock.advance(300);
     const overlay = hud.root.FindChildTraverse("QOLCrosshairStatsOverlay");
     const find = overlay.FindChild;
@@ -240,7 +240,7 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
 test("crosshair retries partial owned children and retires moved or replaced living icon/value handles", () => {
     const hud = createCrosshairHud(), { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     const create = $.CreatePanel;
     let rejectValue = true;
     $.CreatePanel = (type, parent, id, properties) => {
@@ -290,14 +290,15 @@ test("crosshair retries partial owned children and retires moved or replaced liv
 // Owner paths shared by extracted active-player-stats XML and the native
 // Debugger capture. Value/caster contents below these owners are test data.
 function nativeOwners($, source) {
-    const list = $.CreatePanel("Panel", source, "StatList");
-    const weapon = $.CreatePanel("Panel", list, "WeaponColumn");
-    const spirit = $.CreatePanel("Panel", list, "SpiritColumn");
-    const vitality = $.CreatePanel("Panel", list, "VitalityColumn");
-    const block = $.CreatePanel("Panel", source, "HudStatBlock");
-    const core = $.CreatePanel("Panel", block, "CoreStats");
-    const weaponCore = $.CreatePanel("Panel", core, "Weapon");
-    const spiritCore = $.CreatePanel("Panel", core, "Spirit");
+    const add = (parent, id) => parent.FindChild(id) || $.CreatePanel("Panel", parent, id);
+    const list = add(source, "StatList");
+    const weapon = add(list, "WeaponColumn");
+    const spirit = add(list, "SpiritColumn");
+    const vitality = add(list, "VitalityColumn");
+    const block = add(source, "HudStatBlock");
+    const core = add(block, "CoreStats");
+    const weaponCore = add(core, "Weapon");
+    const spiritCore = add(core, "Spirit");
     return { list, weapon, spirit, vitality, weaponCore, spiritCore };
 }
 
@@ -421,10 +422,10 @@ test("crosshair missing-row discovery waits while cached values keep updating", 
     Q.core.ConfigAdapter.loadFromFlat({ CROSSHAIR_STATS_SHOW_CLIPSIZE: 1 });
     hud.clock.advance(100);
     const scanTimes = [];
-    const traverse = source.FindChildTraverse.bind(source);
-    source.FindChildTraverse = id => {
+    const find = owners.weapon.FindChild.bind(owners.weapon);
+    owners.weapon.FindChild = id => {
         if (id === "clipSizeContainer") scanTimes.push(hud.clock.now());
-        return traverse(id);
+        return find(id);
     };
     hud.clock.advance(2000);
     assert.ok(scanTimes.length >= 2 && scanTimes.length <= 3);
@@ -555,40 +556,20 @@ test("crosshair discovers late rows in narrow owners and recovers from row/owner
     assert.strictEqual(value(hud.root, "fireRate").text, "+30%");
 });
 
-test("crosshair compatibility search finds late rows outside verified paths and resets on disable", () => {
+test("crosshair ignores off-path rows and follows a late native row", () => {
     const hud = createCrosshairHud();
     const { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    nativeOwners($, source);
+    const owners = nativeOwners($, source);
     enableActiveStats(Q);
     Q.core.ConfigAdapter.loadFromFlat({ CROSSHAIR_STATS_SHOW_CLIPSIZE: 1 });
-    hud.clock.advance(300);
-    // Intentionally unfamiliar test structure, not an inferred native path.
     const unexpected = $.CreatePanel("Panel", source, "TestUnfamiliarLayout");
-    const clip = addModifier($, unexpected, "clipSizeContainer", {
-        number: "+4", classes: ["shouldShow", "isPositive"]
-    });
-    hud.clock.advance(800);
-    assert.strictEqual(value(hud.root, "clipSize").text, "+4");
-    const number = clip.FindChildrenWithClassTraverse("statNumber")[0];
-    number.text = "+5";
-    hud.clock.advance(100);
-    assert.strictEqual(value(hud.root, "clipSize").text, "+5", "fallback discovery must not slow value updates");
-
-    const retired = $.CreatePanel("Panel", null, "RetiredCompatibilityOwner");
-    unexpected.SetParent(retired); hud.clock.advance(100);
-    assert.strictEqual(row(hud.root, "clipSize").BHasClass("qol-hidden"), true,
-        "a living compatibility parent still requires ancestry validation");
-    unexpected.SetParent(source); hud.clock.advance(800);
-    assert.strictEqual(value(hud.root, "clipSize").text, "+5");
-
-    Q.core.ConfigAdapter.loadFromFlat({ ENABLE_CROSSHAIR_STATS: 0 });
-    hud.clock.advance(200);
-    assert.strictEqual(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay"), null);
-    assert.strictEqual(Q.getCachedPanel("crosshairStatsOverlay"), null);
-    Q.core.ConfigAdapter.loadFromFlat({ ENABLE_CROSSHAIR_STATS: 1 });
-    hud.clock.advance(100);
-    assert.strictEqual(value(hud.root, "clipSize").text, "+5");
+    addModifier($, unexpected, "clipSizeContainer", { number: "+99", classes: ["shouldShow", "isPositive"] });
+    hud.clock.advance(1000);
+    assert.equal(value(hud.root, "clipSize")?.text || "", "");
+    addModifier($, owners.weapon, "clipSizeContainer", { number: "+4", classes: ["shouldShow", "isPositive"] });
+    hud.clock.advance(1000);
+    assert.equal(value(hud.root, "clipSize").text, "+4");
 });
 
 test("crosshair Active Stats reads the renamed source and current value classes", () => {
@@ -605,31 +586,31 @@ test("crosshair Active Stats reads the renamed source and current value classes"
     });
 
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", {
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", {
         number: "+20",
         postfix: "%",
         classes: ["shouldShow", "isPositive"],
         // Native polarity wins over incomplete caster tagging.
         casters: ["enemy"],
     });
-    addModifier($, source, "weaponPowerContainer", {
+    addModifier($, nativeOwners($, source).weaponCore, "weaponPowerContainer", {
         number: "125",
         postfix: "%",
         delta: "17",
         nestedValue: true,
         classes: ["shouldShow", "isPositive", "has_delta"],
     });
-    addModifier($, source, "spiritContainer", {
+    addModifier($, nativeOwners($, source).spiritCore, "spiritContainer", {
         number: "42",
         delta: "5",
         classes: ["shouldShow", "isPositive", "has_delta"],
     });
-    addModifier($, source, "regenPerSecondContainer", {
+    addModifier($, nativeOwners($, source).vitality, "regenPerSecondContainer", {
         number: "+3",
         postfix: "/s",
         classes: ["isPositive"],
     });
-    const lateClip = addClass($.CreatePanel("Panel", source, "clipSizeContainer"), "miniModifier");
+    const lateClip = addClass($.CreatePanel("Panel", nativeOwners($, source).weapon, "clipSizeContainer"), "miniModifier");
     addClass(lateClip, "shouldShow");
     addClass(lateClip, "isPositive");
 
@@ -670,7 +651,7 @@ test("crosshair Active Stats invalidates cached rows when its native source is r
     const { $, QOL: Q } = hud.sandbox.global;
 
     let source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", {
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", {
         number: "+10",
         postfix: "%",
         classes: ["shouldShow", "isPositive"],
@@ -684,7 +665,7 @@ test("crosshair Active Stats invalidates cached rows when its native source is r
     const oldHud = $.CreatePanel("Panel", hud.doc.absRoot, "OldHudGeneration");
     source.SetParent(oldHud);
     source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", {
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", {
         number: "-30",
         postfix: "%",
         classes: ["shouldShow", "isNegative"],
@@ -716,14 +697,14 @@ test("crosshair waits at verified owners and follows a living HudCore replacemen
     feature.onEnable(); hud.clock.advance(1200);
     assert.equal(row(hud.root, "fireRate"), null, "unrelated native sources cannot create a mirror");
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, source, "fireRateContainer", { number: "+12", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+12", postfix: "%", classes: ["shouldShow", "isPositive"] });
     hud.clock.advance(200); assert.equal(value(hud.root, "fireRate").text, "+12%");
     const previousOverlay = hud.root.FindChildTraverse("QOLCrosshairStatsOverlay");
     hud.core.SetParent($.CreatePanel("Panel", hud.root, "RetiredCore"));
     hud.core = addClass($.CreatePanel("Panel", hud.root, ""), "HudCore");
     hud.gameplay = $.CreatePanel("Panel", hud.core, "gameplay_hud");
     const replacement = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, replacement, "fireRateContainer", { number: "-24", postfix: "%", classes: ["shouldShow", "isNegative"] });
+    addModifier($, nativeOwners($, replacement).weapon, "fireRateContainer", { number: "-24", postfix: "%", classes: ["shouldShow", "isNegative"] });
     hud.clock.advance(200);
     assert.equal(previousOverlay.IsValid(), false);
     assert.equal(value(hud.root, "fireRate").text, "-24%");

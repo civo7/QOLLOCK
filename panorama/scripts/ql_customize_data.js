@@ -57,7 +57,7 @@
             }, fields: [
             ...geometry("STAMINA_"), { key: "STAMINA_SCALE", label: "Scale", resize: true }, opacity("STAMINA_"), { key: "STAMINA_CHARGE_ANGLE", label: "Rotation" }, color("STAMINA_CHARGE_COLOR")
         ] },
-        { id: "playerStats", name: "Player Stats", path: [...lower, "hudPlayerStats"], fallbackPath: [...core, "hudActivePlayerStats"],
+        { id: "playerStats", name: "Player Stats", path: [...lower, "hudPlayerStats"],
             resolve(hud) { return chooseStatsPanel(findPath(hud, [...lower, "hudPlayerStats"]), findPath(hud, [...core, "hudActivePlayerStats"])); }, fields: [
             { key: "ENABLE_STATS_POSITION", label: "Custom position", type: "toggle", hidden: true }, ...geometry("STATS_POSITION_"), opacity("STATS_POSITION_"),
             { key: "STATS_POSITION_HIDE_NORMAL", label: "Hide (Normal)", type: "toggle" },
@@ -178,7 +178,7 @@
         let panel = hud;
         for (const segment of path) {
             panel = typeof segment === "string" ? Q.core.panel.findChild(panel, segment)
-                : QOL_UTILS.FindFirstPanelByClass(panel, segment.className);
+                : Q.core.panel.findChildByClass(panel, segment.className);
             if (!Q.core.panel.isAlive(panel)) return null;
         }
         return panel;
@@ -186,23 +186,7 @@
     function resolve(element, hud, config) {
         if (!element.path || element.context) return null;
         if (element.resolve) return element.resolve(hud, config);
-        const direct = findPath(hud, element.path);
-        if (direct) return direct;
-        // Scope compatibility discovery to the nearest named owner. Generic
-        // leaves such as MainPanel must never match another screen's subtree.
-        const path = element.path;
-        const leaf = path[path.length - 1];
-        for (let index = path.length - 2; index >= 0; index--) {
-            if (typeof path[index] !== "string") continue;
-            const owner = Q.core.panel.findTraverse(hud, path[index]);
-            if (owner) {
-                const candidate = Q.core.panel.findTraverse(owner, leaf);
-                if (candidate) return candidate;
-                break;
-            }
-        }
-        return (path.length === 1 ? Q.core.panel.findTraverse(hud, leaf) : null) ||
-            (element.fallbackPath ? findPath(hud, element.fallbackPath) : null);
+        return findPath(hud, element.path);
     }
     function resolveAmmo(hud) {
         const gun = findPath(hud, [...crosshair, "gun", "gun_data"]);

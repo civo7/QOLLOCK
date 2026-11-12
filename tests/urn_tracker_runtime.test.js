@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function setup() {
@@ -150,10 +151,10 @@ test("urn difference waits for a real HUD when a loading root contains similar n
 
 test("urn difference takes its mood threshold from the current living topbar clock", () => {
     const env = setup(), top = env.top(); env.native(top, "100", "88");
-    env.add(top, "GameTime", "Label").text = "14:59"; env.feature.onEnable();
+    gameClock(env.$, top).text = "14:59"; env.feature.onEnable();
     assert.equal(env.overlay().BHasClass("neutral"), true);
     top.GetParent().SetParent(env.add(null, "RetiredHudCore"));
-    const next = env.top(); env.native(next, "100", "88"); env.add(next, "GameTime", "Label").text = "15:00";
+    const next = env.top(); env.native(next, "100", "88"); gameClock(env.$, next).text = "15:00";
     env.clock.advance(350); assert.equal(env.display(), "+12.0%"); assert.equal(env.overlay().BHasClass("good"), true); env.stop();
 });
 

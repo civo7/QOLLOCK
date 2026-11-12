@@ -39,7 +39,6 @@
         ],
         create(ctx) {
             const hostResolver = Q.panelCache.createIdResolver("minimap_persp", { ownerPath });
-            const fallbackResolver = Q.panelCache.createIdResolver("minimap_container");
             const tree = P.createOwnedTree();
             const nativePlacement = P.createNativeStyleOwner();
             const signatures = new Map();
@@ -85,7 +84,7 @@
 
             function discover(root) {
                 const nextHost = hostResolver.resolve(root);
-                const nextAnchor = P.findChild(nextHost, "minimap_container") || nextHost || fallbackResolver.resolve(root);
+                const nextAnchor = P.findChild(nextHost, "minimap_container") || nextHost;
                 const nativeContainer = P.findChild(nextAnchor, "HudMinimapContainer");
                 const nextRenderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(nextAnchor, "hud_minimap") || nextAnchor;
                 if (anchor !== nextAnchor) releaseOverlay();
@@ -288,12 +287,12 @@
 
             function resetSources() {
                 host = anchor = renderer = null;
-                hostResolver.reset(); fallbackResolver.reset();
+                hostResolver.reset();
             }
 
             function refresh() {
                 model = readModel();
-                hostResolver.reset(); fallbackResolver.reset();
+                hostResolver.reset();
                 update();
             }
 

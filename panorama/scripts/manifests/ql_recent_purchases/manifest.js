@@ -432,7 +432,7 @@
                 let margin = scoreboard ? 175 : model.rejuv && hasRejuv ? 153 : 90;
                 let bottom = 0;
                 if (model.objectives) bottom = Math.max(bottom, overlayBottom(objectiveSource.resolve(topBar), 112));
-                if (model.urn) bottom = Math.max(bottom, overlayBottom(urnSource.resolve(topBar), 96));
+                if (model.urn) bottom = Math.max(bottom, overlayBottom(urnSource.resolve(P.findChildByClass(topBar, "TeamNetworth") || topBar), 96));
                 if (bottom > 0) margin = Math.max(margin, Math.round(bottom + 12));
                 const styles = geometry(model.x, model.y, model.opacity, model.scale, scoreboard ? SCOREBOARD_SCALE : 100);
                 styles.marginTop = margin + "px";

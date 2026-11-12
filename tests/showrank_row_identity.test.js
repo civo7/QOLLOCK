@@ -27,7 +27,10 @@ function createShowRankHarness(rows) {
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
     const escapeMenu = $.CreatePanel("CitadelHudEscapeMenu", hud.root, "EscapeMenu");
-    const playersList = $.CreatePanel("Panel", escapeMenu, "PlayersList");
+    const right = $.CreatePanel("Panel", escapeMenu, "RightSide");
+    const contents = $.CreatePanel("Panel", right, ""); contents.AddClass("FriendsOrPlayersContents");
+    const tab = $.CreatePanel("TabContents", contents, "PlayersTabContents");
+    const playersList = $.CreatePanel("CitadelPlayersList", tab, "PlayersList");
     const playerRows = rows.map((row) => addPlayerRow($, playersList, row.name, row.hero));
     const accountIds = Object.fromEntries(rows.map((row) => [row.name, row.accountId]));
 

@@ -117,7 +117,9 @@ const fixture = () => ({ domTree: { id: "CitadelHudRoot", children: [
     { id: "Hud", classes: ["connectedToGame", "joined_team"], children: [
         { type: "Panel", classes: ["HudCore"], children: [
             { id: "gameplay_hud", children: [] },
-            { id: "hudActivePlayerStats", children: [] },
+            { id: "hudActivePlayerStats", children: [
+                { id: "StatList", children: [{ id: "WeaponColumn" }, { id: "VitalityColumn" }] },
+            ] },
         ] },
     ] },
 ] } });
@@ -287,8 +289,7 @@ test("production crosshair trace excludes warm-up and agrees with independent op
             if (result.seconds >= 0.8) assert.ok(searches.length > 0);
             assert.ok(searches.filter(e => e.type === "FindChild").length <= Math.ceil(result.seconds / 0.8),
                 "missing rows must only be rediscovered at the requested cadence");
-            assert.ok(searches.filter(e => e.type === "FindChildTraverse").length <= Math.ceil(result.seconds / 0.8),
-                "compatibility searches share the discovery cadence");
+            assert.ok(searches.every(e => e.type === "FindChild"), "missing rows stay within their native column");
         }
         assert.ok(result.events.every(e => e.t >= 0 && e.t <= result.seconds));
         const row = result.snapshot.rows.find(r => r.label === "mf:ql_crosshair_stats");

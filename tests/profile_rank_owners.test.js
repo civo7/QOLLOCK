@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore } = require("./native_hud_fixture");
 const path = require("node:path");
 const { createHud, Sandbox } = require("../scripts/simulator");
 const source = file => path.resolve(__dirname, "../panorama/scripts", file);
@@ -33,7 +34,7 @@ function isolate(env, context, files) {
 }
 function topPlayer(env, name, hero = "") {
     let top = env.hud.root.FindChildTraverse("TopBar");
-    if (!top) top = env.add(env.hud.root, "TopBar");
+    if (!top) top = env.add(hudCore(env.$, env.hud.root), "TopBar");
     let teams = top.FindChild("TeamsContainer");
     if (!teams) {
         teams = env.add(top, "TeamsContainer");
@@ -52,8 +53,10 @@ function topPlayer(env, name, hero = "") {
 function row(env, name, hero = "") {
     let escape = env.hud.root.FindChildTraverse("EscapeMenu");
     if (!escape) escape = env.add(env.hud.root, "EscapeMenu");
-    let list = escape.FindChild("PlayersList");
-    if (!list) list = env.add(escape, "PlayersList");
+    const right = escape.FindChild("RightSide") || env.add(escape, "RightSide");
+    const contentsOwner = right.Children().find(panel => panel.BHasClass("FriendsOrPlayersContents")) || env.add(right, "", ["FriendsOrPlayersContents"]);
+    const tab = contentsOwner.FindChild("PlayersTabContents") || env.add(contentsOwner, "PlayersTabContents");
+    const list = tab.FindChild("PlayersList") || env.add(tab, "PlayersList");
     const entry = env.add(list, "", [], "CitadelPlayersListEntry");
     const contents = env.add(entry, "MainContents");
     const nameLabel = env.text(contents, "", name, ["PlayerName"]);
@@ -250,9 +253,12 @@ function heroRow(env, owner) {
     return { row, core };
 }
 
-test("HUD Statlocker follows native rows and resolves canonical account at click time", () => {
+test("Profile Statlocker follows native rows and resolves canonical account at click time", () => {
     const env = fixture(), page = profile(env, "100"), first = heroRow(env, page.panel);
+    const decoy = heroRow(env, env.hud.root);
     env.config({ ENABLE_STATLOCKER: 1 });
+    isolate(env, page.panel, ["ql_profile_statlocker.js"]);
+    assert.equal(decoy.core.GetChildCount(), 0);
     let button = first.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0];
     button._fire("onactivate"); assert.equal(env.urls.at(-1), "https://statlocker.gg/profile/100");
     page.binding.text = ""; env.text(page.panel, "", "999", ["AccountID"]);
@@ -264,15 +270,16 @@ test("HUD Statlocker follows native rows and resolves canonical account at click
     button = second.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0]; assert.ok(button);
     const handler = button._events.get("onactivate");
     env.config({ ENABLE_STATLOCKER: 0 }); handler(); assert.equal(env.urls.length, 2);
-    env.hud.clock.advance(1); assert.equal(button.IsValid(), false);
+    env.hud.clock.advance(500); assert.equal(button.IsValid(), false);
     assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("HUD Statlocker retries partial label creation with CSS-owned geometry", () => {
+test("Profile Statlocker retries partial label creation with CSS-owned geometry", () => {
     const env = fixture(), page = profile(env, "123"), row = heroRow(env, page.panel);
-    const create = env.$.CreatePanel;
+    const sandbox = isolate(env, page.panel, ["ql_profile_statlocker.js"]);
+    const $ = sandbox.global.$, create = $.CreatePanel;
     let failLabel = true;
-    env.$.CreatePanel = (type, parent, id, props) => {
+    $.CreatePanel = (type, parent, id, props) => {
         if (type === "Label" && parent.BHasClass("QOLStatlockerButton") && failLabel) { failLabel = false; throw Error("temporary label failure"); }
         const panel = create(type, parent, id, props);
         if (type === "Button" && parent === row.core) panel.style = new Proxy(panel.style, { set(target, key, value) {
@@ -330,6 +337,7 @@ test("known profile bindings fail closed when temporarily missing instead of tak
     const env = fixture(), page = profile(env, "123"), row = heroRow(env, page.panel);
     isolate(env, page.panel, ["ql_profile_statlocker.js"]);
     env.config({ ENABLE_STATLOCKER: 1 });
+    env.hud.clock.advance(400);
     const button = row.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0];
     page.binding.SetParent(env.retired);
     env.text(page.panel, "", "999", ["AccountID", "HiddenAccountID"]);

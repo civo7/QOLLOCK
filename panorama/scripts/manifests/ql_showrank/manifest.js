@@ -13,9 +13,11 @@
         settings: [{ key: "SHOW_RANK", type: "toggle" }, { key: "SHOW_RANK_TOPBAR", type: "toggle" }],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, S = QOL.core.Scheduler;
-            const topResolver = QOL.panelCache.createIdResolver("TopBar", { retryMs: 500, ownerPath: [{ id: "Hud", optional: true }] });
-            const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", { retryMs: 500, ownerPath: [{ id: "Hud", optional: true }] });
-            const listResolver = QOL.panelCache.createIdResolver("PlayersList", { retryMs: 500 });
+            const topResolver = QOL.panelCache.createIdResolver("TopBar", { retryMs: 500, ownerPath: [{ className: "HudCore" }] });
+            const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", { retryMs: 500, ownerPath: [] });
+            const listResolver = QOL.panelCache.createIdResolver("PlayersList", {
+                ownerPath: ["RightSide", { className: "FriendsOrPlayersContents" }, "PlayersTabContents"]
+            });
             let root = null, doc = null, model = null, loop = null, deferred = null;
             let enabled = false, lifecycle = 0, generation = "", probeSerial = 0, probe = null;
             let hideout = false, scoreboardOpen = false;

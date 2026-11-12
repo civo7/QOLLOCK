@@ -1,6 +1,6 @@
 // OWNS: QOL ultimate cooldown labels and ult_cooldowns_active presentation.
 // DOES NOT OWN: Native ultimate status classes, cooldown bindings or player data.
-// Paths: citadel_hud_top_bar{,_team,_player}.xml; fallback supports sandbox slots.
+// Paths: citadel_hud_top_bar{,_team,_player}.xml.
 (() => {
     "use strict";
     const FEATURE_ID = "ql_ult_cooldowns";
@@ -18,7 +18,6 @@
             const shownPanels = new Map();
             let active = false, enabled = false, loop = null, root = null, topBar = null;
             let ownedPlayers = new Set();
-            let nextFallback = 0, fallbackPlayers = [];
 
             function releasePlayer(player) {
                 P.setClass(player, CLASS_NAME, false);
@@ -36,7 +35,6 @@
                 ownedPlayers.clear();
                 P.setClass(topBar, CLASS_NAME, false);
                 teamResolvers.clear(); shownPanels.clear();
-                fallbackPlayers = []; nextFallback = 0;
                 teamsResolver.reset();
                 topBar = null;
             }
@@ -62,27 +60,7 @@
                     }
                 }
                 for (const team of teamResolvers.keys()) if (!currentTeams.has(team)) teamResolvers.delete(team);
-                // An empty native roster is a loading state, not evidence for
-                // legacy slots inside unrelated topbar components.
-                if (P.isAlive(teams)) { fallbackPlayers = []; nextFallback = 0; return list; }
-                const now = QOL.utils.PerfNowMs();
-                if (now >= nextFallback || fallbackPlayers.some(player => !belongsTo(player, top))) {
-                    nextFallback = now + 2000;
-                    fallbackPlayers = [];
-                    for (let i = 0; i <= 12; i++) {
-                        const player = P.findTraverse(top, "TopBarPlayer" + i);
-                        if (P.isAlive(player) && !fallbackPlayers.includes(player)) fallbackPlayers.push(player);
-                    }
-                }
-                return fallbackPlayers;
-            }
-
-            function belongsTo(panel, ancestor) {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === ancestor) return true;
-                    panel = panel.GetParent();
-                }
-                return false;
+                return list;
             }
 
             function readSlot(player) {

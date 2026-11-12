@@ -52,51 +52,24 @@
     };
 
     // -- Hud resolution --
-    let _cachedHud = null;
-    let _cachedHudContext = null;
-
-    const findHud = (preferredRoot) => {
-        const MAX_DEPTH = 64;
+    const findHud = preferredRoot => {
         try {
-            const ctx = preferredRoot || $.GetContextPanel();
-            if (!isPanelAlive(ctx)) return null;
-            if (!preferredRoot && ctx === _cachedHudContext && isPanelAlive(_cachedHud)) return _cachedHud;
-            if (!preferredRoot) { _cachedHud = null; _cachedHudContext = ctx; }
-            if (ctx.id === "Hud" || ctx.paneltype === "CitadelHud") {
-                if (!preferredRoot) _cachedHud = ctx;
-                return ctx;
+            const context = preferredRoot || $.GetContextPanel();
+            let panel = context;
+            for (let depth = 0; depth < 64 && isPanelAlive(panel); depth++) {
+                if (panel.id === "Hud" || panel.paneltype === "CitadelHud") return panel;
+                const parent = panel.GetParent?.();
+                // The Debugger capture puts Hud directly under CitadelHudRoot.
+                // Some consumers also pass that document owner explicitly.
+                if (panel.id === "CitadelHudRoot" || !isPanelAlive(parent)) {
+                    const hud = findChild(panel, "Hud");
+                    if (isPanelAlive(hud)) return hud;
+                    return context.BHasClass?.("WindowRoot") ? context : panel;
+                }
+                panel = parent;
             }
-            let hud = ctx.FindChild ? ctx.FindChild("Hud") : null;
-            if (!isPanelAlive(hud)) hud = ctx.FindChildTraverse ? ctx.FindChildTraverse("Hud") : null;
-            if (isPanelAlive(hud)) {
-                if (!preferredRoot) _cachedHud = hud;
-                return hud;
-            }
-            let absRoot = ctx;
-            let depth = 0;
-            while (depth < MAX_DEPTH) {
-                const parent = absRoot.GetParent ? absRoot.GetParent() : null;
-                if (!parent || !isPanelAlive(parent)) break;
-                absRoot = parent;
-                depth++;
-            }
-            if (absRoot && (absRoot.id === "Hud" || absRoot.paneltype === "CitadelHud")) {
-                if (!preferredRoot) _cachedHud = absRoot;
-                return absRoot;
-            }
-            hud = (absRoot && absRoot.FindChildTraverse) ? absRoot.FindChildTraverse("Hud") : null;
-            if (isPanelAlive(hud)) {
-                if (!preferredRoot) _cachedHud = hud;
-                return hud;
-            }
-            if (ctx.id === "Hud" || ctx.paneltype === "CitadelHud" || (ctx.BHasClass && ctx.BHasClass("WindowRoot"))) {
-                return ctx;
-            }
-            // A temporary menu/loading root must not mask a HUD created later.
-            return absRoot || ctx;
-        } catch (_) {
-            return null;
-        }
+        } catch (_) {}
+        return null;
     };
 
     // -- Class helpers --

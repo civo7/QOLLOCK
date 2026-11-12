@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 const owners = [
@@ -21,7 +22,7 @@ function fixture(owner) {
     const label = (parent, id, value) => { const panel = add(parent, id, "Label"); panel.text = value; return panel; };
     const scene = (root = env.doc.root) => {
         const core = add(root, ""); core.AddClass("HudCore");
-        const gameplay = add(core, "gameplay_hud"), top = add(core, "TopBar"); label(top, "GameTime", "0:00");
+        const gameplay = add(core, "gameplay_hud"), top = add(core, "TopBar"); gameClock($, top).text = "0:00";
         const alive = add(gameplay, "gameplay_hud_alive"), crosshair = add(alive, "crosshair");
         const hints = add(crosshair, "button_hints_container", "Citadel_AbilityHUDElement_ButtonHint");
         const bucket = add(add(hints, "RightContainer"), ""); bucket.AddClass("priority_bucket");

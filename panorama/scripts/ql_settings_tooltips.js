@@ -72,13 +72,6 @@
         return String(text);
     };
 
-    const getHost = () => {
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : null;
-        if (!ctx) return null;
-        const win = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null;
-        return (win && isAlive(win.GetParent?.())) ? win.GetParent() : ctx;
-    };
-
     const captureCursorY = () => {
         try {
             const gameUi = (typeof GameUI !== "undefined") ? GameUI : (typeof globalThis !== "undefined" ? globalThis.GameUI : null);
@@ -129,32 +122,40 @@
         return 0;
     };
 
+    let scrollList = null, scrollBar = null, scrollThumb = null, nextThumbSearch = 0;
+    const currentThumb = list => {
+        if (list !== scrollList) {
+            scrollList = list;
+            scrollBar = scrollThumb = null;
+            nextThumbSearch = 0;
+        }
+        if (!isAlive(list)) return null;
+        if (isAlive(scrollThumb) && isDescendantOf(scrollThumb, list)) return scrollThumb;
+        if (Date.now() < nextThumbSearch) return null;
+        nextThumbSearch = Date.now() + 250;
+        scrollBar = list.FindChildTraverse("VerticalScrollBar");
+        scrollThumb = isAlive(scrollBar) ? scrollBar.FindChildTraverse("ScrollThumb") : null;
+        return isAlive(scrollThumb) ? scrollThumb : null;
+    };
+
+    const thumbOffsetY = (thumb, list) => {
+        if (!isAlive(thumb)) return 0;
+        for (const value of [thumb.actualyoffset, thumb.scrolloffset_y, thumb.actualscrolloffset_y]) {
+            const offset = Number(value);
+            if (isFinite(offset)) return offset;
+        }
+        return getAncestorOffset(thumb, scrollBar || list, "y");
+    };
+
     const getListScrollOffsetY = (list) => {
         if (!isAlive(list)) return 0;
         const direct = readPanelScrollOffsetY(list);
         if (isFinite(direct) && direct > 0) return direct;
 
         try {
-            let thumb = null;
-            const scrollBar = list.FindChildTraverse ? list.FindChildTraverse("VerticalScrollBar") : null;
-            if (scrollBar && scrollBar.FindChildTraverse) {
-                thumb = scrollBar.FindChildTraverse("ScrollThumb");
-            }
-            if (!thumb && list.FindChildTraverse) {
-                thumb = list.FindChildTraverse("ScrollThumb");
-            }
-            if (!thumb && list.FindChildrenWithClassTraverse) {
-                const thumbs = list.FindChildrenWithClassTraverse("ScrollThumb");
-                if (thumbs && thumbs.length > 0) thumb = thumbs[0];
-            }
-
+            const thumb = currentThumb(list);
             if (isAlive(thumb)) {
-                let sty = Number(thumb.actualyoffset);
-                if (!isFinite(sty)) sty = Number(thumb.scrolloffset_y);
-                if (!isFinite(sty)) sty = Number(thumb.actualscrolloffset_y);
-                if (!isFinite(sty) && typeof globalThis.GetPanelYOffsetWithinAncestor === "function") {
-                    sty = Number(globalThis.GetPanelYOffsetWithinAncestor(thumb, scrollBar || list));
-                }
+                const sty = thumbOffsetY(thumb, list);
                 const barH = Number(scrollBar?.actuallayoutheight) || Number(list.actuallayoutheight) || 500;
                 const thumbH = Number(thumb.actuallayoutheight) || 40;
                 const track = Math.max(1, barH - thumbH);
@@ -280,7 +281,7 @@
     const currentOwner = () => {
         try {
             const context = $.GetContextPanel();
-            return { context, host: getHost(), window: P.findTraverse(context, "SettingsWindow") };
+            return { context, host: context, window: P.findChild(context, "SettingsWindow") };
         } catch (_) { return { context: null, host: null, window: null }; }
     };
     const sameOwner = (a, b) => a && b && a.context === b.context && a.host === b.host && a.window === b.window;
@@ -367,35 +368,19 @@
         return _panel;
     };
 
-    const positionTooltip = (anchor) => {
+    const listForAnchor = anchor => {
+        for (let node = anchor, depth = 0; isAlive(node) && depth < 32; node = node.GetParent(), depth++) {
+            if (node.id === "SettingsList") return node;
+            if (node.id === "SettingsWindow" || node === lifetimeOwner?.context) break;
+        }
+        return null;
+    };
+
+    const positionTooltip = (anchor, settingsList = listForAnchor(anchor), anchorY = NaN) => {
         if (!isAlive(_panel) || !isAlive(anchor)) return;
-        const host = _panel.GetParent ? _panel.GetParent() : null;
+        const { host, context: ctx, window: settingsWin } = lifetimeOwner;
         if (!isAlive(host)) return;
-
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-
-        // Resolve SettingsWindow and SettingsList: first traverse upward from anchor, then fallback to ctx
-        let settingsWin = null;
-        let settingsList = null;
-        let cur = anchor;
-        let guard = 0;
-        while (cur && isAlive(cur) && guard < 32) {
-            if (!settingsList && cur.id === "SettingsList") settingsList = cur;
-            if (cur.id === "SettingsWindow") {
-                settingsWin = cur;
-                break;
-            }
-            cur = cur.GetParent ? cur.GetParent() : null;
-            guard++;
-        }
-        if (!settingsWin && ctx) {
-            settingsWin = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null;
-        }
-        if (!settingsList && ctx) {
-            settingsList = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null;
-        }
-
-        const isInsideWindow = isAlive(settingsWin) && (anchor === settingsWin || isDescendantOf(anchor, settingsWin));
+        const isInsideWindow = isDescendantOf(anchor, settingsWin);
 
         const hostW = Number(host.actuallayoutwidth) || 1920;
         const hostH = Number(host.actuallayoutheight) || 1080;
@@ -403,7 +388,7 @@
         const tipH = Number(_panel.actuallayoutheight) || 90;
 
         const anchorX = getAncestorOffset(anchor, host, "x");
-        let visualAnchorY = getVisualAnchorY(anchor, settingsList, host);
+        let visualAnchorY = isFinite(anchorY) ? anchorY : getVisualAnchorY(anchor, settingsList, host);
         if (!isFinite(visualAnchorY)) {
             visualAnchorY = getAncestorOffset(anchor, host, "y");
         }
@@ -424,7 +409,7 @@
 
         // Check obstacles on the right: Friends list (#RightSide)
         let rightBoundary = hostW - EDGE_MARGIN;
-        const rightSide = ctx ? ctx.FindChildTraverse?.("RightSide") : null;
+        const rightSide = P.findChild(ctx, "RightSide");
         if (isAlive(rightSide) && Number(rightSide.actuallayoutwidth) > 0) {
             const rx = getAncestorOffset(rightSide, host, "x");
             if (isFinite(rx) && rx > (winX + (winW || 0))) {
@@ -525,67 +510,25 @@
     // -------------------------------------------------------------------------
     // Scroll Snapshot & Dynamic Motion Tracking
     // -------------------------------------------------------------------------
-    const readScrollSnapshot = () => {
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        if (!ctx) return { listY: 0, hostY: 0, thumbY: 0 };
-        let settingsList = null;
-        try { settingsList = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null; } catch (_) {}
-        let settingsContentHost = null;
-        try { settingsContentHost = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsContentHost") : null; } catch (_) {}
-
-        let thumbY = 0;
-        if (settingsList) {
-            try {
-                let thumb = null;
-                const scrollBar = settingsList.FindChildTraverse ? settingsList.FindChildTraverse("VerticalScrollBar") : null;
-                if (scrollBar && scrollBar.FindChildTraverse) {
-                    thumb = scrollBar.FindChildTraverse("ScrollThumb");
-                }
-                if (!thumb && settingsList.FindChildTraverse) {
-                    thumb = settingsList.FindChildTraverse("ScrollThumb");
-                }
-                if (!thumb && settingsList.FindChildrenWithClassTraverse) {
-                    const thumbs = settingsList.FindChildrenWithClassTraverse("ScrollThumb");
-                    if (thumbs && thumbs.length > 0) thumb = thumbs[0];
-                }
-                if (isAlive(thumb)) {
-                    let sty = Number(thumb.actualyoffset);
-                    if (!isFinite(sty)) sty = Number(thumb.scrolloffset_y);
-                    if (!isFinite(sty)) sty = Number(thumb.actualscrolloffset_y);
-                    if (!isFinite(sty) && typeof globalThis.GetPanelYOffsetWithinAncestor === "function") {
-                        sty = Number(globalThis.GetPanelYOffsetWithinAncestor(thumb, scrollBar || settingsList));
-                    }
-                    if (isFinite(sty)) thumbY = sty;
-                }
-            } catch (_) {}
-        }
-
+    const readScrollSnapshot = list => {
+        const parent = isAlive(list) ? list.GetParent() : null;
         return {
-            listY: readPanelScrollOffsetY(settingsList),
-            hostY: readPanelScrollOffsetY(settingsContentHost),
-            thumbY: isFinite(thumbY) ? thumbY : 0
+            listY: readPanelScrollOffsetY(list),
+            hostY: parent?.id === "SettingsContentHost" ? readPanelScrollOffsetY(parent) : 0,
+            thumbY: thumbOffsetY(currentThumb(list), list)
         };
     };
 
-    const primeScrollSnapshot = () => {
-        const snap = readScrollSnapshot();
-        _lastListScrollY = Number(snap.listY);
-        _lastHostScrollY = Number(snap.hostY);
-        _lastThumbScrollY = Number(snap.thumbY);
-
-        const host = getHost();
-        let curY = NaN;
-        if (isAlive(_activeAnchor) && isAlive(host)) {
-            const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-            const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
-            curY = getVisualAnchorY(_activeAnchor, settingsList, host);
-        }
-        _lastAnchorLocalY = curY;
+    const primeScrollSnapshot = (list = listForAnchor(_activeAnchor)) => {
+        const snap = readScrollSnapshot(list);
+        _lastListScrollY = snap.listY;
+        _lastHostScrollY = snap.hostY;
+        _lastThumbScrollY = snap.thumbY;
+        _lastAnchorLocalY = getVisualAnchorY(_activeAnchor, list, lifetimeOwner?.host);
     };
 
-    const didScrollChange = () => {
-        const snap = readScrollSnapshot();
+    const didScrollChange = (list = listForAnchor(_activeAnchor)) => {
+        const snap = readScrollSnapshot(list);
         const listY = isFinite(Number(snap.listY)) ? Number(snap.listY) : 0;
         const hostY = isFinite(Number(snap.hostY)) ? Number(snap.hostY) : 0;
         const thumbY = isFinite(Number(snap.thumbY)) ? Number(snap.thumbY) : 0;
@@ -613,16 +556,15 @@
             return;
         }
 
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
+        const host = lifetimeOwner?.host;
+        const settingsList = listForAnchor(anchor);
         let curY = NaN;
         if (isAlive(host)) {
             curY = getVisualAnchorY(anchor, settingsList, host);
         }
 
         const anchorMoved = isFinite(_lastAnchorLocalY) && isFinite(curY) && Math.abs(curY - _lastAnchorLocalY) >= 1;
-        const scrollChanged = didScrollChange();
+        const scrollChanged = didScrollChange(settingsList);
 
         if (anchorMoved || scrollChanged) {
             suppressForMs(SCROLL_SUPPRESS_MS);
@@ -637,7 +579,7 @@
             }
         }
 
-        positionTooltip(anchor);
+        positionTooltip(anchor, settingsList, curY);
         scheduleTask("track", TRACK_INTERVAL_SEC, tickTracking, _activeAnchor);
     };
 
@@ -756,9 +698,8 @@
         _activeAnchor = anchor;
         _hoverCursorY = captureCursorY();
 
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
+        const host = lifetimeOwner?.host;
+        const settingsList = listForAnchor(anchor);
         if (settingsList && isDescendantOf(anchor, settingsList)) {
             if (!isPanelVisibleInList(anchor, settingsList, host)) return;
         }

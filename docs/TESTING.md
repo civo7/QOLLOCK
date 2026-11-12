@@ -471,13 +471,12 @@ by `Scheduler.createPollLoop` without changing feature settings. It includes
 synchronous native calls inside those callbacks, but excludes deferred layout,
 rendering, GPU work and code running outside these callbacks. Timing uses
 `Date.now()`; printed decimals are not sub-millisecond measurement precision.
-The current-config run also attempts a temporary `FindChildTraverse` prototype
-hook. Its report counts native lookup calls by managed poll owner and calls made
-outside those polls, plus the number of live HUD panels covered by the hook at
-sample start. `unavailable` or `partial-tree` means those counts are incomplete;
-panels created later may use a previously unseen prototype. Native traversal
-steps inside `FindChildTraverse`, other panel-search APIs, and all paths outside
-the HUD JavaScript context remain unobservable. The initial panel census and
+The current-config run also attempts to wrap individual panel bindings for
+`FindChildTraverse`, `FindChildrenWithClassTraverse` and `Children`. Its report
+counts calls by method and managed poll owner, and lists the number of starting
+HUD panels with at least one hooked binding. Counts exclude cached bindings,
+panels created later, engine-internal traversal and other JavaScript contexts.
+The initial panel census and
 the temporary hook add overhead, so this run is diagnostic rather than a clean
 FPS or frame-time benchmark. The hook is restored on completion or stop.
 

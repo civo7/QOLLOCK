@@ -161,7 +161,7 @@ test("Minecraft food reads signed native stamina arcs and prefers dash over abil
     update(200);
     assert.equal(fullFood(), 10, "living old dash generations cannot mask current stamina");
     assert.equal(broadLookups, 0, "verified Dash breadcrumbs need no crosshair or ability-tree search");
-    assert.equal(chargeLookups, 5, "each hunger observation reuses its discovered charge list");
+    assert.equal(chargeLookups, 0, "native charges are direct children of the dash container");
     mc.release();
 });
 

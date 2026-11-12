@@ -35,7 +35,6 @@
                 retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;
-            let fallbackTimer = null, nextFallbackScan = 0;
             const ownedEscape = new Set();
 
             function clearBridge(target) {
@@ -72,7 +71,6 @@
                     releasePresentation();
                     root = currentRoot; bridgeTargets = [];
                     respawnResolver.reset();
-                    fallbackTimer = null; nextFallbackScan = 0;
                 }
                 if (!P.isAlive(root)) return [];
                 const hud = P.findHud($.GetContextPanel());
@@ -85,33 +83,13 @@
                 return targets;
             }
 
-            function belongsToRoot(panel) {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent();
-                }
-                return false;
-            }
-
             function readLife(force) {
                 const hud = bridgeTargets.find(panel => panel.id === "Hud") || root;
                 const source = respawnResolver.resolve(hud, force);
-                let timer = P.isAlive(source) ? QOL.utils.FindFirstPanelByClass(source, "respawn_number") : null;
-                if (!timer) {
-                    const now = QOL.utils.PerfNowMs();
-                    if (!P.isAlive(fallbackTimer) || !belongsToRoot(fallbackTimer)) {
-                        if (fallbackTimer) nextFallbackScan = 0;
-                        fallbackTimer = null;
-                    }
-                    if (force || now >= nextFallbackScan) {
-                        nextFallbackScan = now + 1000;
-                        fallbackTimer = QOL.utils.FindPanelsByClass(root, "RespawnTimer").find(P.isVisible) || null;
-                    }
-                    timer = fallbackTimer;
-                }
+                const timer = QOL.utils.FindFirstPanelByClass(source, "respawn_number");
                 if (!P.isAlive(timer)) return "unknown";
                 const hidden = panel => !P.isVisible(panel) || ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
-                if (hidden(timer) || hidden(source || timer)) return "alive";
+                if (hidden(timer) || hidden(source)) return "alive";
                 const seconds = parseSeconds(P.readText(timer));
                 return seconds === null ? "unknown" : seconds > 0 ? "dead" : "alive";
             }
@@ -174,7 +152,6 @@
                 onDisable() {
                     if (loop) { loop.stop(); loop = null; }
                     clearSession(); root = null; bridgeTargets = []; pool = []; lastTrigger = null;
-                    fallbackTimer = null; nextFallbackScan = 0;
                     respawnResolver.reset();
                 }
             };

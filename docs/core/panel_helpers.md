@@ -15,7 +15,7 @@ object is exposed as `QOL.core.panel`, `QOL.core.PanelHelpers`, and
 | `delete(panel)`, `deletePanel(panel)` | Schedule `DeleteAsync(0)` on a valid panel; catch deletion errors. |
 | `createOwnedTree()` | Own exclusively QOL-created IDs or fresh anonymous handles through instance-local reconciliation and complete tree retirement. See below. |
 | `createNativeStyleOwner({resetValues, releasePosition, preserveClasses, preserveStyles}?)` | Own attempted native code properties/classes with readback invalidation and retried retirement. Does not create/delete panels or discover sources. See below. |
-| `findHud(preferredRoot)` | Search context/ancestors for Hud; no-argument calls cache real HUD matches per context, never loading-root fallbacks. Can return the context/top root as a fallback, so this alone does not prove active gameplay. |
+| `findHud(preferredRoot)` | Follow the context's ancestors to Hud, or read Hud directly under its document owner. If absent, return the context or document root for loading-state consumers. Gameplay consumers must verify the returned panel is a HUD. |
 | `findRoot(panel?)` | Walk ancestors of the supplied panel, defaulting to the current context; return null on native traversal failure. |
 | `findChild(parent, id)` | Safe native `FindChild` wrapper for direct children. |
 | `findChildByClass(parent, className)` | First valid immediate child with that class; short-circuits indexed native enumeration without allocating a child array or searching descendants. Returns null on a miss or native enumeration failure. It does not cache a generation or select the authoritative parent for the caller. |

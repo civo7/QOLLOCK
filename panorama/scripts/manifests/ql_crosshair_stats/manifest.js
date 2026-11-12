@@ -74,7 +74,7 @@
             let active = false, rootOwner = null, model = null, loop = null, overlay = null, overlayParent = null;
             const rows = new Map();
             let layoutSignature = null;
-            let sourceScopes = {}, sourceParents = {}, discoveryNextMs = {};
+            let sourceScopes = {}, discoveryNextMs = {};
             let scopeParents = {}, scopeNextMs = {};
             const state = { sourcePanel: null, sourceContainers: {}, sourceValueRefs: {} };
 
@@ -98,7 +98,7 @@
             }
 
             function _resetDiscovery() {
-                sourceScopes = {}; sourceParents = {}; discoveryNextMs = {};
+                sourceScopes = {}; discoveryNextMs = {};
                 scopeParents = {}; scopeNextMs = {};
                 state.sourceContainers = {}; state.sourceValueRefs = {};
             }
@@ -126,8 +126,7 @@
                 }
                 return source;
             }
-            function _getSourceOwners(st, source, nowMs) {
-                const owners = [];
+            function _refreshSourceOwners(st, source, nowMs) {
                 const checked = {};
                 let changed = false;
                 for (const path of SOURCE_PATHS) {
@@ -151,56 +150,22 @@
                         }
                         parent = sourceScopes[id];
                     }
-                    if (_isAlive(parent)) owners.push(parent);
                 }
                 if (changed) {
                     st.sourceContainers = {}; st.sourceValueRefs = {};
-                    sourceParents = {}; discoveryNextMs = {};
+                    discoveryNextMs = {};
                 }
-                return owners;
             }
-            function _getSourceContainer(st, source, def, owners, nowMs) {
-                let c = st.sourceContainers[def.key];
-                const preferred = sourceScopes[SOURCE_OWNER[def.key]];
-                const parent = sourceParents[def.key];
-                // Owner paths were validated once for this observation. Unknown
-                // compatibility parents still require the complete ancestry check.
-                if (_isDirectChild(c, parent) && (parent === source || owners.includes(parent) || _belongsToSource(c, source))) {
-                    // A compatibility result must not mask a row later created
-                    // at its verified path (old native generations may stay alive).
-                    let current = null;
-                    if (preferred && sourceParents[def.key] !== preferred && nowMs >= (discoveryNextMs[def.key] || 0)) {
-                        current = _findChild(preferred, def.id);
-                        discoveryNextMs[def.key] = nowMs + DISCOVERY_RETRY_MS;
-                    }
-                    if (!current || current === c) return c;
-                    c = current;
-                    st.sourceContainers[def.key] = c;
-                    sourceParents[def.key] = preferred;
-                    st.sourceValueRefs[def.key] = null;
-                    return c;
-                }
-                // A replaced/reparented row must bypass an earlier negative-cache deadline.
-                if (c) discoveryNextMs[def.key] = 0;
-                if (nowMs < (discoveryNextMs[def.key] || 0)) return null;
+            function _getSourceContainer(st, def, nowMs) {
+                const owner = sourceScopes[SOURCE_OWNER[def.key]];
+                const previous = st.sourceContainers[def.key];
+                if (_isDirectChild(previous, owner)) return previous;
+                if (!previous && nowMs < (discoveryNextMs[def.key] || 0)) return null;
                 discoveryNextMs[def.key] = nowMs + DISCOVERY_RETRY_MS;
-                c = _findChild(preferred, def.id);
-                // Do not assign an unverified column to conditional/C++-created rows.
-                if (!c) c = _findChild(source, def.id);
-                if (!c) {
-                    for (const owner of owners) {
-                        if (owner === preferred) continue;
-                        c = _findChild(owner, def.id);
-                        if (c) break;
-                    }
-                }
-                if (!c) {
-                    c = source.FindChildTraverse ? source.FindChildTraverse(def.id) : null;
-                }
-                st.sourceContainers[def.key] = c || null;
-                sourceParents[def.key] = c ? c.GetParent() : null;
+                const current = _findChild(owner, def.id);
+                st.sourceContainers[def.key] = current;
                 st.sourceValueRefs[def.key] = null;
-                return c;
+                return current;
             }
 
             const _HTML_ENTITY_MAP = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">" };
@@ -349,11 +314,11 @@
 
             function readContent(source) {
                 const now = Date.now();
-                const owners = source ? _getSourceOwners(state, source, now) : [];
+                if (source) _refreshSourceOwners(state, source, now);
                 const content = new Map();
                 for (const def of STAT_DEFS) {
                     if (!model.rows.has(def.key)) continue;
-                    const container = source ? _getSourceContainer(state, source, def, owners, now) : null;
+                    const container = source ? _getSourceContainer(state, def, now) : null;
                     if (!_isAlive(container) || !container.BHasClass("shouldShow")) continue;
                     const text = _stripHtml(_readModifierValue(state, container, def));
                     if (!text) continue;

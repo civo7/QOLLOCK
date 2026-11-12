@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { crosshair } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 function setup(patch = {}) {
     const env = createHud({ inHideout: false }); env.assertLoaded(); const { $, QOL: Q } = env.sandbox.global;
@@ -115,9 +116,11 @@ test("core retries ability classes after a partial write at an unchanged root si
 test("reload exception and HUD mode observations reject a retired living source", () => {
     const env = setup({ ENABLE_HIDE_RELOAD_CIRCLE: 1 });
     env.root.AddClass("attack_delayed"); env.root.AddClass("reloading");
-    const progress = env.add(env.root, "active_reload_progress_bar"); progress.AddClass("has_active_reload"); env.refresh();
+    const cross = crosshair(env.sandbox.global.$, env.root);
+    const reticle = env.add(env.add(env.add(cross, "gun"), "gun_data"), "reticle_status");
+    const progress = env.add(reticle, "active_reload_progress_bar"); progress.AddClass("has_active_reload"); env.refresh();
     assert.equal(env.root.BHasClass("hide_reload_circle_exception_active"), true);
-    progress.SetParent(env.add(null, "RetiredProgress")); env.add(env.root, "active_reload_progress_bar"); env.refresh();
+    progress.SetParent(env.add(null, "RetiredProgress")); env.add(reticle, "active_reload_progress_bar"); env.refresh();
     assert.equal(env.root.BHasClass("hide_reload_circle_exception_active"), false); assert.equal(progress.BHasClass("has_active_reload"), true);
     env.root.AddClass("InHideout"); env.root.AddClass("gamemode_streetbrawl");
     assert.equal(env.Q.core.hud.isInHideout(env.root), true); assert.equal(env.Q.core.hud.isStreetBrawl(), true);

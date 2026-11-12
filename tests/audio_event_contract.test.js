@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { matchClock } = require("./native_hud_fixture");
 const fs = require("node:fs");
 const path = require("node:path");
 const loadSettings = require("./load_settings_environment");
@@ -70,7 +71,7 @@ function audioEnvironment() {
     const env = loadSettings();
     const { QOL: Q, $ } = env.hud.sandbox.global;
     Q.core.App.shutdown();
-    const clockLabel = $.CreatePanel("Label", env.hud.root, "HudGameTime");
+    const clockLabel = matchClock($, env.hud.root);
     const dispatched = [];
     const observe = dollar => {
         const dispatch = dollar.DispatchEvent;

@@ -6,17 +6,11 @@
     const _nowMs = QOL.utils.PerfNowMs, _isAlive = QOL.utils.IsPanelValid;
     N.createSources = readState => {
         const ITEM_MIRROR_EXPRESS_DEBUG = false, ITEM_MIRROR_EXCEPTION_DEBUG = false;
-        let inventoryResolvers = null;
+        const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { ownerPath: [{ className: "HudCore" }] });
         function inventoryRoots(hud) {
-        // hud.xml verifies the first two owners. Purchased lists are generated
-        // natively beneath them; their scoped resolver records observed ancestry.
-            if (!inventoryResolvers) inventoryResolvers = [
-                QOL.panelCache.createIdResolver("StatsAndModsContainer", { ownerPath: [{ className: "HudCore" }] }),
-                QOL.panelCache.createIdResolver("LowerLeft", { ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer"] }),
-                QOL.panelCache.createIdResolver("ModPurchasedPanelUniversal"),
-                QOL.panelCache.createIdResolver("ModPurchasedPanelUniversalLocked")
-            ];
-            return inventoryResolvers.map(resolver => resolver.resolve(hud));
+            const owner = stats.resolve(hud);
+            const left = QOL.core.panel.findChild(owner, "LowerLeft");
+            return [owner, left];
         }
         function belongsTo(panel, root) {
             if (!_isAlive(root)) return false;
@@ -46,7 +40,7 @@
             source.cooldownMask = nativeChild(source.ownerIcon, "CooldownMask", source.cooldownMask);
         }
         function reset() {
-            for (const resolver of inventoryResolvers || []) resolver.reset();
+            stats.reset();
         }
         function _findFirstExcludedModClassHit(iconContainer, ownerIcon, excludedModClasses) {
             if (!excludedModClasses || !excludedModClasses.length) return "";
@@ -429,41 +423,10 @@
         }
 
         function _collectItemMirrorModsContainers(root) {
-            const out = [];
-            if (!root || !root.FindChildTraverse || !root.FindChildrenWithClassTraverse) {
-                return out;
-            }
-
-            function PushUnique(panel) {
-                if (!_isAlive(panel)) return;
-                for (let i = 0; i < out.length; i++) {
-                    if (out[i] === panel) return;
-                }
-                out.push(panel);
-            }
-
-            function CollectFromSubtree(parent) {
-                if (!_isAlive(parent) || !parent.FindChildrenWithClassTraverse) return;
-                const found = parent.FindChildrenWithClassTraverse("ModsContainer") || [];
-                for (let i = 0; i < found.length; i++) {
-                    PushUnique(found[i]);
-                }
-            }
-
-            const focusedRoots = [
-                "StatsAndModsContainer",
-                "LowerLeft",
-                "ModPurchasedPanelUniversal",
-                "ModPurchasedPanelUniversalLocked"
-            ];
-            for (let fr = 0; fr < focusedRoots.length; fr++) {
-                const subtree = root.FindChildTraverse(focusedRoots[fr]);
-                if (!_isAlive(subtree)) continue;
-                CollectFromSubtree(subtree);
-            }
-
-            // Do not perform exhaustive full-DOM scan when focused mod roots are absent/collapsed
-            return out;
+            // Both purchased lists live under LowerLeft in hud.xml and the
+            // capture. The class can also occur inside generated item panels.
+            const [, left] = inventoryRoots(root);
+            return QOL.utils.FindPanelsByClass(left, "ModsContainer");
         }
 
         function _buildItemMirrorSourceIndex(root) {
@@ -626,22 +589,10 @@
         function _getStableRuntimePanelId(panel) {
             const _mirror = readState();
             if (!panel) return 0;
-            const pool = _mirror.runtimePanelIds || [];
-            // Prune dead panel references on each lookup to prevent unbounded
-            // growth across shop open/close cycles during a long match.
-            const cleaned = [];
-            let found = 0;
-            for (let i = 0; i < pool.length; i++) {
-                const rec = pool[i];
-                if (!rec || !_isAlive(rec.panel)) continue;
-                cleaned.push(rec);
-                if (rec.panel === panel) found = Number(rec.id) || 0;
-            }
-            _mirror.runtimePanelIds = cleaned;
+            const found = _mirror.runtimePanelIds.get(panel);
             if (found) return found;
             const nextId = Number(_mirror.nextRuntimePanelId) || 1;
-            cleaned.push({ panel: panel, id: nextId });
-            _mirror.runtimePanelIds = cleaned;
+            _mirror.runtimePanelIds.set(panel, nextId);
             _mirror.nextRuntimePanelId = nextId + 1;
             return nextId;
         }
@@ -1020,8 +971,7 @@
 
             _mirror.sources = next;
             const activePanels = new Set(next.flatMap(source => [source.ownerIcon, source.iconContainer]));
-            _mirror.runtimePanelIds = (_mirror.runtimePanelIds || []).filter(record => activePanels.has(record.panel));
-            const activeIds = new Set(_mirror.runtimePanelIds.map(record => String(record.id)));
+            const activeIds = new Set([...activePanels].map(panel => String(_mirror.runtimePanelIds.get(panel) || 0)));
             for (const key of Object.keys(_mirror.exceptionGroupAssignments || {})) {
                 if (!activeIds.has(key.slice(key.lastIndexOf("|p") + 2))) delete _mirror.exceptionGroupAssignments[key];
             }
