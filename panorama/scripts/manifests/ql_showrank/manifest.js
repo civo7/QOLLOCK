@@ -137,7 +137,7 @@
             }
             function escapeRows() {
                 const escape = escapeResolver.resolve(root);
-                const list = listResolver.resolve(P.isAlive(escape) ? escape : root);
+                const list = listResolver.resolve(escape);
                 if (!P.isAlive(list)) return [];
                 const queue = [], out = [];
                 for (let i = 0; i < Math.min(200, list.GetChildCount()); i++) queue.push(list.GetChild(i));
@@ -198,7 +198,7 @@
                 const active = !!probe;
                 probe = null;
                 clearProbeAttributes();
-                if (active) dismissCard();
+                if (active && !settingsOpen()) dismissCard();
             }
             function defer(callback, seconds) {
                 cancelDeferred();
@@ -211,6 +211,9 @@
             function isOpen() {
                 const hud = P.findHud(root);
                 return !!(hud?.BHasClass("ShowEscapeMenu") || root?.BHasClass("ShowEscapeMenu"));
+            }
+            function settingsOpen() {
+                return P.findChild(escapeResolver.resolve(root), "SettingsWindow")?.BHasClass("Visible") === true;
             }
             function isHideout() {
                 const hud = P.findHud(root);
@@ -242,7 +245,7 @@
             function pollProbe() {
                 if (!probe) return;
                 const identity = readIdentity(probe.record);
-                if (!isOpen() || isHideout() || !rows.has(probe.record.source) ||
+                if (!isOpen() || settingsOpen() || isHideout() || !rows.has(probe.record.source) ||
                     !belongs(probe.record.source, root) || !P.isAlive(probe.record.source) ||
                     identity.name !== probe.name || identity.hero !== probe.hero || attr(doc, "qol_sr_probe_token") !== probe.token) {
                     abortProbe(); return;
@@ -255,7 +258,7 @@
                 defer(pollProbe, 0.1);
             }
             function startNextProbe() {
-                if (probe || !enabled || !isOpen() || isHideout()) return;
+                if (probe || !enabled || !isOpen() || settingsOpen() || isHideout()) return;
                 const record = Array.from(rows.values()).find(row => !row.account && !row.failed && P.isAlive(row.accountLabel) && row.identity.name);
                 if (!record) return;
                 const token = generation + ":" + lifecycle + ":" + (++probeSerial);
@@ -300,7 +303,7 @@
                     publishRanks();
                     for (const record of rows.values()) render(record, true);
                     const pending = Array.from(rows.values()).some(record => !record.account && !record.failed && P.isAlive(record.accountLabel) && record.identity.name);
-                    if (pending && !probe && !deferred) defer(startNextProbe, scoreboardOpen ? 0.1 : 0.2);
+                    if (pending && !probe && !deferred && !settingsOpen()) defer(startNextProbe, scoreboardOpen ? 0.1 : 0.2);
                 } else if (probe || deferred) abortProbe();
                 scoreboardOpen = open;
                 for (const record of players.values()) {

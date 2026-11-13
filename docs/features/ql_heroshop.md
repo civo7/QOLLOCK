@@ -30,6 +30,8 @@ the existing enhanced-quickbuy toggle is declared here so config load/export kee
 that mode alongside its preview count and click-to-notify setting. Shop event
 bursts share one managed deferred refresh, cancelled with the discovery poll on
 disable.
+The Quickbuy companion sends a notification only after the native chat target
+matches the team localization key or its localized text.
 
 Permanent shop stat children remain declared in `citadel_hud_hero_shop.xml`.
 Their normal appearance follows the shop's existing `gShopOpen` listener through

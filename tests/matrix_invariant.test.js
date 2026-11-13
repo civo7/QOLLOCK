@@ -304,6 +304,7 @@ test("INVARIANT 4: All 90+ community presets resolve, diff, and serialize into #
         "panorama/scripts/ql_legacy_compact.js",
         "panorama/scripts/ql_bridge.js",
         "panorama/scripts/ql_config.js",
+        "panorama/scripts/ql_settings_persistence.js",
         "panorama/scripts/ui/ql_settings_metadata.js",
         "panorama/scripts/ui/ql_settings_tabs.js",
         "panorama/scripts/ui/renderer.js",

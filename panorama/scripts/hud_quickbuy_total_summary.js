@@ -124,7 +124,9 @@ function CanonicalizeQuickbuyItemName(itemNameText){
 		.replace(/\s+/g,' ')
 		.replace(/^\s+|\s+$/g,'');
 
-	if(QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName])return QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName];
+	if (Object.prototype.hasOwnProperty.call(QUICKBUY_ITEM_NAME_ALIASES, normalizedItemName)) {
+		return QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName];
+	}
 	return normalizedItemName;
 }
 
@@ -148,7 +150,7 @@ function GetQuickbuySellQueueSoulsCredit(quickbuySellQueueEntries){
 function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,quickbuySellQueueEntries){
 	let adjustedQuickbuyTotalSoulsCost=0;
 	let runningQuickbuySoulsCost=0;
-	let componentPurchasePoolByName={};
+	const componentPurchasePoolByName = Object.create(null);
 	let availableSoulsAmount=currentSoulsAmount+GetQuickbuySellQueueSoulsCredit(quickbuySellQueueEntries);
 	let queueIndex=0,componentIndex=0;
 
@@ -205,7 +207,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const EVENT_REFRESH_SECONDS = 0.05;
     const CHAT_COOLDOWN_MS = 1000;
     const CHAT_RETRY_DELAYS = [0, 0.008, 0.012, 0.016, 0.032];
-    const QUICKBUY_RECIPE_COMPONENTS = {};
+    const QUICKBUY_RECIPE_COMPONENTS = Object.create(null);
     const ICON_CLASSES = ['hasAbility', 'isWeapon', 'isArmor', 'isTech', 'isTier0', 'isTier5',
         'HideModTierLabel', 'isEnhanced', 'hasUpgradeLevel', 'isCorrupted', 'isActiveItem',
         'Locked', 'unowned', 'owned', 'newSlotUnlocked', 'IsNewItem'];
@@ -248,7 +250,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const hud = owner?.id === 'Hud' ? owner : child(owner, 'Hud');
         const core = childClass(hud || owner, 'HudCore');
         const parent = child(child(core, 'StatsAndModsContainer'), 'LowerLeft');
-        return { parent, panel: child(parent, 'CitadelHudQuickbuy') || child(hud, 'CitadelHudQuickbuy') || child(owner, 'CitadelHudQuickbuy') };
+        return { core, parent, panel: child(parent, 'CitadelHudQuickbuy') || child(hud, 'CitadelHudQuickbuy') || child(owner, 'CitadelHudQuickbuy') };
     }
 
     function preferred(owner, id) {
@@ -552,10 +554,10 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function chatSources() {
-        const chat = resolve(root, 'Chat');
-        const controls = child(chat, 'ChatControls') || chat;
-        const input = resolve(controls, 'ChatInput') || resolve(root, 'ChatInput');
-        const target = resolve(controls, 'ChatTargetLabel');
+        const chat = child(nativeHost(root).core, 'Chat');
+        const controls = child(chat, 'ChatControls');
+        const input = child(controls, 'ChatInput');
+        const target = child(controls, 'ChatTargetLabel');
         return { chat, input, target };
     }
 
@@ -572,19 +574,23 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         if (!allowed()) return;
         const clean = String(message || '').replace(/["\r\n;]/g, ' ').trim();
         if (!clean) return;
+        const teamKey = '#citadel_chat_placeholder_team';
+        const teamText = $.Localize(teamKey).trim();
         lastChatSubmitMs = now;
         cancelTasks('chat'); cancelTasks('focus');
         $.DispatchEvent('CitadelConCommand', 'say_chat_team');
         function attempt(index, readyCount) {
             const { chat, input, target } = chatSources();
             const targetText = String(target?.text || '').trim();
-            const ready = isAlive(input) && isAlive(target) && targetText && targetText !== '#citadel_chat_placeholder' && !targetText.includes('(ALL)');
+            const ready = isAlive(input) && isAlive(target) &&
+                (targetText === teamKey || (teamText && targetText === teamText));
             if (ready) {
                 if (readyCount < 1 && index < CHAT_RETRY_DELAYS.length - 1) {
                     schedule(() => attempt(index + 1, readyCount + 1), CHAT_RETRY_DELAYS[index + 1], 'chat', allowed); return;
                 }
-                const submit = () => { input.text = clean; $.DispatchEvent('CitadelChatInputSubmitted', input); input.text = ''; };
-                try { submit(); } catch (_) { $.DispatchEvent('SetInputFocus', input); submit(); }
+                input.text = clean;
+                try { $.DispatchEvent('CitadelChatInputSubmitted', input); }
+                finally { input.text = ''; }
                 closeChat(input, chat); return;
             }
             if (index < CHAT_RETRY_DELAYS.length - 1) schedule(() => attempt(index + 1, 0), CHAT_RETRY_DELAYS[index + 1], 'chat', allowed);

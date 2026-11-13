@@ -187,8 +187,8 @@
         var deepest = 0;
         var noId = 0;
         var byDepth = {};
-        var byId = {};
-        var byType = {};
+        const byId = Object.create(null);
+        const byType = Object.create(null);
 
         var stack = [[start, 0]];
         while (stack.length > 0) {
@@ -237,10 +237,7 @@
 
         // Sort descending by count so the cap keeps what matters.
         function sortedPairs(map) {
-            var keys = [];
-            for (var k in map) { if (map.hasOwnProperty(k)) keys.push(k); }
-            keys.sort(function(a, b) { return map[b] - map[a]; });
-            return keys;
+            return Object.keys(map).sort((a, b) => map[b] - map[a]);
         }
 
         var typeKeys = sortedPairs(byType);

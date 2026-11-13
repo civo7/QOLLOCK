@@ -27,6 +27,7 @@ function createShowRankHarness(rows) {
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
     const escapeMenu = $.CreatePanel("CitadelHudEscapeMenu", hud.root, "EscapeMenu");
+    const settings = $.CreatePanel("Panel", escapeMenu, "SettingsWindow");
     const right = $.CreatePanel("Panel", escapeMenu, "RightSide");
     const contents = $.CreatePanel("Panel", right, ""); contents.AddClass("FriendsOrPlayersContents");
     const tab = $.CreatePanel("TabContents", contents, "PlayersTabContents");
@@ -51,8 +52,26 @@ function createShowRankHarness(rows) {
     });
     feature.onEnable();
 
-    return { hud, playerRows, feature };
+    return { hud, playerRows, feature, settings };
 }
+
+test("show rank pauses new probes and leaves input focus alone while settings are visible", () => {
+    const env = createShowRankHarness([
+        { name: "Alice", hero: "Haze", accountId: "101" },
+        { name: "Bob", hero: "Ivy", accountId: "202" }
+    ]);
+    let focusDrops = 0;
+    env.hud.sandbox.onEvent("DropInputFocus", () => focusDrops++);
+    env.hud.clock.advance(210);
+    assert.equal(focusDrops, 1, "first probe has started");
+    env.settings.AddClass("Visible");
+    env.hud.clock.advance(1000);
+    assert.equal(focusDrops, 1);
+    env.settings.RemoveClass("Visible");
+    env.hud.clock.advance(1500);
+    assert.deepEqual(env.playerRows.map(row => row.accountLabel.text), ["101", "202"]);
+    env.feature.onDisable();
+});
 
 test("show rank re-resolves rows after the escape-menu roster is reordered", () => {
     const env = createShowRankHarness([

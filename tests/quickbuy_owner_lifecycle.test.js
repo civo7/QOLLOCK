@@ -25,9 +25,9 @@ function fixture({ enhanced = true, notify = true, missing = false } = {}) {
     const retired = add(sandbox.doc.root, "RetiredNativeGeneration");
     const gold = add(core, "CurrentGoldAmount"), souls = add(gold, "hudCurGoldLabel", "Label"); souls.text = "100";
     const chat = () => {
-        const panel = add(sandbox.doc.root, "Chat"), controls = add(panel, "ChatControls");
+        const panel = add(core, "Chat"), controls = add(panel, "ChatControls");
         const input = add(controls, "ChatInput", "TextEntry"), target = add(controls, "ChatTargetLabel", "Label");
-        target.text = "To (TEAM):";
+        target.text = "#citadel_chat_placeholder_team";
         return { panel, controls, input, target };
     };
     const initialChat = chat();
@@ -329,9 +329,22 @@ test("quickbuy chat uses live replaced ChatControls inputs and target labels", (
     assert.equal(submitted[1].args[0], next.input);
     assert.equal(submittedText, "Need 400 more for Test item");
     next.input.SetParent(e.retired); next.target.SetParent(e.retired);
-    const input = e.add(next.controls, "ChatInput", "TextEntry"), target = e.add(next.controls, "ChatTargetLabel", "Label"); target.text = "To (TEAM):";
+    const input = e.add(next.controls, "ChatInput", "TextEntry"), target = e.add(next.controls, "ChatTargetLabel", "Label"); target.text = "#citadel_chat_placeholder_team";
     e.clock.advance(1100); row.notify.activate(); e.clock.advance(20);
     assert.equal(e.events.filter(event => event.name === "CitadelChatInputSubmitted").at(-1).args[0], input);
+    e.clean();
+});
+
+test("quickbuy only submits once the localized team channel is confirmed", () => {
+    const e = fixture(); const row = e.entry(e.queue);
+    e.$.Localize = key => key === "#citadel_chat_placeholder_team" ? "Для союзников:" : key;
+    e.initialChat.target.text = "Для всех:";
+    e.load(); e.clock.advance(1200);
+    row.notify.activate(); e.clock.advance(1000);
+    assert.equal(e.events.some(event => event.name === "CitadelChatInputSubmitted"), false);
+    e.initialChat.target.text = "Для союзников:";
+    e.clock.advance(1100); row.notify.activate(); e.clock.advance(20);
+    assert.equal(e.events.filter(event => event.name === "CitadelChatInputSubmitted").length, 1);
     e.clean();
 });
 

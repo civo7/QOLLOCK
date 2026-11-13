@@ -1,9 +1,9 @@
 // OWNS: URL image children in native chat messages; private source generations and bounded caches.
 // DOES NOT OWN: Chat geometry, native message text/visibility or image-load completion.
-// Sources: hud.xml, citadel_hud_top_bar_chat.xml and chat.xml; original proxy and URL matching are retained.
+// Sources: hud.xml, citadel_hud_top_bar_chat.xml and chat.xml.
 (() => {
     "use strict";
-    const ID = "ql_chat_images", MAX_MESSAGES = 80;
+    const ID = "ql_chat_images", MAX_MESSAGES = 80, MAX_URL_LENGTH = 1024;
     const URL_PATTERN = /^https?:\/\/\S+\.(?:png|jpg|jpeg|webp|gif)(?:\?\S*)?$/i;
     QOL.core.FeatureRegistry.register({
         id: ID, enableKey: "ENABLE_IMAGES_IN_CHAT", enabledByDefault: false,
@@ -23,7 +23,7 @@
                 return false;
             }
             function imageModel(text, bottom) {
-                if (!URL_PATTERN.test(text)) return null;
+                if (text.length > MAX_URL_LENGTH || !URL_PATTERN.test(text)) return null;
                 let encoded;
                 try { encoded = encodeURIComponent(text); } catch (_) { return null; }
                 return { url: "https://wsrv.nl/?url=" + encoded + "&w=150&h=150&fit=inside",

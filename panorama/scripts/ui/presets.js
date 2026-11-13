@@ -401,10 +401,9 @@
         return currentValue === presetValue;
     };
 
-    const doesCurrentConfigMatchPreset = (presetName) => {
+    const doesCurrentConfigMatchPreset = (presetName, modConfig = globalThis.MOD_CONFIG) => {
         const resolved = resolvePresetConfigByName(presetName);
         if (!resolved) return false;
-        const modConfig = globalThis.MOD_CONFIG;
         if (!modConfig) return false;
 
         for (const key of Object.keys(resolved)) {
@@ -479,17 +478,16 @@
         return true;
     };
 
-    const refreshActivePresetConfigMarkerBeforeSave = () => {
-        const modConfig = globalThis.MOD_CONFIG;
+    const refreshActivePresetConfigMarkerBeforeSave = (modConfig = globalThis.MOD_CONFIG) => {
         if (!modConfig || !Object.prototype.hasOwnProperty.call(modConfig, "ACTIVE_PRESET_NAME")) return;
         const activePresetName = String(modConfig.ACTIVE_PRESET_NAME || "");
         if (!activePresetName) {
-            if (doesCurrentConfigMatchPreset(BREAD_PRESET_NAME)) {
+            if (doesCurrentConfigMatchPreset(BREAD_PRESET_NAME, modConfig)) {
                 modConfig.ACTIVE_PRESET_NAME = BREAD_PRESET_NAME;
             }
             return;
         }
-        if (isBreadPresetName(activePresetName) && doesCurrentConfigMatchPreset(BREAD_PRESET_NAME)) {
+        if (isBreadPresetName(activePresetName) && doesCurrentConfigMatchPreset(BREAD_PRESET_NAME, modConfig)) {
             modConfig.ACTIVE_PRESET_NAME = BREAD_PRESET_NAME;
             return;
         }

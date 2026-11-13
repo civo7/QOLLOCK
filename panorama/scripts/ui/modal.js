@@ -16,33 +16,6 @@
 
     const EXPORT_TOKEN_REGEX = /\[QOL-([0-9]+-[0-9]+-[0-9]+)(-C)?\]:?([A-Za-z0-9_-]+)/i;
 
-    const NORMALIZERS = [
-        "NormalizeNeutralCampFlags",
-        "NormalizeItemCooldownModeConfig",
-        "NormalizeAmmoScaleConfig",
-        "NormalizeVoiceTypeConfig",
-        "NormalizeHealthbarTypeConfig",
-        "NormalizeColorWarningConfig",
-        "NormalizeEnemyColorWarningConfig",
-        "NormalizeAllyColorWarningConfig",
-        "NormalizeTopbarEnemyHpWarningConfig",
-        "NormalizeTopbarAllyHpWarningConfig",
-        "NormalizeShopItemNotificationsConfig",
-        "NormalizeQuickbuyDependencyConfig",
-        "NormalizeCompassSpeedSchemaMigration",
-        "NormalizeLanguageSchemaMigration",
-        "NormalizeDefaultHeroConfig",
-        "NormalizeConfig",
-    ];
-
-    const runNormalizers = (target, refData, schemaVersion) => {
-        for (const fnName of NORMALIZERS) {
-            if (typeof globalThis[fnName] === "function") {
-                globalThis[fnName](target, refData, schemaVersion);
-            }
-        }
-    };
-
     const isAlive = Q.core.panel.isAlive;
 
     const localize = Q.ui.renderer.localize;
@@ -120,57 +93,8 @@
         return out;
     };
 
-    const preserveUiOnlySettings = (targetConfig) => {
-        if (!targetConfig || typeof targetConfig !== "object") return targetConfig;
-        const modConfig = globalThis.MOD_CONFIG || {};
-        if (Object.prototype.hasOwnProperty.call(modConfig, "DRAG_ENABLED")) {
-            targetConfig.DRAG_ENABLED = modConfig.DRAG_ENABLED;
-        }
-        if (Object.prototype.hasOwnProperty.call(modConfig, "AUTO_SAVE_CHANGES")) {
-            targetConfig.AUTO_SAVE_CHANGES = modConfig.AUTO_SAVE_CHANGES;
-        }
-        if (Object.prototype.hasOwnProperty.call(modConfig, "ENABLE_UPDATE_CHECKER")) {
-            targetConfig.ENABLE_UPDATE_CHECKER = modConfig.ENABLE_UPDATE_CHECKER;
-        }
-        return targetConfig;
-    };
-
-    const buildCandidateConfigFromParsed = (parsed, schemaVersion, baseConfig) => {
-        const diagnostics = {
-            appliedKeys: 0,
-            unknownKeys: 0,
-            clampedKeys: 0,
-        };
-        const candidateConfig = cloneConfigSnapshot(baseConfig || globalThis.MOD_CONFIG);
-        if (!parsed || typeof parsed !== "object") {
-            return { candidateConfig, diagnostics };
-        }
-
-        const fieldMap = Q.persistence?.buildSchemaFieldMap
-            ? Q.persistence.buildSchemaFieldMap(schemaVersion)
-            : {};
-
-        for (const key of Object.keys(parsed)) {
-            if (!Object.prototype.hasOwnProperty.call(candidateConfig, key)) {
-                diagnostics.unknownKeys++;
-                continue;
-            }
-            let nextValue = parsed[key];
-            const field = fieldMap[key] || null;
-            if (field && typeof nextValue === "number" && Q.persistence?.clampToSchemaField) {
-                const clampResult = Q.persistence.clampToSchemaField(nextValue, field);
-                nextValue = clampResult.value;
-                if (clampResult.changed) diagnostics.clampedKeys++;
-            }
-            candidateConfig[key] = nextValue;
-            diagnostics.appliedKeys++;
-        }
-
-        const ver = schemaVersion || globalThis.QOL_SCHEMA_SEMVER;
-        runNormalizers(candidateConfig, parsed, ver);
-
-        return { candidateConfig, diagnostics };
-    };
+    const preserveUiOnlySettings = Q.persistence.preserveUiOnlySettings;
+    const buildCandidateConfigFromParsed = Q.persistence.buildImportCandidate;
 
     const formatConfigKeyForDiff = (key) => {
         const raw = String(key || "");
@@ -532,7 +456,6 @@
                 result.schemaVersion || globalThis.QOL_SCHEMA_SEMVER,
                 defConfig
             );
-            preserveUiOnlySettings(preview.candidateConfig);
             result.candidateConfig = preview.candidateConfig;
             result.appliedKeys = preview.diagnostics.appliedKeys;
             result.unknownKeys = preview.diagnostics.unknownKeys;

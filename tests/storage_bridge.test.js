@@ -1078,6 +1078,43 @@ test("storage_bridge: rejects when incoming chunks arrive out of order", async (
     await assert.rejects(loading, /Out of order chunk/);
 });
 
+test("storage_bridge: a duplicate ready title cannot clear the negotiated token", async () => {
+    const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+    const storage = new Map();
+    connectEmbeddedPage(env, storage);
+    env.fireTitleEvent(bridge.getPanel(), "QOL_BRIDGE_READY:frag1");
+    const saving = bridge.save("key", "value");
+    const token = fragmentMessage(env.getLastSetUrl()).a.at(-1);
+    env.clock.advance(0);
+    await saving;
+    assert.equal(token, storage.get(TOKEN_KEY));
+});
+
+test("storage_bridge: malformed multipart responses fail and release the FIFO", async () => {
+    for (const [mode, first, invalid, error] of [
+        ["save", null, { savePartAck: -1 }, /Unexpected save chunk/],
+        ["save", { savePartAck: 0 }, { savePartAck: 0 }, /Unexpected save chunk/],
+        ["load", { part: 0, total: 3, data: "one" }, { part: 1, total: 2, data: "two" }, /Invalid chunk total/],
+        ["load", null, { part: 0, total: 2, data: {} }, /Invalid chunk data/],
+        ["load", null, { part: 0, total: 2, data: "x".repeat(1501) }, /Invalid chunk data/],
+    ]) {
+        const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+        const panel = bridge.getPanel();
+        env.fireTitleEvent(panel, "QOL_BRIDGE_READY:frag1");
+        const operation = bridge[mode]("key", mode === "save" ? "x".repeat(4500) : undefined);
+        const id = requestId(env.getLastSetUrl()), queued = bridge.save("next", "value");
+        const reply = (fields, seq) => env.fireTitleEvent(panel, "QOL_RES:" + JSON.stringify({
+            id, ok: true, _seq: seq, chunked: mode === "load", ...fields
+        }));
+        if (first) reply(first, 1);
+        reply(invalid, 2);
+        assert.equal(fragmentMessage(env.getLastSetUrl()).f, "save");
+        replyToCurrentRequest(env);
+        await assert.rejects(operation, error);
+        assert.equal(await queued, true);
+    }
+});
+
 test("storage_bridge: request timeout resets on chunk progress and ignores late chunks", async () => {
     const env = createTestEnvironment();
     const bridge = env.sandbox.QOL.core.storageBridge;
@@ -1331,6 +1368,13 @@ test("storage_bridge: a later Save invalidates an older Load even when all nativ
     const result = await pending;
     assert.equal(result.applied, false);
     assert.equal(result.skipped, "newer-edits");
+    let command = fragmentMessage(env.getLastSetUrl());
+    while (command.f === "saveChunk" && command.a[1] < command.a[2] - 1) {
+        env.fireTitleEvent(bridge.getPanel(), "QOL_RES:" + JSON.stringify({
+            id: requestId(env.getLastSetUrl()), ok: true, savePartAck: command.a[1],
+        }));
+        command = fragmentMessage(env.getLastSetUrl());
+    }
     replyToCurrentRequest(env, true);
     assert.equal((await saving).ok, true, "CEF save acknowledgment still settles the later operation");
     assert.equal(env.sandbox.MOD_CONFIG.BRIDGE_BUFF_START, 15);

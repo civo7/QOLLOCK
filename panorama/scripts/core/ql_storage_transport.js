@@ -172,9 +172,7 @@
             }
 
             const reqId = resp && resp.id;
-            if (!reqId || !Object.prototype.hasOwnProperty.call(_pendingRequests, reqId)) {
-                return;
-            }
+            if (!reqId || reqId !== _activeRequest?.id) return;
 
             const pending = _pendingRequests[reqId];
             // CEF can deliver each title twice, including chunk acknowledgments.
@@ -190,26 +188,37 @@
             }
 
             // Save chunk acknowledgment (Panorama -> CEF)
-            if (typeof resp.savePartAck === "number") {
-                const nextPart = resp.savePartAck + 1;
-                if (pending.saveChunks && nextPart < pending.saveChunks.length) {
-                    const b64Key = pending.b64Key;
-                    const b64Chunk = pending.saveChunks[nextPart];
-                    const total = pending.saveChunks.length;
-                    try {
-                        _resetPendingTimer(pending, reqId);
-                        _sendFragment("saveChunk", [b64Key, nextPart, total, b64Chunk, reqId, true]);
-                    } catch (e) {
-                        _finishRequest(reqId, new Error(`Failed to send save chunk ${nextPart}: ${e?.message || e}`), null);
-                    }
+            if (resp.savePartAck !== undefined) {
+                if (!pending.saveChunks || resp.savePartAck !== pending.expectedPart ||
+                    pending.expectedPart >= pending.saveChunks.length - 1) {
+                    _finishRequest(reqId, new Error("Unexpected save chunk acknowledgment"), null);
                     return;
                 }
+                const nextPart = resp.savePartAck + 1;
+                pending.expectedPart = nextPart;
+                const b64Chunk = pending.saveChunks[nextPart];
+                try {
+                    _resetPendingTimer(pending, reqId);
+                    _sendFragment("saveChunk", [pending.b64Key, nextPart, pending.saveChunks.length, b64Chunk, reqId, true]);
+                } catch (e) {
+                    _finishRequest(reqId, new Error(`Failed to send save chunk ${nextPart}: ${e?.message || e}`), null);
+                }
+                return;
             }
 
             // Chunked load multi-part stream (CEF -> Panorama)
             if (resp.chunked) {
-                if (!Number.isInteger(resp.total) || resp.total <= 0 || resp.total > 5000) {
+                if (!pending.load) {
+                    _finishRequest(reqId, new Error("Unexpected load chunk"), null);
+                    return;
+                }
+                if (!Number.isInteger(resp.total) || resp.total <= 0 || resp.total > 5000 ||
+                    (pending.chunks && resp.total !== pending.chunks.length)) {
                     _finishRequest(reqId, new Error(`Invalid chunk total: ${resp.total}`), null);
+                    return;
+                }
+                if (typeof resp.data !== "string" || resp.data.length > CHUNK_SIZE) {
+                    _finishRequest(reqId, new Error("Invalid chunk data"), null);
                     return;
                 }
                 if (!Number.isInteger(resp.part) || resp.part < 0 || resp.part >= resp.total) {
@@ -245,6 +254,10 @@
             }
 
             // Standard single-frame response
+            if (pending.chunks || (pending.saveChunks && pending.expectedPart !== pending.saveChunks.length - 1)) {
+                _finishRequest(reqId, new Error("Unexpected end of multipart response"), null);
+                return;
+            }
             const resultData = resp.data !== undefined ? resp.data : true;
             _finishRequest(reqId, null, resultData);
         } catch (eUnhandled) {
@@ -290,7 +303,7 @@
 
         if (/^QOL_BRIDGE_READY:frag1(?:$|:)/.test(title)) {
             const token = /:tok=([0-9a-f]{32})(?::|$)/.exec(title);
-            _bridgeToken = token ? token[1] : "";
+            if (token) _bridgeToken = token[1];
             if (_bridgeReady) return;
             _bridgeReady = true;
             _initAttempts = 0;
@@ -546,7 +559,7 @@
             const b64Key = _utf8ToBase64(String(key));
             return _sendRequest((id) => {
                 _sendFragment("load", [b64Key, id, true]);
-            }, callback);
+            }, callback, { load: true });
         } catch (error) {
             return _withCallback(Promise.reject(error), callback);
         }

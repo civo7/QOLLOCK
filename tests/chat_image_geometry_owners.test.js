@@ -72,7 +72,8 @@ test("image embedding handles both top teams and native .Text/direct-label layou
 
 test("image matching retains whole-message URL rules and retries a late native text binding", () => {
     const e = fixture();
-    for (const value of ["look https://example.com/a.png", "https://example.com/a.svg", "javascript:a.png", "https://example.com/a.png#fragment", "https://example.com/\uD800.png"]) e.message(e.native.bottom, value, true);
+    for (const value of ["look https://example.com/a.png", "https://example.com/a.svg", "javascript:a.png", "https://example.com/a.png#fragment",
+        "https://example.com/\uD800.png", "https://example.com/" + "x".repeat(1024) + ".png"]) e.message(e.native.bottom, value, true);
     const late = e.add(e.native.messages[0], "", ["ChatMessage"]); e.start(); assert.equal(e.requests.length, 0);
     const contents = e.add(late, "MessageContents"), host = e.add(contents, "", ["MessageWrapper"]);
     const label = e.add(host, "MessageText", [], "Label"); label.text = "https://example.com/late.jpg";

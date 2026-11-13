@@ -161,7 +161,7 @@
             const classCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
             const idCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
             const byClass = {};
-            const byId = {};
+            const byId = Object.create(null);
             let chosen = "";
             let chosenSource = "";
 
@@ -871,8 +871,8 @@
             const previous = _mirror.sources || [];
             const usedPrev = {};
             const next = [];
-            const semanticBuckets = {};
-            const classBuckets = {};
+            const semanticBuckets = Object.create(null);
+            const classBuckets = Object.create(null);
 
             for (let pb = 0; pb < previous.length; pb++) {
                 const prevSource = previous[pb];

@@ -29,6 +29,9 @@ native `Activated` call. There is one managed deferred HUD probe at a time. Nati
 row replacement, identity changes, scoreboard closure, hideout entry and feature
 shutdown invalidate outstanding work. Missing identities remain retryable;
 failed activation and expired probes retain the existing failed-row sentinel.
+Opening QOLLOCK settings pauses probing and retires any in-flight probe without
+dismissing menus or dropping input focus. Pending rows can retry after settings
+close. Rank image requests send the account ID to Deadlock API.
 
 The shared document's `qol_sr_generation`, hero publications and escaped player
 name publications remain the bridge for TopBar badges. Player-name keys escape

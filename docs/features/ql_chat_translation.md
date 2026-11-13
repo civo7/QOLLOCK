@@ -34,8 +34,10 @@ the helper available and unavailable.
 
 ## Independent chat consumers
 
-`ql_chat_images` owns image children for whole-message image URLs. It shares
-only the native label selector with translation. Private channels follow both
+`ql_chat_images` owns image children for whole-message image URLs within the
+native chat input length limit. Enabling Images in Chat allows automatic
+requests to the wsrv.nl image proxy for matching URLs posted by other players.
+It shares only the native label selector with translation. Private channels follow both
 native top-bar teams and bottom chat, bound their message records and retry
 late labels or partial writes. Replacement, recycled text, disable and cache
 eviction remove owned images. No factory publishes lifetime closures or caches
