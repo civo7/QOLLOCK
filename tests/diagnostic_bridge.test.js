@@ -2,7 +2,7 @@
 // =============================================================================
 // Verifies the cross-isolate diagnostic and manifest test bridge:
 // QOL_DiagRequest attribute on Hud panel -> ql_app poll -> QOL_Diag attribute.
-// Covers Manifest Tests (mt_), Feature Tests (fit_), Tree Dump (dt_), and Presets.
+// Covers Manifest Tests (mt_), Feature Tests (fit_), and Presets.
 // =============================================================================
 
 "use strict";

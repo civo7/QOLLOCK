@@ -854,10 +854,8 @@ scripts from XML and scans syntax, including resolvable aliases and class checks
 dynamic arguments are reported separately. Settings/profile/quickbuy contexts
 are not part of that HUD audit.
 
-`scripts/import_tree_dump.js` also supports captures from `panorama/scripts/tools/qol_dump_tree.js`. The Dev
-button currently captures aggregate counts, not a complete panel hierarchy.
-The aggregate supports ID inventory but cannot be passed to `profile_hud.js --tree`,
-which requires a full per-panel hierarchy. The historical
+The importer also reads historical console logs. Aggregate captures support ID
+inventory. The profiler requires a full per-panel hierarchy. The historical
 large-tree budget test was removed; current profiler regressions use self-contained
 fixtures without local run files. They verify accounting and capture import,
 not rendering or FPS. Do not turn a modelled green result into a client claim.

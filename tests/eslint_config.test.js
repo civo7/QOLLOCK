@@ -10,7 +10,7 @@ const eslint = new ESLint({ cwd: root });
 const contexts = [
     "panorama/scripts/core/ql_scheduler.js",
     "panorama/scripts/ui/controls.js",
-    "panorama/scripts/tools/qol_dump_tree.js",
+    "panorama/scripts/core/ql_storage_transport.js",
     "panorama/scripts/tools/qollock_smoke_test.js",
     "scripts/validate_compact_schema.js",
     "scripts/native_test_reads.cjs",

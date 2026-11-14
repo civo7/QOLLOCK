@@ -172,7 +172,6 @@ test("ui/dev_tab: exports public API on QOL.ui.devTab and globalThis", () => {
     assert.strictEqual(typeof devApi.formatTestSuiteReport, "function");
     assert.strictEqual(typeof devApi.runFeatureIsolationTest, "function");
     assert.strictEqual(typeof devApi.runManifestTests, "function");
-    assert.strictEqual(typeof devApi.requestPanelTreeDump, "function");
     assert.strictEqual(typeof devApi.runFullTestSuite, "function");
     assert.strictEqual(typeof devApi.runPresetCycle, "function");
     assert.strictEqual(typeof devApi.copyDiagnosticsToClipboard, "function");
@@ -182,19 +181,6 @@ test("ui/dev_tab: exports public API on QOL.ui.devTab and globalThis", () => {
     assert.ok(env.registeredTabs.has("Dev"), "Dev tab should be registered with window manager");
 });
 
-
-test("ui/dev_tab: requestPanelTreeDump writes force-sync token to HUD bridge", () => {
-    const env = createTestEnvironment();
-    const { requestPanelTreeDump } = env.sandbox.QOL.ui.devTab;
-
-    const statusLabel = env.sandbox.$.CreatePanel("Label", env.rootPanel, "TestStatus");
-    const ok = requestPanelTreeDump(statusLabel);
-
-    assert.strictEqual(ok, true);
-    const attr = env.hudPanel.GetAttributeString("QOL_DiagRequest", "");
-    assert.ok(attr.startsWith("dt_"), "QOL_DiagRequest should start with dt_");
-    assert.strictEqual(statusLabel.text, "Dumped to console log");
-});
 
 test("ui/dev_tab: copyDiagnosticsToClipboard calls dumpDiagnostics and copies to clipboard", () => {
     const env = createTestEnvironment();
@@ -219,7 +205,7 @@ test("ui/dev_tab: render builds all dev sections and action buttons", () => {
     // Verify sections and action buttons
     assert.ok(list.FindChildTraverse("FeatureTestBtn"), "Should render FeatureTestBtn");
     assert.ok(list.FindChildTraverse("ManifestTestBtn"), "Should render ManifestTestBtn");
-    assert.ok(list.FindChildTraverse("TreeDumpBtn"), "Should render TreeDumpBtn");
+    assert.equal(list.FindChildTraverse("DevTreeDumpRow"), null);
     assert.equal(list.FindChildTraverse("BsDumpBtn"), null, "Do not offer the retired storage pipeline as a working test");
     assert.ok(list.FindChildTraverse("FullSuiteBtn"), "Should render FullSuiteBtn");
     assert.ok(list.FindChildTraverse("PresetCycleBtn"), "Should render PresetCycleBtn");

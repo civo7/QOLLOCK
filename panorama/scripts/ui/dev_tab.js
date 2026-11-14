@@ -5,7 +5,6 @@
 //              Performance debugging toggles & overlay opacity sliders,
 //              Feature Isolation Test (FIT) execution & diagnostic polling,
 //              Manifest In-Game Test Suite runner (Phase T2),
-//              Live HUD panel tree dump to console for headless profiler,
 //              Full test suite runner & compact clipboard report generation,
 //              Preset cycle stress test & auto-disable verification,
 //              Diagnostic log dump & clipboard copy,
@@ -446,41 +445,8 @@
     }
 
     // =========================================================================
-    // Panel Tree Dump & HUD State Recording
+    // HUD State Recording
     // =========================================================================
-
-    function requestPanelTreeDump(statusLabel) {
-        if (diagnosticBusy(statusLabel)) return false;
-        const hudPanel = findHudPanel();
-        if (!hudPanel || !hudPanel.SetAttributeString) {
-            if (isAlive(statusLabel)) {
-                statusLabel.text = localize("Hud panel not found");
-                statusLabel.style.color = "#cc4444";
-            }
-            return false;
-        }
-        const forceToken = `dt_${Date.now()}`;
-        try {
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
-        } catch (e) {
-            warnLog("settings", `TreeDump request failed: ${e?.message || e}`);
-            if (isAlive(statusLabel)) {
-                statusLabel.text = localize("Request failed");
-                statusLabel.style.color = "#cc4444";
-            }
-            return false;
-        }
-        $.Msg(`[QOLLock][TreeDump] requested, token: ${forceToken}`);
-        if (isAlive(statusLabel)) {
-            statusLabel.text = localize("Dumped to console log");
-            statusLabel.style.color = "#66cc99";
-        }
-        const setFeedback = Q.ui?.configTab?.setLocalizedConfigFeedbackMessage || globalThis.SetLocalizedConfigFeedbackMessage;
-        if (typeof setFeedback === "function") {
-            setFeedback("Panel tree written to console log", "success", 5000);
-        }
-        return true;
-    }
 
     function requestHudStateObservation(statusLabel) {
         if (diagnosticBusy(statusLabel)) return;
@@ -1368,18 +1334,6 @@
 
         createDevActionRow(
             list,
-            "DevTreeDumpRow",
-            "TreeDumpBtn",
-            "TreeDumpStatus",
-            "s2r://panorama/images/icons/icon_play.vsvg",
-            "Panel Tree Dump",
-            "Dump the live panel tree to the console log for the offline profiler. Requires HUD context; save your console log afterwards.",
-            "Dump Tree",
-            (statusLbl) => requestPanelTreeDump(statusLbl)
-        );
-
-        createDevActionRow(
-            list,
             "DevEngineAuditRow",
             "EngineAuditBtn",
             "EngineAuditStatus",
@@ -1442,7 +1396,6 @@
         runFeatureIsolationTest,
         runManifestTests,
         runInGameEngineAudit,
-        requestPanelTreeDump,
         requestHudStateObservation,
         copyHudStateObservation,
         runFullTestSuite,

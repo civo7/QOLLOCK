@@ -693,18 +693,6 @@
                     if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("cancelled");
                 } else if (forceToken.startsWith("fps_")) _startRequestedBenchmark(hudPanel, forceToken);
 
-                if (forceToken.startsWith("dt_")) {
-                    if (QOL && typeof QOL.dumpTreeSummary === "function") {
-                        try {
-                            QOL.dumpTreeSummary(hudPanel);
-                        } catch (dtErr) {
-                            if (Logger) Logger.logWarn("App", `tree summary failed: ${dtErr.message || dtErr}`);
-                        }
-                    } else if (Logger) {
-                        Logger.logWarn("App", "tree summary requested but QOL.dumpTreeSummary unavailable");
-                    }
-                }
-
                 _writeDiagSnapshot(hudPanel, forceToken);
                 _diagWriteNextMs = nowMs + 5000;
                 return;

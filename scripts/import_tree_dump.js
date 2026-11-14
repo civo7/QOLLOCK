@@ -9,7 +9,7 @@
 //   node scripts/import_tree_dump.js <console.log> [-o out.json]
 //   node scripts/import_tree_dump.js <console.log> --stats
 //
-// Line format (see panorama/scripts/tools/qol_dump_tree.js):
+// Historical console log format:
 //   [QOLTREE]\t<depth>\t<id>\t<paneltype>\t<classes>\t<childCount>
 //
 // The dump is depth-first PRE-ORDER, which is what makes it reconstructible: a
@@ -290,7 +290,7 @@ function main() {
     if (!logPath) {
         process.stderr.write(
             "usage: node scripts/import_tree_dump.js <console.log> [-o out.json] [--stats]\n" +
-            "\nProduce the log with: Settings -> Dev Panel -> Panel Tree Dump, in a real match.\n"
+            "\nAccepts HUD-Dumper receiver JSON and historical console logs.\n"
         );
         process.exit(2);
     }
