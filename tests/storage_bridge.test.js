@@ -312,6 +312,47 @@ test("storage_bridge: a living old parent cannot retain a replacement context's 
     assert.equal(bridge.isReady(), false);
 });
 
+for (const callbackTarget of ["save only", "another parent", "previous parent"]) {
+    test(`storage_bridge: a callback can use the new connection after replacement (${callbackTarget})`, async () => {
+        const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+        const previous = bridge.getPanel();
+        const parent = env.doc.create("Panel", { id: "ReplacementContext" });
+        const latestParent = env.doc.create("Panel", { id: "LatestContext" });
+        env.hudPanel.addChild(parent);
+        env.hudPanel.addChild(latestParent);
+        let requestedParent = parent;
+        if (callbackTarget === "another parent") requestedParent = latestParent;
+        if (callbackTarget === "previous parent") requestedParent = env.hudPanel;
+        env.fireTitleEvent(previous, "QOL_BRIDGE_READY:frag1");
+
+        let latest, fresh;
+        const active = bridge.load("old-active", () => {
+            if (callbackTarget !== "save only") bridge.init(requestedParent, { autoload: false });
+            fresh = bridge.save("fresh", "value");
+            fresh.catch(() => {});
+            latest = bridge.getPanel();
+        });
+        const queued = bridge.load("old-queued");
+        const retired = Promise.all([assert.rejects(active, /replaced/), assert.rejects(queued, /replaced/)]);
+        const replacement = bridge.init(parent, { autoload: false });
+
+        await retired;
+        assert.ok(latest);
+        assert.notEqual(latest, previous);
+        assert.equal(replacement, latest);
+        assert.equal(bridge.getPanel(), latest);
+        assert.equal(latest.GetParent(), requestedParent);
+        env.clock.advance(0);
+        assert.equal(latest.IsValid(), true);
+        env.fireTitleEvent(previous, "QOL_BRIDGE_READY:frag1");
+        assert.equal(bridge.isReady(), false);
+        env.fireTitleEvent(latest, "QOL_BRIDGE_READY:frag1");
+        assert.equal(fragmentMessage(env.getLastSetUrl()).f, "save");
+        replyToCurrentRequest(env);
+        assert.equal(await fresh, true);
+    });
+}
+
 test("storage_bridge: invalid UTF-8 rejects without overwriting disk or dispatching a request", async () => {
     const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
     const storage = new Map([["text", "previous"]]);
