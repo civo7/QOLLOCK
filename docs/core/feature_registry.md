@@ -78,7 +78,8 @@ cancel raw/native callbacks and invalidate owned caches. Events installed outsid
 
 Scheduler errors contribute to consecutive error streaks; ten consecutive poll
 errors auto-disable the feature. A subsequent successful tick after errors resets
-the streak. Lifecycle/settings exceptions are logged/countable but do not all
+the streak. A settings hook leaves the streak intact even if it throws, and a
+thrown settings hook still increments the diagnostic total. Lifecycle exceptions are logged/countable but do not all
 follow the same immediate circuit-breaker path. `getErrorCounts()` returns
 current streaks, not lifetime totals. Auto-disable, explicit disable and failed enable suppress automatic retries until an explicit `enable`, an observed configured off/on transition, or session shutdown clears that policy. Appearance edits, preview delivery and unrelated config reconciliation do not clear suppression. Swallowing unexpected tick errors prevents
 Scheduler from observing them; guard expected invalid panels instead of wrapping

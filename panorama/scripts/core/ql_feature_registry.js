@@ -260,10 +260,8 @@
             payload.changes = changes;
             try {
                 instance.onSettingsChanged(payload);
-                errorStreaks[payload.featureId] = 0;
             } catch (e) {
                 recordError(payload.featureId);
-                errorStreaks[payload.featureId] = (errorStreaks[payload.featureId] || 0) + 1;
                 if (Logger) Logger.logError("FeatureRegistry", `${payload.featureId} onSettingsChanged: ${e?.message || e}`);
             }
         }
