@@ -28,6 +28,9 @@ Requests have a five-second timeout, reset on dispatch and chunk progress. Retir
 
 The token protects only updated page handlers. A tokenless ready title cannot clear a token already negotiated on the current connection. An already-open untokened page can still write origin storage after another page locks it; worker activation does not replace its running JavaScript. A supported older `frag1` page can also remain open until navigation. Verify a full reload/restart transition when deploying authorization, and do not describe cache rotation alone as retroactive protection. Older clients using an updated locked page can read but cannot write. Scripts on other paths of the same origin also share its storage within the CEF browser profile.
 
+Repeated delivery of the same navigation's page error leaves newly queued
+requests waiting for the retry. A page error on the retry can retire that queue.
+
 ## Restore and save behavior
 
 Startup captures both root and resolved HUD identities and the configuration change stamp when autoload is enabled, before CEF readiness. Replacing either panel invalidates that baseline even when its numeric revisions match. The stamp includes published revisions and dirty-edit generations from the root and HUD. Startup restore proceeds only while that original state still matches. Its single scheduled retry retains the original baseline; a retry cannot regain permission to overwrite subsequent edits. Disabling autoload retires its in-flight restore and retry; re-enabling captures a new baseline. Explicit user loads remain independent of autoload ownership.

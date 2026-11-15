@@ -268,6 +268,39 @@ test("storage_bridge: page errors retire pending work and reconnect without a ne
     assert.equal(storage.get("fresh"), "value");
 });
 
+test("storage_bridge: duplicate page errors leave work queued for the next navigation", async () => {
+    const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+    const storage = new Map();
+    const page = connectEmbeddedPage(env, storage, { duplicateTitles: true });
+    const set = storage.set.bind(storage);
+    let blocked = true;
+    storage.set = (key, value) => {
+        if (blocked) throw Error("StorageAccessDenied");
+        return set(key, value);
+    };
+
+    let retry, retryError;
+    const original = bridge.load("original", () => {
+        retry = bridge.save("retry", "value", error => { retryError = error; });
+    });
+    const rejected = assert.rejects(original, /StorageAccessDenied/);
+    page.document.title = "QOL_BRIDGE_ERROR:StorageAccessDenied";
+    env.clock.advance(0);
+    await rejected;
+    assert.equal(retryError, undefined, "the duplicate must leave the save queued");
+
+    const nextFailure = assert.rejects(retry, /StorageAccessDenied/);
+    env.clock.advance(1000);
+    await nextFailure;
+    assert.equal(env.cef.loads, 2);
+
+    blocked = false;
+    const fresh = bridge.save("fresh", "value");
+    env.clock.advance(1000);
+    assert.equal(await fresh, true);
+    assert.equal(storage.get("fresh"), "value");
+});
+
 test("storage_bridge: replacement retires old requests before a fresh handshake", async () => {
     const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
     const old = bridge.getPanel();

@@ -37,6 +37,7 @@
     const _retiredPanels = new WeakSet();
     let _replacementParent = null;
     let _bridgeReady = false;
+    let _pageErrorHandled = false;
     // Write token from the page's ready title (":tok=<hex>"). Other sites can drive
     // the page through its URL fragment but cannot read its title, so changes that
     // carry this token come from QOLLOCK. Empty against an older page without it.
@@ -304,6 +305,7 @@
             if (token) _bridgeToken = token[1];
             if (_bridgeReady) return;
             _bridgeReady = true;
+            _pageErrorHandled = false;
             _initAttempts = 0;
             _log("Bridge connected and ready.");
             _cancelWatchdog();
@@ -330,6 +332,9 @@
         }
 
         if (title.indexOf("QOL_BRIDGE_ERROR:") === 0) {
+            if (_pageErrorHandled) return;
+            // Retirement callbacks can queue work for the next navigation.
+            _pageErrorHandled = true;
             _logWarn(`Bridge reported error: ${title.slice(17)}`);
             _retireRequests(new Error(title.slice(17)));
             if (panel === _bridgePanel && !_bridgeReady && _initAttempts < MAX_INIT_ATTEMPTS) {
@@ -354,6 +359,7 @@
             _scheduleWatchdog(WATCHDOG_INTERVAL_SEC);
             if (_isPanelAlive(_bridgePanel) && typeof _bridgePanel.SetURL === "function") {
                 _log(`Watchdog: bridge not ready yet (attempt ${_initAttempts}/${MAX_INIT_ATTEMPTS}), retrying URL navigation...`);
+                _pageErrorHandled = false;
                 _bridgePanel.SetURL(BRIDGE_URL);
             }
         } else {
@@ -503,6 +509,7 @@
         _bridgeToken = "";
         _initAttempts = 0;
         _oldPageLogged = false;
+        _pageErrorHandled = false;
 
         if (typeof panel.SetURL === "function") {
             try {
