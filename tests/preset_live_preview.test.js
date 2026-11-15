@@ -51,6 +51,27 @@ test("preset Preview delivers full settings to the real HUD without canonical pu
     assert.deepEqual(e.clock.errors, []);
 });
 
+test("HUD restores canonical settings when the first draft expires during delivery", () => {
+    const e = setup();
+    const q = e.hud.sandbox.global.QOL, hud = e.hud.root;
+    const stamp = q.core.persistence.getConfigChangeStamp(q.core.persistence.getUIRoot());
+    hud.AddClass("QOLCustomizeActive");
+    q.presentation.preview.writePreset(hud, { SOULS_X_OFFSET: 125 }, "first", stamp);
+    const load = q.core.ConfigAdapter.loadFromFlat;
+    q.core.ConfigAdapter.loadFromFlat = (config, ...args) => {
+        load(config, ...args);
+        if (config.SOULS_X_OFFSET === 125) hud.SetAttributeString("QOL_CUSTOMIZE_LEASE", "0");
+    };
+
+    e.clock.advance(250);
+    assert.equal(offset(e), 125, "the ConfigStore received the draft before expiry was detected");
+    assert.equal(q.presentation.preview.ack(hud), "");
+    e.clock.advance(250);
+    assert.equal(offset(e), 0);
+    assert.equal(hud.BHasClass("QOLCustomizeLiveHud"), false);
+    assert.deepEqual(e.clock.errors, []);
+});
+
 test("HUD replacement retires a living old owner's lease and preview chrome", () => {
     const e = setup(), q = e.global.QOL;
     open(e);

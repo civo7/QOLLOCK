@@ -13,6 +13,7 @@
     let activeConfig = null;
     let activeSample = null;
     let pendingLayer = null;
+    let deliveryNeedsRetry = false;
     const visibilityOwner = P.createNativeStyleOwner();
     function syncVisibility(hud, visible) {
         const panels = visible && P.isAlive(hud) ? [hud] : [];
@@ -61,7 +62,8 @@
             } catch (_) { raw = ""; }
         }
         syncVisibility(hud, !!raw);
-        const changed = raw !== appliedPayload || (!!raw && hud !== appliedHud) || (!raw && !!activeConfig) || !!pendingLayer;
+        const changed = raw !== appliedPayload || (!!raw && hud !== appliedHud) ||
+            (!raw && !!activeConfig) || !!pendingLayer || deliveryNeedsRetry;
         let layer;
         if (changed) {
             const previousConfig = activeConfig;
@@ -93,6 +95,7 @@
         appliedPayload = layer.raw;
         appliedHud = layer.hud;
         pendingLayer = null;
+        deliveryNeedsRetry = false;
         Q.core.EventBus.emit("presentation:preview_changed");
         return true;
     }
@@ -101,6 +104,8 @@
         activeConfig = layer.previousConfig;
         activeSample = layer.previousSample;
         pendingLayer = null;
+        // The adapter may already have changed buckets before delivery failed.
+        deliveryNeedsRetry = true;
     }
     function reset(hud) {
         syncVisibility(hud, false);
@@ -109,6 +114,7 @@
         activeConfig = null;
         activeSample = null;
         pendingLayer = null;
+        deliveryNeedsRetry = false;
         QOL_UTILS.SafeSetAttribute(hud, ackAttr, "");
         QOL_UTILS.SafeSetAttribute(hud, ackPayloadAttr, "");
         Q.core.EventBus.emit("presentation:preview_changed");
