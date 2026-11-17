@@ -257,6 +257,7 @@ test("new user config stops a FPS scan and restores the newest accepted values",
     const changed = { ...Q.buildDefaultConfig(), KEYBOARD_OVERLAY_SCALE: 175 };
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(changed));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "999");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(500);
     assert.equal(Q.core.FpsInvestigation.getStatus().running, false);
     assert.equal(Q.core.ConfigAdapter.exportToFlat().KEYBOARD_OVERLAY_SCALE, 175);
@@ -363,6 +364,7 @@ test("stress setup precedes Scheduler dispatch and completion restores buffered 
     assert.equal(calls, 1);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(edited));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     assert.equal(Q.core.ConfigAdapter.exportToFlat().ENABLE_CENTER_ESC, 1);
     assert.equal(hud.root.BHasClass("center_esc_active"), true);
@@ -450,6 +452,7 @@ test("a normal request during stress retains the existing config lease until its
     hud.clock.advance(1000);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(edited));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     request("bm_1_normal_preserves_lease");
     hud.clock.advance(1500);
@@ -506,6 +509,7 @@ test("a replacement stress started during restoration keeps its projection and r
     const raw = g.WrapConfigForStorage(edited);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     const load = Q.core.ConfigAdapter.loadFromFlat;
     let entered = false, canonicalLoads = 0;

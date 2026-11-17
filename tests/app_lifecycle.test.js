@@ -2,13 +2,35 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const loadSettingsEnvironment = require("./load_settings_environment");
 
-function publish(env, panel, patch, revision) {
+test("Esc publication reaches the HUD on the next tick without idle config or request reads", () => {
+    const { hud, global: settings } = loadSettingsEnvironment();
+    const app = hud.sandbox.global.QOL.core;
+    const raw = settings.WrapConfigForStorage({ ...settings.MOD_CONFIG, HEALTHBAR_TYPE: 5 });
+    const publication = settings.QOL.core.persistence.writeStorageConfigRawToUi(hud.doc.absRoot, raw);
+    assert.ok(publication.acceptedCount);
+    hud.clock.advance(1);
+    assert.equal(app.ConfigAdapter.exportToFlat().HEALTHBAR_TYPE, 5);
+
+    const read = hud.root.GetAttributeString.bind(hud.root);
+    const reads = [];
+    hud.root.GetAttributeString = (key, fallback) => {
+        if (key === "Deadlock_Mod_Settings_v1" || key === "QOL_DiagRequest") reads.push(key);
+        return read(key, fallback);
+    };
+    settings.$.DispatchEvent("ClientUI_FireOutput", '{"umm":1,"t":"hello"}');
+    hud.clock.advance(2000);
+    assert.deepEqual(reads, []);
+});
+
+function publish(env, panel, patch, revision, notify = true) {
     const Q = env.sandbox.global.QOL;
     const config = { ...Q.core.ConfigAdapter.exportToFlat(), ...patch };
     const raw = env.sandbox.global.WrapConfigForStorage(config);
     panel.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
     panel.SetAttributeString("QOL_USER_EDIT_REV", String(revision));
+    if (notify) Q.bridge.notifyHud("config");
     return raw;
 }
 
@@ -34,7 +56,7 @@ test("App publishes requested diagnostics without serializing periodic idle snap
     };
     env.clock.advance(11000);
     assert.equal(snapshots, 0);
-    env.root.SetAttributeString("QOL_DiagRequest", "review_snapshot");
+    env.sandbox.global.QOL.bridge.requestDiagnostic(env.root, "review_snapshot");
     env.clock.advance(300);
     assert.equal(snapshots, 1);
     env.clock.advance(6000);
@@ -111,16 +133,16 @@ test("a deliberate off/on setting transition and a new App session can retry an 
 });
 
 for (const rejectCancellation of [false, true]) {
-    test(`App reboot owns one config poll with a zero native handle and cancellation rejected=${rejectCancellation}`, () => {
+    test(`App reboot owns one presentation refresh with a zero native handle and cancellation rejected=${rejectCancellation}`, () => {
         const env = createHud({ inHideout: false, boot: false }), g = env.sandbox.global;
         const appScript = env.scripts.scripts.find(script => script.absPath.endsWith("ql_app.js"));
         for (const script of env.scripts.scripts) if (script !== appScript) env.sandbox.load(script.absPath);
         const schedule = g.$.Schedule, cancel = g.$.CancelScheduled;
-        let zeroHandle, pollCalls = 0, zeroCancels = 0;
+        let zeroHandle, refreshCalls = 0, zeroCancels = 0;
         g.$.Schedule = (delay, callback) => {
-            const isAppPoll = callback.name === "poll";
-            const handle = schedule(delay, () => { if (isAppPoll) pollCalls++; callback(); });
-            if (isAppPoll && zeroHandle === undefined) { zeroHandle = handle; return 0; }
+            const isPresentationRefresh = callback.name === "refresh";
+            const handle = schedule(delay, () => { if (isPresentationRefresh) refreshCalls++; callback(); });
+            if (isPresentationRefresh && zeroHandle === undefined) { zeroHandle = handle; return 0; }
             return handle;
         };
         g.$.CancelScheduled = handle => {
@@ -134,16 +156,16 @@ for (const rejectCancellation of [false, true]) {
         env.sandbox.load(appScript.absPath); env.assertLoaded();
         g.QOL.core.App.shutdown(); g.QOL.core.App.boot();
         env.clock.advance(1000);
-        assert.equal(pollCalls, rejectCancellation ? 5 : 4, "a retired callback may be delivered once but cannot reschedule itself");
-        const before = pollCalls;
+        assert.equal(refreshCalls, rejectCancellation ? 2 : 1, "a retired callback may be delivered once but cannot reschedule itself");
+        const before = refreshCalls;
         env.clock.advance(1000);
-        assert.equal(pollCalls - before, 4, "only one ongoing App poll remains");
+        assert.equal(refreshCalls - before, 1, "only one ongoing presentation refresh remains");
         assert.ok(zeroCancels > 0);
         assert.deepEqual(env.clock.errors, []);
     });
 }
 
-test("App engine event lifecycle: boot registers 6 events, shutdown unregisters all 6", () => {
+test("App engine event lifecycle: boot registers 7 events, shutdown unregisters all 7", () => {
     const env = createHud({ inHideout: false, boot: false });
     const g = env.sandbox.global;
     const registered = [];
@@ -166,6 +188,7 @@ test("App engine event lifecycle: boot registers 6 events, shutdown unregisters 
     env.assertLoaded();
 
     const expectedEvents = [
+        "ClientUI_FireOutput",
         "CitadelGameStateChanged",
         "CitadelUserMsg_ForceShopClosed",
         "CitadelOpenUpgradeShop",
@@ -174,13 +197,13 @@ test("App engine event lifecycle: boot registers 6 events, shutdown unregisters 
         "CitadelToggleEscapeMenu",
     ];
 
-    assert.equal(registered.length, 6, "boot registers exactly 6 engine events");
+    assert.equal(registered.length, 7, "boot registers exactly 7 engine events");
     assert.deepEqual(registered.map(r => r.name), expectedEvents);
     assert.equal(unregistered.length, 0, "no events unregistered while booted");
 
     g.QOL.core.App.shutdown();
 
-    assert.equal(unregistered.length, 6, "shutdown unregisters all 6 engine events");
+    assert.equal(unregistered.length, 7, "shutdown unregisters all 7 engine events");
     assert.deepEqual(unregistered, registered.map(({ name, handle }) => ({ name, handle })),
         "shutdown passes each event name with its registered handle regardless of function.length");
     assert.deepEqual(env.clock.errors, []);
@@ -207,21 +230,21 @@ test("App engine event lifecycle: boot -> shutdown -> boot cycle cleanly re-regi
     }
     env.assertLoaded();
 
-    assert.equal(registered.length, 6);
+    assert.equal(registered.length, 7);
     assert.equal(unregistered.length, 0);
 
     g.QOL.core.App.shutdown();
-    assert.equal(unregistered.length, 6);
+    assert.equal(unregistered.length, 7);
 
     // Second boot
     const booted = g.QOL.core.App.boot();
     assert.equal(booted, true);
-    assert.equal(registered.length, 12, "second boot registered fresh listeners");
-    assert.equal(unregistered.length, 6, "no additional unregistrations during second boot");
+    assert.equal(registered.length, 14, "second boot registered fresh listeners");
+    assert.equal(unregistered.length, 7, "no additional unregistrations during second boot");
 
     // Second shutdown
     g.QOL.core.App.shutdown();
-    assert.equal(unregistered.length, 12, "second shutdown unregisters all listeners");
+    assert.equal(unregistered.length, 14, "second shutdown unregisters all listeners");
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -277,11 +300,11 @@ test("App engine event lifecycle: idempotent re-boot without shutdown does not d
         env.sandbox.load(script.absPath);
     }
     env.assertLoaded();
-    assert.equal(registered.length, 6);
+    assert.equal(registered.length, 7);
 
     const secondBoot = g.QOL.core.App.boot();
     assert.equal(secondBoot, true);
-    assert.equal(registered.length, 6, "re-boot without shutdown must not double-register");
+    assert.equal(registered.length, 7, "re-boot without shutdown must not double-register");
     assert.equal(unregistered.length, 0);
     assert.deepEqual(env.clock.errors, []);
 });

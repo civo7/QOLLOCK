@@ -143,7 +143,16 @@ QOL.bridge = {
     read: QOLBridgeRead,
     write: QOLBridgeWrite,
     readAttr: QOLBridgeReadAttr,
-    writeAttr: QOLBridgeWriteAttr
+    writeAttr: QOLBridgeWriteAttr,
+    notifyHud(kind) {
+        try { $.DispatchEvent("ClientUI_FireOutput", "QOLLOCK:HUD:" + kind); }
+        catch (error) { $.Msg("[QOLLock][Bridge] HUD notification failed: " + (error.message || error)); }
+    },
+    requestDiagnostic(hud, token) {
+        if (hud.SetAttributeString("QOL_DiagRequest", token) === false) throw Error("HUD diagnostic request rejected");
+        QOL.bridge.notifyHud("diagnostic");
+        return true;
+    }
 };
 
 if (typeof QOL_UTILS === "object" && QOL_UTILS) {

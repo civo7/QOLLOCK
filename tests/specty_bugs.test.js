@@ -46,6 +46,7 @@ test("Bug 1 & 2: ql_ammo enables when slider is customized and neutral scale rel
     });
     const raw = JSON.stringify({ schema: "3.1.9", data: newConfig });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
 
     assert.strictEqual(FR.isEnabled("ql_ammo"), true, "ql_ammo should be enabled when AMMO_CURRENT_SCALE is customized");
@@ -58,6 +59,7 @@ test("Bug 1 & 2: ql_ammo enables when slider is customized and neutral scale rel
         AMMO_TOTAL_SCALE: 100
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: neutralConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
 
     assert.strictEqual(FR.isEnabled("ql_ammo"), true, "ql_ammo should be enabled when ENABLE_AMMO_STATUS is 1");
@@ -71,6 +73,7 @@ test("Bug 1 & 2: ql_ammo enables when slider is customized and neutral scale rel
         AMMO_TOTAL_SCALE: 100
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: disabledConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
 
     assert.strictEqual(FR.isEnabled("ql_ammo"), false, "ql_ammo should be disabled when all settings neutral");
@@ -252,6 +255,7 @@ test("Unsecured Plus recovers after zero souls and a late native label", () => {
         ENABLE_BETTER_UNSECURED: 1
     });
     root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "4.0.0", data: config }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
     const overlay = root.FindChildTraverse("QOLBetterUnsecuredOverlay");
     assert.ok(overlay.BHasClass("qol-hidden"), "No source yet: overlay stays hidden");
@@ -267,10 +271,12 @@ test("Unsecured Plus recovers after zero souls and a late native label", () => {
     }
     config.ENABLE_BETTER_UNSECURED = 0;
     root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "4.0.0", data: config }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
     assert.strictEqual(root.FindChildTraverse("QOLBetterUnsecuredOverlay"), null);
     config.ENABLE_BETTER_UNSECURED = 1;
     root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "4.0.0", data: config }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
     const restored = root.FindChildTraverse("QOLBetterUnsecuredOverlay");
     assert.strictEqual(restored.BHasClass("qol-hidden"), false);

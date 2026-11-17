@@ -305,6 +305,13 @@ function buildRegistry() {
     if (clientUiStrings.has("HTMLTitle")) {
         citadelEvents.HTMLTitle = { name: "HTMLTitle", xmlUsageCount: xmlEvents.HTMLTitle || 0, source: "panoramauiclient.dll" };
     }
+    if (clientStrings.has("ClientUI_FireOutput")) {
+        citadelEvents.ClientUI_FireOutput = {
+            name: "ClientUI_FireOutput",
+            xmlUsageCount: xmlEvents.ClientUI_FireOutput || 0,
+            source: "client.dll"
+        };
+    }
 
     for (const evt of panoramaCoreEvents) {
         if (panoramaStrings.has(evt) || clientStrings.has(evt)) {

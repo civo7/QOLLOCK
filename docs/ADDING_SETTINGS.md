@@ -91,7 +91,7 @@ onSettingsChanged: function(change) {
 This signature illustration is not a feature implementation. Follow the owning
 manifest's existing reaction path. `ctx.config.view()` is live and read-only by
 convention; `all()` allocates a shallow copy. The HUD receives settings through
-cross-context publication and polling, so hooks do not guarantee zero latency.
+cross-context publication and event delivery, so hooks do not guarantee zero latency.
 Batch payloads contain every changed owner key in `changes`; `key`/`value`
 describe only the first. All shared subscribers already hold the accepted values
 before hooks run.

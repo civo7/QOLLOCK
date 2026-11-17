@@ -47,6 +47,9 @@ function makeNoopProxy() {
     });
 }
 
+// Only this native event is modeled as a broadcast across Panorama realms.
+const clientUiHandlers = new WeakMap();
+
 class Sandbox {
     /**
      * @param {object}  opts
@@ -82,6 +85,8 @@ class Sandbox {
         const self = this;
 
         const storage = new Map();
+        if (!clientUiHandlers.has(doc)) clientUiHandlers.set(doc, []);
+        const clientUi = clientUiHandlers.get(doc);
 
         const selector = () => {
             self.unsupportedCalls.push({ operation: "$(...) selector", atMs: clock.now() });
@@ -107,7 +112,14 @@ class Sandbox {
                 return panel;
             },
 
-            DispatchEvent: (name, ...args) => self.dispatch(name, args),
+            DispatchEvent: (name, ...args) => {
+                if (name !== "ClientUI_FireOutput") return self.dispatch(name, args);
+                for (const handler of clientUi.slice()) {
+                    try { handler?.(...args); }
+                    catch (error) { doc.eventErrors.push({ panel: "", name, error }); }
+                }
+                return true;
+            },
             DispatchEventAsync: (delaySec, name, ...args) =>
                 clock.schedule(delaySec, () => self.dispatch(name, args)),
 
@@ -125,12 +137,15 @@ class Sandbox {
                 return list.length;
             },
             RegisterForUnhandledEvent: (name, handler) => {
+                if (name === "ClientUI_FireOutput") return clientUi.push(handler);
                 const list = self.unhandledHandlers.get(name) || [];
                 list.push(handler);
                 self.unhandledHandlers.set(name, list);
                 return list.length;
             },
-            UnregisterForUnhandledEvent: () => {},
+            UnregisterForUnhandledEvent: (name, handle) => {
+                if (name === "ClientUI_FireOutput") delete clientUi[handle - 1];
+            },
 
             Localize: (token, _panel) => {
                 const key = String(token).replace(/^#/, "");

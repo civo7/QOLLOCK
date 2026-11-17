@@ -45,7 +45,7 @@ test("QOL_DiagRequest with force token updates QOL_Diag with matching diagToken"
     const app = hud.sandbox.global.QOL.core.app;
 
     const forceToken = "fit_token_12345";
-    hud.root.SetAttributeString("QOL_DiagRequest", forceToken);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, forceToken);
 
     // Trigger one cycle of syncDiagnosticState
     const now = Date.now();
@@ -64,7 +64,7 @@ test("QOL_DiagRequest with mt_ token triggers ManifestTests and writes testResul
     assert.ok(manifestTests, "QOL.core.ManifestTests must be available");
 
     const mtToken = "mt_run_" + Date.now();
-    hud.root.SetAttributeString("QOL_DiagRequest", mtToken);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, mtToken);
 
     // Advance clock to trigger poll and execute test runner frames
     hud.clock.advance(1000);
@@ -92,7 +92,7 @@ test("QOL_DiagRequest with bm_ token triggers benchmark and writes benchmark rep
     }, 0.25, "lookup_fixture");
 
     const bmToken = "bm_2_normal_" + Date.now();
-    hud.root.SetAttributeString("QOL_DiagRequest", bmToken);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, bmToken);
 
     hud.clock.advance(300);
     methods.forEach((method, i) => assert.notStrictEqual(hud.root[method], bindings[i]));
@@ -135,7 +135,7 @@ test("QOL_DiagRequest with bm_ stress token enables all features and restores co
     assert.strictEqual(hud.root.BHasClass("center_esc_active"), false, "center_esc_active must be false initially");
 
     const bmToken = "bm_2_stress_" + Date.now();
-    hud.root.SetAttributeString("QOL_DiagRequest", bmToken);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, bmToken);
 
     // Advance clock past initial poll (300ms)
     hud.clock.advance(300);

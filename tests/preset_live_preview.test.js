@@ -63,7 +63,7 @@ test("HUD restores canonical settings when the first draft expires during delive
         if (config.SOULS_X_OFFSET === 125) hud.SetAttributeString("QOL_CUSTOMIZE_LEASE", "0");
     };
 
-    e.clock.advance(250);
+    e.clock.advance(1);
     assert.equal(offset(e), 125, "the ConfigStore received the draft before expiry was detected");
     assert.equal(q.presentation.preview.ack(hud), "");
     e.clock.advance(250);

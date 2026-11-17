@@ -266,6 +266,7 @@ function createProfiledHud({
             hud.SetAttributeString(STORAGE_KEY, raw);
             hud.SetAttributeString(USER_EDIT_REV_ATTR, "1");
         }
+        sandbox.global.QOL.bridge?.notifyHud?.("config");
         configApplied = true;
     });
 

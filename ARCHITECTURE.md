@@ -215,7 +215,7 @@ not automatically a persisted setting or an exposed control.
 `{featureId, key, value, changes: {[key]: value}}`. It does not take
 `(key, value, allSettings)`. Read current values through `ctx.config`. React to
 configuration in the hook; poll only observations that require polling. A HUD
-hook is downstream of cross-context publication/polling, not a zero-latency path.
+hook is downstream of cross-context publication and event delivery, not a zero-latency path.
 For batch loads, `changes` includes every changed setting in that owner and all
 owner buckets are committed before hooks run. `key` identifies only the first
 changed setting. Shared HUD classes use `core.hud.refreshRootClasses(root)`;
@@ -411,7 +411,8 @@ There are two distinct boundaries:
    and origin-scoped browser `localStorage`. Panel attributes are not disk storage.
 
 `QOL.core.persistence` resolves root/HUD panels, reads by revision and publishes
-config under `Deadlock_Mod_Settings_v1`. `QOL_USER_EDIT_REV` tracks published
+config under `Deadlock_Mod_Settings_v1`. Successful publications notify the
+HUD through the namespaced `ClientUI_FireOutput` channel. `QOL_USER_EDIT_REV` tracks published
 revisions. `QOL_CONFIG_EDIT_REV` tracks dirty intent before publication.
 `MarkConfigDirty()` advances intent immediately, then debounces `SaveAndSync()`
 for 0.3 seconds. This distinction prevents a pending restore from overwriting a

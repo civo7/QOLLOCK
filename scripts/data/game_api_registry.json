@@ -40419,6 +40419,12 @@
       "source": "client.dll",
       "xmlUsageCount": 0
     },
+    "ClientUI_FireOutput": {
+      "name": "ClientUI_FireOutput",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact NUL-delimited name in the installed Deadlock client.dll, with dispatch and listener signatures documented by UMM and used by HP Colors Rewrite"
+    },
     "HTMLTitle": {
       "name": "HTMLTitle",
       "xmlUsageCount": 0,

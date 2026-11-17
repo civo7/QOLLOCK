@@ -54,7 +54,7 @@ test("sample selection is leased metadata and stays stable only across matching 
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("preview ACK follows successful runtime delivery; a failed delivery retries without killing config polling", () => {
+test("preview ACK follows successful runtime delivery; a failed delivery retries on a bounded retry", () => {
     const env = load();
     const { clock, hud } = env;
     clock.advance(1000);
@@ -152,23 +152,20 @@ test("a partially accepted ACK cannot report a settled preview", () => {
 });
 
 
-test("gesture delivery cadence is leased metadata and returns to idle without a config edit", () => {
+test("an unrenewed preview expires and restores the canonical settings", () => {
     const env = load(), q = env.hud.sandbox.global.QOL, preview = q.presentation.preview;
-    const root = env.hud.root, canonical = q.buildDefaultConfig();
+    const root = env.hud.root;
     root.AddClass("QOLCustomizeActive");
     const stamp = q.core.persistence.getConfigChangeStamp(q.getUIRoot());
-    preview.write(root, {}, "gesture", stamp, "souls", true);
-    assert.equal(preview.interacting(root), true);
-    preview.commit(preview.consume(root, canonical));
-    preview.write(root, {}, "gesture", stamp, "souls", false);
-    assert.equal(preview.interacting(root), false);
-    preview.write(root, {}, "gesture", stamp, "souls", true);
+    preview.write(root, { SOULS_X_OFFSET: 125 }, "gesture", stamp, "souls", true);
+    env.clock.advance(1);
+    assert.equal(q.core.ConfigStore.get("ql_souls", "SOULS_X_OFFSET"), 125);
     env.clock.advance(2600);
-    assert.equal(preview.interacting(root), false);
-    assert.equal(env.hud.sandbox.global.State.lastConfig.SOULS_X_OFFSET, 0);
+    assert.equal(q.core.ConfigStore.get("ql_souls", "SOULS_X_OFFSET"), 0);
+    assert.equal(preview.ack(root), "");
+    assert.equal(root.BHasClass("QOLCustomizeLiveHud"), false);
     assert.deepEqual(env.clock.errors, []);
 });
-
 
 test("HUD preview visibility expires and retries rejected cleanup on a living former HUD", () => {
     const env = load(), q = env.hud.sandbox.global.QOL, preview = q.presentation.preview;

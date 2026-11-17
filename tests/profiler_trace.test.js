@@ -203,13 +203,14 @@ test("lookup trace retains swallowed panel-event failures as invalid evidence", 
     assert.ok(result.validity?.issues.some(issue => issue.includes("callback failures")));
 });
 
-test("lookup trace CLI exits unsuccessfully when startup changes enabled coverage", () => {
+test("lookup trace CLI settles event-driven startup config before a zero-warmup sample", () => {
     const result = spawnSync(process.execPath, [path.join(__dirname, "../scripts/trace_feature_hud.js"),
         "--warmup", "0", "--seconds", "0.5", "--json"], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
-    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.status, 0, result.stderr);
     const trace = JSON.parse(result.stdout);
-    assert.notDeepEqual(trace.enabledStart, trace.enabledEnd);
-    assert.ok(trace.validity.issues.some(issue => issue.includes("coverage changed")));
+    assert.ok(trace.enabledStart.includes("ql_crosshair_stats"));
+    assert.deepEqual(trace.enabledStart, trace.enabledEnd);
+    assert.deepEqual(trace.validity.issues, []);
 });
 
 test("lookup observers obey the measurement gate and direct searches stop on first hit", () => {

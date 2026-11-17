@@ -20,6 +20,11 @@ One existing compatibility probe remains explicitly unverified: `$.RegisterForUn
 
 `HTMLTitle` was added with exact-name evidence from `strings_dump/panoramauiclient.dll.strings.txt:1752` on 2026-09-26. The extractor now includes this name when present in that dump; previously it loaded but ignored this DLL's strings. The rest of the registry retains its original extraction metadata. Registry generation via `scripts/extract_game_api.js` is a maintainer task using local game data; CI never runs it.
 
+`ClientUI_FireOutput` has exact-name evidence in the installed Deadlock
+`client.dll`. The string dispatch and unhandled listener signatures follow the
+[UMM integration](https://xaohs.github.io/universal-mod-manager/authors/integration/).
+The simulator models the broadcast between the HUD and Escape Menu realms.
+
 `CitadelColorPickerColorChanged` was added on 2026-10-13 with exact ASCII-name
 evidence at byte offset 45853624 in the installed `client.dll`. Its RGB callback
 and `HexValue`/`TextEntryChanged` seeding follow HP Bars v2 in

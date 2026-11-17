@@ -266,7 +266,7 @@
                 const forceToken = `fit_${token}_${index}`;
                 const hudPanel = findHudPanel();
                 if (hudPanel && hudPanel.SetAttributeString) {
-                    try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch (e) {
+                    try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch (e) {
                         warnLog("settings", `FIT write failed: ${e?.message || e}`);
                     }
                     $.Msg(`[QOLLock][FeatureTest] force-sync token written: ${forceToken} → polling for diag echo`);
@@ -378,7 +378,7 @@
         const forceToken = `mt_${token}_${Date.now()}`;
         const hudPanel = findHudPanel();
         if (hudPanel && hudPanel.SetAttributeString) {
-            try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch {}
+            try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch {}
             $.Msg(`[QOLLock][ManifestTests] force-sync token: ${forceToken}`);
         } else {
             setStatus("Hud panel not found", "#cc4444");
@@ -456,7 +456,7 @@
             if (isAlive(statusLabel)) statusLabel.text = localize("Open settings with a live HUD");
             return;
         }
-        hud.SetAttributeString("QOL_DiagRequest", `state_${Date.now()}`);
+        Q.bridge.requestDiagnostic(hud, `state_${Date.now()}`);
         if (isAlive(statusLabel)) statusLabel.text = localize("Running");
         Q.ui.window.setOpen(false);
         $.DispatchEvent("CitadelResumePlaying", $.GetContextPanel());
@@ -512,7 +512,7 @@
         const hudPanel = findHudPanel();
         try {
             if (!hudPanel || !hudPanel.SetAttributeString) throw new Error("HUD panel not found");
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
+            Q.bridge.requestDiagnostic(hudPanel, forceToken);
         } catch (e) {
             setStatus(format("Audit not started: {error}", { error: e.message || e }), "#cc4444");
             auditRunning = false;
@@ -609,7 +609,7 @@
             return;
         }
 
-        try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch {}
+        try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch {}
 
         const pollStartMs = Date.now();
         let pollAttempts = 0;
@@ -709,7 +709,7 @@
         }
 
         try {
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
+            Q.bridge.requestDiagnostic(hudPanel, forceToken);
             $.Msg(`[QOLLock][DevTab] Requesting ${durSec}s ${modeStr} benchmark (token: ${forceToken})...`);
         } catch {}
 
@@ -944,7 +944,7 @@
 
             const hudPanel = findHudPanel();
             if (hudPanel && hudPanel.SetAttributeString) {
-                try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch (e) {
+                try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch (e) {
                     warnLog("settings", `presetCycle write failed: ${e?.message || e}`);
                 }
                 $.Msg(`[QOLLock][presetCycle] force-sync token written: ${forceToken} → polling for diag echo`);
@@ -1247,7 +1247,7 @@
             "Restores excluded features and temporary settings. A partial report is copied when the scan finishes.", "Stop",
             status => {
                 const hud = findHudPanel();
-                if (hud) hud.SetAttributeString("QOL_DiagRequest", "fps_stop_" + Date.now());
+                if (hud) Q.bridge.requestDiagnostic(hud, "fps_stop_" + Date.now());
                 if (isAlive(status)) status.text = localize("Stop requested");
             });
 

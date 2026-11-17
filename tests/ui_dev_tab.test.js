@@ -48,6 +48,7 @@ function createTestEnvironment() {
         $: mockDollar,
         QOL: {
             VERSION: "4.0.0",
+            bridge: { requestDiagnostic: (hud, token) => hud.SetAttributeString("QOL_DiagRequest", token) },
             dumpDiagnostics: () => "=== QOLLOCK Diagnostics Dump ===\nAll systems nominal.\n",
             ui: {
                 window: {

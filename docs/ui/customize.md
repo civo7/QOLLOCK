@@ -564,7 +564,7 @@ dragging. Selection changes, withdrawal, expired leases, owner replacement and
 disable retire sample content and restore ordinary gates. Native conditional
 surfaces without a supported owner preview still require their actual context;
 selection does not fabricate native game events or unknown panel hierarchies.
-The existing app config poll validates the session stamp and field whitelist,
+The App preview receiver validates the session stamp and field whitelist,
 then normalizes the draft through the ordinary config merger and applies it to
 feature configuration and shared root styles/classes. Derived threshold masters
 and legacy ammo-scale aliases therefore follow the normal save semantics.
@@ -577,7 +577,7 @@ The HUD settings status requires acknowledgment of the current payload, not just
 an earlier payload from the same session. Validation stages the layer for reactive
 root-class readers; the app commits its ACK only after bucket loading and owner
 reconciliation. Rejected delivery or ACK writes remain retryable without stopping
-the config poll. This ACK establishes configuration delivery, not native layout or rendering;
+the App receiver. This ACK establishes configuration delivery, not native layout or rendering;
 unavailable selections show a separate status.
 Successful HUD commits and preview resets emit the context-local
 `presentation:preview_changed` event after updating sample state. Reactive owners
