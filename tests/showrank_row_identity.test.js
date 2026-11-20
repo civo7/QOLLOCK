@@ -8,6 +8,7 @@ function addPlayerRow($, playersList, name, hero) {
     const entry = $.CreatePanel("CitadelPlayersListEntry", playersList, "");
     const main = $.CreatePanel("Panel", entry, "MainContents");
     const details = $.CreatePanel("Panel", main, "");
+    details.AddClass("Details");
     const nameLabel = $.CreatePanel("Label", details, "");
     nameLabel.AddClass("PlayerName");
     nameLabel.text = name;

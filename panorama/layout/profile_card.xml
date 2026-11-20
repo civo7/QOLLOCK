@@ -12,7 +12,9 @@
 		<include src="s2r://panorama/scripts/features/ql_feat_showrank_card.vjs_c" />
 	</scripts>
 	<!-- ============================================================= -->
-	<CitadelProfileCard onload="if($.ShowRankCardLoaded)$.ShowRankCardLoaded();">
+	<!-- ==== QOLLOCK: Refresh the account-bound rank on a reused profile card ==== -->
+	<CitadelProfileCard onload="if($.ShowRankCardLoaded)$.ShowRankCardLoaded();" onmouseover="if($.ShowRankCardHovered)$.ShowRankCardHovered();">
+		<!-- ==== END QOLLOCK: Profile card rank refresh ==== -->
 		<Panel id="MiniProfileContainer" class="TopBottomFlow">
 			<Panel id="ContentsMain">
 				<Panel id="ContentsMainBackground" />
@@ -26,6 +28,7 @@
 							<Label id="QOLStatlockerProfileCardLabel" class="AccountID" text="Friend ID:" />
 							<Image id="QOLStatlockerProfileCardIcon" src="s2r://panorama/images/qollock/statlocker_png.vtex" scaling="stretch-to-fit-preserve-aspect" />
 						</Button>
+						<Image id="QOLProfileCardRank" scaling="stretch-to-fit-preserve-aspect" visible="false" hittest="false" />
 						<!-- ============================================================= -->
 					</Panel>
 					<Panel id="HeroInfo">

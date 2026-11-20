@@ -21,14 +21,21 @@
             attr(doc, "qol_sr_probe_name") === request.name && attr(doc, "qol_sr_probe_hero") === request.hero &&
             attr(doc, "qol_sr_generation") === request.generation;
     }
-    if (currentRequest()) U.SafeSetAttribute(card, "qol_sr_card_probe_token", request.token);
+    function contents() {
+        return card.FindChild("MiniProfileContainer")?.FindChild("ContentsMain")?.FindChild("ContentsMainForeground");
+    }
     function accountId() {
-        const canonical = card.FindChildTraverse ? card.FindChildTraverse("QOLProfileCardAccountID") : null;
+        const foreground = contents();
+        const heroLabel = foreground?.FindChild("HeroInfo")?.Children().find(panel => panel.BHasClass("HeroName"));
+        const hero = String(heroLabel?.text || "").trim();
+        if (hero && request.hero && hero.toLowerCase() !== request.hero.toLowerCase()) return "";
+        const owner = foreground?.FindChild("AccountID");
+        const canonical = owner?.FindChild("QOLProfileCardAccountID");
         const read = panel => alive(panel) ? U.ParseAccountId(panel.text || "") || U.ParseAccountId(panel.accountid) ||
             U.ParseAccountId(attr(panel, "accountid")) || U.ParseAccountId(attr(panel, "account_id")) : "";
         if (alive(canonical)) { canonicalObserved = true; return read(canonical); }
         if (canonicalObserved) return "";
-        for (const className of ["HiddenAccountID", "AccountID"]) for (const panel of U.FindPanelsByClass(card, className)) {
+        for (const panel of owner?.Children() || []) if (panel.BHasClass("AccountID")) {
             const account = read(panel);
             if (account) return account;
         }
@@ -37,6 +44,7 @@
     function publish() {
         timer = null;
         if (!currentRequest()) return;
+        if (attr(doc, "qol_sr_probe_result_token") === request.token) return;
         try {
             const account = accountId();
             if (account) {
@@ -52,4 +60,6 @@
         if (timer !== null) { $.CancelScheduled(timer); timer = null; }
         attempts = 0; publish();
     };
+    // Native cards can resolve their account binding without a second onload.
+    publish();
 })();

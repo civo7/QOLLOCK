@@ -51,6 +51,12 @@
 			<CitadelHudTopBarTeam id="TeamFriendly" team="2" />
 			<CitadelHudTopBarTeam id="TeamEnemy" team="3" />
 		</Panel>
+		<!-- ==== QOLLOCK: Average rank badges for the native teams ==== -->
+		<Panel id="QOLRankTeamAverages" hittest="false" hittestchildren="false">
+			<Image id="QOLRankAverageTeamFriendly" scaling="stretch-to-fit-preserve-aspect" />
+			<Image id="QOLRankAverageTeamEnemy" scaling="stretch-to-fit-preserve-aspect" />
+		</Panel>
+		<!-- ==== END QOLLOCK: Average rank badges ==== -->
 		<CitadelObjectivesMap id="ObjectivesMap" liveGame="true" />
 		<!-- ================================================================= -->
 		<!-- QOLLOCK CUSTOM: In-game Buff & Rejuvenator Timer HUD Panels       -->

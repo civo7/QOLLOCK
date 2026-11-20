@@ -1440,3 +1440,30 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 		wash-color: #ffffff00;
 	}
 }
+#QOLRankTeamAverages {
+	width: 254px;
+	height: 36px;
+	horizontal-align: center;
+	vertical-align: top;
+	margin-top: 120px;
+	ignore-parent-flow: true;
+	visibility: collapse;
+}
+
+.gScoreboardOpen #QOLRankTeamAverages {
+	visibility: visible;
+}
+
+#QOLRankTeamAverages > Image {
+	width: 56px;
+	height: 34px;
+	visibility: collapse;
+}
+
+#QOLRankTeamAverages > Image.ShowRankVisible {
+	visibility: visible;
+}
+
+#QOLRankAverageTeamEnemy {
+	horizontal-align: right;
+}
