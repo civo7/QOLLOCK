@@ -296,9 +296,18 @@
                 update();
             }
 
+            function queueViewRefresh() {
+                if (active && model?.fixedIcons) Q.core.Scheduler.scheduleOnce(update, 0, id);
+            }
+            function scoreboardRefresh() { if (model?.tab) queueViewRefresh(); }
+            function detailViewRefresh() { if (model?.alt) queueViewRefresh(); }
+
             function release() {
                 active = false;
                 ctx.events.off("ql_compass:minimap_rotation_changed", onRotationChanged);
+                ctx.events.off("engine:scoreboard_toggle", scoreboardRefresh);
+                ctx.events.off("engine:detail_view_changed", detailViewRefresh);
+                Q.core.Scheduler.cancelAllForFeature(id);
                 if (unsubscribeSecond) { unsubscribeSecond(); unsubscribeSecond = null; }
                 if (loop) { loop.stop(); loop = null; }
                 releaseOverlay();
@@ -309,6 +318,8 @@
                 onEnable() {
                     active = true;
                     ctx.events.on("ql_compass:minimap_rotation_changed", onRotationChanged);
+                    ctx.events.on("engine:scoreboard_toggle", scoreboardRefresh);
+                    ctx.events.on("engine:detail_view_changed", detailViewRefresh);
                     refresh();
                     unsubscribeSecond = Q.core.time.subscribeGameSecond(update, 1);
                     loop = Q.core.Scheduler.createPollLoop(update, 0.3, id);

@@ -927,6 +927,15 @@
         }
 
         try {
+            const handle = $.RegisterForUnhandledEvent("GlobalClassChanged", wrap(className => {
+                if (className === "gDetailView") QOL.core.EventBus.emit("engine:detail_view_changed");
+            }));
+            track("GlobalClassChanged", handle);
+        } catch (e) {
+            if (Logger) Logger.logDebug("App", `GlobalClassChanged event not available: ${e?.message || e}`);
+        }
+
+        try {
             const handle = $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:escape_menu_toggled"); } catch (_) {}

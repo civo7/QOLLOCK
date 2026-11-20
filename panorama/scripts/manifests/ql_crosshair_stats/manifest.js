@@ -103,9 +103,9 @@
                 state.sourceContainers = {}; state.sourceValueRefs = {};
             }
 
-            function _isDirectChild(panel, parent) {
+            function _isDirectChild(panel, parent, id) {
                 if (!_isAlive(panel) || !_isAlive(parent)) return false;
-                try { return panel.GetParent() === parent && P.findChild(parent, panel.id) === panel; } catch (_) { return false; }
+                try { return panel.GetParent() === parent && panel.id === id; } catch (_) { return false; }
             }
 
             function _belongsToSource(panel, source) {
@@ -135,13 +135,15 @@
                         if (!checked[id]) {
                             const previous = sourceScopes[id];
                             let panel = previous;
-                            if (!_isDirectChild(panel, parent)) {
+                            if (!_isDirectChild(panel, parent, id)) {
                                 if (previous || scopeParents[id] !== parent) scopeNextMs[id] = 0;
                                 panel = null;
-                                if (nowMs >= (scopeNextMs[id] || 0)) {
-                                    panel = _findChild(parent, id);
-                                    scopeNextMs[id] = nowMs + DISCOVERY_RETRY_MS;
-                                }
+                            }
+                            // Recheck native first-match ordering at the discovery
+                            // cadence while attached sources supply live values.
+                            if (nowMs >= (scopeNextMs[id] || 0)) {
+                                panel = _findChild(parent, id);
+                                scopeNextMs[id] = nowMs + DISCOVERY_RETRY_MS;
                             }
                             if ((previous || null) !== (panel || null)) changed = true;
                             sourceScopes[id] = panel || null;
@@ -159,12 +161,14 @@
             function _getSourceContainer(st, def, nowMs) {
                 const owner = sourceScopes[SOURCE_OWNER[def.key]];
                 const previous = st.sourceContainers[def.key];
-                if (_isDirectChild(previous, owner)) return previous;
-                if (!previous && nowMs < (discoveryNextMs[def.key] || 0)) return null;
+                if (nowMs < (discoveryNextMs[def.key] || 0)) {
+                    if (!previous) return null;
+                    if (_isDirectChild(previous, owner, def.id)) return previous;
+                }
                 discoveryNextMs[def.key] = nowMs + DISCOVERY_RETRY_MS;
                 const current = _findChild(owner, def.id);
                 st.sourceContainers[def.key] = current;
-                st.sourceValueRefs[def.key] = null;
+                if (current !== previous) st.sourceValueRefs[def.key] = null;
                 return current;
             }
 

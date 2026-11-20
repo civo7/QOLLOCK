@@ -102,9 +102,12 @@ Draw-over-UI behavior uses a stacking override without reparenting
 `minimap_persp`. The native location labels inherit their district/building
 dialog variables through the HUD hierarchy and resolve as `INVALID` if that
 listener is moved. Tab state comes from the stationary HUD scoreboard listener.
-Scoreboard toggle is a refresh trigger, not a boolean state payload. Deferred
-refreshes belong to the feature Scheduler task group so disable cancels them;
-event subscriptions still require explicit removal.
+The native `GlobalClassChanged` notification for `gDetailView` triggers an Alt
+refresh through App, alongside the scoreboard toggle for Tab. Geometry and
+fixed-icon timer placement read current native classes after these notifications,
+with Alt taking precedence. Deferred refreshes belong to each feature's
+Scheduler task group so disable cancels them. The normal minimap reconciliation
+cadence also recovers missed notifications and late or replaced sources.
 
 The feature's `geometry.js` owns scoped native-panel discovery and its style
 records. Base, Alt and Tab use the same viewport geometry path; replacement
@@ -135,8 +138,9 @@ native-ranges contrast still requires an actual target; its release control
 removes the same class. After compile/repack, verify range circles with enlarged
 Base/Alt/Tab maps and doorway recasts; offline checks do not compute native CSS.
 
-Settings are derived in lifecycle hooks; the active poll samples native view
-state without rebuilding the configuration model. Stopped settings/event hooks
+Settings are derived in lifecycle hooks; enabling Alt zoom does not increase
+the reconciliation cadence. The loot owner reuses already-built groups after
+the ownership sweep confirms they are still attached. Stopped settings/event hooks
 cannot recreate presentation or polling. Current HUD replacement releases the
 previous presentation, and temporary loading roots cannot own map overlays.
 Alt/Tab offsets retain their existing one-sided margin units: center alignment

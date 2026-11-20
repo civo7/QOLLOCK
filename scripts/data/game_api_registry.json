@@ -40425,6 +40425,12 @@
       "source": "client.dll",
       "evidence": "Exact NUL-delimited name in the installed Deadlock client.dll, with dispatch and listener signatures documented by UMM and used by HP Colors Rewrite"
     },
+    "GlobalClassChanged": {
+      "name": "GlobalClassChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "GameTracking client_strings.txt and installed client.dll registration and global class dispatch; JS marshalling sends a class name string and a boolean"
+    },
     "HTMLTitle": {
       "name": "HTMLTitle",
       "xmlUsageCount": 0,

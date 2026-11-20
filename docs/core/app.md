@@ -31,6 +31,7 @@ remain current, so a still-living HUD can follow a changed publication ancestor.
 ## Native Engine Event Bridging
 Deadlock C++ engine events are captured using `$.RegisterForUnhandledEvent` and forwarded to `EventBus`:
 - `CitadelScoreboardToggle` → `engine:scoreboard_toggle` (refresh notification; no visibility payload)
+- `GlobalClassChanged` for `gDetailView` → `engine:detail_view_changed` (refresh notification for the native Detail View action)
 - `CitadelOpenUpgradeShop` → `engine:shop_opened` (reactive shop opening)
 - `CitadelExitUpgradeShop` / `CitadelUserMsg_ForceShopClosed` → `engine:shop_closed` (reactive shop closing)
 - `CitadelToggleEscapeMenu` → `engine:escape_menu_toggled` (reactive escape menu state)

@@ -312,6 +312,13 @@ function buildRegistry() {
             source: "client.dll"
         };
     }
+    if (clientStrings.has("GlobalClassChanged")) {
+        citadelEvents.GlobalClassChanged = {
+            name: "GlobalClassChanged",
+            xmlUsageCount: xmlEvents.GlobalClassChanged || 0,
+            source: "client.dll"
+        };
+    }
 
     for (const evt of panoramaCoreEvents) {
         if (panoramaStrings.has(evt) || clientStrings.has(evt)) {

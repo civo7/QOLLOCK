@@ -421,15 +421,17 @@ test("crosshair missing-row discovery waits while cached values keep updating", 
     enableActiveStats(Q);
     Q.core.ConfigAdapter.loadFromFlat({ CROSSHAIR_STATS_SHOW_CLIPSIZE: 1 });
     hud.clock.advance(100);
-    const scanTimes = [];
+    const scanTimes = [], fireScans = [];
     const find = owners.weapon.FindChild.bind(owners.weapon);
     owners.weapon.FindChild = id => {
         if (id === "clipSizeContainer") scanTimes.push(hud.clock.now());
+        if (id === "fireRateContainer") fireScans.push(hud.clock.now());
         return find(id);
     };
     hud.clock.advance(2000);
     assert.ok(scanTimes.length >= 2 && scanTimes.length <= 3);
     assert.ok(scanTimes.every((time, index) => index === 0 || time - scanTimes[index - 1] >= 800));
+    assert.ok(fireScans.length >= 2 && fireScans.length <= 3, "an attached live row only needs periodic ID revalidation");
     addModifier($, owners.weapon, "clipSizeContainer", {
         number: "+7", classes: ["shouldShow", "isPositive"]
     });

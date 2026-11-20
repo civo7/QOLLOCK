@@ -165,7 +165,7 @@ for (const rejectCancellation of [false, true]) {
     });
 }
 
-test("App engine event lifecycle: boot registers 7 events, shutdown unregisters all 7", () => {
+test("App engine event lifecycle: shutdown unregisters every native event registered on boot", () => {
     const env = createHud({ inHideout: false, boot: false });
     const g = env.sandbox.global;
     const registered = [];
@@ -194,16 +194,15 @@ test("App engine event lifecycle: boot registers 7 events, shutdown unregisters 
         "CitadelOpenUpgradeShop",
         "CitadelExitUpgradeShop",
         "CitadelScoreboardToggle",
+        "GlobalClassChanged",
         "CitadelToggleEscapeMenu",
     ];
 
-    assert.equal(registered.length, 7, "boot registers exactly 7 engine events");
     assert.deepEqual(registered.map(r => r.name), expectedEvents);
     assert.equal(unregistered.length, 0, "no events unregistered while booted");
 
     g.QOL.core.App.shutdown();
 
-    assert.equal(unregistered.length, 7, "shutdown unregisters all 7 engine events");
     assert.deepEqual(unregistered, registered.map(({ name, handle }) => ({ name, handle })),
         "shutdown passes each event name with its registered handle regardless of function.length");
     assert.deepEqual(env.clock.errors, []);
@@ -230,21 +229,22 @@ test("App engine event lifecycle: boot -> shutdown -> boot cycle cleanly re-regi
     }
     env.assertLoaded();
 
-    assert.equal(registered.length, 7);
+    const firstBoot = registered.length;
+    assert.ok(firstBoot > 0);
     assert.equal(unregistered.length, 0);
 
     g.QOL.core.App.shutdown();
-    assert.equal(unregistered.length, 7);
+    assert.equal(unregistered.length, firstBoot);
 
     // Second boot
     const booted = g.QOL.core.App.boot();
     assert.equal(booted, true);
-    assert.equal(registered.length, 14, "second boot registered fresh listeners");
-    assert.equal(unregistered.length, 7, "no additional unregistrations during second boot");
+    assert.equal(registered.length, 2 * firstBoot, "second boot registered fresh listeners");
+    assert.equal(unregistered.length, firstBoot, "no additional unregistrations during second boot");
 
     // Second shutdown
     g.QOL.core.App.shutdown();
-    assert.equal(unregistered.length, 14, "second shutdown unregisters all listeners");
+    assert.equal(unregistered.length, 2 * firstBoot, "second shutdown unregisters all listeners");
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -300,11 +300,12 @@ test("App engine event lifecycle: idempotent re-boot without shutdown does not d
         env.sandbox.load(script.absPath);
     }
     env.assertLoaded();
-    assert.equal(registered.length, 7);
+    const firstBoot = registered.length;
+    assert.ok(firstBoot > 0);
 
     const secondBoot = g.QOL.core.App.boot();
     assert.equal(secondBoot, true);
-    assert.equal(registered.length, 7, "re-boot without shutdown must not double-register");
+    assert.equal(registered.length, firstBoot, "re-boot without shutdown must not double-register");
     assert.equal(unregistered.length, 0);
     assert.deepEqual(env.clock.errors, []);
 });

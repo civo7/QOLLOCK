@@ -148,13 +148,18 @@
                 const native = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? nativeMap(root) : null;
                 if (native !== owner) { clear(); owner = native; }
                 if (!P.isAlive(owner) || !owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root) || Q.isStreetBrawlModeActive?.(root)) { shown(layer, false); return; }
+                let treeIntact = false;
                 if (diagnostic.controls?.skipSweep) diagnostic.stages.skippedSweeps++;
-                else { if (diagnostic.controls) diagnostic.stages.sweeps++; if (!tree.sweep()) built.clear(); }
+                else {
+                    if (diagnostic.controls) diagnostic.stages.sweeps++;
+                    treeIntact = tree.sweep();
+                    if (!treeIntact) built.clear();
+                }
                 const previousLayer = layer;
                 // Native require-layer creates the offscreen composition target;
                 // always-cache alone only changes the policy of an existing one.
                 // Keep the moving native map outside this static reference layer.
-                layer = tree.child(owner, "Panel", "QOLMinimapLootRoot", {
+                if (!treeIntact || layer?.hittest !== false || layer.hittestchildren !== false) layer = tree.child(owner, "Panel", "QOLMinimapLootRoot", {
                     hittest: "false", hittestchildren: "false",
                     ...probe.compositionProperties(diagnostic.controls?.composition)
                 });
@@ -163,7 +168,9 @@
                 if (!style(layer, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", opacity: String(model.MINIMAP_LOOT_OPACITY), zIndex: "10" })) { shown(layer, false); return; }
                 for (const spec of groups) {
                     const [key, setting] = spec;
-                    const group = tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
+                    const cached = treeIntact ? built.get(key) : null;
+                    const group = cached?.hittest === false && cached.hittestchildren === false ? cached :
+                        tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
                     if (!P.isAlive(group)) continue;
                     const wanted = key === "names" ? model[setting] > 0 : model[setting] === 1;
                     if (!wanted) { shown(group, false); continue; }

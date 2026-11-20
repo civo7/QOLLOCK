@@ -251,7 +251,7 @@ without log spam. Lifecycle exceptions and poll exceptions have different paths.
 `core/ql_app.js` boots last, loads flat configuration, populates feature buckets,
 boots the registry and normally polls the config bridge every 0.25 seconds
 (0.05 seconds during an active Customize interaction, outside stress benchmarking). It forwards
-native shop, scoreboard, escape-menu and game-state signals to `engine:*` events.
+native shop, scoreboard, detail-view, escape-menu and game-state signals to `engine:*` events.
 Those events are notifications, not guaranteed final native layout snapshots.
 The optional ForceShopClosed listener is a compatibility probe, not proof that
 arbitrary native event names are dispatchable.

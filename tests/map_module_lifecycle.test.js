@@ -69,7 +69,7 @@ test("minimap reconciles its host once per update while retaining native overwri
     e.Q.core.FeatureRegistry.getInstance("ql_minimap_runtime").onSettingsChanged();
     assert.equal(reads, 1, "one update must not validate the same host style twice");
     style.overflow = "clip";
-    e.clock.advance(100);
+    e.clock.advance(500);
     assert.equal(style.overflow, "noclip", "native feedback still reasserts the owned geometry");
     e.clean();
 });
@@ -281,7 +281,7 @@ test("minimap releases range styling on default size, native renderer replacemen
     e.configure({ MINIMAP_SMALL_SIZE: 600 });
     e.renderer.SetParent(e.orphan);
     const renderer = e.add(e.inner, "hud_minimap");
-    e.clock.advance(150);
+    e.clock.advance(500);
     assert.equal(e.renderer.BHasClass("QOLScaledMinimapRanges"), false, "old living maps release their CSS gate");
     assert.equal(renderer.BHasClass("QOLScaledMinimapRanges"), true);
     e.Q.core.FeatureRegistry.disable("ql_minimap_runtime");
@@ -448,13 +448,13 @@ test("minimap releases a still living old HUD while waiting for the current nati
     assert.equal(e.renderer.FindChild("minimap_overlay_root"), null); feature.onDisable(); e.clock.advance(20); e.clean();
 });
 
-test("fixed-icon objective bridge positions share Base/Alt/Tab size and Alt precedence", () => {
+test("native zoom notifications update the map and fixed-icon objective bridge before the next poll", () => {
     const e = fixture();
     e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
         MINIMAP_FIXED_ICON_SIZE: 1, MINIMAP_SMALL_SIZE: 650, MINIMAP_LARGE_SIZE_ALT: 800, MINIMAP_LARGE_SIZE_TAB: 1000,
         ENABLE_ALT_ZOOM: 1, ENABLE_TAB_ZOOM: 1 });
     const check = size => {
-        e.clock.advance(450);
+        e.clock.advance(0);
         const root = e.viewport.FindChild("QOLMinimapTimersRoot");
         assert.equal(root.style.width, size + "px");
         assert.equal(root.FindChild("QOLMinimapBuffBridgeLeftTimer").style.marginLeft, -144 * size / 400 + "px");
@@ -462,9 +462,19 @@ test("fixed-icon objective bridge positions share Base/Alt/Tab size and Alt prec
         assert.equal(root.FindChild("QOLMinimapBuffBridgeRightTimer").style.width, "48px", "timer plate keeps its physical size");
     };
     check(650);
-    e.root.AddClass("gDetailView"); check(800);
-    e.root.AddClass("gScoreboardOpen"); check(800);
-    e.root.RemoveClass("gDetailView"); check(1000);
+    e.host.AddClass("gDetailView");
+    e.sandbox.dispatch("GlobalClassChanged", ["gInCombat", true]);
+    check(650);
+    e.sandbox.dispatch("GlobalClassChanged", ["gDetailView", true]);
+    check(800);
+    assert.equal(e.viewport.style.width, "800px");
+    e.root.AddClass("gScoreboardOpen");
+    e.sandbox.dispatch("CitadelScoreboardToggle");
+    check(800);
+    e.sandbox.dispatch("GlobalClassChanged", ["gDetailView", false]);
+    e.host.RemoveClass("gDetailView");
+    check(1000);
+    assert.equal(e.viewport.style.width, "1000px");
     e.configure({ MINIMAP_FIXED_ICON_SIZE: 0 }); check(400);
     assert.equal(e.host.style.uiScale, "100%"); assert.equal(e.viewport.style.uiScale, "250%");
     e.clean();
@@ -1006,7 +1016,7 @@ for (const property of ["preTransformRotate2d", "transform"]) test(`compass read
     feature.onEnable();
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "40°");
     assert.equal(e.renderer.style.preTransformRotate2d, "-130.00deg");
-    assert.equal(reads, 2, "compass and rotation each observe the native value once");
+    assert.equal(reads, 1, "compass and rotation share one native heading observation");
     degrees = 75;
     e.clock.advance(1200);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");
@@ -1014,24 +1024,26 @@ for (const property of ["preTransformRotate2d", "transform"]) test(`compass read
     feature.onDisable(); e.clean();
 });
 
-test("compass reuses derived layout maps while live heading and settings keep updating", () => {
+test("compass keeps settled layout out of live heading ticks", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40);
     const { feature } = directCompass(e);
-    feature.onEnable();
     const ids = new Set(["QOLCompassRoot", "QOLCompassBox", "QOLCompassReadout", "QOLCompassDegree", "QOLSpeedRoot", "QOLSpeedLabel"]);
-    const maps = new Set(), sync = e.Q.core.panel.syncStyles;
+    const sync = e.Q.core.panel.syncStyles;
+    let layoutCalls = 0;
     e.Q.core.panel.syncStyles = (panel, styles, signature) => {
-        if (ids.has(panel?.id)) maps.add(styles);
+        if (ids.has(panel?.id)) layoutCalls++;
         return sync(panel, styles, signature);
     };
+    feature.onEnable();
+    assert.equal(layoutCalls, 6);
     e.clock.advance(500);
     source.image.style.preTransformRotate2d = "75deg";
     e.clock.advance(500);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");
-    assert.equal(maps.size, 6, "live ticks reuse the six settings-derived layout maps");
+    assert.equal(layoutCalls, 6, "live ticks don't reconcile settled layout styles");
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_SCALE", 125);
     feature.onSettingsChanged(); e.clock.advance(150);
     assert.equal(e.root.FindChildTraverse("QOLCompassRoot").style.uiScale, "125%");
-    assert.equal(maps.size, 12, "settings replace the derived model once");
+    assert.equal(layoutCalls, 12, "settings reconcile the new layout once");
     feature.onDisable(); e.clean();
 });

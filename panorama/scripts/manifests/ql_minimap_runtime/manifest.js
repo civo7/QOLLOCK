@@ -62,7 +62,6 @@
             const nativeStyles = P.createNativeStyleOwner();
             const tree = P.createOwnedTree();
             let loop = null;
-            let currentRate = 0;
             let active = false, model = null, rootOwner = null;
             let anchor = null, renderer = null, canvas = null, mapRender = null;
             let backgroundImages = [];
@@ -291,21 +290,15 @@
                 if (diagnostic.controls) diagnostic.stages.render++;
             }
 
-            function syncLoop() {
-                if (!active) return;
-                const rate = model.alt ? 0.05 : 0.5;
-                if (loop && currentRate !== rate) { loop.stop(); loop = null; }
-                if (!loop) { currentRate = rate; loop = Q.core.Scheduler.createPollLoop(update, rate, id); }
-            }
-
-            function scoreboardRefresh() { if (active) Q.core.Scheduler.scheduleOnce(update, 0, ctx.id || id); }
+            function queueViewRefresh() { if (active) Q.core.Scheduler.scheduleOnce(update, 0, id); }
+            function detailViewRefresh() { if (model?.alt) queueViewRefresh(); }
 
             function release() {
                 active = false;
                 diagnostic.cancel();
-                ctx.events?.off("engine:scoreboard_toggle", scoreboardRefresh);
+                ctx.events?.off("engine:scoreboard_toggle", queueViewRefresh);
+                ctx.events?.off("engine:detail_view_changed", detailViewRefresh);
                 if (loop) { loop.stop(); loop = null; }
-                currentRate = 0;
                 Q.core.Scheduler.cancelAllForFeature(id);
                 releasePresentation(); tree.dispose(); model = rootOwner = null;
             }
@@ -326,13 +319,19 @@
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
                 geometry.resetDiscovery(); canvasResolver.reset(); renderResolver.reset();
-                syncLoop(); update();
+                update();
             }
 
             return {
                 diagnostics: { begin: diagnostic.begin, inspect: diagnostic.inspect,
                     retirement: () => ({ inactive: !active, tree: tree.isReleased(), geometry: geometry.isReleased(), decoration: nativeStyles.isReleased() }) },
-                onEnable() { active = true; ctx.events?.on("engine:scoreboard_toggle", scoreboardRefresh); refresh(); },
+                onEnable() {
+                    active = true;
+                    ctx.events?.on("engine:scoreboard_toggle", queueViewRefresh);
+                    ctx.events?.on("engine:detail_view_changed", detailViewRefresh);
+                    refresh();
+                    loop = Q.core.Scheduler.createPollLoop(update, 0.5, id);
+                },
                 onDisable: release,
                 onSettingsChanged: refresh
             };

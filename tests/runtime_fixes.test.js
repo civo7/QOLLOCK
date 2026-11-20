@@ -450,6 +450,7 @@ test("ql_minimap_runtime handles zero opacity, offsets, and zoom modes on the vi
     Q.core.ConfigStore.set("ql_minimap_runtime", "ZOOM_X_OFFSET_ALT", 10);
     Q.core.ConfigStore.set("ql_minimap_runtime", "ZOOM_Y_OFFSET_ALT", 20);
     root.AddClass("gDetailView");
+    hud.sandbox.dispatch("GlobalClassChanged", ["gDetailView", true]);
     hud.clock.advance(100);
 
     assert.strictEqual(persp.style.uiScale, "100%", "Alt zoom must not scale the tall host");
@@ -460,6 +461,7 @@ test("ql_minimap_runtime handles zero opacity, offsets, and zoom modes on the vi
     assert.strictEqual(persp.style.marginTop, "-20px", "Alt zoom Y offset must apply to marginTop");
 
     root.RemoveClass("gDetailView");
+    hud.sandbox.dispatch("GlobalClassChanged", ["gDetailView", false]);
     hud.clock.advance(100);
     assert.strictEqual(persp.style.align, "right bottom", "Exiting zoom restores right bottom alignment");
 
@@ -581,6 +583,7 @@ test("ql_minimap_runtime ALT_ZOOM_DRAW_OVER_UI preserves the native minimap hier
 
     // Simulate Alt press on gameplayHud (where gDetailView lives in Deadlock)
     gameplayHud.AddClass("gDetailView");
+    hud.sandbox.dispatch("GlobalClassChanged", ["gDetailView", true]);
     hud.clock.advance(100);
 
     // The patch's location labels inherit dialog variables through gameplayHud,
@@ -598,6 +601,7 @@ test("ql_minimap_runtime ALT_ZOOM_DRAW_OVER_UI preserves the native minimap hier
 
     // Release Alt
     gameplayHud.RemoveClass("gDetailView");
+    hud.sandbox.dispatch("GlobalClassChanged", ["gDetailView", false]);
     hud.clock.advance(100);
 
     assert.strictEqual(persp.style.align, "right bottom", "Releasing Alt restores right bottom alignment");
