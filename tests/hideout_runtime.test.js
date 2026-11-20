@@ -96,7 +96,8 @@ test("Minecraft raw animation stops when its source disappears before the next H
 function minimapTree(env) {
     const host = minimapHost(env.$, env.root);
     const container = env.$.CreatePanel("Panel", host, "minimap_container");
-    const map = env.$.CreatePanel("Panel", container, "hud_minimap");
+    const inner = env.$.CreatePanel("Panel", container, "HudMinimapContainer");
+    const map = env.$.CreatePanel("Panel", inner, "hud_minimap");
     const player = env.$.CreatePanel("Panel", map, "");
     player.AddClass("localplayer");
     player.AddClass("player");

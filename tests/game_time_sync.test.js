@@ -12,6 +12,7 @@ test("buff, minimap and Rift countdowns update on the same observed game second"
     const $ = hud.sandbox.global.$;
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
     const top = $.CreatePanel("Panel", core, "TopBar");
+    $.CreatePanel("Panel", top, "").AddClass("TeamNetworth");
     const clockLabel = gameClock($, top);
     clockLabel.text = "12:00";
     const buffLabel = $.CreatePanel("Label", $.CreatePanel("Panel", top, "Buff"), "BuffTime");
@@ -19,7 +20,7 @@ test("buff, minimap and Rift countdowns update on the same observed game second"
     const clamp = $.CreatePanel("Panel", gameplay, ""); clamp.AddClass("clamp_width");
     const persp = $.CreatePanel("Panel", clamp, "minimap_persp");
     const container = $.CreatePanel("Panel", persp, "minimap_container");
-    $.CreatePanel("Panel", container, "hud_minimap");
+    $.CreatePanel("Panel", $.CreatePanel("Panel", container, "HudMinimapContainer"), "hud_minimap");
 
     const registry = Q.core.FeatureRegistry;
     const rejuv = registry.getManifest("ql_rejuv_hud").create({ config: { view: () => ({ ENABLE_BUFF_HUD: 1 }) } });

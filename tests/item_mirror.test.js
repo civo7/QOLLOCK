@@ -16,7 +16,7 @@ function fixture() {
     const instrumented = code.replace("onEnable: function() {", `
         sync: renderer._syncMirrorItemFromSourceMulti,
         reconcile: native._reconcileItemMirrorSourcesMulti,
-        discover: native._buildItemMirrorSourcesMulti,
+        discover: (hud, config) => native._buildItemMirrorSourcesMulti(native.inventoryOwner(hud), config),
         gameplayShown: _isItemMirrorGameplayShown,
         style: native._getInlineStyleProperty,
         onEnable: function() {`);

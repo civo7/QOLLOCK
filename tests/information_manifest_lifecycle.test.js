@@ -48,6 +48,7 @@ function enableCrosshair(env) {
 
 function addTopbar(env, clock = "20:00") {
     const top = env.add(env.core, "TopBar");
+    env.add(top, "", ["TeamNetworth"]);
     const gameTime = gameClock(env.$, top); gameTime.text = clock;
     return { top, gameTime };
 }
@@ -248,7 +249,7 @@ for (const def of createdOwners) {
         env.hud.doc.root = env.$.CreatePanel("CitadelHud", null, "Hud"); env.hud.doc.root.AddClass("joined_team");
         const core = env.add(env.hud.doc.root, "", ["HudCore"]), gameplay = env.add(core, "gameplay_hud");
         addFire(env, core, "+36");
-        const top = env.add(core, "TopBar"); gameClock(env.$, top).text = "12:05";
+        const top = env.add(core, "TopBar"); env.add(top, "", ["TeamNetworth"]); gameClock(env.$, top).text = "12:05";
         const map = addNativeMinimap(env, gameplay); env.add(map, "NextCapturePoint", ["map_button", "capture_point", "koth_warning"]);
         feature.onSettingsChanged(); env.hud.clock.advance(600);
         const label = env.hud.doc.root.FindChildTraverse(def.label);

@@ -20,9 +20,10 @@ function fixture(id) {
             const target = add(gp, "health_and_abilities_container"); e.root.AddClass("InCombat");
             return { scope: core, target };
         }
-        const scope = add(e.root, "", "enemy"), owner = add(scope, "HealthBar");
+        const core = add(e.root, "", "HudCore"), scope = add(core, "TopBar");
+        const owner = add(add(scope, "", "enemy"), "HealthBar");
         const bar = add(owner, "HeroHealth", "", "ProgressBar"); bar.value = 500; bar.max = 1000;
-        return { scope, target: add(bar, "HeroHealth_Left", "ProgressBarLeft") };
+        return { scope: core, target: add(bar, "HeroHealth_Left", "ProgressBarLeft") };
     }
     const value = panel => id === "ql_combat_indicator" ? panel.BHasClass("combat_indicator_active") : panel.style.backgroundColor;
     const activeValue = id === "ql_combat_indicator" ? true : "rgb(255, 123, 0)";

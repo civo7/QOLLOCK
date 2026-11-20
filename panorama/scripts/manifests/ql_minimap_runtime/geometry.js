@@ -23,8 +23,7 @@
             const nextLocation = P.findChild(host, "minimap_location");
             const container = P.findChild(host, "minimap_container");
             const nativeContainer = P.findChild(container, "HudMinimapContainer");
-            // Retain the previous discovery path for a renderer in the viewport.
-            const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap");
+            const renderer = P.findChild(nativeContainer, "hud_minimap");
             const next = [host, container, P.findChild(container, "minimap_frame"), nativeContainer, renderer].filter(P.isAlive);
             const changed = next.length !== panels.length || next.some((panel, index) => panel !== panels[index]);
             if (changed || location !== nextLocation) {

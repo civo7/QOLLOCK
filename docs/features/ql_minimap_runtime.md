@@ -8,7 +8,10 @@ Rejuvenator phase state have separate owners. Crate positions come from
 It is an authoring input rather than a loaded HUD script.
 Crates belong to the native `hud_minimap` render surface so native zoom,
 rotation and flip apply to their reference coordinates. Tunnels retain their
-viewport anchor. Crates and tough crates follow their toggles throughout the match.
+viewport anchor. The viewport is `minimap_container`; its renderer is reached
+through its direct child `HudMinimapContainer`. Discovery retries that path if
+either native panel has yet to mount. Crates and tough crates follow their
+toggles throughout the match.
 The tunnel texture retains its source artwork; a native rectangular clip excludes
 the unused top/bottom credit bands without resizing or shifting the map paths.
 Crate container and marker rules load through the native minimap stylesheet.

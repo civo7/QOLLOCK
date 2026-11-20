@@ -15,7 +15,8 @@
         return P.findChild(P.findChild(stats, "LowerLeft"), "CitadelHudQuickbuy");
     }
     function activeMapMode(hud, config) {
-        const host = C.findPath(hud, mapHost) || QOL.core.panel.findTraverse(hud, "minimap_persp");
+        const host = C.findPath(hud, mapHost);
+        if (!QOL.core.panel.isAlive(host)) return null;
         const active = cls => QOL_UTILS.HasClassInHierarchy(host, cls) || hud.BHasClass(cls);
         if (Number(config.ENABLE_ALT_ZOOM) === 1 && active("gDetailView")) return "alt";
         if (Number(config.ENABLE_TAB_ZOOM) === 1 && active("gScoreboardOpen")) return "tab";

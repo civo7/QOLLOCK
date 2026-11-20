@@ -662,7 +662,7 @@ function CloseMinesweeperModal(overlay) {
 function CloseMinesweeperModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeMinesweeperOverlay");
+    var overlay = root.FindChild("ArcadeMinesweeperOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseMinesweeperModal(overlay);
     } else {
@@ -1005,7 +1005,7 @@ function CloseFlappyModal(overlay) {
 function CloseFlappyModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeFlappyOverlay");
+    var overlay = root.FindChild("ArcadeFlappyOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseFlappyModal(overlay);
     } else {
@@ -1319,7 +1319,7 @@ function CloseAimTrainerModal(overlay) {
 function CloseAimTrainerModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeAimTrainerOverlay");
+    var overlay = root.FindChild("ArcadeAimTrainerOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseAimTrainerModal(overlay);
     } else {
@@ -1730,7 +1730,7 @@ function CloseTrainTrackingModal(overlay) {
 function CloseTrainTrackingModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeTrainTrackingOverlay");
+    var overlay = root.FindChild("ArcadeTrainTrackingOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseTrainTrackingModal(overlay);
     } else {
@@ -2292,7 +2292,7 @@ function CloseWhackRemModal(overlay) {
 function CloseWhackRemModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeWhackRemOverlay");
+    var overlay = root.FindChild("ArcadeWhackRemOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseWhackRemModal(overlay);
     } else {
@@ -2779,7 +2779,7 @@ function CloseBlackjackModal(overlay) {
 function CloseBlackjackModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeBlackjackOverlay");
+    var overlay = root.FindChild("ArcadeBlackjackOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseBlackjackModal(overlay);
     } else if (gBlackjackState) {
@@ -2923,12 +2923,12 @@ function IsAnyArcadeModalOpen() {
     var root = $.GetContextPanel();
     if (!root) return false;
     return !!(
-        root.FindChildTraverse("ArcadeMinesweeperOverlay") ||
-        root.FindChildTraverse("ArcadeFlappyOverlay") ||
-        root.FindChildTraverse("ArcadeAimTrainerOverlay") ||
-        root.FindChildTraverse("ArcadeTrainTrackingOverlay") ||
-        root.FindChildTraverse("ArcadeWhackRemOverlay") ||
-        root.FindChildTraverse("ArcadeBlackjackOverlay")
+        root.FindChild("ArcadeMinesweeperOverlay") ||
+        root.FindChild("ArcadeFlappyOverlay") ||
+        root.FindChild("ArcadeAimTrainerOverlay") ||
+        root.FindChild("ArcadeTrainTrackingOverlay") ||
+        root.FindChild("ArcadeWhackRemOverlay") ||
+        root.FindChild("ArcadeBlackjackOverlay")
     );
 }
 

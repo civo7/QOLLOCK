@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hudCore } = require("./native_hud_fixture");
+const { hudCore, rosterPlayer } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function setup(overrides = {}) {
@@ -22,11 +22,7 @@ function setup(overrides = {}) {
     const shop = $.CreatePanel("Panel", nav, "RecentPurchasesPanel");
     const container = $.CreatePanel("Panel", shop, "RecentPurchasesContainer");
     const topbar = $.CreatePanel("Panel", core, "TopBar");
-    const player = $.CreatePanel("Panel", topbar, "PlayerFixture");
-    $.CreatePanel("Panel", player, "HeroBadge").heroid = 1;
-    const heroName = $.CreatePanel("Label", player, "");
-    heroName.AddClass("HeroNameHidden");
-    heroName.text = "BEBOP";
+    rosterPlayer($, topbar, "BEBOP", 1);
     return { ...env, Q, $, feature, cfg, shop, container };
 }
 

@@ -158,7 +158,7 @@
 
             function discover(root) {
                 const found = geometry.resolve(root);
-                const nextAnchor = found.panels.find(panel => panel.id === "minimap_container") || found.host;
+                const nextAnchor = found.panels.find(panel => panel.id === "minimap_container") || null;
                 if (anchor !== nextAnchor) releaseOverlays();
                 if (renderer !== found.renderer) {
                     releasePanel(renderer);

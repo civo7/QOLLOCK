@@ -263,23 +263,17 @@
                 const host = hostResolver.resolve(gameplay);
                 const container = P.findChild(host, "minimap_container");
                 const nativeContainer = P.findChild(container, "HudMinimapContainer");
-                const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap");
-                const nextRotate = renderer || container || host;
-                const nextFlip = renderer || nativeContainer || nextRotate;
-                rotationStyles.retain([nextRotate]);
-                if (_minimapRotateTarget !== nextRotate) {
+                const renderer = P.findChild(nativeContainer, "hud_minimap");
+                rotationStyles.retain([renderer]);
+                if (minimapScope !== renderer) {
                     _minimapRotateSmoothedDeg = null;
+                    P.setClass(minimapScope, "qol_minimap_flip_active", false);
+                    resetSamples();
                 }
-                for (const panel of [_minimapFlipClassTarget, _minimapContainer]) {
-                    if (panel !== nextFlip && panel !== container) P.setClass(panel, "qol_minimap_flip_active", false);
-                }
+                if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
                 // Native player/cone snippets belong to hud_minimap (XML and
                 // October 3 capture), not its viewport decorations.
-                const nextScope = renderer || container || nextRotate;
-                if (nextScope !== minimapScope) resetSamples();
-                minimapScope = nextScope;
-                _minimapRotateTarget = nextRotate;
-                _minimapFlipClassTarget = nextFlip;
+                minimapScope = renderer;
                 _minimapContainer = container;
             }
 
@@ -299,8 +293,6 @@
             let _speedRoot = null;
             let _speedLabel = null;
             let _compassTicks = [];
-            let _minimapRotateTarget = null;
-            let _minimapFlipClassTarget = null;
             let _minimapLocalPlayerPanel = null;
 
             // Runtime state
@@ -423,14 +415,9 @@
                 return headingSample;
             }
 
-            function _findMinimapRotateTarget() { return _minimapRotateTarget; }
             let _minimapContainer = null;
-            function _findMinimapContainer() { return _minimapContainer; }
-            function _findMinimapFlipClassTarget() { return _minimapFlipClassTarget; }
 
-            function _applyStaticMinimapRotation(hud, nowMs, targetDeg) {
-                let target = _findMinimapRotateTarget(hud);
-                if (!_isAlive(target)) return;
+            function _applyStaticMinimapRotation(target, nowMs, targetDeg) {
                 let resolvedDeg = Number(targetDeg);
                 if (!isFinite(resolvedDeg)) resolvedDeg = 0;
                 let roundedDeg = Math.round(resolvedDeg * 100) / 100;
@@ -448,32 +435,18 @@
                 _minimapRotateLastValidHeadingMs = 0;
             }
 
-            function _updateMinimapRotate(hud, cfg, nowMs) {
-                const enabled = cfg.spin;
-                const staticFlipEnabled = cfg.flip;
-                let flipClassTarget = _findMinimapFlipClassTarget(hud);
-                let container = _findMinimapContainer(hud);
-
-                if (!enabled) {
-                    _applyStaticMinimapRotation(hud, nowMs, staticFlipEnabled ? 180 : 0);
-                    if (_isAlive(flipClassTarget) && flipClassTarget.BHasClass && flipClassTarget.BHasClass("qol_minimap_flip_active") !== staticFlipEnabled) {
-                        flipClassTarget.SetHasClass("qol_minimap_flip_active", staticFlipEnabled);
-                    }
-                    if (_isAlive(container) && container.BHasClass && container.BHasClass("qol_minimap_flip_active") !== staticFlipEnabled) {
-                        container.SetHasClass("qol_minimap_flip_active", staticFlipEnabled);
-                    }
+            function _updateMinimapRotate(cfg, nowMs) {
+                const target = minimapScope;
+                if (!_isAlive(target)) return;
+                const flip = cfg.flip;
+                if (!cfg.spin) {
+                    _applyStaticMinimapRotation(target, nowMs, flip ? 180 : 0);
+                    P.setClass(target, "qol_minimap_flip_active", flip);
+                    P.setClass(_minimapContainer, "qol_minimap_flip_active", flip);
                     return;
                 }
-
-                if (_isAlive(flipClassTarget) && flipClassTarget.BHasClass && flipClassTarget.BHasClass("qol_minimap_flip_active")) {
-                    flipClassTarget.SetHasClass("qol_minimap_flip_active", false);
-                }
-                if (_isAlive(container) && container.BHasClass && container.BHasClass("qol_minimap_flip_active")) {
-                    container.SetHasClass("qol_minimap_flip_active", false);
-                }
-
-                let target = _findMinimapRotateTarget(hud);
-                if (!_isAlive(target)) return;
+                P.setClass(target, "qol_minimap_flip_active", false);
+                P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
 
                 let heading360 = _getLocalPlayerHeadingDegrees(nowMs, true);
                 let headingIsLive = true;
@@ -522,7 +495,7 @@
                 if (headingPrediction > MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 if (headingPrediction < -MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = -MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 let predictedHeading = _norm360(heading360 + headingPrediction);
-                let flipOffset = staticFlipEnabled ? 180 : 0;
+                const flipOffset = flip ? 180 : 0;
                 let targetDeg = _norm180(-(predictedHeading + MINIMAP_ROTATE_NORTH_OFFSET_DEG) + flipOffset);
                 if (_minimapRotateSmoothedDeg === null || !isFinite(_minimapRotateSmoothedDeg)) {
                     _minimapRotateSmoothedDeg = targetDeg;
@@ -630,15 +603,13 @@
                 // can be absent while the HUD root remains alive.
                 rotationStyles.clear();
                 publishedRotationPanel = publishedRotationDegrees = null;
-                [_minimapFlipClassTarget, _minimapContainer].forEach(function(panel) {
+                [minimapScope, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {
                         panel.SetHasClass("qol_minimap_flip_active", false);
                     }
                 });
                 minimapScope = null;
                 hostResolver.reset();
-                _minimapRotateTarget = null;
-                _minimapFlipClassTarget = null;
                 _minimapContainer = null;
                 _minimapLocalPlayerPanel = null;
                 _minimapRotateSmoothedDeg = null;
@@ -813,7 +784,7 @@
                 const gameplay = gameplayResolver.resolve(hud);
                 discover(gameplay);
                 if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
-                _updateMinimapRotate(hud, cfg, nowMs);
+                _updateMinimapRotate(cfg, nowMs);
             }
 
             function refresh() {

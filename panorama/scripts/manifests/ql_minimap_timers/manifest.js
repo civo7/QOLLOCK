@@ -84,9 +84,9 @@
 
             function discover(root) {
                 const nextHost = hostResolver.resolve(root);
-                const nextAnchor = P.findChild(nextHost, "minimap_container") || nextHost;
+                const nextAnchor = P.findChild(nextHost, "minimap_container");
                 const nativeContainer = P.findChild(nextAnchor, "HudMinimapContainer");
-                const nextRenderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(nextAnchor, "hud_minimap") || nextAnchor;
+                const nextRenderer = P.findChild(nativeContainer, "hud_minimap");
                 if (anchor !== nextAnchor) releaseOverlay();
                 host = nextHost;
                 anchor = nextAnchor;

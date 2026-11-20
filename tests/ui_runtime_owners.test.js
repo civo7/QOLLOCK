@@ -47,13 +47,20 @@ test("party lane selection rebinds a living dropdown before its old selected ret
 test("party lane selection discovers late native options and accepts settings changes immediately", () => {
     const env = setup("ql_lane_with_party", { ENABLE_LANE_WITH_PARTY: 1 });
     const selector = env.$.CreatePanel("DropDown", env.popups, "LanePreferenceSelector");
+    const otherPopup = env.$.CreatePanel("Panel", env.popups, "OtherPopup");
+    const decoy = env.$.CreatePanel("Label", otherPopup, "lanepreference_1");
+    let foreignActivations = 0;
+    decoy.SetPanelEvent("onactivate", () => foreignActivations++);
     env.feature.onEnable();
     env.clock.advance(600);
     assert.equal(selector.GetSelected(), null);
+    assert.equal(foreignActivations, 0, "an option from another popup cannot submit a lane choice");
     const option = env.$.CreatePanel("Label", selector, "lanepreference_1");
     selector.AddOption(option);
+    const menu = env.$.CreatePanel("Panel", env.popups, "NativeDropdownMenu");
+    option.SetParent(menu);
     env.clock.advance(3000);
-    assert.equal(selector.GetSelected(), option);
+    assert.equal(selector.GetSelected(), option, "the registered option can be moved outside the selector");
 
     env.Q.core.ConfigStore.set("ql_lane_with_party", "ENABLE_LANE_WITH_PARTY", false);
     env.feature.onSettingsChanged();

@@ -297,7 +297,7 @@ test("ql_minimap_timers hides bridge buff timer when powerup rune is spawned on 
     const root = hud.root;
     const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
-    const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
+    const hudMinimap = $.CreatePanel("Panel", $.CreatePanel("Panel", container, "HudMinimapContainer"), "hud_minimap");
 
     const spawnerLeft = $.CreatePanel("Panel", hudMinimap, "spawner_left");
     spawnerLeft.AddClass("map_button");
@@ -477,7 +477,7 @@ test("ql_minimap_runtime retains its CSS range gate across doorway recasts witho
     const root = hud.root;
     const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
-    const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
+    const hudMinimap = $.CreatePanel("Panel", $.CreatePanel("Panel", container, "HudMinimapContainer"), "hud_minimap");
 
     Q.core.ConfigStore.set("ql_minimap_runtime", "MINIMAP_SMALL_SIZE", 550);
     hud.clock.advance(100);
@@ -667,7 +667,7 @@ test("ql_compass MINIMAP_FLIP sets flip classes on hud_minimap and overlays corr
     const root = hud.root;
     const persp = minimapHost($, root);
     const container = $.CreatePanel("Panel", persp, "minimap_container");
-    const hudMinimap = $.CreatePanel("Panel", container, "hud_minimap");
+    const hudMinimap = $.CreatePanel("Panel", $.CreatePanel("Panel", container, "HudMinimapContainer"), "hud_minimap");
     hudMinimap.AddClass("HudMinimap");
 
     const feat = Q.core.FeatureRegistry.getManifest("ql_compass");
@@ -883,8 +883,7 @@ test("stamina reapplies settings to a recreated ring without styling ability ico
 
 function createItemsContainer(hud) {
     const $ = hud.sandbox.global.$;
-    const stats = hudCore($, hud.root).FindChild("StatsAndModsContainer") || $.CreatePanel("Panel", hudCore($, hud.root), "StatsAndModsContainer");
-    const container = $.CreatePanel("Panel", stats, "");
+    const container = $.CreatePanel("Panel", lowerLeft($, hud.root), "ModsContainer");
     container.AddClass("ModsContainer");
     const addIcon = () => {
         const icon = $.CreatePanel("Panel", container, "");

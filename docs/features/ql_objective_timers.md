@@ -51,8 +51,9 @@ timer state. Capture-point evidence follows the current renderer's direct native
 breadcrumbs and immediate marker roots; nested content and minimaps in other
 components cannot supply warning/active signals. Missing native renderers supply
 neither signal, preserving the timer's estimated-window fallback.
-A native source or topbar replacement rebinds the readout while
-retaining an active warning deadline. A new match or hideout resets that model.
+The readout mounts in the current `TopBar > .TeamNetworth`. The timer keeps an
+active warning deadline while waiting for a missing or replacement owner.
+A new match or hideout resets that model.
 Its dynamic QOL-created readout and all tracked children are removed on disable
 or parent replacement, including children moved outside their former container.
 Partial construction stays hidden until reconciliation succeeds.

@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const { hudCore } = require("./native_hud_fixture");
 
 function setup(config) {
     const env = createHud({ inHideout: false });
@@ -66,8 +67,10 @@ for (const geometry of [true, false]) test(`self warnings follow current ${geome
     assert.deepEqual(env.clock.errors, []);
 });
 
-function topbarHealth(env, kind = "enemy", current = 500, total = 1000) {
-    const slot = env.$.CreatePanel("Panel", env.root, "");
+function topbarHealth(env, kind = "enemy", current = 500, total = 1000, ownerRoot = null) {
+    const core = hudCore(env.$, env.root);
+    const top = ownerRoot || core.FindChild("TopBar") || env.$.CreatePanel("CitadelHudTopBar", core, "TopBar");
+    const slot = env.$.CreatePanel("Panel", top, "");
     slot.AddClass(kind);
     const owner = env.$.CreatePanel("Panel", slot, "HealthBar");
     const parent = env.$.CreatePanel("ProgressBar", owner, "HeroHealth");
@@ -243,7 +246,7 @@ test("native health-bar discovery backs off while sources are missing", () => {
     env.root.FindChildrenWithClassTraverse = name => { if (name === "ProgressBarLeft") searches++; return traverse(name); };
     env.feature.onEnable();
     env.clock.advance(5000);
-    assert.ok(searches <= 4, `missing bars triggered ${searches} scans`);
+    assert.equal(searches, 0, "a missing TopBar never triggers a whole-HUD search");
     const slot = topbarHealth(env);
     env.clock.advance(2200);
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 86, 86)");
@@ -255,8 +258,7 @@ test("top-bar warnings discover within the current TopBar and retire a living ol
     const env = setup({ ENABLE_ENEMY_COLORED_HEALTHBAR: 1 });
     const core = env.$.CreatePanel("Panel", env.root, ""); core.AddClass("HudCore");
     const top = env.$.CreatePanel("Panel", core, "TopBar");
-    const unrelated = topbarHealth(env), original = topbarHealth(env);
-    original.slot.SetParent(top);
+    const unrelated = topbarHealth(env, "enemy", 500, 1000, env.root), original = topbarHealth(env);
     const enumerate = env.root.FindChildrenWithClassTraverse;
     let wholeHudScans = 0;
     env.root.FindChildrenWithClassTraverse = name => { wholeHudScans++; return enumerate.call(env.root, name); };
@@ -265,6 +267,10 @@ test("top-bar warnings discover within the current TopBar and retire a living ol
     assert.equal(unrelated.fill.style.backgroundColor, undefined, "another component's health fill is not a roster slot");
     assert.equal(wholeHudScans, 0, "known TopBar ownership avoids HUD-wide class enumeration");
     top.SetParent(env.$.CreatePanel("Panel", null, "RetiredTopBar"));
+    env.clock.advance(350);
+    assert.equal(original.fill.style.backgroundColor, undefined);
+    assert.equal(unrelated.fill.style.backgroundColor, undefined);
+    assert.equal(wholeHudScans, 0);
     const next = env.$.CreatePanel("Panel", core, "TopBar"), replacement = topbarHealth(env);
     replacement.slot.SetParent(next);
     env.clock.advance(300);

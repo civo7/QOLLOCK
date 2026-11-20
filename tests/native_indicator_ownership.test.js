@@ -97,7 +97,9 @@ for (const [id, classes, config] of [
     ["ql_target_shapes", ["target_shape"], { UNIT_TARGET_SIZE: 200, UNIT_TARGET_OPACITY: 0.4 }],
     ["ql_damage_numbers", ["HudIndicatorText"], { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.4 }]
 ]) test(id + " repairs native opacity feedback and finishes rejected cleanup after stop", () => {
-    const env = setup(id, config), panel = env.add(env.sourceRoot, "NativeFeedback", classes);
+    const env = setup(id, config);
+    const owner = id === "ql_damage_numbers" ? env.add(env.core, "HudEventIndicatorsPanel") : env.sourceRoot;
+    const panel = env.add(owner, "NativeFeedback", classes);
     env.feature.onEnable(); assert.equal(panel.style.opacity, "0.40");
     panel.style.opacity = "0.8"; env.clock.advance(600);
     assert.equal(panel.style.opacity, "0.40");
@@ -308,15 +310,18 @@ test("damage styling immediately releases a living label moved outside the curre
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
-test("damage styling binds a new living gameplay scope when the optional event source is absent", () => {
+test("damage styling waits for the native event owner and ignores gameplay decoys", () => {
     const env = setup("ql_damage_numbers", { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.5 });
     const gameplay = env.sourceRoot, label = env.add(gameplay, "Amount", ["HudIndicatorText"], "Label");
-    env.feature.onEnable(); assert.equal(label.style.fontSize, "30px");
-    gameplay.SetParent(env.add(null, "RetiredGameplay"));
-    const next = env.add(env.core, "gameplay_hud"), current = env.add(next, "Amount", ["HudIndicatorText"], "Label");
+    let broad = 0;
+    const find = gameplay.FindChildrenWithClassTraverse.bind(gameplay);
+    gameplay.FindChildrenWithClassTraverse = name => { broad++; return find(name); };
+    env.feature.onEnable(); env.clock.advance(3000);
+    const next = env.add(env.core, "HudEventIndicatorsPanel"), current = env.add(next, "Amount", ["HudIndicatorText"], "Label");
     env.clock.advance(600);
     assert.equal(label.style.fontSize, undefined); assert.equal(label.style.opacity, undefined);
     assert.equal(current.style.fontSize, "30px");
+    assert.equal(broad, 0);
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 

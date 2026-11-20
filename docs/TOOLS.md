@@ -13,6 +13,7 @@ scenario do not establish native absence.
 | Question | Command | Input and limits |
 | --- | --- | --- |
 | Which active HUD ID/class dependencies occur in the capture? | `node scripts/audit_lookups_vs_capture.js --json` | Defaults to `tests/fixtures/hud/2026-10-03-hero-testing.json`. Static inventory, not execution or caller reachability. |
+| Which Panorama functions select alternate search roots or retry a target in another scope? | `node scripts/audit_panel_searches.js` | Scans all checked-in Panorama JavaScript and lists its mod XML includes. Add `--file <path substring>` for one owner, `--sites` for the lookup inventory, or `--json` for functions, sites and findings. |
 | Which owners repeatedly search broad subtrees or miss? | `node scripts/trace_feature_hud.js --all --seconds 20 --json` | Defaults to the same capture. Counts simulated calls and visited nodes by actual search root. |
 | Where does one owner's lookup work come from? | `node scripts/trace_feature_hud.js ql_compass --seconds 20 --json` | The feature argument filters the report; other enabled features still run. Use `--events` for individual lookup events. |
 | Which owners issue lookups, covered reads, identical writes and callbacks? | `node scripts/profile_hud.js --seconds 20 --json` | Defaults to the same capture. Reports owner/property investigation candidates and explicit partial API coverage, not native costs or proof of redundant work. `--tree <file>` selects another hierarchy. |
@@ -26,6 +27,20 @@ every numeric variant; choose `--healthbar` explicitly for a profiler healthbar 
 Compare the same tree, config, warm-up, sample duration and enabled coverage.
 Read callback/registry errors and capture fidelity before interpreting counts.
 None of these tools measures native traversal time, frame times or FPS.
+
+The panel-search audit inspects syntax and local bindings. It includes direct
+calls, recognized helper aliases, ID resolvers, syntax-level alternatives,
+local reassignments and indexed search-root lists. Multiple roots are a review
+signal because a caller can have several legitimate native layouts. The tool does not model control-flow
+reachability, computed method names, arbitrary wrappers or relationships
+between different scripts. The JSON summary counts the whole scan, even when
+`--file` narrows the displayed results.
+
+Review a flagged route in both the October 3 Debugger capture and current game
+XML, including the native component's own layout. Use the capture audit with
+`--vanilla` for source evidence, then the replay tracer with a missing or
+replaced owner to verify the resulting scope. A capture omission cannot rule
+out another native layout.
 
 The profiler separately counts explicit `Children`, `GetChild` and `GetChildCount`
 requests, with returned-reference counts for `Children`. Inspect owner rows and

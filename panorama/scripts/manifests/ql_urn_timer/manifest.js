@@ -97,8 +97,8 @@
             function ensureOverlay(currentRoot) {
                 tree.sweep();
                 const core = P.findChildByClass(currentRoot, "HudCore");
-                const top = P.findChild(core, "TopBar") || P.findChild(core, "CitadelHudTopBar");
-                const currentParent = P.findChildByClass(top, "TeamNetworth") || top;
+                const top = P.findChild(core, "TopBar");
+                const currentParent = P.findChildByClass(top, "TeamNetworth");
                 if (parent !== currentParent || (overlay && (!P.isAlive(overlay) || overlay.GetParent() !== currentParent))) {
                     retireOverlay(); overlay = null; label = null; parent = currentParent;
                 }

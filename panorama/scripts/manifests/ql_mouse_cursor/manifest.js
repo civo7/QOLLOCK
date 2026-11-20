@@ -13,14 +13,13 @@
         create(ctx) {
             const tree = P.createOwnedTree(), nativeCursor = P.createNativeStyleOwner();
             const loaderResolver = Q.panelCache.createIdResolver("StartupLoader");
-            const escapeResolver = Q.panelCache.createIdResolver("EscapeMenu");
             let active = false, rootOwner = null, overlay = null, image = null, imageBound = false, signature = null, loop = null;
 
             const readContext = root => {
                 if (Q.core.hud.isInHideout(root) || loaderResolver.resolve(root)?.BHasClass("Active")) return false;
                 if (["gShopOpen", "gAbilityUpgradeMenu", "gDetailView"].some(name => root.BHasClass(name)) ||
                     Q.core.hud.isScoreboardOpen(root)) return true;
-                const escape = escapeResolver.resolve(root);
+                const escape = P.findChild(root, "EscapeMenu");
                 return P.isAlive(escape) && escape.visible !== false && escape.style.visibility !== "collapse";
             };
             const hide = () => {
@@ -35,7 +34,6 @@
                 imageBound = false;
                 signature = null;
                 loaderResolver.reset();
-                escapeResolver.reset();
             };
             const ensureOverlay = root => {
                 tree.sweep();

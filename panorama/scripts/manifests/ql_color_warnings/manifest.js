@@ -130,8 +130,9 @@
             P.isAlive(entry.owner) && entry.owner.id === "HealthBar" && P.findChild(entry.parent, "HeroHealth_Left") === entry.fill &&
             entry.fill.BHasClass("ProgressBarLeft") && entry.parent.GetParent() === entry.owner && belongsTo(entry.owner, root);
         const discover = (root, now, force) => {
-            const scope = topbarResolver.resolve(P.findHud(root)) || root;
+            const scope = topbarResolver.resolve(P.findHud(root));
             if (rootOwner !== scope) { release(); rootOwner = scope; }
+            if (!P.isAlive(scope)) return;
             if (!force && now < nextScanMs && entries.every(entry => isCurrent(entry, scope))) return;
             entries = [];
             for (const fill of U.FindPanelsByClass(scope, "ProgressBarLeft")) {
@@ -206,7 +207,8 @@
             };
         },
         test() {
-            const bars = U.FindPanelsByClass($.GetContextPanel(), "ProgressBarLeft");
+            const core = P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore");
+            const bars = U.FindPanelsByClass(P.findChild(core, "TopBar"), "ProgressBarLeft");
             if (!bars.length) return null;
             return { passed: true, name: "Color warning progress bars found", message: "Found " + bars.length + " ProgressBarLeft panels",
                 assertions: [{ passed: true, name: "ProgressBarLeft traversal succeeded (" + bars.length + " found)" }] };

@@ -47,6 +47,21 @@ function minimapHost($, hud) {
     return child($, minimapOwner($, gameplay($, hud)), "minimap_persp");
 }
 
+function rosterPlayer($, topBar, name, heroId) {
+    const team = child($, child($, topBar, "TeamsContainer"), "TeamFriendly");
+    const players = child($, child($, team, "PlayerContents"), "PlayersContainer");
+    const panel = $.CreatePanel("CitadelHudTopBarPlayer", players, "");
+    const image = child($, child($, child($, panel, "PlayerDetailsContainer"), "HeroContents"), "HeroImageArea");
+    const icon = $.CreatePanel("Panel", image, "");
+    icon.AddClass("HeroIconContainer");
+    const badge = $.CreatePanel("CitadelHeroBadge", icon, "HeroBadge");
+    badge.heroid = heroId;
+    const label = $.CreatePanel("Label", panel, "");
+    label.AddClass("HeroNameHidden");
+    label.text = name;
+    return { panel, badge, label };
+}
+
 function pregameHeroOwner($, hud) {
     const withClass = (parent, name) => {
         const panel = $.CreatePanel("Panel", parent, "");
@@ -68,4 +83,4 @@ function nativeHealthLabels($, canvas, current, total) {
     }
 }
 
-module.exports = { hudCore, gameClock, matchClock, gameplay, crosshair, lowerLeft, minimapOwner, minimapHost, pregameHeroOwner, nativeHealthLabels };
+module.exports = { hudCore, gameClock, matchClock, gameplay, crosshair, lowerLeft, minimapOwner, minimapHost, rosterPlayer, pregameHeroOwner, nativeHealthLabels };

@@ -5,6 +5,7 @@
 (() => {
     "use strict";
     const ID = "ql_damage_numbers";
+    const SOURCE_ID = "HudEventIndicatorsPanel";
 
     QOL.core.FeatureRegistry.register({
         id: ID,
@@ -23,27 +24,13 @@
             const panels = QOL.core.panel;
             const utils = QOL.utils;
             const state = QOL.state;
-            const sourceIds = [
-                "HudEventIndicatorsPanel", "CitadelDamageFeedbackDisplay",
-                "CitadelHudEventIndicatorsPanel", "CitadelHudDamageIndicators"
-            ];
             const owners = new Set();
             const styles = panels.createNativeStyleOwner();
             let root = null;
             let source = null;
-            let scope = null;
             let model = null;
             let nextDiscovery = 0;
             let loop = null, active = false;
-
-            function resolveSource(core) {
-                // hud.xml and the native capture place the event owner under HudCore.
-                for (const id of sourceIds) {
-                    const current = panels.findChild(core, id);
-                    if (current) return current;
-                }
-                return null;
-            }
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -59,7 +46,7 @@
             }
 
             function discover() {
-                const current = new Set(scope.FindChildrenWithClassTraverse("HudIndicatorText") || []);
+                const current = new Set(source.FindChildrenWithClassTraverse("HudIndicatorText") || []);
                 for (const target of owners) {
                     if (!current.has(target)) { release(target); owners.delete(target); }
                 }
@@ -86,18 +73,16 @@
                 }
                 if (!panels.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || (!model.active && !state.accountPresetTestActive)) { releaseAll(); return; }
                 const core = panels.findChildByClass(root, "HudCore");
-                const nextSource = resolveSource(core);
+                const nextSource = panels.findChild(core, SOURCE_ID);
                 if (nextSource !== source) { releaseAll(); source = nextSource; }
-                const nextScope = source || panels.findChild(core, "gameplay_hud");
-                if (nextScope !== scope) { releaseAll(); scope = nextScope; }
-                if (!panels.isAlive(scope)) return;
+                if (!panels.isAlive(source)) return;
                 const now = utils.PerfNowMs();
                 if (now >= nextDiscovery) discover();
                 for (const target of owners) {
                     if (!panels.isAlive(target)) { owners.delete(target); nextDiscovery = 0; continue; }
                     let ancestor = target;
-                    for (let depth = 0; depth < 64 && panels.isAlive(ancestor) && ancestor !== scope; depth++) ancestor = ancestor.GetParent();
-                    if (ancestor !== scope || !target.BHasClass("HudIndicatorText")) {
+                    for (let depth = 0; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) ancestor = ancestor.GetParent();
+                    if (ancestor !== source || !target.BHasClass("HudIndicatorText")) {
                         release(target); owners.delete(target); nextDiscovery = 0; continue;
                     }
                     apply(target);
@@ -125,13 +110,14 @@
                     active = false;
                     if (loop) { loop.stop(); loop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
-                    releaseAll(); root = source = scope = model = null;
+                    releaseAll(); root = source = model = null;
                 }
             };
         },
         test() {
-            const root = $.GetContextPanel();
-            const source = root?.FindChildTraverse("HudEventIndicatorsPanel") || root?.FindChildTraverse("CitadelHudDamageIndicators");
+            const panel = QOL.core.panel;
+            const core = panel.findChildByClass(panel.findHud($.GetContextPanel()), "HudCore");
+            const source = panel.findChild(core, SOURCE_ID);
             if (!source) return null;
             return { passed: true, name: "Damage indicators panel exists", message: "",
                 assertions: [{ passed: true, name: "Damage indicators container exists" }] };

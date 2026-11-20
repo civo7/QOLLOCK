@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const { rosterPlayer } = require("./native_hud_fixture");
 const ID = "ql_recent_purchases";
 
 function fixture(config = {}) {
@@ -45,12 +46,7 @@ function fixture(config = {}) {
         const icon = add(row, "", ["mod_icon"]);
         return { row, labels, icon };
     };
-    const card = (owner = top, name = "BEBOP", id = 1) => {
-        const panel = add(owner, "");
-        const badge = add(panel, "HeroBadge"); badge.heroid = id;
-        const label = add(panel, "", ["HeroNameHidden"], "Label"); label.text = name;
-        return { panel, badge, label };
-    };
+    const card = (owner = top, name = "BEBOP", id = 1) => rosterPlayer($, owner, name, id);
     const feed = (owner = top) => owner.FindChild("QuickPurchasesPanel");
     const entries = (owner = env.root) => owner.FindChildrenWithClassTraverse("quickPurchase");
     const start = () => { feature.onEnable(); env.clock.advance(1200); };
@@ -512,16 +508,7 @@ test("hero popups follow living card replacement and native hero identity change
 
 test("hero popup roster uses native direct owners without recurring topbar or card subtree walks", () => {
     const env = fixture({ ENABLE_HERO_PURCHASE_POPUPS: 1 });
-    const teams = env.add(env.top, "TeamsContainer"), team = env.add(teams, "TeamFriendly");
-    const contents = env.add(team, "PlayerContents"), players = env.add(contents, "PlayersContainer");
-    const makeCard = () => {
-        const card = env.card(players);
-        const details = env.add(card.panel, "PlayerDetailsContainer"), hero = env.add(details, "HeroContents");
-        const image = env.add(hero, "HeroImageArea"), icon = env.add(image, "", ["HeroIconContainer"]);
-        card.badge.SetParent(icon);
-        return card;
-    };
-    const first = makeCard();
+    const first = env.card();
     let broad = 0;
     const find = env.top.FindChildrenWithClassTraverse.bind(env.top);
     env.top.FindChildrenWithClassTraverse = name => { if (name === "HeroNameHidden") broad++; return find(name); };
@@ -532,7 +519,11 @@ test("hero popup roster uses native direct owners without recurring topbar or ca
     assert.equal(env.entries(first.panel).length, 1);
     assert.equal(broad, 0, "roster refresh must not traverse item/glyph descendants");
     first.panel.SetParent(env.retired);
-    const next = makeCard(); env.clock.advance(800);
+    const oldRoster = env.top.FindChild("TeamsContainer");
+    oldRoster.SetParent(env.retired);
+    env.clock.advance(250);
+    assert.equal(broad, 0, "a missing roster cannot trigger a wider scan");
+    const next = env.card(); env.clock.advance(800);
     assert.equal(env.entries(first.panel).length, 0);
     env.purchase(env.shop.list, { time: "01:01" }); env.clock.advance(250);
     assert.equal(env.entries(next.panel).length, 1);
@@ -632,7 +623,7 @@ test("central geometry observes canonical objective/urn changes and live timer r
     const charges = env.add(env.top, "RejuvenatorCharges");
     const timer = env.add(charges, "RejuvenatorTimer", ["has_rejuv"]);
     const objectives = env.add(env.top, "ObjectivesMap"); objectives.actualyoffset = 30; objectives.actuallayoutheight = 200;
-    const urn = env.add(env.top, "UrnTracker"); urn.actualyoffset = 30; urn.actuallayoutheight = 260;
+    const urn = env.add(env.add(env.top, "", ["TeamNetworth"]), "UrnTracker"); urn.actualyoffset = 30; urn.actuallayoutheight = 260;
     env.Q.core.FeatureRegistry.boot();
     for (const id of env.Q.core.FeatureRegistry.getEnabledIds()) if (id !== ID) env.Q.core.FeatureRegistry.disable(id);
     const feed = env.feed(); assert.equal(feed.style.marginTop, "153px");
