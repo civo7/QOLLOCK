@@ -540,8 +540,10 @@ module.exports = [
     {
         files: [
             "tests/**/*.js",
+            "tests/panorama/**/*.cjs",
             "scripts/**/*.js",
             "scripts/**/*.cjs",
+            "tools/panorama/**/*.cjs",
             "panorama/scripts/tools/qollock_smoke_test.js",
             "panorama/scripts/tools/scaffold.js",
             "panorama/scripts/tools/presets/**/*.js",

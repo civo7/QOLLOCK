@@ -1,18 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("node:path");
-const { parseLayoutScriptSource } = require("../scripts/simulator/layout");
 const { Sandbox } = require("../scripts/simulator/sandbox");
 const { createProfiledHud } = require("../scripts/simulator/perf/profile");
 const { assess, measure } = require("../scripts/compare_hud_refs");
-
-test("historical layout selects its own ordered includes and reports missing sources", () => {
-    const xml = '<root>\n<styles><include src="s2r://panorama/scripts/style.vjs_c"/></styles>\n<scripts>\n<!-- <include src="s2r://panorama/scripts/retired.vjs_c"/> -->\n<include src="s2r://panorama/scripts/old.vjs_c"/>\n<include src="s2r://panorama/scripts/new.vjs_c"/>\n</scripts></root>';
-    const result = parseLayoutScriptSource(xml, "historical.xml", file => path.basename(file) === "old.js");
-    assert.deepEqual(result.scripts.map(s => [path.basename(s.absPath), s.line]), [["old.js", 5], ["new.js", 6]]);
-    assert.equal(result.missing[0].absPath, result.scripts[1].absPath);
-});
 
 test("historical source executes in the sandbox without reading a checkout file", () => {
     const sandbox = new Sandbox();

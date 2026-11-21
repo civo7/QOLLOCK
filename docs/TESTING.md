@@ -1,7 +1,8 @@
 # Testing QOLLOCK
 
 The current offline entry point is `npm test` (see `package.json`). It runs HUD
-script loading, stylesheet source checks, the Node regression suite in `tests/`, compact-schema validation,
+script loading, stylesheet source checks, the shared Panorama suite in
+`tests/panorama/`, QOLLOCK regressions in `tests/`, compact-schema validation,
 API checks and ESLint. It does not run a separate build-storage fuzz command.
 The Node suite limits file concurrency to avoid exhausting memory when multiple
 settings/HUD VM environments run on a machine with many CPU cores.
@@ -58,12 +59,20 @@ regressions; single negations on separate ancestors/descendants or comma-separat
 selectors remain allowed. It does not implement native CSS grammar or compile resources;
 the maintainer's compilation and client checks remain required.
 
-`node --test tests/style_sources.test.js` covers the stylesheet source inspector's
-separate XML/resource routes, import/declaration locations, comment/string false
-positives, duplicate paths, source cycles, unavailable native imports and bounded
-coverage. Its CLI regression searches the actual shipped style graph. These
-checks establish source provenance, not selector applicability or computed CSS;
-see [stylesheet source investigations](TOOLS.md#stylesheet-source-investigations).
+Run `node --test tests/panorama/*.test.cjs` for the shared source fixtures.
+They cover the lexical gate, native stylesheet wrappers, ordered script
+includes and the inspector's XML/resource routes, source locations, false
+positives, duplicate paths, cycles, unavailable native imports and bounded
+coverage. QOLLOCK maintains the shared files under
+`tools/panorama/` and `tests/panorama/`. Mirror shared changes to
+Deadlock-UI-Mods, whose gate runs from its own checkout.
+
+The QOLLOCK wrapper regression in `tests/style_import_manifests.test.js` runs
+the same contract against the shipped styles and verifies the extension reader
+used by the appearance tests. The inspector's production CLI regression stays
+in `tests/style_sources.test.js`. These checks establish source provenance.
+See [stylesheet source investigations](TOOLS.md#stylesheet-source-investigations)
+for coverage limits.
 
 `check:origin-css` resolves GameTracking's remote `master` SHA, reads the native
 HUD layout and its recursive stylesheet imports from that pinned GitHub
