@@ -497,6 +497,7 @@ test("rejuv midboss evidence stays in the current native renderer through gaps a
     decoy.RemoveClass("midboss_spawned"); gameTime.text = "12:01"; env.hud.clock.advance(600);
     assert.equal(env.Q.state.rejuvState.spawnWaiting, true, "an unrelated renderer cannot claim a midboss kill");
     const map = addNativeMinimap(env);
+    env.add(env.add(map, "OtherOverlay"), "", ["mid_boss", "map_button", "midboss_spawned"]);
     const boss = env.add(map, "", ["mid_boss", "map_button", "midboss_spawned"]);
     env.hud.clock.advance(400);
     gameTime.text = "12:02"; env.hud.clock.advance(200);

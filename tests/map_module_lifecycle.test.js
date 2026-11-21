@@ -22,8 +22,9 @@ function fixture({ boot = true } = {}) {
         const frame = add(viewport, "minimap_frame");
         const inner = add(viewport, "HudMinimapContainer");
         const renderer = add(inner, "hud_minimap");
-        const canvas = add(add(renderer, "MinimapBackgroundTest"), "canvas");
-        const render = add(renderer, "map_render");
+        const background = add(renderer, "MinimapBackgroundTest");
+        const canvas = add(background, "canvas");
+        const render = add(background, "map_render");
         return { host, viewport, frame, inner, renderer, canvas, render };
     };
     const initial = map();
@@ -100,7 +101,8 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     assert.equal(e.canvas.style.washColor, color);
     assert.equal(e.render.style.opacity, "0.25");
     e.canvas.SetParent(e.orphan); e.render.SetParent(e.orphan);
-    const canvas = e.add(e.renderer.FindChild("MinimapBackgroundTest"), "canvas"), render = e.add(e.renderer, "map_render");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
+    const canvas = e.add(background, "canvas"), render = e.add(background, "map_render");
     e.clock.advance(1200);
     assert.equal(canvas.style.washColor, color);
     assert.equal(render.style.opacity, "0.25");
@@ -113,6 +115,44 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     assert.equal(render.style.brightness, undefined);
     assert.equal(canvas.style.washColor, undefined);
     assert.equal(e.renderer.style.backgroundColor, undefined);
+    e.clean();
+});
+
+test("legacy map render is discovered only for the active minimalist view", () => {
+    const e = fixture();
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
+    const decoy = e.add(e.renderer, "map_render");
+    e.render.SetParent(e.orphan);
+    let searches = 0, traversals = 0;
+    const traverse = e.renderer.FindChildTraverse.bind(e.renderer);
+    e.renderer.FindChildTraverse = id => {
+        if (id === "map_render") traversals++;
+        return traverse(id);
+    };
+    const find = background.FindChild.bind(background);
+    background.FindChild = id => {
+        if (id === "map_render") searches++;
+        return find(id);
+    };
+    e.configure({ ENABLE_ALT_ZOOM: 1, MINIMAL_MINIMAP: 0 });
+    e.clock.advance(1200);
+    assert.equal(searches, 0);
+    e.configure({ MINIMAL_MINIMAP: 1, MINIMAL_MINIMAP_OPACITY: 0.25 });
+    assert.ok(searches > 0);
+    assert.equal(decoy.style.opacity, undefined);
+    e.render.SetParent(background);
+    e.clock.advance(600);
+    assert.equal(e.render.style.opacity, "0.25");
+    e.host.AddClass("gDetailView");
+    e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
+    assert.equal(e.render.style.opacity, undefined);
+    const beforeZoom = searches;
+    e.clock.advance(1200);
+    assert.equal(searches, beforeZoom);
+    e.host.RemoveClass("gDetailView");
+    e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
+    assert.equal(e.render.style.opacity, "0.25");
+    assert.equal(traversals, 0);
     e.clean();
 });
 

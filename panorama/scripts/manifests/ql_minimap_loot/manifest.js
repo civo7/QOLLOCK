@@ -35,7 +35,8 @@
                 return P.findChild(P.findChild(viewport, "HudMinimapContainer"), "hud_minimap");
             }
             const tree = P.createOwnedTree();
-            const built = new Map();
+            const groupPanels = new Map();
+            const built = new Set();
             const expectedCounts = new Map();
             let signatures = new WeakMap();
             let model = null, owner = null, rootOwner = null, layer = null, loop = null, active = false;
@@ -60,7 +61,7 @@
                 }
             });
 
-            function clear() { tree.clear(); built.clear(); expectedCounts.clear(); signatures = new WeakMap(); layer = owner = null; }
+            function clear() { tree.clear(); groupPanels.clear(); built.clear(); expectedCounts.clear(); signatures = new WeakMap(); layer = owner = null; }
             function shown(panel, visible) { if (P.isAlive(panel) && panel.visible !== visible) panel.visible = visible; }
             function style(panel, values) {
                 const result = P.syncStyles(panel, values, signatures.get(panel));
@@ -165,20 +166,26 @@
                 });
                 if (!P.isAlive(layer)) return;
                 if (layer !== previousLayer) { createdComposition = diagnostic.controls?.composition || "cache"; shown(layer, false); }
-                if (!style(layer, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", opacity: String(model.MINIMAP_LOOT_OPACITY), zIndex: "10" })) { shown(layer, false); return; }
+                if (!style(layer, model.layerStyles)) { shown(layer, false); return; }
                 for (const spec of groups) {
                     const [key, setting] = spec;
-                    const cached = treeIntact ? built.get(key) : null;
+                    const wanted = key === "names" ? model[setting] > 0 : model[setting] === 1;
+                    if (!wanted) {
+                        // Never create untouched groups. Retain a previously
+                        // built group so toggling it back on reuses its assets.
+                        shown(groupPanels.get(key), false);
+                        continue;
+                    }
+                    const cached = treeIntact ? groupPanels.get(key) : null;
                     const group = cached?.hittest === false && cached.hittestchildren === false ? cached :
                         tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
                     if (!P.isAlive(group)) continue;
-                    const wanted = key === "names" ? model[setting] > 0 : model[setting] === 1;
-                    if (!wanted) { shown(group, false); continue; }
-                    if (built.get(key) === group) { shown(group, !diagnostic.controls?.hideGroups?.includes(key)); continue; }
+                    if (groupPanels.get(key) !== group) { groupPanels.set(key, group); built.delete(key); }
+                    if (built.has(key)) { shown(group, !diagnostic.controls?.hideGroups?.includes(key)); continue; }
                     shown(group, false);
                     if (!style(group, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", zIndex: key === "runs" ? "10" : "1" })) continue;
-                    if (built.get(key) !== group && build(spec, group)) built.set(key, group);
-                    shown(group, built.get(key) === group && !diagnostic.controls?.hideGroups?.includes(key));
+                    if (build(spec, group)) built.add(key);
+                    shown(group, built.has(key) && !diagnostic.controls?.hideGroups?.includes(key));
                 }
                 shown(layer, !diagnostic.controls?.hideRoot);
                 if (diagnostic.controls) diagnostic.stages.render++;
@@ -187,6 +194,8 @@
                 if (!active) return;
                 const config = ctx.config.view();
                 const next = Object.fromEntries([...toggles, ...numbers].map(key => [key, Q.settings.readNumber(key, config[key])]));
+                next.layerStyles = { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip",
+                    opacity: String(next.MINIMAP_LOOT_OPACITY), zIndex: "10" };
                 if (model) {
                     // Static geometry changes independently of opacity and gates.
                     // Reuse marker handles; hidden groups refresh before reveal.
@@ -196,6 +205,7 @@
                     if (next.MINIMAP_ROUTE_SCALE !== model.MINIMAP_ROUTE_SCALE) built.delete("runs");
                     if (next.MINIMAP_CAMP_NAMES !== model.MINIMAP_CAMP_NAMES) {
                         built.delete("names");
+                        groupPanels.delete("names");
                         tree.remove("QOLMapLoot_names");
                     }
                 }

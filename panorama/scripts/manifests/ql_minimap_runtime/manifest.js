@@ -8,6 +8,8 @@
     const U = Q.utils;
     const id = "ql_minimap_runtime";
     const rangeClass = "QOLScaledMinimapRanges";
+    const transparentBackground = { backgroundColor: "rgba(0, 0, 0, 0)" };
+    const hiddenBackground = { opacity: "0" };
     function hasClass(panel, className) {
         for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
             if (panel.BHasClass(className)) return true;
@@ -55,13 +57,10 @@
         ],
         create(ctx) {
             const geometry = Q.features.minimapGeometry.create();
-            // hud_minimap.xml and the October 3 capture place the canvas here.
-            const canvasResolver = Q.panelCache.createIdResolver("canvas", { ownerPath: ["MinimapBackgroundTest"] });
-            const renderResolver = Q.panelCache.createIdResolver("map_render");
             const owned = new Map();
             const nativeStyles = P.createNativeStyleOwner();
             const tree = P.createOwnedTree();
-            let loop = null;
+            let loop = null, viewRefresh = null;
             let active = false, model = null, rootOwner = null;
             let anchor = null, renderer = null, canvas = null, mapRender = null;
             let backgroundImages = [];
@@ -118,10 +117,13 @@
                     const tunnelOpacity = U.NormalizeOpacityNumber(number(mode ? mode + "_ZOOM_REM_TUNNELS_OPACITY" : "MINIMAP_REM_TUNNELS_OPACITY", 0.75), 0.75);
                     return { size, x, y, opacity, tunnels, tunnelOpacity, zoomed: Boolean(mode), drawOverUi: mode && enabled(mode + "_ZOOM_DRAW_OVER_UI") };
                 };
+                const minimalOpacity = String(U.NormalizeOpacityNumber(number("MINIMAL_MINIMAP_OPACITY", 0.9), 0.9));
+                const iconColor = P.resolvePaletteColor(cfg.MINIMAP_ICON_COLOR);
                 return { alt: enabled("ENABLE_ALT_ZOOM"), tab: enabled("ENABLE_TAB_ZOOM"), fixedIcons: enabled("MINIMAP_FIXED_ICON_SIZE"),
-                    minimalist: enabled("MINIMAL_MINIMAP"), minimalOpacity: U.NormalizeOpacityNumber(number("MINIMAL_MINIMAP_OPACITY", 0.9), 0.9),
+                    minimalist: enabled("MINIMAL_MINIMAP"), mapStyles: { opacity: minimalOpacity, brightness: "1.0", washColor: "none" },
+                    backgroundStyles: { opacity: minimalOpacity }, canvasStyles: iconColor ? { washColor: iconColor } : {},
                     crateMarkerScale: number("MINIMAP_LOOT_MARKER_SCALE", 100), crateOpacity: number("MINIMAP_LOOT_OPACITY", 1),
-                    crates: enabled("ENABLE_MINIMAP_CRATE_OVERLAY"), iconColor: P.resolvePaletteColor(cfg.MINIMAP_ICON_COLOR),
+                    crates: enabled("ENABLE_MINIMAP_CRATE_OVERLAY"), iconColor,
                     base: view(""), altView: view("ALT"), tabView: view("TAB") };
             }
 
@@ -158,27 +160,34 @@
 
             function discover(root) {
                 const found = geometry.resolve(root);
-                const nextAnchor = found.panels.find(panel => panel.id === "minimap_container") || null;
+                const nextAnchor = found.viewport;
                 if (anchor !== nextAnchor) releaseOverlays();
                 if (renderer !== found.renderer) {
                     releasePanel(renderer);
                 }
                 anchor = nextAnchor;
                 renderer = found.renderer;
-                const nextCanvas = canvasResolver.resolve(renderer);
-                const nextRender = renderResolver.resolve(renderer);
+                return found.host;
+            }
+
+            function discoverDecoration(minimalist) {
+                const inspect = !!diagnostic.controls;
+                const backgrounds = minimalist || inspect || model.iconColor ? P.findChild(renderer, "MinimapBackgroundTest") : null;
+                // The old native hud_minimap.xml put map_render alongside
+                // canvas in this owner (GameTracking change 58b3529cc).
+                const nextRender = minimalist || inspect ? P.findChild(backgrounds, "map_render") : null;
+                const nextCanvas = model.iconColor || inspect ? P.findChild(backgrounds, "canvas") : null;
                 if (canvas !== nextCanvas) releasePanel(canvas);
                 if (mapRender !== nextRender) releasePanel(mapRender);
                 canvas = nextCanvas;
                 mapRender = nextRender;
+                if (!minimalist && !inspect && !backgroundImages.length) return;
                 // Native backgrounds share their container with canvas/effects;
                 // fade only the images, preserving icon and effect opacity.
-                const backgrounds = P.findChild(renderer, "MinimapBackgroundTest");
-                const nextImages = P.isAlive(backgrounds) ? backgrounds.Children().filter(panel =>
+                const nextImages = (minimalist || inspect) && P.isAlive(backgrounds) ? backgrounds.Children().filter(panel =>
                     P.isAlive(panel) && (panel.BHasClass("backgroundImage1") || panel.BHasClass("backgroundImage2") || panel.BHasClass("backgroundImage3"))) : [];
                 for (const panel of backgroundImages) if (!nextImages.includes(panel)) releasePanel(panel);
                 backgroundImages = nextImages;
-                return found.host;
             }
 
             function ensure(parent, panelId, previous) {
@@ -241,8 +250,8 @@
                 lastView = view;
                 if (diagnostic.controls?.releaseGeometry) released.geometry = geometry.release(true);
                 else {
-                    released.geometry = geometry.apply({ ...view, fixedIcons: model.fixedIcons,
-                        hidden: Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner), diagnosticControls: diagnostic.controls });
+                    const hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
+                    released.geometry = geometry.apply(view, model.fixedIcons, hidden, diagnostic.controls);
                 }
                 if (diagnostic.controls?.releaseDecoration) released.decoration = nativeStyles.clear();
                 else renderNativeDecoration(model, view);
@@ -254,22 +263,24 @@
                 const targets = diagnostic.controls?.releaseNativeTargets;
                 if (diagnostic.controls) nativeReleaseResults = {};
                 const minimalist = !view.zoomed && model.minimalist;
-                const rendererResult = nativeStyles.apply(renderer, !targets?.includes("renderer") && minimalist ? { backgroundColor: "rgba(0, 0, 0, 0)" } : {},
+                const rendererResult = nativeStyles.apply(renderer, !targets?.includes("renderer") && minimalist ? transparentBackground : {},
                     { ...(targets?.includes("renderer") ? {} : { minimalist_minimap_active: minimalist }),
                         [rangeClass]: Math.abs(view.size - 400) >= 0.5 && !targets?.includes("ranges") });
-                const mapResult = nativeStyles.apply(mapRender, !targets?.includes("mapRender") && minimalist ? { opacity: String(model.minimalOpacity), brightness: "1.0", washColor: "none" } : {});
+                const mapResult = nativeStyles.apply(mapRender, !targets?.includes("mapRender") && minimalist ? model.mapStyles : {});
                 if (diagnostic.controls) { nativeReleaseResults.renderer = rendererResult; nativeReleaseResults.mapRender = mapResult; nativeReleaseResults.backgrounds = true; }
                 // hud_minimap.css selects the surface/underground/tunnel layer
                 // with opacity. Preserve those native gates while fading it.
-                const midtown = hasClass(renderer, "dl_midtown");
-                const underground = hasClass(renderer, "is_underground"), tunnels = hasClass(renderer, "in_tunnels");
+                const fadeBackgrounds = minimalist && !targets?.includes("backgrounds") && backgroundImages.length > 0;
+                const midtown = fadeBackgrounds && hasClass(renderer, "dl_midtown");
+                const underground = midtown && hasClass(renderer, "is_underground");
+                const tunnels = midtown && hasClass(renderer, "in_tunnels");
                 for (const image of backgroundImages) {
                     const hidden = midtown && (image.BHasClass("backgroundImage1") ? underground || tunnels :
                         image.BHasClass("backgroundImage2") ? !underground : !tunnels);
-                    const applied = nativeStyles.apply(image, !targets?.includes("backgrounds") && minimalist ? { opacity: hidden ? "0" : String(model.minimalOpacity) } : {});
+                    const applied = nativeStyles.apply(image, fadeBackgrounds ? (hidden ? hiddenBackground : model.backgroundStyles) : {});
                     if (diagnostic.controls) nativeReleaseResults.backgrounds = applied && nativeReleaseResults.backgrounds;
                 }
-                const canvasResult = nativeStyles.apply(canvas, !targets?.includes("canvas") && model.iconColor ? { washColor: model.iconColor } : {});
+                const canvasResult = nativeStyles.apply(canvas, !targets?.includes("canvas") ? model.canvasStyles : {});
                 if (diagnostic.controls) nativeReleaseResults.canvas = canvasResult;
                 if (targets?.includes("ranges")) nativeReleaseResults.ranges = rendererResult && !renderer.BHasClass(rangeClass);
             }
@@ -285,12 +296,18 @@
                 const host = discover(root);
                 if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); return; }
                 const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
-                const tab = model.tab && Q.core.hud.isScoreboardOpen(root, host);
-                render(model, alt ? model.altView : tab ? model.tabView : model.base);
+                const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
+                discoverDecoration(model.minimalist && !view.zoomed);
+                render(model, view);
                 if (diagnostic.controls) diagnostic.stages.render++;
             }
 
-            function queueViewRefresh() { if (active) Q.core.Scheduler.scheduleOnce(update, 0, id); }
+            function queueViewRefresh() {
+                if (active && !viewRefresh) viewRefresh = Q.core.Scheduler.scheduleOnce(() => {
+                    viewRefresh = null;
+                    update();
+                }, 0, id);
+            }
             function detailViewRefresh() { if (model?.alt) queueViewRefresh(); }
 
             function release() {
@@ -300,6 +317,7 @@
                 ctx.events?.off("engine:detail_view_changed", detailViewRefresh);
                 if (loop) { loop.stop(); loop = null; }
                 Q.core.Scheduler.cancelAllForFeature(id);
+                viewRefresh = null;
                 releasePresentation(); tree.dispose(); model = rootOwner = null;
             }
 
@@ -310,7 +328,6 @@
                 releaseOverlays();
                 anchor = renderer = canvas = mapRender = null;
                 backgroundImages = [];
-                canvasResolver.reset(); renderResolver.reset();
             }
 
             function refresh() {
@@ -318,7 +335,7 @@
                 const previousScale = model?.crateMarkerScale;
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
-                geometry.resetDiscovery(); canvasResolver.reset(); renderResolver.reset();
+                geometry.resetDiscovery();
                 update();
             }
 

@@ -16,7 +16,7 @@ Rejuvenator and buff readouts follow the shipped direct-child paths under the
 current TopBar. Missing parents or labels wait for that local subtree; similarly
 named panels in other components cannot become readout fallbacks. Living
 replacement labels receive the current phase text and presentation.
-Midboss evidence stays within the native `hud_minimap` renderer reached through
+Midboss marker discovery checks direct children of the native `hud_minimap` renderer reached through
 `gameplay_hud > .clamp_width > minimap_persp > minimap_container >
 HudMinimapContainer`. Missing or replaced renderers are unknown source states;
 other HUD components cannot supply a substitute midboss or reset the phase.
@@ -28,6 +28,7 @@ helper. Partial construction stays hidden; moved children and prior instances
 awaiting asynchronous deletion are retired. Stopped settings hooks cannot
 recreate timer UI. The native map and the producer's scalar snapshot remain
 outside that tree's ownership.
+The timer retains accepted geometry for the current tree, settings and view size.
 Bridge-buff observations enumerate immediate native `hud_minimap` children, as
 declared by the map marker snippets and confirmed by the captured renderer.
 Nested overlay content cannot act as a spawner. The current direct children,

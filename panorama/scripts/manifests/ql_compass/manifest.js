@@ -183,10 +183,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            const hostResolver = QOL.panelCache.createIdResolver("minimap_persp", { ownerPath: [{ className: "clamp_width" }] });
-            const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
+            let hudCore = null, mapClamp = null, nextOwnerCheck = 0;
             const layoutStyles = new Map();
             let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
@@ -259,13 +256,28 @@
                 _minimapRotateHeadingVelDegPerSec = 0;
             }
 
-            function discover(gameplay) {
-                const host = hostResolver.resolve(gameplay);
+            function discoverGameplay(hud, nowMs) {
+                const recheck = nowMs >= nextOwnerCheck;
+                if (recheck || !_isAlive(hudCore) || hudCore.GetParent() !== hud || !hudCore.BHasClass("HudCore")) {
+                    hudCore = P.findChildByClass(hud, "HudCore");
+                }
+                const gameplay = P.findChild(hudCore, "gameplay_hud");
+                if (recheck || !_isAlive(mapClamp) || mapClamp.GetParent() !== gameplay || !mapClamp.BHasClass("clamp_width")) {
+                    mapClamp = P.findChildByClass(gameplay, "clamp_width");
+                }
+                // The hot tick validates the cached owners. Recheck ordering
+                // periodically in case the engine inserts a new live sibling.
+                if (recheck) nextOwnerCheck = nowMs + 500;
+                return gameplay;
+            }
+
+            function discover() {
+                const host = P.findChild(mapClamp, "minimap_persp");
                 const container = P.findChild(host, "minimap_container");
                 const nativeContainer = P.findChild(container, "HudMinimapContainer");
                 const renderer = P.findChild(nativeContainer, "hud_minimap");
-                rotationStyles.retain([renderer]);
                 if (minimapScope !== renderer) {
+                    rotationStyles.retain(renderer ? [renderer] : []);
                     _minimapRotateSmoothedDeg = null;
                     P.setClass(minimapScope, "qol_minimap_flip_active", false);
                     resetSamples();
@@ -417,16 +429,15 @@
 
             let _minimapContainer = null;
 
-            function _applyStaticMinimapRotation(target, nowMs, targetDeg) {
-                let resolvedDeg = Number(targetDeg);
-                if (!isFinite(resolvedDeg)) resolvedDeg = 0;
-                let roundedDeg = Math.round(resolvedDeg * 100) / 100;
+            const staticFlipStyles = { preTransformRotate2d: "180.00deg" };
+            function _applyStaticMinimapRotation(target, nowMs, flip) {
+                if (!flip && publishedRotationPanel === target && publishedRotationDegrees === 0 && rotationStyles.isReleased()) return;
                 // Add the user half-turn independently of the native team's
                 // transform; CSS transform alone can lose to native code styles.
-                if (!rotationStyles.apply(target, Math.abs(roundedDeg) < 0.001 ? {} :
-                    { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
-                publishRotation(target, roundedDeg);
-                _minimapRotateSmoothedDeg = roundedDeg;
+                if (!rotationStyles.apply(target, flip ? staticFlipStyles : {})) return;
+                const degrees = flip ? 180 : 0;
+                publishRotation(target, degrees);
+                _minimapRotateSmoothedDeg = degrees;
                 _minimapRotateLastUpdateMs = nowMs;
                 _minimapRotateLastHeadingDeg = null;
                 _minimapRotateLastHeadingMs = 0;
@@ -440,7 +451,7 @@
                 if (!_isAlive(target)) return;
                 const flip = cfg.flip;
                 if (!cfg.spin) {
-                    _applyStaticMinimapRotation(target, nowMs, flip ? 180 : 0);
+                    _applyStaticMinimapRotation(target, nowMs, flip);
                     P.setClass(target, "qol_minimap_flip_active", flip);
                     P.setClass(_minimapContainer, "qol_minimap_flip_active", flip);
                     return;
@@ -609,7 +620,8 @@
                     }
                 });
                 minimapScope = null;
-                hostResolver.reset();
+                hudCore = mapClamp = null;
+                nextOwnerCheck = 0;
                 _minimapContainer = null;
                 _minimapLocalPlayerPanel = null;
                 _minimapRotateSmoothedDeg = null;
@@ -747,7 +759,7 @@
                 if (!active) return;
                 const hud = _getHud();
                 if (hud !== rootOwner) {
-                    _releaseOverlay(); _releaseMinimapRuntime(); gameplayResolver.reset(); resetSamples(); rootOwner = hud;
+                    _releaseOverlay(); _releaseMinimapRuntime(); resetSamples(); rootOwner = hud;
                     _inHideout = false;
                 }
                 if (!_isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
@@ -781,8 +793,8 @@
 
                 const nowMs = _nowMs();
                 headingSample = undefined;
-                const gameplay = gameplayResolver.resolve(hud);
-                discover(gameplay);
+                const gameplay = discoverGameplay(hud, nowMs);
+                discover();
                 if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
                 _updateMinimapRotate(cfg, nowMs);
             }
@@ -790,6 +802,7 @@
             function refresh() {
                 model = readModel();
                 if (!active) return;
+                nextOwnerCheck = 0;
                 _tick();
                 const hud = _getHud();
                 if (_isAlive(hud)) QOL.core.hud.refreshRootClasses(hud);
@@ -808,7 +821,7 @@
                     if (_loop) { _loop.stop(); _loop = null; }
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
-                    gameplayResolver.reset(); model = rootOwner = null;
+                    model = rootOwner = null;
                     _resetCompassRuntimeState();
                     _inHideout = false;
                 },

@@ -16,6 +16,8 @@
         let diagnosticTargets = null;
         const roles = { minimap_persp: "host", minimap_container: "viewport", minimap_frame: "frame", HudMinimapContainer: "nativeContainer", hud_minimap: "renderer" };
         const role = panel => roles[panel.id];
+        let plannedView = null, plannedFixedIcons = false, plannedHidden = false, plannedControls = null;
+        let plans = {};
 
         function resolve(root) {
             const nextHost = resolver.resolve(root);
@@ -31,17 +33,17 @@
                 owned.retain(location ? [...next, location] : next);
                 panels = next;
             }
-            return { host, panels, renderer, changed };
+            return { host, viewport: container, renderer };
         }
 
-        function apply({ size, fixedIcons, zoomed, x, y, opacity, hidden, drawOverUi = false, diagnosticControls = null }) {
+        function plan(view, fixedIcons, hidden, diagnosticControls) {
+            const { size, zoomed, x, y, opacity, drawOverUi } = view;
             const sizeText = Math.round(size) + "px";
-            diagnosticTargets = diagnosticControls ? panels : null;
-            if (diagnosticControls || diagnosticPlans.length) diagnosticPlans = [];
-            let complete = true;
-            for (const panel of panels) {
+            const result = {};
+            for (const [panelId, panelRole] of Object.entries(roles)) {
+                const isHost = panelRole === "host";
                 let styles = {};
-                if (panel === host) {
+                if (isHost) {
                     const marginRight = zoomed ? 0 : 30 - x;
                     const marginBottom = zoomed ? 0 : 30 + y;
                     const marginTop = zoomed ? -y : 0;
@@ -58,10 +60,10 @@
                     // Scale only the square viewport. Magnifying this native
                     // 440x520 host lets screen-height squishing distort the map.
                     if (drawOverUi) styles.zIndex = "2147483647";
-                } else if (panel.id !== "hud_minimap" && fixedIcons) {
+                } else if (panelRole !== "renderer" && fixedIcons) {
                     styles = { width: sizeText, height: sizeText };
                 }
-                if (panel.id === "minimap_container") {
+                if (panelRole === "viewport") {
                     Object.assign(styles, {
                         uiScale: fixedIcons ? "100%" : Number((size / 400 * 100).toFixed(2)) + "%",
                         horizontalAlign: zoomed ? "center" : "right", verticalAlign: zoomed ? "center" : "bottom",
@@ -72,12 +74,29 @@
                     // with noclip. Fade the resized square, not the 440x520 host.
                     if (!diagnosticControls?.releasePlacement) styles.opacity = hidden ? "0.00" : String(opacity);
                 }
-                if (panel === host && diagnosticControls?.releasePlacement) {
+                if (isHost && diagnosticControls?.releasePlacement) {
                     for (const key of ["align", "horizontalAlign", "verticalAlign", "margin", "marginTop", "marginRight", "marginBottom", "marginLeft", "opacity", "transformOrigin", "zIndex"]) delete styles[key];
                 }
-                const released = diagnosticControls?.releaseGeometryRoles?.includes(role(panel)) || (panel !== host && diagnosticControls?.releaseViewport);
-                const wantedStyles = released ? {} : styles;
-                const classes = !released && panel.id === "hud_minimap" ? { [fixedClass]: fixedIcons } : {};
+                const released = diagnosticControls?.releaseGeometryRoles?.includes(panelRole) || (!isHost && diagnosticControls?.releaseViewport);
+                result[panelId] = { styles: released ? {} : styles,
+                    classes: !released && panelRole === "renderer" ? { [fixedClass]: fixedIcons } : {} };
+            }
+            return result;
+        }
+
+        function apply(view, fixedIcons, hidden, diagnosticControls) {
+            if (view !== plannedView || fixedIcons !== plannedFixedIcons || hidden !== plannedHidden || diagnosticControls !== plannedControls) {
+                plannedView = view;
+                plannedFixedIcons = fixedIcons;
+                plannedHidden = hidden;
+                plannedControls = diagnosticControls;
+                plans = plan(view, fixedIcons, hidden, diagnosticControls);
+            }
+            diagnosticTargets = diagnosticControls ? panels : null;
+            if (diagnosticControls || diagnosticPlans.length) diagnosticPlans = [];
+            let complete = true;
+            for (const panel of panels) {
+                const { styles: wantedStyles, classes } = plans[panel.id];
                 const applied = owned.apply(panel, wantedStyles, classes);
                 complete = applied && complete;
                 if (diagnosticControls) diagnosticPlans.push({ role: role(panel), desired: { ...wantedStyles }, classes, applied });

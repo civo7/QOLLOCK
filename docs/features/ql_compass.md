@@ -45,7 +45,9 @@ not establish native frame-time improvement.
 Geometry and enable choices are derived in settings hooks; live heading and
 position sampling retain their established cadence and calibration. Compass and
 rotation share each heading sample. Speed-only mode uses position without
-reading heading. Settled readout layout is reused until settings, visibility or
+reading heading. The hot tick validates the current `HudCore` and map clamp
+through their native parents and periodically checks sibling order. Settled readout
+layout is reused until settings, visibility or
 owned panels change. The instance
 binds the current real HUD, and its readouts wait for native gameplay instead of
 using a loading/HUD-root fallback. A new HUD releases the previous readouts and

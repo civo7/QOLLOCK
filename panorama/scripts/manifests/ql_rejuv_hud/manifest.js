@@ -59,13 +59,7 @@
                 if (!previous || Object.keys(next).some(key => previous[key] !== next[key])) State.rejuvState = Object.freeze(next);
             }
 
-            function belongsTo(panel, ancestor) {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === ancestor) return true;
-                    panel = panel.GetParent();
-                }
-                return false;
-            }
+            const isMidBossMarker = panel => P.hasClassToken(panel, "mid_boss") && panel.BHasClass("map_button");
 
             function readSources(now) {
                 const core = P.findChildByClass(P.findHud(root), "HudCore");
@@ -83,11 +77,18 @@
                 const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
                 const scope = P.findChild(native, "hud_minimap");
                 if (scope !== mapOwner) { mapOwner = scope; midBoss = null; nextMidBossSearch = 0; }
-                if (midBoss && (!P.isAlive(midBoss) || !belongsTo(midBoss, scope) ||
-                    !midBoss.BHasClass("mid_boss") || !midBoss.BHasClass("map_button"))) { midBoss = null; nextMidBossSearch = 0; }
-                if (now >= nextMidBossSearch) {
+                if (midBoss && (!isMidBossMarker(midBoss) || midBoss.GetParent() !== scope)) { midBoss = null; nextMidBossSearch = 0; }
+                if (P.isAlive(scope) && now >= nextMidBossSearch) {
                     nextMidBossSearch = now + 10000;
-                    midBoss = QOL.utils.FindPanelsByClass(scope, "mid_boss").find(panel => P.isAlive(panel) && panel.BHasClass("map_button")) || null;
+                    // The map snippet creates this marker as a direct renderer child.
+                    midBoss = null;
+                    const count = scope.GetChildCount();
+                    for (let index = 0; index < count; index++) {
+                        const marker = scope.GetChild(index);
+                        if (!isMidBossMarker(marker)) continue;
+                        midBoss = marker;
+                        break;
+                    }
                 }
                 const midBossActive = P.isAlive(midBoss) ? midBoss.BHasClass("midboss_spawned") : null;
                 return { top, chargeCount, nativeBuff, midBossActive };

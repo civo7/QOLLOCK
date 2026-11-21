@@ -123,9 +123,12 @@ rejected retirement remains retryable after disable. Created tunnel and crate
 trees retain their separate created-child lifecycle. The renderer's minimalist
 class has one native owner rather than parallel discovery and render writers.
 
-Content discovery also observes replacements of `canvas`, legacy `map_render`
-and the background images inside `MinimapBackgroundTest` in an unchanged
-viewport. Minimalist opacity fades those images individually, preserving the
+Content discovery observes replacements of `canvas` while tint is enabled
+and replacements of legacy `map_render` and the background images while the
+base-view minimalist treatment is active. Both content paths stay inside
+`MinimapBackgroundTest` and use immediate children.
+An active diagnostic lease can inspect those targets independently. Minimalist
+opacity fades those images individually, preserving the
 native surface/underground/tunnel opacity gates and the sibling canvas/effects.
 Previous living native targets release their
 owned tint/opacity overrides and range class; tunnel and crate panels belong to the

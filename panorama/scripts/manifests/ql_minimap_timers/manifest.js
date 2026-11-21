@@ -44,8 +44,10 @@
             const signatures = new Map();
             let active = false, model = null, rootOwner = null;
             let host = null, anchor = null, renderer = null, panels = null;
-            let loop = null, unsubscribeSecond = null;
+            let panelsReady = false;
+            let loop = null, unsubscribeSecond = null, viewRefresh = null;
             let bridgeSize = 400;
+            let layoutModel = null, layoutSize = null;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -79,6 +81,8 @@
                 nativePlacement.clear();
                 tree.clear();
                 panels = null;
+                panelsReady = false;
+                layoutModel = null;
                 signatures.clear();
             }
 
@@ -97,12 +101,16 @@
             function child(parent, type, panelId, classes = [], properties) {
                 const panel = tree.child(parent, type, panelId, properties);
                 if (!P.isAlive(panel)) return null;
-                for (const className of classes) P.setClass(panel, className, true);
+                for (const className of classes) {
+                    P.setClass(panel, className, true);
+                    if (!panel.BHasClass(className)) return null;
+                }
                 return panel;
             }
 
             function ensureOverlay() {
-                tree.sweep();
+                const intact = tree.sweep();
+                if (intact && panelsReady) return panels;
                 if (panels && P.findChild(anchor, "QOLMinimapTimersRoot") !== panels.root) releaseOverlay();
                 const overlay = child(anchor, "Panel", "QOLMinimapTimersRoot");
                 if (!overlay) return null;
@@ -119,15 +127,21 @@
                     });
                     next[prefix + "Time"] = child(next[prefix], "Label", "QOLMinimap" + suffix + "Time", ["QOLMinimapTimerLabel"]);
                 }
-                if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) signatures.clear();
+                if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) {
+                    signatures.clear();
+                    layoutModel = null;
+                }
                 panels = next;
-                if (Object.values(next).some(panel => !P.isAlive(panel))) { hide(); return null; }
+                panelsReady = Object.values(next).every(P.isAlive);
+                if (!panelsReady) { hide(); return null; }
                 return panels;
             }
 
             function style(panel, values) {
-                if (!P.isAlive(panel)) return;
-                signatures.set(panel, P.syncStyles(panel, values, signatures.get(panel)).sig);
+                if (!P.isAlive(panel)) return false;
+                const { sig } = P.syncStyles(panel, values, signatures.get(panel));
+                signatures.set(panel, sig);
+                return sig !== null;
             }
 
             function show(panel, visible) {
@@ -190,20 +204,15 @@
                     buffText: Q.core.time.formatSeconds(remaining), rejuvText: spawn ? "Spawn" : Q.core.time.formatSeconds(rejuvRemaining) };
             }
 
-            function render(model, observed) {
-                const overlay = ensureOverlay();
-                if (!overlay) return;
-                bridgeSize = observed.size;
-                nativePlacement.retain([host, anchor]);
-                for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
+            function applyLayout(overlay, model, size) {
                 // A stable map-sized canvas lets each plate own its position.
                 // Peer's Mid Boss and Rift plates supply the ordinary pair's
                 // right/left bottom insets. On Bridge keeps its map coordinates.
-                style(overlay.root, { width: observed.size + "px", height: observed.size + "px", horizontalAlign: "center", verticalAlign: "center",
+                let complete = style(overlay.root, { width: size + "px", height: size + "px", horizontalAlign: "center", verticalAlign: "center",
                     marginTop: "0px", marginRight: "0px", marginBottom: "0px", marginLeft: "0px", preTransformScale2d: "1.00, 1.00" });
                 // Cancel the map's rotation over the whole docking canvas, so
                 // the ordinary pair stays beside the friendly base on either team.
-                style(overlay.docked, { width: "100%", height: "100%", horizontalAlign: "center", verticalAlign: "center", ignoreParentFlow: "true" });
+                complete = style(overlay.docked, { width: "100%", height: "100%", horizontalAlign: "center", verticalAlign: "center", ignoreParentFlow: "true" }) && complete;
                 const plate = { margin: "0px", padding: "0px 6px", borderRadius: "5px", ignoreParentFlow: "true" };
                 for (const role of ["buff", "rejuv"]) {
                     const midboss = role === "rejuv" && model.midboss;
@@ -218,21 +227,39 @@
                         width: "72px", height: "28px", horizontalAlign: "center", verticalAlign: "center",
                         marginLeft: "0px", marginRight: "0px", marginTop: "0px", marginBottom: "0px"
                     });
-                    style(panels[role], { ...plate, ...placement,
+                    complete = style(overlay[role], { ...plate, ...placement,
                         x: geometry.x + "px", y: -geometry.y + "px",
-                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) });
-                    style(overlay[role + "Icon"], { width: midboss ? "16px" : "20px", height: midboss ? "16px" : "20px" });
-                    style(overlay[role + "Time"], { fontSize: midboss ? "14px" : "15px" });
+                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) }) && complete;
+                    complete = style(overlay[role + "Icon"], { width: midboss ? "16px" : "20px", height: midboss ? "16px" : "20px" }) && complete;
+                    complete = style(overlay[role + "Time"], { fontSize: midboss ? "14px" : "15px" }) && complete;
                 }
-                for (const [role, direction] of [["left", -1], ["right", 1]]) {
+                for (const role of ["left", "right"]) {
                     const geometry = model.geometry[role];
-                    style(panels[role], { width: "48px", height: "18px", margin: "0px", padding: "0px 3px", borderRadius: "4px",
-                        horizontalAlign: "center", verticalAlign: "center", ...bridgeMargins(direction),
+                    complete = style(overlay[role], { width: "48px", height: "18px", margin: "0px", padding: "0px 3px", borderRadius: "4px",
+                        horizontalAlign: "center", verticalAlign: "center",
                         ignoreParentFlow: "true", marginBottom: "0px", marginRight: "0px",
                         x: geometry.x + "px", y: -geometry.y + "px",
-                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) });
-                    style(overlay[role + "Time"], { fontSize: "11px" });
+                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) }) && complete;
+                    complete = style(overlay[role + "Time"], { fontSize: "11px" }) && complete;
                     show(overlay[role + "Icon"], false);
+                }
+                return complete;
+            }
+
+            function render(model, observed) {
+                const overlay = ensureOverlay();
+                if (!overlay) return;
+                bridgeSize = observed.size;
+                nativePlacement.retain([host, anchor]);
+                for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
+                if (layoutModel !== model || layoutSize !== observed.size) {
+                    if (!applyLayout(overlay, model, observed.size)) { show(overlay.root, false); return; }
+                    layoutModel = model;
+                    layoutSize = observed.size;
+                    if (!model.bridge) positionBridge(0);
+                }
+                if (model.bridge) positionBridge(model.spin ? Number.parseFloat(renderer?.style?.preTransformRotate2d) || 0 : 0);
+                for (const role of ["left", "right"]) {
                     show(overlay[role], model.bridge && !observed.activeBuffs[role]);
                     P.setClass(overlay[role], "buff_spawned", model.bridge && observed.activeBuffs[role]);
                 }
@@ -255,19 +282,22 @@
                 show(overlay.root, true);
             }
 
-            function bridgeMargins(direction, degrees = null) {
-                const rotation = model.spin ? Number.parseFloat(degrees ?? renderer?.style?.preTransformRotate2d) || 0 : 0;
-                const angle = rotation * Math.PI / 180, distance = direction * 144 * bridgeSize / 400;
+            function positionBridge(degrees) {
+                const angle = degrees * Math.PI / 180, distance = 144 * bridgeSize / 400;
+                const x = distance * Math.cos(angle), y = distance * Math.sin(angle);
                 const px = value => (Math.round(value * 1000) / 1000) + "px";
-                return { marginLeft: px(distance * Math.cos(angle)), marginTop: px(distance * Math.sin(angle)) };
+                U.SetStyleIfChanged(panels.left, "marginLeft", px(-x));
+                U.SetStyleIfChanged(panels.left, "marginTop", px(-y));
+                U.SetStyleIfChanged(panels.right, "marginLeft", px(x));
+                U.SetStyleIfChanged(panels.right, "marginTop", px(y));
             }
 
             function onRotationChanged({ panel, degrees }) {
                 if (!active || !model?.bridge || !model.spin || panel !== renderer ||
-                    rootOwner !== P.findHud($.GetContextPanel()) || !P.isAlive(panels?.root)) return;
-                for (const [role, direction] of [["left", -1], ["right", 1]]) {
-                    for (const [key, value] of Object.entries(bridgeMargins(direction, degrees))) U.SetStyleIfChanged(panels[role], key, value);
-                }
+                    rootOwner !== P.findHud($.GetContextPanel()) || !panelsReady || !P.isAlive(panels?.root) ||
+                    !P.isAlive(panels.left) || panels.left.GetParent() !== panels.root ||
+                    !P.isAlive(panels.right) || panels.right.GetParent() !== panels.root) return;
+                positionBridge(Number.parseFloat(degrees) || 0);
             }
 
             function update() {
@@ -297,7 +327,10 @@
             }
 
             function queueViewRefresh() {
-                if (active && model?.fixedIcons) Q.core.Scheduler.scheduleOnce(update, 0, id);
+                if (active && model?.fixedIcons && !viewRefresh) viewRefresh = Q.core.Scheduler.scheduleOnce(() => {
+                    viewRefresh = null;
+                    update();
+                }, 0, id);
             }
             function scoreboardRefresh() { if (model?.tab) queueViewRefresh(); }
             function detailViewRefresh() { if (model?.alt) queueViewRefresh(); }
@@ -308,6 +341,7 @@
                 ctx.events.off("engine:scoreboard_toggle", scoreboardRefresh);
                 ctx.events.off("engine:detail_view_changed", detailViewRefresh);
                 Q.core.Scheduler.cancelAllForFeature(id);
+                viewRefresh = null;
                 if (unsubscribeSecond) { unsubscribeSecond(); unsubscribeSecond = null; }
                 if (loop) { loop.stop(); loop = null; }
                 releaseOverlay();
