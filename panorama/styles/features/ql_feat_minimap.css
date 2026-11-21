@@ -112,6 +112,30 @@
     border-radius: 9999px;
 }
 
+/* Keep the native district gate and dialog variables on the host. */
+#minimap_location
+{
+    horizontal-align: right;
+    margin: 0px 24px 22px 0px;
+    max-width: 340px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    background-color: #151310e8;
+    transform: none;
+}
+
+#minimap_location .location_district
+{
+    opacity: 1;
+}
+
+#minimap_location .location_building
+{
+    color: #dfd3bb;
+    opacity: 0.9;
+    text-transform: none;
+}
+
 /* ── Minimap Timers ── */
 
 /* Timer offsets must not be clipped by the minimap's layout viewport.

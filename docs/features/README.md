@@ -33,7 +33,7 @@ tables, CSS values, test history or general verification caveats into it.
 | [ql_urn_timer](../../panorama/scripts/manifests/ql_urn_timer/manifest.js) | Urn/rift state and spawn-window display derived from game clock/minimap signals; the overlay stays in the current HudCore/TopBar and its direct TeamNetworth child. Preserve state and source identity. |
 | [ql_urn_tracker](../../panorama/scripts/manifests/ql_urn_tracker/manifest.js) | Urn/networth difference, native total selection and private readout lifetime; separate from the rift timer and topbar geometry. |
 | [ql_on_death_arcade](../../panorama/scripts/manifests/ql_on_death_arcade/manifest.js) | [Respawn/request/menu coordination](ql_on_death_arcade.md); games execute in the settings context. |
-| [ql_minimap_loot](../../panorama/scripts/manifests/ql_minimap_loot/manifest.js) | Static Midtown loot, localized district labels and crate routes from the supplied MapHunter table; no live loot tracking. |
+| [ql_minimap_loot](../../panorama/scripts/manifests/ql_minimap_loot/manifest.js) | Static Midtown loot and localized district labels from the supplied MapHunter table; no live loot tracking. |
 | [ql_minimap_runtime](../../panorama/scripts/manifests/ql_minimap_runtime/manifest.js) | Base/Alt/Tab geometry, opacity, crates, tunnels and minimap presentation. |
 | [ql_minimap_location](../../panorama/scripts/manifests/ql_minimap_location/manifest.js) | Independent offsets, scale and visibility for the native minimap district/building label; native content and rotation remain unchanged. |
 | [ql_recent_purchases](../../panorama/scripts/manifests/ql_recent_purchases/manifest.js) | Shop filters, floating purchase feed and top-bar purchase popups. |

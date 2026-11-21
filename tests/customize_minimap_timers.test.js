@@ -14,7 +14,7 @@ test("Minimap addons retain ordinary toggles and expose independent timer inspec
     }
     for (const id of ["bridgeBuffLeft", "bridgeBuffRight"]) {
         assert.equal(e.em.FindChildTraverse("QOLCustomizeEntry_" + id), null, "On Bridge has no standalone section in ordinary Minimap settings");
-        assert.ok(Q.presentation.elements.some(element => element.id === id), id);
+        assert.equal(Q.presentation.elements.some(element => element.id === id), false, id);
     }
     for (const key of ["ENABLE_MINIMAP_BUFF_TIMER", "ENABLE_MINIMAP_REJUV_TIMER", "ENABLE_MINIMAP_ELEVATION_MARKERS"])
         assert.ok(e.list.FindChildrenWithClassTraverse("SettingRow").some(row => row.GetAttributeString("QOL_ROW_RESET_KEYS", "").split(",").includes(key)), key);
@@ -118,14 +118,9 @@ test("free timer placement releases native clipping classes on reset, disable an
 test("timer sliders, Reset and history survive lost layout and allow a new drag after recovery", () => {
     for (const [id, prefix, panelId] of [
         ["midBossTimer", "MINIMAP_MID_BOSS_", "QOLMinimapRejuvTimer"],
-        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"],
-        ["bridgeBuffLeft", "MINIMAP_BRIDGE_LEFT_", "QOLMinimapBuffBridgeLeftTimer"],
-        ["bridgeBuffRight", "MINIMAP_BRIDGE_RIGHT_", "QOLMinimapBuffBridgeRightTimer"]
+        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"]
     ]) {
         const e = timerFixture(), Q = e.g.QOL;
-        if (id.startsWith("bridge")) {
-            e.g.MOD_CONFIG.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE = 1; e.g.SaveAndSync(); e.clock.advance(800);
-        }
         const target = e.find(panelId), key = prefix + "X_OFFSET";
         Object.assign(target, { actuallayoutwidth: 100, actuallayoutheight: 35, actualxoffset: 1600, actualyoffset: 800 });
         assert.equal(Q.ui.customize.start(null, { elementId: id }), true);
@@ -170,12 +165,9 @@ test("each timer inspector previews, resets, cancels and saves its own geometry 
     const e = timerFixture();
     const surfaces = [
         ["midBossTimer", "MINIMAP_MID_BOSS_", "QOLMinimapRejuvTimer"],
-        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"],
-        ["bridgeBuffLeft", "MINIMAP_BRIDGE_LEFT_", "QOLMinimapBuffBridgeLeftTimer"],
-        ["bridgeBuffRight", "MINIMAP_BRIDGE_RIGHT_", "QOLMinimapBuffBridgeRightTimer"]
+        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"]
     ];
     for (const [id, prefix, panelId] of surfaces) {
-        e.g.MOD_CONFIG.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE = Number(id.startsWith("bridge"));
         e.g.SaveAndSync(); e.clock.advance(800);
         const otherPlates = surfaces.filter(row => row[0] !== id).map(row => e.find(row[2]));
         const neighbors = [e.viewport.GetParent(), e.viewport, e.native, e.renderer, ...otherPlates];
@@ -193,8 +185,6 @@ test("each timer inspector previews, resets, cancels and saves its own geometry 
         assert.deepEqual(snapshot(), baseline, id + " does not write geometry to the map or other timers");
         if (id === "midBossTimer") { assert.equal(panel.style.marginRight, "103px"); assert.equal(panel.style.marginBottom, "58px"); }
         if (id === "buffTimer") { assert.equal(panel.style.marginLeft, "60px"); assert.equal(panel.style.marginBottom, "58px"); }
-        if (id === "bridgeBuffLeft") { assert.equal(panel.style.marginLeft, "-144px"); assert.equal(panel.style.marginTop, "0px"); }
-        if (id === "bridgeBuffRight") { assert.equal(panel.style.marginLeft, "144px"); assert.equal(panel.style.marginTop, "0px"); }
         assert.equal(e.g.MOD_CONFIG[prefix + "SCALE"], 100, "preview stays transient");
         e.click("QOLCustomizeReset"); e.clock.advance(800);
         assert.equal(panel.style.opacity, "1"); assert.equal(panel.style.uiScale, "100%");

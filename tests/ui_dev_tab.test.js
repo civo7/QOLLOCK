@@ -221,7 +221,7 @@ test("ui/dev_tab: render builds all dev sections and action buttons", () => {
     assert.equal(list.FindChildTraverse("FpsMinimapVisibilityBtn"), null, "replace the narrow modes with one complete entry");
 });
 
-for (const [buttonId, inputId, mode, ids] of [["FpsMinimapBtn", "FpsMinimapConditions", "minimap", "static-crates,layer-routes"],
+for (const [buttonId, inputId, mode, ids] of [["FpsMinimapBtn", "FpsMinimapConditions", "minimap", "static-crates,layer-names"],
     ["FpsConfigBtn", "FpsConfigConditions", "config", "whole-config,benchmark-instrumentation"]]) test(`the ${mode} native action accepts selected IDs without saving settings`, () => {
     const env = createTestEnvironment();
     const list = env.sandbox.$.CreatePanel("Panel", env.rootPanel, "SettingsList");

@@ -24,21 +24,15 @@
 
     const format = (text, values) => Q.ui.theme.FormatSettingsText(text, values);
 
-    const getExportPrefix = () => {
-        const semver = globalThis.QOL_SCHEMA_SEMVER ||
-            Q.VERSION ||
-            "4.0.0";
-        const formatMarker = Q.persistence?.serializeSettingsCode ? "-C" : "";
-        return `[QOL-${String(semver).replace(/\./g, "-")}${formatMarker}]:`;
-    };
-
     const getCurrentExportSettingsString = (config) => {
         const conf = config || globalThis.MOD_CONFIG || {};
-        const payload = Q.persistence?.serializeSettingsCode?.(conf) || Q.persistence?.serializeSettings?.(conf) ||
+        const settingsCode = Q.persistence?.serializeSettingsCode?.(conf);
+        const payload = settingsCode || Q.persistence?.serializeSettings?.(conf) ||
             (typeof globalThis.SerializeSettings === "function" ? globalThis.SerializeSettings(conf) : "");
         const encoded = Q.persistence?.toBase64Url?.(payload) ||
             (typeof globalThis.ToBase64Url === "function" ? globalThis.ToBase64Url(payload) : "");
-        return getExportPrefix() + encoded;
+        const version = settingsCode ? Q.VERSION : globalThis.QOL_SCHEMA_SEMVER;
+        return `[QOL-${version.replace(/\./g, "-")}]:${encoded}`;
     };
 
     const formatExportSettingsDisplayString = (rawExport) => {

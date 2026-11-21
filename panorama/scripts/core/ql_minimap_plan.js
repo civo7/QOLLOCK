@@ -24,7 +24,7 @@
         add("static-" + suffix, frozen(), frozen({ runtime: { hideRoot: r }, loot: { hideRoot: l } }), r ? "ql_minimap_runtime/manifest.js" : "ql_minimap_loot/manifest.js", r ? "renderCrates" : "update", "Visible retained roots with both callback bodies paused; includes affected layout/composition");
     }
     add("polls-hidden", state({ runtime: { hideRoot: true }, loot: { hideRoot: true } }), frozen({ runtime: { hideRoot: true }, loot: { hideRoot: true } }), "ql_minimap_runtime/manifest.js", "update", "Poll-body effect conditional on both static roots being hidden");
-    for (const [id, group] of [["tough", "tough_crates"], ["snacks", "snacks"], ["statues", "statues"], ["names", "names"], ["routes", "runs"]]) {
+    for (const [id, group] of [["tough", "tough_crates"], ["snacks", "snacks"], ["statues", "statues"], ["names", "names"]]) {
         add("layer-" + id, frozen(), frozen({ loot: { hideGroups: [group] } }), "ql_minimap_loot/manifest.js", "plans(" + group + ") / build", "One retained content group, without deleting panels or disabling its owner");
     }
     add("layer-tunnel", frozen(), frozen({ runtime: { hideTunnel: true } }), "ql_minimap_runtime/manifest.js", "renderTunnel", "Viewport tunnel branch; outside the two static roots");
@@ -99,7 +99,7 @@
                 if ((wanted.releasePlacement || wanted.releaseViewport || wanted.releaseGeometryRoles?.length) && !actual.released?.geometry) errors.push("partial geometry change pending");
                 for (const target of wanted.releaseNativeTargets || []) if (!actual.decoration?.releaseResults?.[target]) errors.push(target + " release pending");
             } else {
-                for (const group of ["tough_crates", "snacks", "statues", "names", "runs"]) {
+                for (const group of ["tough_crates", "snacks", "statues", "names"]) {
                     const item = actual.groups?.[group];
                     if (!item?.present || !item.expected || item.children !== item.expected || item.parentIdentity !== actual.root?.identity) errors.push(group + " missing/incomplete");
                     if (item?.visible !== !wanted.hideGroups.includes(group)) errors.push(group + " visibility mismatch");

@@ -14,7 +14,7 @@ function setup() {
     const background = $.CreatePanel("Panel", renderer, "MinimapBackgroundTest");
     const canvas = $.CreatePanel("Panel", background, "canvas");
     Q.core.ConfigAdapter.loadFromFlat({ ENABLE_MINIMAP_CRATE_OVERLAY: 1, ENABLE_MINIMAP_TOUGH_CRATES: 1,
-        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1, ENABLE_MINIMAP_CRATE_ROUTES: 1,
+        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1,
         MINIMAP_CAMP_NAMES: 1, ENABLE_MINIMAP_REM_TUNNELS: 1, MINIMAP_SMALL_SIZE: 600,
         MINIMAP_FIXED_ICON_SIZE: 1, MINIMAL_MINIMAP: 1 });
     hud.clock.advance(1200);
@@ -87,16 +87,16 @@ test("loot diagnostic gates hide one populated group without hiding siblings or 
     assert.equal(typeof owner.diagnostics?.begin, "function");
     const lease = owner.diagnostics.begin();
     const before = lease.snapshot();
-    lease.apply({ hideGroups: ["runs"] }); hud.clock.advance(600);
+    lease.apply({ hideGroups: ["names"] }); hud.clock.advance(600);
     const state = lease.snapshot();
-    assert.equal(state.groups.runs.visible, false);
-    assert.equal(state.groups.runs.identity, before.groups.runs.identity);
-    assert.ok(state.groups.runs.children > 0);
+    assert.equal(state.groups.names.visible, false);
+    assert.equal(state.groups.names.identity, before.groups.names.identity);
+    assert.ok(state.groups.names.children > 0);
     assert.equal(state.groups.snacks.visible, true);
-    assert.equal(state.groups.names.visible, true);
+    assert.equal(state.groups.statues.visible, true);
     assert.equal(state.counts.total, before.counts.total);
     lease.restore();
-    assert.equal(owner.diagnostics.begin().snapshot().groups.runs.visible, true);
+    assert.equal(owner.diagnostics.begin().snapshot().groups.names.visible, true);
 });
 
 test("runtime diagnostics release geometry and decoration while retaining crates, tunnel and native content", () => {

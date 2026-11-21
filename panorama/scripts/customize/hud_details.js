@@ -55,7 +55,6 @@
         { id: "targetShapes", name: "Target Shapes", group: "Crosshair", fields: [
             t("ENABLE_RED_DIAMOND", "Red Diamond"), t("ENABLE_IMPROVED_HINT", "Improved Hint"), f("UNIT_TARGET_SIZE", "Size"),
             f("UNIT_TARGET_OPACITY", "Opacity"), f("UNIT_TARGET_HINT_SIZE", "Hint Size")
-        ] },
-        { id: "statlocker", name: "Statlocker", group: "HUD", fields: [toggle("ENABLE_STATLOCKER")] }
+        ] }
     ]);
 })();

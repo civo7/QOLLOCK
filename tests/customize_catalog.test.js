@@ -54,7 +54,8 @@ test("catalog covers current visual manifest controls, with explicit compatibili
     const hudCatalog = env.hud.sandbox.global.QOL.presentation;
     assert.deepEqual([...catalog.fieldMap.keys()], [...hudCatalog.fieldMap.keys()]);
     const registry = env.hud.sandbox.global.QOL.core.FeatureRegistry;
-    const excludedOwners = new Set(["ql_lane_with_party", "ql_mouse_cursor", "ql_chat_translate", "ql_unspent", "ql_spm", "ql_sigflash", "ql_legacy_audio_passive"]);
+    const excludedOwners = new Set(["ql_lane_with_party", "ql_mouse_cursor", "ql_chat_translate", "ql_unspent", "ql_spm", "ql_sigflash", "ql_legacy_audio_passive",
+        "ql_ui_controls", "ql_on_death_arcade", "ql_statlocker"]);
     const excludedKeys = new Set([
         // These masters are derived by the existing threshold normalizers.
         "ENABLE_COLORED_HEALTHBAR", "ENABLE_ENEMY_COLORED_HEALTHBAR", "ENABLE_ALLY_COLORED_HEALTHBAR",
@@ -68,7 +69,9 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         "MINIMAP_FLIP", "MINIMAP_ROTATE_WITH_PLAYER", "ENABLE_MINIMAP_ELEVATION_MARKERS",
         "ENABLE_MINIMAP_CRATE_OVERLAY", "ENABLE_MINIMAP_REM_TUNNELS", "MINIMAP_REM_TUNNELS_OPACITY",
         "ENABLE_ALT_ZOOM_REM_TUNNELS", "ALT_ZOOM_REM_TUNNELS_OPACITY",
-        "ENABLE_TAB_ZOOM_REM_TUNNELS", "TAB_ZOOM_REM_TUNNELS_OPACITY"
+        "ENABLE_TAB_ZOOM_REM_TUNNELS", "TAB_ZOOM_REM_TUNNELS_OPACITY",
+        // Saved bridge geometry still applies to the native overlay, outside the editor.
+        ...["LEFT", "RIGHT"].flatMap(side => ["X_OFFSET", "Y_OFFSET", "SCALE", "OPACITY"].map(key => `MINIMAP_BRIDGE_${side}_${key}`))
     ]);
     // World damage controls live in their own tab instead of a screen canvas.
     // Keep checking every manifest key is reachable through the real renderer.
@@ -85,8 +88,10 @@ test("catalog covers current visual manifest controls, with explicit compatibili
             assert.ok(catalog.fieldMap.has(setting.key), `${id}: missing visual setting ${setting.key}`);
         }
     }
-    assert.ok(catalog.elements.some(item => item.id === "profileScreens" && item.context && !item.fields.length));
-    assert.ok(catalog.elements.some(item => item.id === "mainMenu" && item.context && !item.fields.length));
+    assert.equal(catalog.elements.some(item => item.group === "Other Screens"), false);
+    env.global.QOL.ui.window.setActiveTabAndRefresh("UI"); env.clock.advance(300);
+    assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_ENABLE_STATLOCKER").length, 0);
+    assert.equal(catalog.fieldMap.has("ENABLE_STATLOCKER"), false);
     for (const element of catalog.elements) {
         env.global.QOL.ui.customize.start(null, { elementId: element.id });
         for (const field of element.fields) {

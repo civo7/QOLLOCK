@@ -31,31 +31,14 @@ steps remain owned by the current settings catalog; default and codec IDs are
 unchanged. No per-point panel implementation remains active.
 
 The separate `ql_minimap_loot` owner adds static tough-crate, healing-snack,
-statue, localized district-name and numbered route layers. Their source is
-`ql_minimap_loot_data.js`; this is a reference map, with no live loot availability
+statue and localized district-name layers. Their source is
+`ql_minimap_loot_data.js`; this is a reference map with no live loot availability
 tracking. Discovery follows direct native owner breadcrumbs and waits when they
-are absent. A positive native Midtown class is required for these new layers.
-Native district tokens supply HUD translations, independently of the settings
-language. Routes follow their toggle throughout the match; appearance settings never
-move the map-relative coordinates. Opacity and visibility changes reuse the
-created groups and images. Marker size switches images without recreating panels;
-names and routes retain their existing individual text/stroke panels.
-Marker and route scale changes refresh only their
-affected geometry, including hidden groups before reveal; district-name selection
-retires only the name group. Disable/replacement retires all owned children.
-
-Route strokes use one owned panel per nonempty straight leg with a shared white
-dash texture, tinted by lane. Native background repetition clips the last tile
-at the leg endpoint. The tile period is a fraction of the leg width, preserving
-map-relative dash lengths and gaps while its height follows the pixel route
-scale. Native renderer resizing, zoom, rotation and flip therefore continue to
-position the strokes; numbered stops retain their individual loot-text
-orientation classes. The native CSS background-size, background-position and
-background-repeat contracts are exposed in the current client, including
-percentage sizes and repeat-x. After maintainer compile/repack, check dash
-spacing, endpoints, lane colors and stop numbers in Base/Alt/Tab, both icon-size
-modes and native zoom levels. Offline geometry checks do not establish texture
-filtering, native rendering or FPS gains.
+are absent. These layers require the native Midtown class. District tokens supply
+HUD translations independently of the settings language. Opacity and visibility
+reuse existing groups and images. Marker size selects prepared images and
+updates district text geometry. District-name selection retires only the name
+group. Disable and replacement retire all owned children.
 
 The ordinary-crate and loot roots request an offscreen native composition layer
 and its persistent cache through creation properties. Native inspection confirmed
@@ -66,8 +49,8 @@ component does not establish a layer for an otherwise opaque reference root.
 Only the two static reference trees request this composition. Native moving map
 content and tunnels are not included in either tree; individual markers do not
 request their own composition layers.
-Images own the point coordinates; remaining text and route children still own
-their geometry and localization. Each category keeps its original setting gate.
+Images own the point coordinates. District labels retain their own geometry and
+localization. Each category keeps its original setting gate.
 
 Both feature instances expose a diagnostic-only `diagnostics.begin()` lease to
 the minimap investigation runner. The lease has `apply(controls)`, `snapshot()`

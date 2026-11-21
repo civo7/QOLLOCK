@@ -271,6 +271,8 @@ test(`${id}: repeated native grabs and partitioned inputs with ${cursor ? "curso
         const area = bounds(key), handle = env.find("QOLCustomizeResize_" + key);
         assert.ok(area.width - parseFloat(handle.style.width) * 2 >= 16, "corners leave a central move target");
         assert.ok(area.height - parseFloat(handle.style.height) * 2 >= 16, "corners leave a central move target");
+        const marker = handle.GetChild(0);
+        for (const size of ["width", "height"]) assert.equal(parseFloat(marker.style[size]), Math.min(12, parseFloat(handle.style[size])));
     }
     for (let i = 0; i < 10; i++) {
         // Start from another selection to exercise the native source callback.

@@ -9,7 +9,7 @@
     const layerSettings = {
         ql_minimap_loot: [
             ["ENABLE_MINIMAP_TOUGH_CRATES"], ["ENABLE_MINIMAP_HEALING_SNACKS"], ["ENABLE_MINIMAP_STATUES"],
-            ["ENABLE_MINIMAP_CRATE_ROUTES"], ["MINIMAP_CAMP_NAMES"]
+            ["MINIMAP_CAMP_NAMES"]
         ],
         ql_minimap_runtime: [
             ["ENABLE_MINIMAP_CRATE_OVERLAY"],

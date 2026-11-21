@@ -524,12 +524,12 @@
         for (let i = 0; i < item.handles.length; i++) {
             const handle = item.handles[i], marker = handle.GetChild(0), [x, y] = corners[i];
             // Leave a central move target even when neighbor padding is trimmed.
-            const width = `${Math.max(1, Math.min(24, Math.floor((bounds.width - 16) / 2)))}px`;
-            const height = `${Math.max(1, Math.min(24, Math.floor((bounds.height - 16) / 2)))}px`;
-            for (const panel of [handle, marker]) {
-                QOL_UTILS.SetStyleIfChanged(panel, "width", width);
-                QOL_UTILS.SetStyleIfChanged(panel, "height", height);
-            }
+            const width = Math.max(1, Math.min(24, Math.floor((bounds.width - 16) / 2)));
+            const height = Math.max(1, Math.min(24, Math.floor((bounds.height - 16) / 2)));
+            QOL_UTILS.SetStyleIfChanged(handle, "width", `${width}px`);
+            QOL_UTILS.SetStyleIfChanged(handle, "height", `${height}px`);
+            QOL_UTILS.SetStyleIfChanged(marker, "width", `${Math.min(12, width)}px`);
+            QOL_UTILS.SetStyleIfChanged(marker, "height", `${Math.min(12, height)}px`);
             const dx = desired.x - bounds.x + (x > 0 ? desired.width - bounds.width : 0);
             const dy = desired.y - bounds.y + (y > 0 ? desired.height - bounds.height : 0);
             QOL_UTILS.SetStyleIfChanged(marker, "x", `${Math.round(dx)}px`);

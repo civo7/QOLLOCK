@@ -99,14 +99,14 @@ Customized inventory and souls geometry releases the same LowerLeft/StatsAndMods
 clipping, including the centered 21:9 clamp, without changing native icon clipping
 or the HUD's aspect-ratio dimensions. Reset and owner disable restore it.
 Minimap Location Text has independent offsets, scale and a
-visibility switch. Its native district gate, rotation and content remain intact.
+visibility switch. Its upright label keeps the native district visibility gate and content.
 Base minimap exposes its overall
 opacity and the Minimalist switch; its background opacity appears only while
 that draft mode is enabled, including after history changes.
 
 Minimap objective timers are available in ordinary settings and Base Minimap's
-Content section. Mid Boss, the ordinary buff plate and each bridge plate also
-have independent Customize selections for offsets, scale and opacity. Their
+Content section. Mid Boss and the ordinary buff plate also have independent
+Customize selections for offsets, scale and opacity. Their
 geometry remains relative to the minimap viewport; positive vertical offsets
 move plates upward. Offsets use x/y over fixed docking insets, so distant
 placement cannot consume the plates' layout space. Customized timers can extend
@@ -114,11 +114,8 @@ beyond the minimap through scoped overflow classes; the native map renderer
 retains its clip. Reset, disable and owner replacement release those classes.
 The timer owner applies drafts through its ordinary settings
 hook and retains ownership of content, mode-dependent placement and visibility.
-Map References exposes marker size, route size and layer
-opacity while map-relative coordinates stay attached to the native renderer.
-Camp name controls are absent from the ordinary Minimap tab. Crates and routes
-follow their toggles throughout the match; retired minute-window values in older
-configs no longer suppress them.
+Map References exposes marker size and layer opacity while map-relative coordinates stay attached to the native renderer.
+Camp name controls are absent from the ordinary Minimap tab. Crates follow their toggles throughout the match.
 Inspector panel descriptions are omitted for every selection.
 
 The settings-only modules in `ui/customize/` separate the session, measured geometry,
@@ -707,7 +704,7 @@ The surface audit retains these capability boundaries:
 | Quick Buy | Independent gameplay HUD and open-shop presentation; the shop queue and summary share their settings. |
 | Inherited HUD details | Existing feature/content controls; no invented independent geometry or additional state renderer. |
 | World-target indicators and damage numbers | Their actual size, formatting and opacity controls; no screen offsets. |
-| Other contexts, fixed visuals and diagnostics | Existing contextual controls and owner lifetimes; no fabricated screen-level capabilities. |
+| Performance Overlay | Visibility and opacity of the HUD diagnostics overlay. |
 
 The current metadata audit checks every declared owner against actual manifest
 settings, including multi-toggle children. Tests also make legacy schema access

@@ -31,7 +31,6 @@ function fixture(id) {
             targets[0].style.visibility = "collapse";
         } else {
             Object.assign(owner, { actuallayoutwidth: 180, actuallayoutheight: 24, actualxoffset: 1500, actualyoffset: 950 });
-            owner.style.transform = "rotateZ(-30deg)";
         }
         return { owner, targets, shop };
     };
@@ -215,7 +214,6 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         e.activate("QOLCustomizeCancel"); clock.advance(1200);
         for (const target of geometryTargets) assert.equal(target.style.x, undefined);
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), false, "Cancel releases draft overflow");
-        if (id === "minimapLocation") assert.equal(owner.style.transform, "rotateZ(-30deg)");
         assert.equal(g.MOD_CONFIG[prefix + "X_OFFSET"], 0);
         Q.ui.customize.start(null, { elementId: id });
         e.edit(prefix + "X_OFFSET", 83); e.edit(prefix + "Y_OFFSET", -42); e.edit(prefix + "SCALE", 125);

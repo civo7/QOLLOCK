@@ -132,6 +132,9 @@ test("Customize launcher pairs shortcuts in catalog order and keeps odd groups h
         if (!expected.has(group)) expected.set(group, []);
         expected.get(group).push("QOLCustomizeLaunch_" + element.id);
     }
+    for (const id of ["statlocker", "bridgeBuffLeft", "bridgeBuffRight", "testingTools", "menuLayout", "screenLayout", "deathGames", "reminderCaptions"]) {
+        assert.equal(host.FindChildTraverse("QOLCustomizeLaunch_" + id), null, id);
+    }
     const sections = host.Children().filter(panel => panel.BHasClass("QOLCustomizeSection"));
     assert.equal(sections.length, expected.size);
     let index = 0;
@@ -155,7 +158,7 @@ test("Customize launcher pairs shortcuts in catalog order and keeps odd groups h
 test("Customize tab shortcuts open feature scopes, including Quick Buy", () => {
     const env = load(), g = env.global;
     g.QOL.ui.window.setOpen(true); env.clock.advance(500);
-    for (const id of ["healthbar", "topBar", "quickbuy", "keyboard", "testingTools"]) {
+    for (const id of ["healthbar", "topBar", "quickbuy", "keyboard", "minimapLocation"]) {
         g.QOL.ui.window.setActiveTabAndRefresh("Customize"); env.clock.advance(300);
         const shortcut = env.em.FindChildTraverse("QOLCustomizeLaunch_" + id);
         assert.ok(shortcut, id);

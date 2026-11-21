@@ -21,6 +21,18 @@ const sampleChanges = {
 const plain = value => JSON.parse(JSON.stringify(value));
 const frozenCode = "[QOL-4-0-5-C]:UQGsA2lm9DIYHLkBkAMBkAMBlAIJhgIEDTVpmAEBHwGEAQEfSREADTIsEOACqQK8AQGG_YcQWAA0BIAB7StP9w";
 
+test("retired crate route fields decode without returning to current settings", () => {
+    const { global: g } = load();
+    const oldCode = "[QOL-4-0-5-C]:UQHsA7CW5yMD8A0IDWSvbcXv";
+    const payload = g.QOL.persistence.fromBase64Url(oldCode.split(":")[1]);
+    assert.equal(g.QOL.settingsCode.deserialize(payload).ENABLE_MINIMAP_CRATE_ROUTES, 1);
+    const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(oldCode);
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig.ENABLE_MINIMAP_TOUGH_CRATES, 1);
+    assert.equal(Object.hasOwn(imported.candidateConfig, "ENABLE_MINIMAP_CRATE_ROUTES"), false);
+    assert.equal(Object.hasOwn(imported.candidateConfig, "MINIMAP_ROUTE_SCALE"), false);
+});
+
 test("published Stat Bonuses codes import unrelated settings without reviving retired controls", () => {
     const { global: g } = load();
     const code = "[QOL-4-0-5-C]:UQHMA5nicYsHogMEMC40NYIEBDIuNzO8AQFkAaoLAZ8GxAOIpJEu";
@@ -59,7 +71,7 @@ test("production clipboard export is short and decodes the complete supplied con
     const { global: g, hud } = load();
     const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(code.startsWith("[QOL-4-0-5-C]:"), "old clients must not mistake new codes for legacy binary");
+    assert.ok(code.startsWith("[QOL-4-1-0]:"), "clipboard codes advertise the mod release");
     assert.ok(code.length <= 120, `Expected <=120 characters, received ${code.length}`);
     const payload = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
     assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload, "4.0.5")), config);
@@ -111,7 +123,9 @@ test("new-code corruption, truncation and appended data reject before changing l
         assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(invalid).ok, false);
         assert.deepEqual(plain(g.MOD_CONFIG), before);
     }
-    assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code + "!").ok, false);
+    for (const invalid of [code + "!", "text " + code, code.replace(":", ""), code + "="]) {
+        assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(invalid).ok, false);
+    }
 });
 
 test("reference snapshots survive default changes, appended settings and later release tags", () => {

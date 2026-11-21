@@ -14,7 +14,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    const EXPORT_TOKEN_REGEX = /\[QOL-([0-9]+-[0-9]+-[0-9]+)(-C)?\]:?([A-Za-z0-9_-]+)/i;
+    const EXPORT_TOKEN_REGEX = /\[QOL-([0-9]+-[0-9]+-[0-9]+)(-C)?\](:?)([A-Za-z0-9_-]+)/i;
 
     const isAlive = Q.core.panel.isAlive;
 
@@ -426,23 +426,17 @@
         const tokenMatch = normalized.match(EXPORT_TOKEN_REGEX);
         if (!tokenMatch) return result;
 
-        const schemaSemver = String(tokenMatch[1] || "").replace(/-/g, ".");
-        if (!schemaSemver) {
-            return result;
-        }
-
-        const isSettingsCode = !!tokenMatch[2];
-        const encodedPayload = String(tokenMatch[3] || "");
-        if (!encodedPayload) return result;
+        const [token, version, legacyCodeMarker, separator, encodedPayload] = tokenMatch;
+        const schemaSemver = version.replace(/-/g, ".");
 
         try {
             const payload = Q.persistence.fromBase64Url(encodedPayload);
-            if (isSettingsCode && (!Q.settingsCode?.isPayload(payload) ||
-                !/^\[QOL-[0-9]+-[0-9]+-[0-9]+-C\]:[A-Za-z0-9_-]+$/i.test(normalized) ||
+            const isSettingsCode = Q.settingsCode?.isPayload(payload);
+            if (legacyCodeMarker && !isSettingsCode) return result;
+            if (isSettingsCode && (!separator || token !== normalized ||
                 Q.persistence.toBase64Url(payload) !== encodedPayload)) return result;
-            if (!isSettingsCode && Q.settingsCode?.isPayload(payload)) return result;
             result.parsedConfig = Q.persistence.deserializeSettings(payload, schemaSemver);
-            result.source = payload.charAt(0) === "{" ? "json" : Q.settingsCode?.isPayload(payload) ? "settingsCode" : "legacyCompact";
+            result.source = isSettingsCode ? "settingsCode" : payload.charAt(0) === "{" ? "json" : "legacyCompact";
             result.schemaVersion = isSettingsCode ? globalThis.QOL_SCHEMA_SEMVER : schemaSemver;
         } catch (error) {
             result.requiresUpdate = error.code === "unsupported-settings-code";

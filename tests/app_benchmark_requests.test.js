@@ -169,9 +169,9 @@ test("FPS layer trials use the App lease, reconcile owners and reject retired co
     request("fps_expanded_layers");
     assert.equal(scan.configuration.baseline.ENABLE_MINIMAP_STATUES, 1);
     const expected = scan.configuration.apply({ ENABLE_MINIMAP_STATUES: 0, ENABLE_MINIMAP_TOUGH_CRATES: 0,
-        ENABLE_MINIMAP_HEALING_SNACKS: 0, ENABLE_MINIMAP_CRATE_ROUTES: 0, MINIMAP_CAMP_NAMES: 0 });
+        ENABLE_MINIMAP_HEALING_SNACKS: 0, MINIMAP_CAMP_NAMES: 0 });
     assert.equal(Q.core.ConfigAdapter.exportToFlat().ENABLE_MINIMAP_STATUES, 0);
-    assert.equal(g.State.lastConfig.ENABLE_MINIMAP_CRATE_ROUTES, 0);
+    assert.equal(g.State.lastConfig.ENABLE_MINIMAP_HEALING_SNACKS, 0);
     assert.equal(expected.includes("ql_minimap_loot"), false);
     assert.equal(Q.core.FeatureRegistry.isEnabled("ql_minimap_loot"), false);
     scan.configuration.apply({});

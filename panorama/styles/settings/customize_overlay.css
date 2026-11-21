@@ -675,12 +675,10 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 
 .QOLCustomizeResizeMarker
 {
-	align: left top;
-	width: 24px;
-	height: 24px;
-	border-right: 2px solid #66cc99;
-	border-bottom: 2px solid #66cc99;
-	background-color: #121816;
+	align: right bottom;
+	border-right: 2px solid #a5f0ca;
+	border-bottom: 2px solid #a5f0ca;
+	background-color: transparent;
 }
 
 .QOLCustomizeOverlay .QOLCustomizeFrame.SmallTarget.Selected.Capturing
@@ -795,7 +793,7 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 
 .QOLCustomizeResize:hover .QOLCustomizeResizeMarker
 {
-	background-color: #66cc99;
+	border-color: #f2fff8;
 }
 
 .QOLCustomizeResize.TopLeft
@@ -805,10 +803,11 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 
 .QOLCustomizeResizeMarker.TopLeft
 {
+	align: left top;
 	border-right: 0px;
 	border-bottom: 0px;
-	border-left: 2px solid #66cc99;
-	border-top: 2px solid #66cc99;
+	border-left: 2px solid #a5f0ca;
+	border-top: 2px solid #a5f0ca;
 }
 
 .QOLCustomizeResize.TopRight
@@ -818,8 +817,9 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 
 .QOLCustomizeResizeMarker.TopRight
 {
+	align: right top;
 	border-bottom: 0px;
-	border-top: 2px solid #66cc99;
+	border-top: 2px solid #a5f0ca;
 }
 
 .QOLCustomizeResize.BottomLeft
@@ -829,8 +829,9 @@ CitadelHudEscapeMenu.QOLCustomizeActive
 
 .QOLCustomizeResizeMarker.BottomLeft
 {
+	align: left bottom;
 	border-right: 0px;
-	border-left: 2px solid #66cc99;
+	border-left: 2px solid #a5f0ca;
 }
 
 .QOLCustomizeTools > .ModalInstructions,

@@ -59,18 +59,10 @@
             fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true)] },
         ...[
             ["midBossTimer", "Mid Boss Timer", "Rejuv", "MINIMAP_MID_BOSS_", "ENABLE_MINIMAP_REJUV_TIMER"],
-            ["buffTimer", "Buff Timer", "Buff", "MINIMAP_BUFF_", "ENABLE_MINIMAP_BUFF_TIMER"],
-            ["bridgeBuffLeft", "Left Bridge Buff Timer", "BuffBridgeLeft", "MINIMAP_BRIDGE_LEFT_", "ENABLE_MINIMAP_BUFF_TIMER"],
-            ["bridgeBuffRight", "Right Bridge Buff Timer", "BuffBridgeRight", "MINIMAP_BRIDGE_RIGHT_", "ENABLE_MINIMAP_BUFF_TIMER"]
+            ["buffTimer", "Buff Timer", "Buff", "MINIMAP_BUFF_", "ENABLE_MINIMAP_BUFF_TIMER"]
         ].map(([id, name, suffix, prefix, enable]) => ({ id, name, group: "Minimap",
-            path: [...mapPath, "QOLMinimapTimersRoot", ...(["midBossTimer", "buffTimer"].includes(id) ? ["QOLMinimapDockedTimers"] : []), "QOLMinimap" + suffix + "Timer"],
-            resolve(hud) {
-                const root = C.findPath(hud, [...mapPath, "QOLMinimapTimersRoot"]);
-                const owner = id === "midBossTimer" || id === "buffTimer" ? QOL.core.panel.findChild(root, "QOLMinimapDockedTimers") : root;
-                return QOL.core.panel.findChild(owner, "QOLMinimap" + suffix + "Timer");
-            },
-            available: (_hud, config) => id === "midBossTimer" ||
-                (id === "buffTimer" ? Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) !== 1 : Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) === 1),
+            path: [...mapPath, "QOLMinimapTimersRoot", "QOLMinimapDockedTimers", "QOLMinimap" + suffix + "Timer"],
+            available: (_hud, config) => id === "midBossTimer" || Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) !== 1,
             fields: [toggle(enable),
                 t(id === "midBossTimer" ? "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS" : "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", id === "midBossTimer" ? "On Mid Boss" : "On Bridge"),
                 ...geometry(prefix, true), opacity(prefix)]
@@ -81,10 +73,10 @@
                 const renderer = C.findPath(hud, [...mapPath, "HudMinimapContainer", "hud_minimap"]);
                 return QOL.core.panel.findChild(renderer, "QOLMinimapLootRoot") || QOL.core.panel.findChild(renderer, "minimap_overlay_root");
             }, fields: [
-                f("MINIMAP_LOOT_MARKER_SCALE", "Marker Size"), opacity("MINIMAP_LOOT_"), f("MINIMAP_ROUTE_SCALE", "Route Size"),
+                f("MINIMAP_LOOT_MARKER_SCALE", "Marker Size"), opacity("MINIMAP_LOOT_"),
                 ...[["ENABLE_MINIMAP_CRATE_OVERLAY", "Show Crates"], ["ENABLE_MINIMAP_TOUGH_CRATES", "Tough Crates"],
                     ["ENABLE_MINIMAP_HEALING_SNACKS", "Healing Snacks"], ["ENABLE_MINIMAP_STATUES", "Statues"],
-                    ["ENABLE_MINIMAP_CRATE_ROUTES", "Crate Routes"], ["ENABLE_MINIMAP_REM_TUNNELS", "Rem Tunnels"]].map(([key, label]) => t(key, label)),
+                    ["ENABLE_MINIMAP_REM_TUNNELS", "Rem Tunnels"]].map(([key, label]) => t(key, label)),
                 f("MINIMAP_REM_TUNNELS_OPACITY", "Tunnel Opacity", null, { when: session => Number(session.value("ENABLE_MINIMAP_REM_TUNNELS")) === 1 }),
                 f("MINIMAP_CAMP_NAMES", "Camp Names", null, { hidden: true })
             ] },

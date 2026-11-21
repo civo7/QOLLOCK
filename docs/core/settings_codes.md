@@ -13,9 +13,9 @@ browser compression API or new dependency.
   `QOL.persistence.serializeSettingsCode` produce binary clipboard payloads.
 - `QOL_CODEC.DeserializeSettings` and both adapters read JSON envelopes, settings
   codes and historical binary payloads.
-- The Config tab writes `[QOL-<schema-with-dashes>-C]:<Base64Url>`. The `-C`
-  discriminator prevents older clients from interpreting it as historical data.
-  Old tokens without `-C` remain accepted through their existing readers.
+- The Config tab writes `[QOL-<mod-version-with-dashes>]:<Base64Url>`. The
+  decoded payload identifies its format. Earlier settings codes with a `-C`
+  suffix and historical JSON and compact tokens remain readable.
 
 ## Permanent dictionary
 
