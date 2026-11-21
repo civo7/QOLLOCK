@@ -15,11 +15,15 @@ HUD, profile-card and profile-page images use the current Deadlock API
 `/v1/players/{account_id}/rank/image?format=webp` endpoint. Its badge reflects the
 latest ranked match rather than a prediction; the former `rank-predict/image`
 route is a deprecated alias. Rank-image loading remains native and asynchronous.
-When both native TopBar rosters contain six distinct, resolved accounts,
-`SHOW_RANK_TOPBAR` also enables the team average badges on the scoreboard. Each
-badge uses the API's `/v1/players/rank/image` endpoint with the sorted team roster
+Team Average Rank sits below Show Player Ranks in HUD → Top Bar. The master
+toggle enables rank collection. The individual Top Bar and Team Average Rank
+toggles control their respective badges independently. Each average badge uses
+the API's `/v1/players/rank/image` endpoint with the sorted team roster
 and refreshes when that roster changes. The mod hides both averages while either
 roster is incomplete. The API averages the accounts for which it has ranked data.
+Customize → Team Average Rank moves and scales both badges as a pair relative
+to the Top Bar. Enabling that surface in the selected draft previews local
+images without opening player cards or requesting rank images.
 
 Show Rank reads the current TopBar roster through the native team/player
 containers and discovers escape-menu `CitadelPlayersListEntry` panels under

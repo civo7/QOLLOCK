@@ -492,7 +492,11 @@
         ["SHOP_QUICKBUY_X_OFFSET",0],
         ["SHOP_QUICKBUY_Y_OFFSET",0],
         ["SHOP_QUICKBUY_SCALE",100],
-        ["SHOP_QUICKBUY_OPACITY",1]
+        ["SHOP_QUICKBUY_OPACITY",1],
+        ["SHOW_RANK_TEAM_AVERAGE",0],
+        ["TEAM_AVERAGE_RANK_X_OFFSET",0],
+        ["TEAM_AVERAGE_RANK_Y_OFFSET",0],
+        ["TEAM_AVERAGE_RANK_SCALE",100]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     const keys = new Set(dictionary.map(entry => entry[0]));

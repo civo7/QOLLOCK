@@ -8,10 +8,23 @@
     const imageUrl = account => API_URL + account + "/rank/image?format=webp";
     const nameKey = name => String(name || "").toLowerCase().split("%").join("%25").split("|").join("%7C");
     const teams = ["TeamFriendly", "TeamEnemy"];
+    const sampleBadge = "s2r://panorama/images/ranked/badges/rank0/badge_sm_psd.vtex";
+    const isPreview = hud => QOL.presentation.preview.selected(hud, "teamAverageRank");
 
     QOL.core.FeatureRegistry.register({
         id: "ql_showrank", enableKey: "SHOW_RANK", enabledByDefault: false,
-        settings: [{ key: "SHOW_RANK", type: "toggle" }, { key: "SHOW_RANK_TOPBAR", type: "toggle" }],
+        isEnabled(cfg) {
+            return Number(cfg.SHOW_RANK) === 1 ||
+                (Number(cfg.SHOW_RANK_TEAM_AVERAGE) === 1 && isPreview(QOL.core.panel.findHud($.GetContextPanel())));
+        },
+        settings: [
+            { key: "SHOW_RANK", type: "toggle" },
+            { key: "SHOW_RANK_TOPBAR", type: "toggle" },
+            { key: "SHOW_RANK_TEAM_AVERAGE", type: "toggle" },
+            { key: "TEAM_AVERAGE_RANK_X_OFFSET", type: "slider" },
+            { key: "TEAM_AVERAGE_RANK_Y_OFFSET", type: "slider" },
+            { key: "TEAM_AVERAGE_RANK_SCALE", type: "slider" }
+        ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, S = QOL.core.Scheduler;
             const topResolver = QOL.panelCache.createIdResolver("TopBar", { retryMs: 500, ownerPath: [{ className: "HudCore" }] });
@@ -21,10 +34,11 @@
             });
             let root = null, doc = null, model = null, loop = null, deferred = null;
             let enabled = false, lifecycle = 0, generation = "", probeSerial = 0, probe = null;
-            let hideout = false, scoreboardOpen = false, ranksDirty = false;
+            let hideout = false, scoreboardOpen = false, ranksDirty = false, showingSample = false;
             let rankByHero = new Map(), rankByName = new Map();
             const rows = new Map(), players = new Map();
             const averages = teams.map(() => ({ panel: null, url: "" }));
+            const averageStyles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true });
 
             function parent(panel) { try { return P.isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; } }
             function belongs(panel, owner) {
@@ -39,9 +53,15 @@
             function rowDetails(main) {
                 return P.findChildByClass(main, "Details");
             }
-            function readRowIdentity(main) {
-                const details = rowDetails(main);
+            function readRowIdentity(details) {
                 return { name: text(P.findChildByClass(details, "PlayerName")), hero: text(P.findChildByClass(details, "PlayerHeroHidden")) };
+            }
+            function readTopIdentity(source, main) {
+                const details = P.findChildByClass(main, "PlayerInfoContainer");
+                return {
+                    name: text(P.findChildByClass(details, "PlayerName")) || text(P.findChildByClass(source, "AlwaysPlayerName")),
+                    hero: text(P.findChildByClass(source, "HeroNameHidden")) || text(P.findChildByClass(details, "HeroName"))
+                };
             }
             function makeRecord(source) {
                 return { source, identity: null, account: "", failed: false, base: null, overlay: null, accountLabel: null, imageAccount: "" };
@@ -58,23 +78,21 @@
             function refreshRecord(record, isRow) {
                 const source = record.source;
                 const main = isRow ? P.findChild(source, "MainContents") : P.findChild(source, "PlayerNameNWContainer");
-                const details = isRow ? rowDetails(main) : P.findChildByClass(main, "PlayerInfoContainer");
                 const owner = isRow ? main : P.findChildByClass(P.findChild(P.findChild(source, "PlayerDetailsContainer"), "HeroContents"), "HeroInnerContent");
                 const suffix = isRow ? "" : "TopBar";
                 const base = P.findChild(owner, "RankPredictionBadge" + suffix);
                 const overlay = P.findChild(owner, "RankPredictionBadge" + suffix + "Overlay");
+                const details = isRow ? rowDetails(main) : null;
                 const accountLabel = isRow ? P.findChildByClass(details, "PlayerAccountHidden") : P.findChildByClass(main, "PlayerAccountHiddenTopBar");
-                const name = text(P.findChildByClass(details, "PlayerName")) || (!isRow ? text(P.findChildByClass(source, "AlwaysPlayerName")) : "");
-                const hero = isRow ? text(P.findChildByClass(details, "PlayerHeroHidden")) :
-                    text(P.findChildByClass(source, "HeroNameHidden")) || text(P.findChildByClass(details, "HeroName"));
+                const identity = isRow ? readRowIdentity(details) : readTopIdentity(source, main);
                 if (base !== record.base || overlay !== record.overlay || accountLabel !== record.accountLabel) {
                     clearPresentation(record);
                     record.base = base; record.overlay = overlay; record.accountLabel = accountLabel;
                 }
-                if (!record.identity || name !== record.identity.name || hero !== record.identity.hero) {
+                if (!record.identity || identity.name !== record.identity.name || identity.hero !== record.identity.hero) {
                     clearPresentation(record);
                     if (isRow && record.account) ranksDirty = true;
-                    record.identity = { name, hero }; record.account = ""; record.failed = false;
+                    record.identity = identity; record.account = ""; record.failed = false;
                     if (probe?.record === record) abortProbe();
                 }
             }
@@ -166,11 +184,15 @@
                 if (byName && (!hero || !byName.identity.hero || byName.identity.hero.toLowerCase() === hero)) return byName.account;
                 return "";
             }
-            function updateAverages(top, rosters) {
+            function updateAverages(top, rosters = [], preview = false) {
                 const owner = P.findChild(top, "QOLRankTeamAverages");
+                if (!owner && averages.every(state => !state.panel) && averageStyles.isReleased()) return;
+                averageStyles.retain(owner ? [owner] : []);
+                if (P.isAlive(owner)) averageStyles.apply(owner, model.averageStyles, { QOLRankAveragePreview: preview });
                 let accounts = null;
-                if (P.isAlive(owner) && rosters.every(roster => roster.length === 6)) {
-                    const sides = rosters.map(roster => roster.map(player => players.get(player)?.account));
+                if (!preview && P.isAlive(owner) && rosters.length === teams.length && rosters.every(roster => roster.length === 6)) {
+                    const sides = rosters.map(roster => roster.map(player => players.get(player)?.account ??
+                        playerRank(readTopIdentity(player, P.findChild(player, "PlayerNameNWContainer")))));
                     if (sides.every(side => side.every(Boolean)) && new Set(sides.flat()).size === 12) accounts = sides;
                 }
                 for (const [i, state] of averages.entries()) {
@@ -181,7 +203,9 @@
                         state.panel = panel; state.url = "";
                     }
                     if (!P.isAlive(panel)) continue;
-                    const url = accounts ? API_URL + "rank/image?account_ids=" + accounts[i].sort().join(",") + "&format=webp" : "";
+                    let url = "";
+                    if (preview) url = sampleBadge;
+                    else if (accounts) url = API_URL + "rank/image?account_ids=" + accounts[i].sort().join(",") + "&format=webp";
                     if (url !== state.url) {
                         P.setClass(panel, "ShowRankVisible", false);
                         panel.SetImage(url);
@@ -235,11 +259,11 @@
                 if (!probe) return;
                 const source = probe.record.source;
                 const list = listResolver.resolve(escapeResolver.resolve(root));
-                if (P.findHud($.GetContextPanel()) !== root || !isOpen() || settingsOpen() || isHideout() || !P.isAlive(list) || !belongs(source, list) ||
+                if (P.findHud($.GetContextPanel()) !== root || !model.showRanks || isPreview(root) || !isOpen() || settingsOpen() || isHideout() || !P.isAlive(list) || !belongs(source, list) ||
                     attr(doc, "qol_sr_probe_token") !== probe.token || P.findChild(source, "MainContents") !== probe.main) {
                     abortProbe(); return;
                 }
-                const identity = readRowIdentity(probe.main);
+                const identity = readRowIdentity(rowDetails(probe.main));
                 if (identity.name !== probe.name || identity.hero !== probe.hero) { abortProbe(); return; }
                 const account = attr(doc, "qol_sr_probe_result_token") === probe.token ? U.ParseAccountId(attr(doc, "qol_sr_probe_account")) : "";
                 if (account || U.PerfNowMs() >= probe.deadline) { finishProbe(account, !account); return; }
@@ -247,13 +271,13 @@
             }
             const pending = row => !row.account && !row.failed && P.isAlive(row.accountLabel) && !!row.identity.name;
             function startNextProbe() {
-                if (probe || !enabled || P.findHud($.GetContextPanel()) !== root || !isOpen() || settingsOpen() || isHideout()) return;
+                if (probe || !enabled || !model.showRanks || isPreview(root) || P.findHud($.GetContextPanel()) !== root || !isOpen() || settingsOpen() || isHideout()) return;
                 const record = Array.from(rows.values()).find(pending);
                 if (!record) return;
                 const list = listResolver.resolve(escapeResolver.resolve(root));
                 const main = P.findChild(record.source, "MainContents");
                 if (!P.isAlive(list) || !belongs(record.source, list) || !P.isAlive(main)) return;
-                const identity = readRowIdentity(main);
+                const identity = readRowIdentity(rowDetails(main));
                 if (identity.name !== record.identity.name || identity.hero !== record.identity.hero) return;
                 const token = generation + ":" + lifecycle + ":" + (++probeSerial);
                 probe = { record, main, token, ...identity, deadline: U.PerfNowMs() + 2000 };
@@ -272,7 +296,7 @@
                 for (const record of [...rows.values(), ...players.values()]) {
                     clearPresentation(record); record.account = ""; record.failed = false;
                 }
-                updateAverages(null, []);
+                updateAverages(null);
             }
             function update() {
                 if (!enabled || !model) return;
@@ -285,7 +309,14 @@
                     scoreboardOpen = false; hideout = false;
                 }
                 if (!P.isAlive(root) || !P.isAlive(doc)) return;
-                P.setClass(root, "HideShowRankTopBar", !model.topbar);
+                P.setClass(root, "HideShowRankTopBar", !model.showRanks || !model.topbar);
+                showingSample = model.teamAverage && isPreview(root);
+                if (showingSample) {
+                    if (probe || deferred) abortProbe();
+                    updateAverages(topResolver.resolve(root), [], true);
+                    return;
+                }
+                if (!model.showRanks) { updateAverages(null); return; }
                 const inHideout = isHideout();
                 if (inHideout && !hideout) resetGeneration();
                 hideout = inHideout;
@@ -299,33 +330,46 @@
                     if (!probe && !deferred && !settingsOpen() && Array.from(rows.values()).some(pending)) defer(startNextProbe, scoreboardOpen ? 0.1 : 0.2);
                 } else if (probe || deferred) abortProbe();
                 scoreboardOpen = open;
-                if (!model.topbar) {
-                    reconcile(players, [], false);
-                    updateAverages(null, []);
-                    return;
-                }
-                const top = topResolver.resolve(root);
+                const top = model.topbar || model.teamAverage ? topResolver.resolve(root) : null;
                 const container = P.findChild(top, "TeamsContainer");
-                const rosters = teams.map(id => teamPlayers(container, id));
-                reconcile(players, rosters.flat(), false);
+                const rosters = container ? teams.map(id => teamPlayers(container, id)) : [];
+                reconcile(players, model.topbar ? rosters.flat() : [], false);
                 for (const record of players.values()) {
                     record.account = playerRank(record.identity);
                     render(record, true);
                 }
-                updateAverages(top, rosters);
+                updateAverages(model.teamAverage ? top : null, rosters);
+            }
+            function onPreviewChanged() {
+                if (model && (model.teamAverage && isPreview(root)) !== showingSample) update();
             }
             function refreshSettings() {
-                model = { topbar: Number(ctx.config.view().SHOW_RANK_TOPBAR) === 1 };
+                const cfg = ctx.config.view();
+                const x = QOL.settings.readNumber("TEAM_AVERAGE_RANK_X_OFFSET", cfg.TEAM_AVERAGE_RANK_X_OFFSET);
+                const y = QOL.settings.readNumber("TEAM_AVERAGE_RANK_Y_OFFSET", cfg.TEAM_AVERAGE_RANK_Y_OFFSET);
+                const scale = QOL.settings.readNumber("TEAM_AVERAGE_RANK_SCALE", cfg.TEAM_AVERAGE_RANK_SCALE);
+                const averageStyles = {};
+                if (x) averageStyles.x = x + "px";
+                if (y) averageStyles.y = -y + "px";
+                if (scale !== 100) averageStyles.uiScale = scale + "%";
+                model = { showRanks: Number(cfg.SHOW_RANK) === 1, topbar: Number(cfg.SHOW_RANK_TOPBAR) === 1,
+                    teamAverage: Number(cfg.SHOW_RANK_TEAM_AVERAGE) === 1, averageStyles };
                 update();
             }
             return {
-                onEnable() { enabled = true; lifecycle++; refreshSettings(); loop = S.createPollLoop(update, 0.5, ctx.id); },
+                onEnable() {
+                    enabled = true; lifecycle++;
+                    refreshSettings();
+                    ctx.events.on("presentation:preview_changed", onPreviewChanged);
+                    loop = S.createPollLoop(update, 0.5, ctx.id);
+                },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     enabled = false; lifecycle++;
+                    ctx.events.off("presentation:preview_changed", onPreviewChanged);
                     if (loop) { loop.stop(); loop = null; }
                     abortProbe(); clearPublication();
-                    updateAverages(null, []);
+                    updateAverages(null);
                     for (const record of [...rows.values(), ...players.values()]) releaseRecord(record);
                     rows.clear(); players.clear();
                     P.setClass(root, "HideShowRankTopBar", true);

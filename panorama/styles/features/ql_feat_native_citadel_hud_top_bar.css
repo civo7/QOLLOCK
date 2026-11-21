@@ -1450,7 +1450,8 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	visibility: collapse;
 }
 
-.gScoreboardOpen #QOLRankTeamAverages {
+.gScoreboardOpen #QOLRankTeamAverages,
+#QOLRankTeamAverages.QOLRankAveragePreview {
 	visibility: visible;
 }
 

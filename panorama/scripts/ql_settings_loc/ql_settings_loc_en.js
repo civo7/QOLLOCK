@@ -852,6 +852,8 @@
     "Show Debuffs": "Show Debuffs",
     "Show Overlay": "Show Overlay",
     "Show Player Ranks": "Show Player Ranks",
+    "Team Average Rank": "Team Average Rank",
+    "Show each team's average rank on the scoreboard (requires Show Player Ranks).": "Show each team's average rank on the scoreboard (requires Show Player Ranks).",
     "Show active buffs/debuffs (firerate, slow, antiheal...) vertically next to the crosshair": "Show active buffs/debuffs (firerate, slow, antiheal...) vertically next to the crosshair",
     "Show full feature breakdown in console every 5s.": "Show full feature breakdown in console every 5s.",
     "Show negative modifiers (slow, antiheal, fire rate reduction...) next to the crosshair.": "Show negative modifiers (slow, antiheal, fire rate reduction...) next to the crosshair.",

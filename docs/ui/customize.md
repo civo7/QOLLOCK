@@ -553,6 +553,8 @@ undo history. Runtime owners may keep a representative sample while selected:
 purchase notifications use the production purchase-row tree in their central
 or per-hero container; Reload uses its owned countdown label; Basic/Advanced
 item cooldowns use owned sample content under their actual geometry owner.
+Team Average Rank uses local badge images on its scoreboard panel while the
+enabled surface is selected, including when the Show Player Ranks master is off.
 Active Stats retains its ordinary rows across the Escape/scoreboard gate and
 uses a neutral row when empty; Unsecured Souls retains an owned sample when
 there is no native amount. Keyboard retains its real binding panels across the

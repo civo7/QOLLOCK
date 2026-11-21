@@ -155,12 +155,15 @@ test("team average rank requires two complete, distinct and current native roste
     const average = range => "https://api.deadlock-api.com/v1/players/rank/image?account_ids=" + range + "&format=webp";
     const first = average("100,101,102,103,104,105"), second = average("106,107,108,109,110,111");
     openRanks(env, accounts);
-    env.hud.clock.advance(1000);
-    assert.deepEqual(friendly.images, []);
+    env.hud.clock.advance(4500);
+    assert.deepEqual(friendly.images, [], "the old Top Bar preference does not enable averages");
     assert.deepEqual(enemy.images, []);
-    env.hud.clock.advance(3500);
+    assert.equal(roster[0].top.overlay.currentImage, rankUrl("100"));
+    env.config({ SHOW_RANK_TEAM_AVERAGE: 1, SHOW_RANK_TOPBAR: 0 });
+    env.hud.clock.advance(1000);
     assert.deepEqual(friendly.images, [first]);
     assert.deepEqual(enemy.images, [second]);
+    assert.equal(roster[0].top.overlay.currentImage, "", "team averages can display without individual badges");
     env.hud.root.RemoveClass("ShowEscapeMenu");
     env.hud.clock.advance(3000);
     assert.deepEqual(friendly.images, [first], "a stable roster does not reload its image");
@@ -173,9 +176,45 @@ test("team average rank requires two complete, distinct and current native roste
     roster[0].top.nameLabel.text = "Player0";
     env.hud.clock.advance(500);
     assert.equal(friendly.currentImage, first);
-    env.config({ SHOW_RANK_TOPBAR: 0 });
+    env.config({ SHOW_RANK_TEAM_AVERAGE: 0, SHOW_RANK_TOPBAR: 1 });
     assert.equal(friendly.currentImage, "");
     assert.equal(enemy.currentImage, "");
+    assert.equal(roster[0].top.overlay.currentImage, rankUrl("100"));
+});
+
+test("team average Customize renders local badges with the master off and releases its draft", () => {
+    const env = fixture(), top = topPlayer(env, "Alice").top;
+    row(env, "Alice");
+    const layer = env.add(top, "QOLRankTeamAverages");
+    const friendly = env.add(layer, "QOLRankAverageTeamFriendly", [], "Image");
+    const enemy = env.add(layer, "QOLRankAverageTeamEnemy", [], "Image");
+    env.hud.clock.advance(1000);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_showrank"), false);
+    let activations = 0;
+    env.hud.sandbox.onEvent("Activated", () => activations++);
+    env.hud.root.AddClass("ShowEscapeMenu");
+    env.hud.root.AddClass("QOLCustomizeActive");
+    const preview = env.Q.presentation.preview;
+    const stamp = env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot());
+    preview.write(env.hud.root, { SHOW_RANK_TEAM_AVERAGE: 1, TEAM_AVERAGE_RANK_X_OFFSET: 62,
+        TEAM_AVERAGE_RANK_Y_OFFSET: 18, TEAM_AVERAGE_RANK_SCALE: 125 }, "team-test", stamp, "teamAverageRank");
+    env.hud.clock.advance(500);
+    assert.equal(preview.ack(env.hud.root), "team-test");
+    assert.equal(layer.BHasClass("QOLRankAveragePreview"), true);
+    assert.deepEqual(friendly.images, ["s2r://panorama/images/ranked/badges/rank0/badge_sm_psd.vtex"]);
+    assert.deepEqual(enemy.images, friendly.images);
+    assert.equal(layer.style.x, "62px"); assert.equal(layer.style.y, "-18px");
+    assert.equal(layer.style.uiScale, "125%");
+    assert.equal(activations, 0, "a local preview does not start account probes");
+    assert.equal(env.hud.sandbox.global.State.lastConfig.SHOW_RANK_TEAM_AVERAGE, 0);
+    preview.clear(env.hud.root, "team-test");
+    env.hud.clock.advance(500);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_showrank"), false);
+    assert.equal(layer.BHasClass("QOLRankAveragePreview"), false);
+    assert.equal(friendly.currentImage, ""); assert.equal(enemy.currentImage, "");
+    assert.equal(layer.style.x, undefined); assert.equal(layer.style.y, undefined);
+    assert.equal(layer.style.uiScale, undefined);
+    assert.deepEqual(env.hud.clock.errors, []);
 });
 
 test("rank badges follow alive roster replacement and reused player identity", () => {

@@ -852,6 +852,8 @@
     "Show Debuffs": "Показать дебаффы",
     "Show Overlay": "Показать оверлей",
     "Show Player Ranks": "Показать ранги игроков",
+    "Team Average Rank": "Средний ранг команд",
+    "Show each team's average rank on the scoreboard (requires Show Player Ranks).": "Показывает средний ранг каждой команды на Tab. Требуется «Показать ранги игроков».",
     "Show active buffs/debuffs (firerate, slow, antiheal...) vertically next to the crosshair": "Показывает активные баффы/дебаффы (скорострельность, замедление, антихил...) вертикально рядом с прицелом",
     "Show full feature breakdown in console every 5s.": "Показывать полную разбивку по функциям в консоли каждые 5 с.",
     "Show negative modifiers (slow, antiheal, fire rate reduction...) next to the crosshair.": "Показывает отрицательные модификаторы (замедление, антихил, снижение скорострельности...) рядом с прицелом.",
