@@ -526,8 +526,8 @@ dormant coordinates.
 Better Unsecured Souls presents its vertical offset as up-positive relative to
 the configured default; storage and runtime retain the existing raw coordinate.
 
-Shop and Recent Purchases selections use the maintainer-verified
-`citadel_open_hero_sheet` toggle through the existing settings console dispatcher.
+Shop, Shop Stats, Recent Purchases and Quick Buy in Shop selections use the
+maintainer-verified `citadel_open_hero_sheet` toggle through the existing settings console dispatcher.
 The shared selection handler covers gameplay-section actions, Customize shortcuts
 and the full editor catalog. Reselection does not toggle again. Leaving these
 selections or ending the session closes a shop opened by that session; an already

@@ -67,6 +67,7 @@ const SETTING_CREATED_BY_BY_CONFIG = {
     RECENT_PURCHASES_PANEL_OPACITY: "bytenode",
     ENABLE_SHOW_BUILD_ID: "0xluc4s",
     ENABLE_SHOW_BUILD_ID_TITLE: "0xluc4s",
+    ENABLE_BETTER_BUILDS: "paul lock",
     ENABLE_MINIMALISTIC_PAUSE: "Predi",
     ENABLE_DL4D_REMINDERS: "oGeorge",
     DL4D_VOLUME: "oGeorge",
@@ -122,6 +123,7 @@ const SETTING_CREATED_BY_BY_LABEL = {
 };
 const SECTION_CREATED_BY_BY_TITLE = {
     "Active Stats": "Predi",
+    "Better Builds": "paul lock",
     "Player Stats": "Predi"
 };
 const SETTING_DESCRIPTION_OVERRIDE_BY_CONFIG = {
@@ -137,6 +139,7 @@ const SETTING_DESCRIPTION_OVERRIDE_BY_CONFIG = {
     "ENABLE_SHOP_RECENT_PURCHASES": "See the recent purchases made in the game.",
     "ENABLE_SHOW_BUILD_ID": "Shows your build information always for content creators",
     "ENABLE_SHOW_BUILD_ID_TITLE": "Append the selected build title after the build ID.",
+    "ENABLE_BETTER_BUILDS": "Adds a High Elo tab and author badges to the build browser using a third-party live feed.",
     "ENABLE_MINIMALISTIC_PAUSE": "Use the compact minimalistic pause screen instead of the default large one.",
     "ENABLE_DL4D_REMINDERS": "Timed audio reminders from Deadlock For Dummies.",
     "DL4D_VOLUME": "Volume for Deadlock For Dummies reminder audio.",
@@ -574,6 +577,7 @@ const SETTING_PERF_IMPACT_TIERS = {
     RECENT_PURCHASES_PANEL_OPACITY: "none",
     ENABLE_SHOW_BUILD_ID: "low",
     ENABLE_SHOW_BUILD_ID_TITLE: "low",
+    ENABLE_BETTER_BUILDS: "low",
     ENABLE_MINIMALISTIC_PAUSE: "low",
     ENABLE_DL4D_REMINDERS: "low",
     DL4D_VOLUME: "none",

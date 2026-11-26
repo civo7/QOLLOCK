@@ -22,7 +22,7 @@
     Q.core.FeatureRegistry.register({
         id: "ql_presentation_scale",
         enabledByDefault: true,
-        settings: [...Q.presentation.stateSettings("ql_presentation_scale"), ...elements.flatMap(element => [
+        settings: [{ key: "DISABLE_QUICK_BUY", type: "toggle" }, ...Q.presentation.stateSettings("ql_presentation_scale"), ...elements.flatMap(element => [
             ...(scaled.has(element.id) ? [{ key: element.scaleKey, type: "slider" }] : []),
             ...(opacityKeys.has(element.id) ? [{ key: opacityKeys.get(element.id), type: "slider" }] : []),
             ...(positions.has(element.id) ? element.fields.filter(field => field.axis).map(field => ({
@@ -40,12 +40,14 @@
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
                 const candidate = P.findHud($.GetContextPanel());
                 const hud = P.isAlive(candidate) && (candidate.id === "Hud" || candidate.paneltype === "CitadelHud") ? candidate : null;
+                const shopOpen = hud?.BHasClass("gShopOpen");
                 const opacityPanels = [];
                 const geometryPanels = [];
                 for (const element of elements) {
                     // Move Quick Buy's native bounds with its contents in the
-                    // gameplay HUD. In the shop, use only the queue and summary.
-                    if (element.id === "quickbuy" && hud?.BHasClass("gShopOpen")) continue;
+                    // gameplay HUD. In the shop, only position its native
+                    // queue and summary with the separate shop settings.
+                    if (element.id === "quickbuy" && shopOpen) continue;
                     if (element.id === "shopQuickbuy" && (!hud || !element.available(hud, cfg))) continue;
                     const value = scaled.has(element.id) ? QOL.settings.readNumber(element.scaleKey, cfg[element.scaleKey]) / 100 : 1;
                     const alpha = opacityKeys.has(element.id)

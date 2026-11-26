@@ -23,22 +23,32 @@
     const localize = Q.ui.renderer.localize;
 
     const format = (text, values) => Q.ui.theme.FormatSettingsText(text, values);
+    const EXPORT_PREFIX = /^(?:\[QOL-\d+-\d+-\d+\])?\[QOL-\d+-\d+-\d+(?:-C)?\]:/i;
+
+    const getExportPrefix = payload => {
+        const release = Q.VERSION || globalThis.QOL_SCHEMA_SEMVER || "4.0.0";
+        const releaseTag = `QOL-${String(release).replace(/\./g, "-")}`;
+        if (Q.settingsCode?.isPayload?.(payload)) return `[${releaseTag}-C]:`;
+
+        // Original readers validate the JSON token's schema against its envelope.
+        const schema = globalThis.QOL_SCHEMA_SEMVER || release;
+        if (schema === release) return `[${releaseTag}]:`;
+        return `[${releaseTag}][QOL-${String(schema).replace(/\./g, "-")}]:`;
+    };
 
     const getCurrentExportSettingsString = (config) => {
         const conf = config || globalThis.MOD_CONFIG || {};
-        const settingsCode = Q.persistence?.serializeSettingsCode?.(conf);
-        const payload = settingsCode || Q.persistence?.serializeSettings?.(conf) ||
+        const payload = Q.settingsCode?.serializeForSharing?.(conf) || Q.persistence?.serializeSettings?.(conf) ||
             (typeof globalThis.SerializeSettings === "function" ? globalThis.SerializeSettings(conf) : "");
         const encoded = Q.persistence?.toBase64Url?.(payload) ||
             (typeof globalThis.ToBase64Url === "function" ? globalThis.ToBase64Url(payload) : "");
-        const version = settingsCode ? Q.VERSION : globalThis.QOL_SCHEMA_SEMVER;
-        return `[QOL-${version.replace(/\./g, "-")}]:${encoded}`;
+        return getExportPrefix(payload) + encoded;
     };
 
     const formatExportSettingsDisplayString = (rawExport) => {
         if (!rawExport) return "";
         const normalized = String(rawExport).replace(/\s+/g, "");
-        const prefixMatch = normalized.match(/^\[QOL-\d+-\d+-\d+(?:-C)?\]:/i);
+        const prefixMatch = normalized.match(EXPORT_PREFIX);
         const prefixLen = prefixMatch ? prefixMatch[0].length : 0;
         const payloadLen = normalized.length - prefixLen;
         if (payloadLen <= 24) return normalized;
@@ -51,7 +61,7 @@
     const formatImportSettingsDisplayString = (rawImport) => {
         if (!rawImport) return "";
         const normalized = String(rawImport).replace(/\s+/g, "");
-        if (!/^\[QOL-\d+-\d+-\d+(?:-C)?\]:/i.test(normalized)) {
+        if (!EXPORT_PREFIX.test(normalized)) {
             return rawImport;
         }
         return formatExportSettingsDisplayString(normalized);

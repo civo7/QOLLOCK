@@ -22,22 +22,22 @@
 	{
 		transform: translateX(2px);
 	}
-	
+
 	60%
 	{
 		transform: translateX(2px);
 	}
-	
+
 	61%
 	{
 		transform: translateX(-2px);
 	}
-	
+
 	100%
 	{
 		transform: translateX(-2px);
 	}
-	
+
 }
 
 .view_is_in_eye .ability_element_charges.active
@@ -126,17 +126,17 @@
 	{
 		border: 5px solid rgba(255, 0, 0, 1 );
 	}
-	
+
 	10%
 	{
 		border: 5px solid rgba(255, 0, 0, 1 );
 	}
-	
+
 	100%
 	{
 		border: 5px solid rgba(0, 0, 0, 1);
 	}
-	
+
 }
 
 .no_stamina_for_dash_jump .charge_bg,.no_stamina .charge_bg
@@ -152,17 +152,17 @@
 	{
 		border: 10px solid rgba(255, 0, 0, 1 );
 	}
-	
+
 	10%
 	{
 		border: 10px solid rgba(255, 0, 0, 1 );
 	}
-	
+
 	100%
 	{
 		border: 10px solid rgba(0, 0, 0, 1);
 	}
-	
+
 }
 
 @keyframes 'anim_anticipate_dash_jump_foreground'
@@ -171,12 +171,12 @@
 	{
 		border: 0px solid white;
 	}
-	
+
 	100%
 	{
 		border: 10px solid white;
 	}
-	
+
 }
 
 @keyframes 'anim_roll_jump_window_foreground'
@@ -186,13 +186,13 @@
 		brightness: 10;
 		border: 10px solid rgba(0, 145, 162, 1 );
 	}
-	
+
 	100%
 	{
 		brightness: 1;
 		border: 10px solid rgba(0, 145, 162, 1 );
 	}
-	
+
 }
 
 .anticipating_dash_jump .charge_fg
@@ -218,25 +218,25 @@
 		opacity: 1;
 		pre-transform-scale2d: 1;
 	}
-	
+
 	20%
 	{
 		opacity: 1;
 		pre-transform-scale2d: 1.15;
 	}
-	
+
 	50%
 	{
 		opacity: 1;
 		pre-transform-scale2d: 1.2;
 	}
-	
+
 	100%
 	{
 		opacity: 0;
 		pre-transform-scale2d: 1.25;
 	}
-	
+
 }
 
 .drained .charge_drained
@@ -248,3 +248,77 @@
 	visibility: visible;
 }
 
+#air_moves
+{
+	flow-children: down;
+	vertical-align: center;
+	horizontal-align: center;
+	transform: translateX( 100px );
+}
+
+.air_move_row
+{
+	flow-children: right;
+	margin: 2px 0px;
+	visibility: collapse;
+}
+
+.air_move_row.used
+{
+	visibility: visible;
+}
+
+.air_move_icon
+{
+	width: 16px;
+	height: 16px;
+	vertical-align: center;
+	margin-right: 4px;
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: center;
+	wash-color: #FFEFD7;
+}
+
+.air_move_icon--jump
+{
+	background-image: url("s2r://panorama/images/icons/properties/move_double_jump.vsvg");
+}
+
+.air_move_icon--dash
+{
+	background-image: url("s2r://panorama/images/icons/properties/move_dash.vsvg");
+}
+
+.air_move_pips
+{
+	flow-children: right;
+	vertical-align: center;
+}
+
+.air_move_pip
+{
+	width: 8px;
+	height: 8px;
+	margin-right: 4px;
+	vertical-align: center;
+	border-radius: 50%;
+	border: 1px solid #10130D;
+	background-color: #FFEFD7;
+}
+
+.air_move_pip.spent
+{
+	border: 1px solid #FFEFD766;
+	background-color: #10130D99;
+}
+
+.air_move_row.depleted .air_move_icon
+{
+	wash-color: #FF410D;
+}
+
+.air_move_row.depleted .air_move_pip
+{
+	border: 1px solid #FF410D;
+}

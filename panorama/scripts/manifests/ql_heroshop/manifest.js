@@ -61,15 +61,18 @@
                 if (scale !== 1) styles.uiScale = Math.round(scale * 100) + "%";
                 if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 if (hidden) styles.visibility = "collapse";
+                const statsEnabled = on(cfg, "ENABLE_SHOP_STATS");
                 const statsStyles = {};
-                const statsX = number(cfg, "SHOP_STATS_X_OFFSET"), statsY = number(cfg, "SHOP_STATS_Y_OFFSET");
-                const statsScale = number(cfg, "SHOP_STATS_SCALE"), statsOpacity = number(cfg, "SHOP_STATS_OPACITY");
-                if (statsX !== 0) statsStyles.x = statsX + "px";
-                if (statsY !== 0) statsStyles.y = -statsY + "px";
-                if (statsScale !== 100) statsStyles.uiScale = statsScale + "%";
-                if (statsOpacity !== 1) statsStyles.opacity = statsOpacity.toFixed(2);
-                return { hidden, styles, statsStyles, classes: {
-                    simplify_shop_stats_active: on(cfg, "ENABLE_SHOP_STATS") && on(cfg, "ENABLE_SIMPLIFY_SHOP_STATS"),
+                if (statsEnabled) {
+                    const statsX = number(cfg, "SHOP_STATS_X_OFFSET"), statsY = number(cfg, "SHOP_STATS_Y_OFFSET");
+                    const statsScale = number(cfg, "SHOP_STATS_SCALE"), statsOpacity = number(cfg, "SHOP_STATS_OPACITY");
+                    if (statsX !== 0) statsStyles.x = statsX + "px";
+                    if (statsY !== 0) statsStyles.y = -statsY + "px";
+                    if (statsScale !== 100) statsStyles.uiScale = statsScale + "%";
+                    if (statsOpacity !== 1) statsStyles.opacity = statsOpacity.toFixed(2);
+                }
+                return { hidden, styles, statsStyles: Object.keys(statsStyles).length ? statsStyles : null, classes: {
+                    simplify_shop_stats_active: statsEnabled && on(cfg, "ENABLE_SIMPLIFY_SHOP_STATS"),
                     simplify_shop_active: on(cfg, "ENABLE_SIMPLIFY_SHOP"),
                     simplify_items_active: on(cfg, "ENABLE_SIMPLIFY_ITEMS"),
                     disable_shop_blue_active: on(cfg, "DISABLE_SHOP_BLUE"),
@@ -85,7 +88,8 @@
                     mainResolver.reset();
                 }
                 main = mainResolver.resolve(shop, force);
-                stats = P.findChild(P.findChild(P.findChild(shop, "Shop"), "NavPanel"), "TestPanel");
+                const nav = model.statsStyles ? P.findChild(P.findChild(shop, "Shop"), "NavPanel") : null;
+                stats = P.findChild(nav, "TestPanel");
                 owners.retain([shop, main, stats].filter(P.isAlive));
                 return root;
             }
