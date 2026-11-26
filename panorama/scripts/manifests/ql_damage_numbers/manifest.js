@@ -77,18 +77,26 @@
                 if (now >= nextDiscovery) discover();
                 if (!owners.size) return;
                 const sharedNativeFont = !model.useFont || utils.HasClassInHierarchy(source, "cumulative") || utils.HasClassInHierarchy(source, "batched");
+                // Native Value and GoldPlusPrefix share a container. Reuse its
+                // ancestry only within this update: recycled events can move or change role.
+                const parentRoles = new Map();
                 for (const target of owners) {
                     if (!panels.isAlive(target)) { owners.delete(target); nextDiscovery = 0; continue; }
-                    let nativeFont = sharedNativeFont;
-                    let ancestor = target;
-                    for (let depth = 0; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) {
-                        // A pooled label can change roles while remaining attached.
-                        if (!nativeFont) nativeFont = ancestor.BHasClass("cumulative") || ancestor.BHasClass("batched");
-                        ancestor = ancestor.GetParent();
+                    const parent = target.GetParent();
+                    if (!parentRoles.has(parent)) {
+                        let nativeFont = sharedNativeFont;
+                        let ancestor = parent;
+                        for (let depth = 1; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) {
+                            if (!nativeFont) nativeFont = ancestor.BHasClass("cumulative") || ancestor.BHasClass("batched");
+                            ancestor = ancestor.GetParent();
+                        }
+                        parentRoles.set(parent, ancestor === source ? nativeFont : null);
                     }
-                    if (ancestor !== source || !target.BHasClass("HudIndicatorText")) {
+                    const parentNativeFont = parentRoles.get(parent);
+                    if (parentNativeFont === null || !target.BHasClass("HudIndicatorText")) {
                         release(target); owners.delete(target); nextDiscovery = 0; continue;
                     }
+                    const nativeFont = parentNativeFont || target.BHasClass("cumulative") || target.BHasClass("batched");
                     const plan = nativeFont ? model.nativeFont :
                         (target.id === "Desc" || target.id === "Effectiveness") ? model.description : model.number;
                     styles.apply(target, plan);

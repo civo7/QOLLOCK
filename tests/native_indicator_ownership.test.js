@@ -268,6 +268,28 @@ test("damage live class reuse changes hide/font roles and returns to native defa
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
+test("damage labels share one parent-role observation per update and retain independent pooled roles", () => {
+    const env = setup("ql_damage_numbers", { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.4 });
+    const source = env.add(env.core, "HudEventIndicatorsPanel");
+    const event = env.add(source, "Event"), group = env.add(event, "Container");
+    const value = env.add(group, "Value", ["HudIndicatorText"], "Label");
+    const prefix = env.add(group, "GoldPlusPrefix", ["HudIndicatorText", "batched"], "Label");
+    const getParent = group.GetParent.bind(group);
+    let reads = 0;
+    group.GetParent = () => { reads++; return getParent(); };
+    env.feature.onEnable();
+    assert.equal(reads, 1);
+    assert.equal(value.style.fontSize, "30px");
+    assert.equal(prefix.style.fontSize, undefined);
+    event.AddClass("cumulative"); env.clock.advance(500);
+    assert.equal(value.style.fontSize, undefined);
+    event.RemoveClass("cumulative"); prefix.RemoveClass("batched"); env.clock.advance(500);
+    assert.equal(value.style.fontSize, "30px"); assert.equal(prefix.style.fontSize, "30px");
+    group.SetParent(env.root); env.clock.advance(500);
+    assert.equal(value.style.opacity, undefined); assert.equal(prefix.style.opacity, undefined);
+    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
+});
+
 test("damage opacity and typography release independently at their defaults while other presentation remains active", () => {
     const env = setup("ql_damage_numbers", { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.4, ENABLE_CLEAN_DAMAGE_INDICATORS: 1 });
     const source = env.add(env.core, "HudEventIndicatorsPanel"), label = env.add(source, "Amount", ["HudIndicatorText"], "Label");

@@ -431,6 +431,31 @@ test("native shop styling is released when only notifications remain enabled", (
     env.stop(); env.clean();
 });
 
+test("shop observes the player's team only for live rows affected by a relative team filter", () => {
+    const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 });
+    const hasClass = env.shop.list.BHasClass.bind(env.shop.list);
+    let teamReads = 0;
+    env.shop.list.BHasClass = name => {
+        if (name === "Team1" || name === "Team2") teamReads++;
+        return hasClass(name);
+    };
+    env.root.AddClass("Team2");
+    env.start();
+    const toggle = env.shop.panel.FindChildTraverse("MyTeamToggle");
+    toggle.activate();
+    assert.equal(teamReads, 0);
+    toggle.activate();
+    const item = env.purchase(env.shop.list, { classes: ["isTeam2Purchase"] });
+    env.clock.advance(250);
+    assert.equal(teamReads, 0);
+    toggle.activate();
+    assert.ok(teamReads > 0);
+    assert.equal(item.row.BHasClass("filterHidden"), true);
+    env.root.RemoveClass("Team2"); env.root.AddClass("Team1"); env.clock.advance(250);
+    assert.equal(item.row.BHasClass("filterHidden"), false);
+    env.stop(); env.clean();
+});
+
 test("filter choices belong to an instance and spectator/team controls remain reactive", () => {
     const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 });
     env.root.AddClass("Team1");

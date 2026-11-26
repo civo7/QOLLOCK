@@ -208,13 +208,6 @@
                         hero: model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "", icon: parts.mod_icon };
                 });
             }
-            function filterContext() {
-                return {
-                    spectator: Q.utils.HasClassInHierarchy(container, "TeamSpectator"),
-                    team: Q.utils.HasClassInHierarchy(container, "Team1") ? 1 : Q.utils.HasClassInHierarchy(container, "Team2") ? 2 : null
-                };
-            }
-            const showFilter = (filter, context) => filter.spectator === undefined || filter.spectator === context.spectator;
             function createControls() {
                 if (filterControlsReady || !P.isAlive(shop)) return;
                 // Clear partially-created owned roots before retrying creation.
@@ -285,6 +278,26 @@
                     throw error;
                 }
             }
+            function syncFilters(hasPurchases) {
+                const spectator = Q.utils.HasClassInHierarchy(container, "TeamSpectator");
+                const hidden = [];
+                let team;
+                for (const filter of filters) {
+                    const shown = filter.spectator === undefined || filter.spectator === spectator;
+                    P.setClass(toggles.get(filter.id), "filterButtonHidden", !shown);
+                    if (filter.active || !shown || !hasPurchases) continue;
+                    if (filter.purchaseClass) {
+                        hidden.push(filter.purchaseClass);
+                        continue;
+                    }
+                    if (team === undefined) {
+                        team = Q.utils.HasClassInHierarchy(container, "Team1") ? 1 :
+                            Q.utils.HasClassInHierarchy(container, "Team2") ? 2 : null;
+                    }
+                    if (team) hidden.push("isTeam" + (filter.localTeam ? team : 3 - team) + "Purchase");
+                }
+                return hidden;
+            }
             function renderShop(purchases) {
                 const usedStyles = new Set(), usedClasses = new Set();
                 if (model.shop && P.isAlive(shop)) {
@@ -294,16 +307,7 @@
                     const preview = Q.presentation.preview.selected(rootPanel, "recentPurchases") || Q.presentation.preview.selected(rootPanel, "shop");
                     renderShopSample(preview);
                     nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview); usedClasses.add(shop);
-                    const context = filterContext();
-                    const hiddenClasses = [];
-                    for (const filter of filters) {
-                        const shown = showFilter(filter, context);
-                        P.setClass(toggles.get(filter.id), "filterButtonHidden", !shown);
-                        if (!filter.active && shown) {
-                            const cls = filter.purchaseClass || (context.team ? "isTeam" + (filter.localTeam ? context.team : 3 - context.team) + "Purchase" : null);
-                            if (cls) hiddenClasses.push(cls);
-                        }
-                    }
+                    const hiddenClasses = syncFilters(purchases.length > 0);
                     const imageMap = icons();
                     for (const purchase of purchases) {
                         nativeClass(purchase.row, "filterHidden", hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
