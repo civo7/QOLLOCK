@@ -33,7 +33,7 @@
             if (isAlive(hud) && (hud.BHasClass("connectedToHideout") || hud.BHasClass("InHideout"))) {
                 return true;
             }
-            if (isAlive(root) && (root.BHasClass("connectedToHideout") || root.BHasClass("InHideout"))) {
+            if (root !== hud && isAlive(root) && (root.BHasClass("connectedToHideout") || root.BHasClass("InHideout"))) {
                 return true;
             }
         } catch (_) {}
@@ -94,17 +94,13 @@
                 }
             }
             if (!result && isAlive(root)) {
-                if (hasBrawlClass(root)) {
-                    result = true;
-                } else {
-                    let curr = root;
-                    while (isAlive(curr)) {
-                        if (hasBrawlClass(curr)) {
-                            result = true;
-                            break;
-                        }
-                        curr = curr.GetParent ? curr.GetParent() : null;
+                let current = root;
+                while (isAlive(current)) {
+                    if (current !== hud && hasBrawlClass(current)) {
+                        result = true;
+                        break;
                     }
+                    current = current.GetParent ? current.GetParent() : null;
                 }
             }
         } catch (_) {}
@@ -215,8 +211,8 @@
             if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return false;
             let current = panel;
             for (let depth = 0; isAlive(current) && depth < 64; depth++) {
-                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return false;
                 if (current === hud) return true;
+                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return false;
                 current = current.GetParent();
             }
         } catch (_) { /* native handles can disappear during transitions */ }
@@ -437,26 +433,22 @@
         }
     };
 
-    let combatAlertResolver = null;
-
-    const isCombatSignalActive = root => {
+    const isCombatSignalActive = (root, sources) => {
         const hud = findHud(root || $.GetContextPanel());
         if (!isAlive(hud)) return false;
         // Native active-player stats and unit indicators listen to gInCombat.
         // Our static listener remains available while the shop is absent.
-        const core = _panelHelpers.findChildByClass(hud, "HudCore");
+        const hasSources = sources && typeof sources === "object";
+        const core = hasSources ? sources.core : _panelHelpers.findChildByClass(hud, "HudCore");
         const listener = _panelHelpers.findChild(core, "QOLCombatStateListener");
-        const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
+        const gameplay = hasSources ? sources.gameplay : _panelHelpers.findChild(core, "gameplay_hud");
         // Native announcements apply gInCombat to the listener's owner.
         const announcements = _panelHelpers.findChild(gameplay, "CitadelHudGameAnnouncements");
         if ([hud, core, listener, announcements].some(panel => isAlive(panel) && panel.BHasClass("gInCombat"))) return true;
         const shop = _panelHelpers.findChild(core, "CitadelHudHeroShop");
         if (isAlive(shop) && shop.BHasClass("inCombat")) return true;
-        if (!combatAlertResolver && Q.panelCache) combatAlertResolver = Q.panelCache.createIdResolver("InCombatAlert", {
-            retryMs: 3000,
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroShop", "Shop", "NavPanel"]
-        });
-        const alertPanel = combatAlertResolver?.resolve(hud);
+        const nav = _panelHelpers.findChild(_panelHelpers.findChild(shop, "Shop"), "NavPanel");
+        const alertPanel = _panelHelpers.findChild(nav, "InCombatAlert");
         try {
             if (isAlive(alertPanel) && alertPanel.BHasClass("Visible")) return true;
             for (const panel of [root, hud]) if (isAlive(panel) && (panel.BHasClass("InCombat") || panel.BHasClass("in_combat"))) return true;
@@ -509,21 +501,9 @@
 
         const activeReloadBar = resolveCachedPanel(root, "activeReloadProgressBar", "active_reload_progress_bar");
 
-        let hasActiveReloadClass = false;
-        if (activeReloadBar) {
-            if (activeReloadBar.BHasClass && activeReloadBar.BHasClass("has_active_reload")) hasActiveReloadClass = true;
-            if (!hasActiveReloadClass) hasActiveReloadClass = hasClassInHierarchy(activeReloadBar, "has_active_reload");
-        }
-
-        let attackDelayedActive = false;
-        if (root?.BHasClass && root.BHasClass("attack_delayed")) attackDelayedActive = true;
-        if (!attackDelayedActive && activeReloadBar) attackDelayedActive = hasClassInHierarchy(activeReloadBar, "attack_delayed");
-
-        let reloadingActive = false;
-        if (root?.BHasClass && root.BHasClass("reloading")) reloadingActive = true;
-        if (!reloadingActive && activeReloadBar) reloadingActive = hasClassInHierarchy(activeReloadBar, "reloading");
-
-        const exceptionActive = hasActiveReloadClass && attackDelayedActive && reloadingActive;
+        const exceptionActive = !!activeReloadBar && hasClassInHierarchy(activeReloadBar, "has_active_reload") &&
+            (root?.BHasClass?.("attack_delayed") || hasClassInHierarchy(activeReloadBar, "attack_delayed")) &&
+            (root?.BHasClass?.("reloading") || hasClassInHierarchy(activeReloadBar, "reloading"));
         setPanelClassCached(root, state.rootClassCache, "hide_reload_circle_exception_active", exceptionActive);
     };
 

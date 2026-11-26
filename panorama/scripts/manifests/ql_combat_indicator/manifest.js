@@ -11,29 +11,25 @@
         settings: [{ key: "ENABLE_COMBAT_INDICATOR", type: "toggle" }],
         create(ctx) {
             const P = QOL.core.panel;
-            const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
-            const healthResolver = QOL.panelCache.createIdResolver("health_and_abilities_container", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
-            });
             const presentation = P.createNativeStyleOwner();
             let running = false, enabled = false, root = null, loop = null, lastCombatMs = null;
             function release() {
-                presentation.clear(); gameplayResolver.reset(); healthResolver.reset(); root = null; lastCombatMs = null;
+                presentation.clear(); root = null; lastCombatMs = null;
             }
             function update() {
                 if (!running) return;
                 const nextRoot = P.findHud($.GetContextPanel());
                 if (root !== nextRoot) { release(); root = nextRoot; }
                 if (!enabled || !P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { release(); return; }
-                const gameplay = gameplayResolver.resolve(root), health = healthResolver.resolve(root);
+                const core = P.findChildByClass(root, "HudCore");
+                const gameplay = P.findChild(core, "gameplay_hud");
+                const health = P.findChild(gameplay, "health_and_abilities_container");
                 const targets = new Set([root, gameplay, health].filter(P.isAlive));
                 for (const id of ["HealthBarContent", "HealthRegenAndTotal", "hud_health_bars"]) {
                     const panel = P.findTraverse(health, id); if (P.isAlive(panel)) targets.add(panel);
                 }
                 presentation.retain(targets);
-                const now = QOL.utils.PerfNowMs(), signal = QOL.core.hud.isCombatSignalActive(root);
+                const now = QOL.utils.PerfNowMs(), signal = QOL.core.hud.isCombatSignalActive(root, { core, gameplay });
                 if (signal) lastCombatMs = now;
                 const active = signal || (lastCombatMs !== null && now - lastCombatMs <= 3000);
                 for (const panel of targets) {

@@ -23,7 +23,8 @@ function fixture({ enhanced = true, notify = true, missing = false } = {}) {
     let context = add(host, "", "Panel", "HudQuickbuy");
     $.GetContextPanel = () => context;
     const retired = add(sandbox.doc.root, "RetiredNativeGeneration");
-    const gold = add(core, "CurrentGoldAmount"), souls = add(gold, "hudCurGoldLabel", "Label"); souls.text = "100";
+    const currencies = add(add(lower, "gold_and_ap_container"), "hudGoldContainer");
+    const gold = add(currencies, "CurrentGoldAmount"), souls = add(gold, "hudCurGoldLabel", "Label"); souls.text = "100";
     const chat = () => {
         const panel = add(core, "Chat"), controls = add(panel, "ChatControls");
         const input = add(controls, "ChatInput", "TextEntry"), target = add(controls, "ChatTargetLabel", "Label");

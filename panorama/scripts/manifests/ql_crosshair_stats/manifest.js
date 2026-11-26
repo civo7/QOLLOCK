@@ -234,9 +234,9 @@
                     container: container,
                     nextRefresh: Date.now() + DISCOVERY_RETRY_MS,
                     core: core,
-                    statNumber: core ? _firstByClass(core, "statNumber") : null,
-                    statPostfix: core ? _firstByClass(core, "statPostfix") : null,
-                    statNumberDelta: core ? _firstByClass(core, "statNumberDelta") : null
+                    statNumber: core && !def.deltaSelector ? _firstByClass(core, "statNumber") : null,
+                    statPostfix: core && !def.deltaSelector ? _firstByClass(core, "statPostfix") : null,
+                    statNumberDelta: core && def.deltaSelector ? _firstByClass(core, "statNumberDelta") : null
                 };
                 st.sourceValueRefs[def.key] = refs;
                 return refs;

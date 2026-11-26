@@ -482,7 +482,8 @@
     const isVisible = (panel) => {
         if (!isPanelAlive(panel)) return false;
         try {
-            if (panel.visible === false || panel.visible === "false") return false;
+            const visible = panel.visible;
+            if (visible === false || visible === "false") return false;
             if (panel.BHasClass && (panel.BHasClass("hidden") || panel.BHasClass("Hidden") || panel.BHasClass("Collapsed"))) {
                 return false;
             }
@@ -495,7 +496,8 @@
     const readText = (panel) => {
         if (!isPanelAlive(panel)) return "";
         try {
-            if (typeof panel.text === "string") return panel.text;
+            const text = panel.text;
+            if (typeof text === "string") return text;
             if (panel.GetAttributeString) {
                 const attr = panel.GetAttributeString("text", "");
                 if (attr) return attr;
@@ -571,14 +573,27 @@
     const createOwnedTree = () => {
         const nodes = new Map(), retired = new Set();
         let pendingDeletion = null;
+        let deletionDelay = 0.25;
+        let deletionAttempts = 0;
+        const backoffAfter = 8;
         const retryDeletion = () => {
-            if (!retired.size || pendingDeletion !== null || typeof $.Schedule !== "function") return;
-            pendingDeletion = $.Schedule(0.25, () => {
+            if (!retired.size) {
+                deletionDelay = 0.25;
+                deletionAttempts = 0;
+                return;
+            }
+            if (pendingDeletion !== null || typeof $.Schedule !== "function") return;
+            pendingDeletion = $.Schedule(deletionDelay, () => {
                 pendingDeletion = null;
                 for (const panel of retired) {
                     if (!isPanelAlive(panel)) retired.delete(panel);
                     else safeDeletePanel(panel);
                 }
+                deletionAttempts++;
+                if (retired.size && deletionAttempts === backoffAfter) {
+                    $.Msg("[QOLLock][WARN][PanelHelpers] Owned panel deletion is still pending; retrying with backoff.");
+                }
+                if (deletionAttempts >= backoffAfter) deletionDelay = Math.min(4, deletionDelay * 2);
                 retryDeletion();
             });
         };
@@ -611,13 +626,16 @@
             }
             retire(record.panel);
         };
-        const sweep = () => {
+        const sweep = (checkOrder = true) => {
             const previousSize = nodes.size;
-            const parents = new Map();
-            for (const [id, record] of [...nodes]) {
-                if (record.handle) {
+            const parents = checkOrder ? new Map() : null;
+            for (const [id, record] of nodes) {
+                if (record.handle || !checkOrder) {
                     let attached = false;
-                    try { attached = isPanelAlive(record.panel) && isPanelAlive(record.parent) && record.panel.GetParent() === record.parent; } catch (_) {}
+                    try {
+                        attached = isPanelAlive(record.panel) && isPanelAlive(record.parent) &&
+                            record.panel.GetParent() === record.parent && (record.handle || record.panel.id === id);
+                    } catch (_) {}
                     if (!attached) discard(id);
                     continue;
                 }
@@ -627,7 +645,7 @@
             }
             for (const panel of retired) {
                 if (!isPanelAlive(panel)) retired.delete(panel);
-                else safeDeletePanel(panel);
+                else if (checkOrder && deletionAttempts < backoffAfter) safeDeletePanel(panel);
             }
             return nodes.size === previousSize;
         };

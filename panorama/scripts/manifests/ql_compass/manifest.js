@@ -28,6 +28,7 @@
     // rate-exempt: 20Hz (0.05s) required for smooth heading compass rotation
     const COMPASS_INTERVAL_SEC = 0.05;
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
+    const COMPASS_OWNER_CHECK_MS = 500;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
     const COMPASS_TICK_COUNT = 17;
@@ -183,7 +184,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            let hudCore = null, mapClamp = null, nextOwnerCheck = 0;
+            let hudCore = null, mapClamp = null, nextOwnerCheck = 0, nextOverlayCheck = 0;
             const layoutStyles = new Map();
             let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
@@ -267,7 +268,7 @@
                 }
                 // The hot tick validates the cached owners. Recheck ordering
                 // periodically in case the engine inserts a new live sibling.
-                if (recheck) nextOwnerCheck = nowMs + 500;
+                if (recheck) nextOwnerCheck = nowMs + COMPASS_OWNER_CHECK_MS;
                 return gameplay;
             }
 
@@ -382,6 +383,7 @@
 
             function _releaseOverlay() {
                 _overlayReady = false;
+                nextOverlayCheck = 0;
                 _hideCompassOverlay(); overlays.clear();
                 _compassRoot = _compassBox = _compassTicksContainer = _compassNeedle = _compassFadeLeft = _compassFadeRight = null;
                 _compassReadout = _compassDegree = _speedRoot = _speedLabel = null;
@@ -765,8 +767,6 @@
                 if (!_isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
                     _releaseOverlay(); _releaseMinimapRuntime(); return;
                 }
-                if (!overlays.sweep()) { _overlayReady = false; appliedLayout = null; }
-
                 const inHideout = _isInHideout(hud);
                 if (inHideout) _hideCompassOverlay();
                 const previewMap = inHideout && ["minimap", "minimapAlt", "minimapTab"]
@@ -792,6 +792,11 @@
                 if (_loop) _loop.reschedule(cfg.compass || cfg.speed || cfg.spin ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC);
 
                 const nowMs = _nowMs();
+                if (cfg.compass || cfg.speed) {
+                    const checkOrder = nowMs >= nextOverlayCheck;
+                    if (checkOrder) nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                    if (!overlays.sweep(checkOrder)) { _overlayReady = false; appliedLayout = null; }
+                }
                 headingSample = undefined;
                 const gameplay = discoverGameplay(hud, nowMs);
                 discover();
@@ -802,7 +807,7 @@
             function refresh() {
                 model = readModel();
                 if (!active) return;
-                nextOwnerCheck = 0;
+                nextOwnerCheck = nextOverlayCheck = 0;
                 _tick();
                 const hud = _getHud();
                 if (_isAlive(hud)) QOL.core.hud.refreshRootClasses(hud);

@@ -80,7 +80,8 @@
                         let child = null;
                         if (stepId) child = owner.FindChild(stepId);
                         else if (step.className) {
-                            for (let i = 0; i < owner.GetChildCount(); i++) {
+                            const count = owner.GetChildCount();
+                            for (let i = 0; i < count; i++) {
                                 const candidate = owner.GetChild(i);
                                 if (valid(candidate) && candidate.BHasClass(step.className)) { child = candidate; break; }
                             }

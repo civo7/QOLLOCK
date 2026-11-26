@@ -10,12 +10,14 @@ test("unchanged quickbuy preview does not clear/refill classes, text or images",
     assert.equal(phase.operations.classWritesChanged, 0);
     assert.equal(phase.operations.textWritesChanged, 0);
     assert.equal(phase.images.changed, 0);
+    assert.equal(phase.images.calls, phase.fired, "only the populated preview reasserts its image");
     assert.equal(phase.pending, 1);
     const host = env.context.GetParent();
     host.RemoveClass("enhanced_quickbuy_active");
     env.clock.advance(100);
     const disabled = measure(env, "disabled-preview");
     assert.equal(disabled.images.changed, 0);
+    assert.equal(disabled.images.calls, 0);
     assert.equal(disabled.operations.classWritesChanged, 0);
     assert.deepEqual(env.clock.errors, []);
 });

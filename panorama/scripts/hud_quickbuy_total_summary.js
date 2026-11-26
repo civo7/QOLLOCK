@@ -239,7 +239,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 
     function childClass(panel, name) {
         if (!isAlive(panel)) return null;
-        for (let i = 0; i < panel.GetChildCount(); i++) {
+        const count = panel.GetChildCount();
+        for (let i = 0; i < count; i++) {
             const candidate = panel.GetChild(i);
             if (isAlive(candidate) && candidate.BHasClass(name)) return candidate;
         }
@@ -255,7 +256,6 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 
     function preferred(owner, id) {
         // These paths are from hud.xml, hud_quickbuy.xml and hud_quickbuy_entry.xml.
-        if (id === 'CitadelHudQuickbuy') return nativeHost(owner).panel;
         if (id === 'QuickbuyQueue' || id === 'QuickbuySellQueue') return child(childClass(owner, 'QuickbuyQueueOuter'), id);
         if (/^QuickbuyUpcomingPreview[2-5]$/.test(id)) return child(child(owner, 'QuickbuyUpcomingPreviewContainer'), id);
         if (/^QuickbuyPreview[2-5]Entry$/.test(id)) return child(childClass(owner, 'QuickbuyUpcomingMini'), id);
@@ -465,17 +465,17 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         try { current = $.GetContextPanel(); } catch (_) { shutdown(); return false; }
         if (!isAlive(current)) { shutdown(); return false; }
         const chain = ancestors(current), currentRoot = chain[chain.length - 1];
-        const currentHost = chain.find(panel => panel.id === 'CitadelHudQuickbuy') || resolve(currentRoot, 'CitadelHudQuickbuy');
+        const native = nativeHost(currentRoot);
+        const currentHost = chain.find(panel => panel.id === 'CitadelHudQuickbuy') || native.panel;
         // Prefer the current direct host; old living contexts must not keep
         // mutating an orphan when the native owner has moved to another host.
-        const native = nativeHost(currentRoot);
         if (currentHost && ((native.parent && native.panel !== currentHost) || (native.panel && native.panel !== currentHost))) { shutdown(); return false; }
         if (context !== current || host !== currentHost || root !== currentRoot) {
             generation++; cancelTasks(); sweep(true); lookups = new WeakMap();
             context = current; host = currentHost; root = currentRoot;
             lastShopOpen = false; notifyEnabled = false;
         }
-        return true;
+        return native;
     }
 
     function collect(owner) {
@@ -498,12 +498,10 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         });
     }
 
-    function readSouls() {
-        for (const panel of ancestors(context)) {
-            const amount = resolve(panel, 'CurrentGoldAmount');
-            if (amount) return ParseQuickbuySoulsCost(resolve(amount, 'hudCurGoldLabel')?.text || '');
-        }
-        return 0;
+    function readSouls(lowerLeft) {
+        const gold = child(child(lowerLeft, 'gold_and_ap_container'), 'hudGoldContainer');
+        const amount = child(gold, 'CurrentGoldAmount');
+        return ParseQuickbuySoulsCost(child(amount, 'hudCurGoldLabel')?.text || '');
     }
 
     function money(panel, color) {
@@ -649,12 +647,16 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function renderPreviews(entries, count) {
+        if (entries.length < 2 || count < 2) return;
+        const container = child(context, 'QuickbuyUpcomingPreviewContainer');
         for (const slot of quickbuyUpcomingPreviewSlots) {
-            const panel = resolve(context, slot.rootId), entry = slot.queueIndex < count ? entries[slot.queueIndex] : null;
-            const target = resolve(panel, slot.entryPanelId) || resolve(context, slot.entryPanelId);
-            cls(panel, 'HasPreviewItem', !!entry); cls(panel, 'CanAffordUpcoming', !!entry && entry.remainingSoulsCost <= 0);
-            text(resolve(panel, slot.soulsLabelId) || resolve(context, slot.soulsLabelId), entry?.remainingSoulsCost || 0);
-            renderIcon(resolve(target, 'ModIcon'), entry ? resolve(entry.itemPanel, 'ModIcon') : null, entry?.itemName || '');
+            const entry = entries[slot.queueIndex];
+            if (!entry || slot.queueIndex >= count) break;
+            const panel = child(container, slot.rootId);
+            const target = child(childClass(panel, 'QuickbuyUpcomingMini'), slot.entryPanelId);
+            cls(panel, 'HasPreviewItem', true); cls(panel, 'CanAffordUpcoming', entry.remainingSoulsCost <= 0);
+            text(child(childClass(panel, 'QuickbuyUpcomingPreviewSoulsNeeded'), slot.soulsLabelId), entry.remainingSoulsCost);
+            renderIcon(resolve(target, 'ModIcon'), resolve(entry.itemPanel, 'ModIcon'), entry.itemName);
         }
     }
 
@@ -663,7 +665,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         cancelPoll();
         let pollSeconds = POLL_SECONDS;
         try {
-            if (!discover()) return;
+            const native = discover();
+            if (!native) return;
             frame++;
             const model = readModel();
             const active = model.enhanced || model.notify;
@@ -675,14 +678,15 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             const entries = active ? readEntries(queue) : [];
             if (model.enhanced && entries.length && !model.hideout) pollSeconds = ACTIVE_POLL_SECONDS;
             const sales = active ? collect(sellQueue).map(panel => ({ itemPanel: panel, sellSoulsCredit: Math.floor(ParseQuickbuySoulsCost(resolve(panel, 'ModCost')?.text || '') / 2) })) : [];
-            const total = BuildQuickbuyQueueCostProgress(entries, readSouls(), sales);
+            const total = BuildQuickbuyQueueCostProgress(entries, entries.length ? readSouls(native.parent) : 0, sales);
             text(resolve(context, 'QuickbuyShopTotalCostLabel'), total);
             text(resolve(context, 'QuickbuyNextSoulsNeededLabel'), entries[0]?.remainingSoulsCost || 0);
             if (active) {
                 renderEntries(entries, queue, model);
                 for (const sale of sales) { bindDrag(sale.itemPanel, sellQueue); bindDrag(resolve(sale.itemPanel, 'ReorderButton'), sellQueue, true); }
             }
-            renderPreviews(entries, model.count);
+            // Unseen slots are retired by the same sweep as replaced preview panels.
+            if (model.enhanced) renderPreviews(entries, model.count);
             sweep();
         } catch (e) { $.Msg('[QOLLock][QuickBuy] update: ' + String(e)); }
         finally {

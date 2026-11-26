@@ -19,10 +19,8 @@
             });
             const slots = [];
             for (let index = 1; index <= 4; index++) slots.push({
+                id: "slot_signature_" + index,
                 icon: null, binding: null, pressed: false, until: 0,
-                iconResolver: QOL.panelCache.createIdResolver("slot_signature_" + index, {
-                    ownerPath: [{ className: "hud_abilities" }, "abilities"]
-                }),
                 bindingResolver: QOL.panelCache.createIdResolver("ability_binding_component", {
                     ownerPath: ["button_container", { className: "ability_key_container" }]
                 })
@@ -36,7 +34,6 @@
                 slot.icon = slot.binding = null;
                 slot.pressed = false;
                 slot.until = 0;
-                slot.iconResolver.reset();
                 slot.bindingResolver.reset();
             }
 
@@ -46,8 +43,8 @@
                 resolver.reset();
             }
 
-            function discoverSlot(slot) {
-                const icon = slot.iconResolver.resolve(signaturePanel);
+            function discoverSlot(slot, abilities) {
+                const icon = panelAPI.findChild(abilities, slot.id);
                 const binding = slot.bindingResolver.resolve(icon);
                 if (icon !== slot.icon || binding !== slot.binding) {
                     panelAPI.setClass(slot.icon, flashClass, false);
@@ -67,9 +64,10 @@
                     signaturePanel = current;
                 }
                 if (!signaturePanel) return;
+                const abilities = panelAPI.findChild(panelAPI.findChildByClass(signaturePanel, "hud_abilities"), "abilities");
                 const now = Date.now();
                 for (const slot of slots) {
-                    if (!discoverSlot(slot)) continue;
+                    if (!discoverSlot(slot, abilities)) continue;
                     const cooling = panelAPI.hasClassToken(slot.icon, "cooling_down") || panelAPI.hasClassToken(slot.icon, "ability_not_ready");
                     const pressed = panelAPI.hasClassToken(slot.binding, "IsPressed") || panelAPI.hasClassToken(slot.binding, "DownActivated");
                     if (cooling && pressed && !slot.pressed) slot.until = now + flashMs;

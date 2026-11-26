@@ -101,8 +101,14 @@ test("on-death retains a request through missing or unreadable native timer gene
 test("on-death follows a living native label replacement and late respawn creation", () => {
     const env = fixture(); const feature = env.create(); feature.onEnable();
     assert.equal(env.read("onDeathArcadeActive"), "");
+    const find = env.root.FindChild.bind(env.root);
+    let escapeLookups = 0;
+    env.root.FindChild = id => { if (id === "EscapeMenu") escapeLookups++; return find(id); };
+    env.clock.advance(1000);
+    assert.equal(escapeLookups, 0, "idle respawn observation does not discover the menu");
     const timer = env.addTimer(); env.clock.advance(1200);
     assert.equal(env.read("onDeathArcadeActive"), "1");
+    assert.equal(env.escape.BHasClass("ShowEscapeMenu"), true);
     timer.label.SetParent(env.retired);
     const replacement = env.$.CreatePanel("Label", timer.owner, ""); replacement.AddClass("respawn_number"); replacement.text = "0";
     env.clock.advance(200);

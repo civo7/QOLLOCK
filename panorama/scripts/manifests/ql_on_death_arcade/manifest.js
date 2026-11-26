@@ -65,18 +65,23 @@
                 request = null; wasDead = false;
             }
 
-            function discover() {
-                const currentRoot = P.findRoot($.GetContextPanel());
+            function refreshBridge() {
+                const context = $.GetContextPanel();
+                const currentRoot = P.findRoot(context);
                 if (root !== currentRoot) {
                     releasePresentation();
                     root = currentRoot; bridgeTargets = [];
                     respawnResolver.reset();
                 }
-                if (!P.isAlive(root)) return [];
-                const hud = P.findHud($.GetContextPanel());
+                if (!P.isAlive(root)) return null;
+                const hud = P.findHud(context);
                 const next = [...new Set([root, hud].filter(P.isAlive))];
                 for (const target of bridgeTargets) if (!next.includes(target)) clearBridge(target);
                 bridgeTargets = next;
+                return hud;
+            }
+
+            function escapeTargets(hud) {
                 const escape = P.findChild(hud, "EscapeMenu");
                 const targets = [...new Set([root, hud, escape, P.isAlive(escape) ? escape.GetParent() : null].filter(P.isAlive))];
                 for (const target of ownedEscape) if (!targets.includes(target)) closeOwnedEscape(target);
@@ -118,7 +123,7 @@
             }
 
             function update(force = false) {
-                const targets = discover();
+                const hud = refreshBridge();
                 if (!P.isAlive(root)) return;
                 if (!pool.length || QOL.core.hud.isInHideout(root)) { clearSession(); return; }
                 const life = readLife(force);
@@ -131,6 +136,8 @@
                     }
                     wasDead = true;
                 }
+                if (!request && !ownedEscape.size) return;
+                const targets = escapeTargets(hud);
                 if (!request) return;
                 let published = false;
                 for (const target of bridgeTargets) published = publish(target) || published;

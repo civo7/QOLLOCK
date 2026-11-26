@@ -54,7 +54,8 @@ using a loading/HUD-root fallback. A new HUD releases the previous readouts and
 native rotation/flip bindings before sampling current sources.
 
 Both readout trees use complete created-child ownership, including moved ticks
-and labels. The ownership sweep validates the retained tree before heading work;
+and labels. Active ticks validate retained handles and their expected parents.
+The ownership sweep rechecks sibling order at the native owner check cadence;
 construction is reconciled again only after an incomplete tree or ownership
 change. Between graduations, one tape transform supplies the fractional heading
 shift. Tick geometry and major/cardinal classes update on graduation, geometry

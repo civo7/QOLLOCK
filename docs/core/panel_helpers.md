@@ -105,13 +105,18 @@ adopts native content. Unlike child reconciliation, fresh creation preserves the
 caller's creation properties and native hit-test defaults, allowing interactive
 controls. `remove(handle)` retires that fresh branch, including descendants moved
 elsewhere. Expected parents, rather than IDs, govern fresh-handle `sweep()` checks.
-`sweep()` releases moved/replaced nodes
-and retries pending asynchronous deletion. It returns whether no recorded node
+`sweep()` releases moved/replaced nodes and retries pending asynchronous deletion.
+Between full sweeps, `sweep(false)` validates live handles, expected parents and
+IDs without enumerating siblings or reissuing pending deletion requests. Callers
+using it still need full sweeps to detect a changed first-ID match.
+The sweep returns whether no recorded node
 was retired during that pass, allowing a caller to invalidate a complete layout
 without running another ancestry scan. Retried deletion of previously retired
 nodes does not invalidate surviving nodes. `clear()` retires all nodes while
 retaining deletion retries. `dispose()` retains failed or pending deletion records
 and schedules cleanup-only retries until the retired handles are destroyed.
+Persistent deletion failures log a warning and back off to a bounded cadence
+that full sweeps cannot bypass.
 Those callbacks never inspect active nodes, derive settings or recreate content;
 reuse of the same owner remains supported. A new instance cannot adopt an ID
 still occupied by a retired tree.

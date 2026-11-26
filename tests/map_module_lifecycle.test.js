@@ -1076,11 +1076,15 @@ test("compass keeps settled layout out of live heading ticks", () => {
     };
     feature.onEnable();
     assert.equal(layoutCalls, 6);
+    const gameplayChildren = e.gameplay.Children.bind(e.gameplay);
+    let snapshots = 0;
+    e.gameplay.Children = () => { snapshots++; return gameplayChildren(); };
     e.clock.advance(500);
     source.image.style.preTransformRotate2d = "75deg";
     e.clock.advance(500);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");
     assert.equal(layoutCalls, 6, "live ticks don't reconcile settled layout styles");
+    assert.ok(snapshots <= 3, "live ticks only enumerate siblings on full ownership checks");
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_SCALE", 125);
     feature.onSettingsChanged(); e.clock.advance(150);
     assert.equal(e.root.FindChildTraverse("QOLCompassRoot").style.uiScale, "125%");

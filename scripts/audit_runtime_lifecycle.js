@@ -59,10 +59,15 @@ function quickbuyEnvironment(active, source) {
         icon.AddClass("isWeapon");
         $.CreatePanel("Image", icon, "ModIconImage").SetAttributeString("src", `audit_${i}`);
     }
+    const previews = $.CreatePanel("Panel", context, "QuickbuyUpcomingPreviewContainer");
     for (let i = 2; i <= 5; i++) {
-        const preview = $.CreatePanel("Panel", context, `QuickbuyUpcomingPreview${i}`);
-        $.CreatePanel("Label", preview, `QuickbuyUpcomingPreview${i}SoulsNeededLabel`);
-        const entry = $.CreatePanel("Panel", preview, `QuickbuyPreview${i}Entry`);
+        const preview = $.CreatePanel("Panel", previews, `QuickbuyUpcomingPreview${i}`);
+        const gold = $.CreatePanel("Panel", preview, "");
+        gold.AddClass("QuickbuyUpcomingPreviewSoulsNeeded");
+        $.CreatePanel("Label", gold, `QuickbuyUpcomingPreview${i}SoulsNeededLabel`).text = "0";
+        const mini = $.CreatePanel("Panel", preview, "");
+        mini.AddClass("QuickbuyUpcomingMini");
+        const entry = $.CreatePanel("Panel", mini, `QuickbuyPreview${i}Entry`);
         const icon = $.CreatePanel("Panel", entry, "ModIcon");
         const image = $.CreatePanel("Image", icon, "ModIconImage");
         let previous = "";

@@ -58,8 +58,7 @@
             pulse.reset();
             container = null;
         };
-        const readSources = root => {
-            const core = P.findChildByClass(P.findHud(root), "HudCore");
+        const readSources = core => {
             const current = P.findChild(P.findChild(core, "gameplay_hud"), "health_and_abilities_container");
             if (current !== container) {
                 presentation.release();
@@ -89,9 +88,9 @@
             return Number.isFinite(value) && Number.isFinite(max) && max > 0 ? value / max * 100 : NaN;
         };
         return {
-            update(root, model) {
+            update(core, model) {
                 if (!model.enabled) { release(); return; }
-                const sources = readSources(root);
+                const sources = readSources(core);
                 const percent = sources ? readPercent(sources) : NaN;
                 if (!Number.isFinite(percent)) { presentation.release(); return; }
                 if (model.warnings[0] && percent <= thresholds[0]) pulse.advance();
@@ -114,7 +113,6 @@
         return false;
     };
     const createTopbarWarnings = () => {
-        const topbarResolver = Q.panelCache.createIdResolver("TopBar", { ownerPath: [{ className: "HudCore" }] });
         const presentation = createPresentation();
         const pulses = { enemy: createPulse(), ally: createPulse() };
         let rootOwner = null, entries = [], nextScanMs = 0;
@@ -124,13 +122,12 @@
             rootOwner = null;
             entries = [];
             nextScanMs = 0;
-            topbarResolver.reset();
         };
         const isCurrent = (entry, root) => P.isAlive(entry.parent) && entry.parent.id === "HeroHealth" &&
             P.isAlive(entry.owner) && entry.owner.id === "HealthBar" && P.findChild(entry.parent, "HeroHealth_Left") === entry.fill &&
             entry.fill.BHasClass("ProgressBarLeft") && entry.parent.GetParent() === entry.owner && belongsTo(entry.owner, root);
-        const discover = (root, now, force) => {
-            const scope = topbarResolver.resolve(P.findHud(root));
+        const discover = (core, now, force) => {
+            const scope = P.findChild(core, "TopBar");
             if (rootOwner !== scope) { release(); rootOwner = scope; }
             if (!P.isAlive(scope)) return;
             if (!force && now < nextScanMs && entries.every(entry => isCurrent(entry, scope))) return;
@@ -151,9 +148,9 @@
             return Number.isFinite(height) && Number.isFinite(filled) && height > 0 ? Math.max(0, Math.min(100, filled / height * 100)) : NaN;
         };
         return {
-            update(root, model, now, force) {
+            update(core, model, now, force) {
                 if (!model.enemy.enabled && !model.ally.enabled) { release(); return; }
-                discover(root, now, force);
+                discover(core, now, force);
                 const values = { enemy: [], ally: [] };
                 for (const entry of entries) {
                     const enemy = U.HasClassInHierarchy(entry.fill, "enemy"), ally = U.HasClassInHierarchy(entry.fill, "friend");
@@ -184,10 +181,11 @@
             const self = createSelfWarnings(), topbar = createTopbarWarnings();
             let model = null, loop = null;
             const update = force => {
-                const root = $.GetContextPanel();
-                if (!model || !P.isAlive(root)) { self.release(); topbar.release(); return; }
-                self.update(root, model.self);
-                topbar.update(root, model, U.PerfNowMs(), force);
+                const hud = P.findHud($.GetContextPanel());
+                if (!model || !P.isAlive(hud)) { self.release(); topbar.release(); return; }
+                const core = P.findChildByClass(hud, "HudCore");
+                self.update(core, model.self);
+                topbar.update(core, model, U.PerfNowMs(), force);
             };
             const refresh = () => { model = readModel(ctx.config.view()); update(true); };
             return {

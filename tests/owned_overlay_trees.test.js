@@ -165,6 +165,27 @@ test("owned tree sweep reports current topology loss without invalidating surviv
     tree.dispose(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
 });
 
+test("owned tree backs off persistent deletion failure and recovers after disposal", () => {
+    const env = fixture(owners[0]), tree = env.Q.core.panel.createOwnedTree();
+    const child = tree.create("Label", env.root, "PersistentDeletion");
+    const remove = child.DeleteAsync.bind(child);
+    let attempts = 0;
+    child.DeleteAsync = () => { attempts++; throw Error("modeled persistent deletion failure"); };
+    tree.dispose();
+    env.clock.advance(2500);
+    for (let tick = 0; tick < 190; tick++) {
+        tree.sweep();
+        env.clock.advance(50);
+    }
+    assert.ok(attempts < 20, "a retired tree does not keep retrying four times per second");
+    assert.equal(tree.isReleased(), false);
+    child.DeleteAsync = remove;
+    env.clock.advance(4100);
+    assert.equal(child.IsValid(), false, "the next retry must release the native handle");
+    env.clock.advance(4000);
+    assert.equal(tree.isReleased(), true);
+});
+
 test("owned sibling batches and sweep remain linear while detecting live moves and duplicate replacements", () => {
     const env = fixture(owners[0]), tree = env.Q.core.panel.createOwnedTree();
     const parent = env.add(env.root, "MarkerBatch"), detached = env.add(null, "OldMarkers");
