@@ -37,6 +37,12 @@ instead of running another pulse or clearing the native label. Presentation and 
 signatures are cached only after successful writes; partial writes remain
 retryable. Default presentation never clears unrelated native transforms.
 
+Top-bar ally/enemy warnings resolve each native roster slot under its current team.
+The November 27 Debugger shows that the full-size `HealthBar_Fill` uses a vertical
+percentage `clip` rectangle. Its visible fraction supplies health, and the team
+owner supplies the friend/enemy class. Unknown clips and ambiguous team membership
+release the owned background color until live evidence becomes available.
+
 The independent combat indicator reads `gInCombat` from the HUD listener or
 its owner and the native game announcements. It also recognizes the shop's
 native `inCombat` class and retains its own recovery interval. The former text

@@ -3,6 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
 
+const { topbarHealthSlot } = require("./native_hud_fixture");
+
 function fixture(id) {
     const e = createHud({ inHideout: false }); e.assertLoaded();
     const { $, QOL: Q } = e.sandbox.global; Q.core.App.shutdown();
@@ -21,9 +23,8 @@ function fixture(id) {
             return { scope: core, target };
         }
         const core = add(e.root, "", "HudCore"), scope = add(core, "TopBar");
-        const owner = add(add(scope, "", "enemy"), "HealthBar");
-        const bar = add(owner, "HeroHealth", "", "ProgressBar"); bar.value = 500; bar.max = 1000;
-        return { scope: core, target: add(bar, "HeroHealth_Left", "ProgressBarLeft") };
+        const { fill } = topbarHealthSlot($, scope, "enemy", "rect(50%, 100%, 100%, 0%)");
+        return { scope: core, target: fill };
     }
     const value = panel => id === "ql_combat_indicator" ? panel.BHasClass("combat_indicator_active") : panel.style.backgroundColor;
     const activeValue = id === "ql_combat_indicator" ? true : "rgb(255, 123, 0)";

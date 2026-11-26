@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
-const { hudCore } = require("./native_hud_fixture");
+const { hudCore, topbarHealthSlot } = require("./native_hud_fixture");
 
 function setup(config) {
     const env = createHud({ inHideout: false });
@@ -70,15 +70,7 @@ for (const geometry of [true, false]) test(`self warnings follow current ${geome
 function topbarHealth(env, kind = "enemy", current = 500, total = 1000, ownerRoot = null) {
     const core = hudCore(env.$, env.root);
     const top = ownerRoot || core.FindChild("TopBar") || env.$.CreatePanel("CitadelHudTopBar", core, "TopBar");
-    const slot = env.$.CreatePanel("Panel", top, "");
-    slot.AddClass(kind);
-    const owner = env.$.CreatePanel("Panel", slot, "HealthBar");
-    const parent = env.$.CreatePanel("ProgressBar", owner, "HeroHealth");
-    parent.value = current;
-    parent.max = total;
-    const fill = env.$.CreatePanel("Panel", parent, "HeroHealth_Left");
-    fill.AddClass("ProgressBarLeft");
-    return { slot, owner, parent, fill };
+    return topbarHealthSlot(env.$, top, kind, `rect(${100 - current / total * 100}%, 100%, 100%, 0%)`);
 }
 
 test("warning channels keep their existing palette and release only their owned properties", () => {
@@ -113,12 +105,12 @@ test("steady warning colors avoid RGB formatting while threshold changes and pul
     env.Q.utils.ToRgbString = rgb => { formats++; return format(rgb); };
     env.clock.advance(1000);
     assert.equal(formats, 0, "fixed colors are prepared once instead of formatted for every panel and tick");
-    self.currentLabel.text = "900"; enemy.parent.value = 900;
+    self.currentLabel.text = "900"; enemy.fill.style.clip = "rect(10%,100%,100%,0%)";
     env.clock.advance(300);
     assert.equal(self.fill.style.washColor, "rgb(255, 255, 255)");
     assert.equal(enemy.fill.style.backgroundColor, "rgb(255, 86, 86)");
     env.Q.core.ConfigStore.set("ql_color_warnings", "ENABLE_TOPBAR_ENEMY_HP_WARNING_25", true);
-    enemy.parent.value = 200;
+    enemy.fill.style.clip = "rect(80%,100%,100%,0%)";
     env.feature.onSettingsChanged();
     const initial = enemy.fill.style.backgroundColor;
     env.clock.advance(300);
@@ -163,8 +155,8 @@ test("top-bar discovery finds added native slots and replaces a living fill with
     env.clock.advance(1500);
     assert.equal(added.fill.style.backgroundColor, "rgb(255, 123, 0)", "living old slots cannot suppress discovery of new slots");
     original.fill.SetParent(env.$.CreatePanel("Panel", null, "RetiredHealthFill"));
-    const replacement = env.$.CreatePanel("Panel", original.parent, "HeroHealth_Left");
-    replacement.AddClass("ProgressBarLeft");
+    const replacement = env.$.CreatePanel("Panel", original.parent, "HealthBar_Fill");
+    replacement.style.clip = original.fill.style.clip;
     env.clock.advance(300);
     assert.equal(original.fill.style.backgroundColor, undefined);
     assert.equal(replacement.style.backgroundColor, "rgb(255, 123, 0)");
@@ -178,8 +170,8 @@ test("reusing a native health slot across team changes has one presentation owne
     const slot = topbarHealth(env, "friend");
     env.feature.onEnable();
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 255, 255)");
-    slot.slot.RemoveClass("friend");
-    slot.slot.AddClass("enemy");
+    slot.team.RemoveClass("friend");
+    slot.team.AddClass("enemy");
     env.clock.advance(300);
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 86, 86)");
     env.feature.onDisable();
@@ -190,7 +182,7 @@ test("a living native panel recycled out of its health-bar role releases its war
     const slot = topbarHealth(env);
     env.feature.onEnable();
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 123, 0)");
-    slot.fill.RemoveClass("ProgressBarLeft");
+    slot.parent.id = "RetiredContents";
     env.clock.advance(300);
     assert.equal(slot.fill.style.backgroundColor, undefined);
     env.feature.onDisable();
@@ -223,13 +215,10 @@ test("failed native color writes retry and missing health data releases stale se
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("low-health pulses share a phase within each team and accept physical-height progress fallback", () => {
+test("low-health pulses share a phase within each team and ignore the full-size mask geometry", () => {
     const env = setup({ ENABLE_TOPBAR_ENEMY_HP_WARNING_25: 1 });
     const first = topbarHealth(env, "enemy", 200), second = topbarHealth(env, "enemy", 200);
-    delete second.parent.value;
-    delete second.parent.max;
-    second.parent.actuallayoutheight = 100;
-    second.fill.actuallayoutheight = 20;
+    second.parent.actuallayoutheight = second.fill.actuallayoutheight = 100;
     env.feature.onEnable();
     const initial = first.fill.style.backgroundColor;
     assert.equal(initial, second.fill.style.backgroundColor);
@@ -272,7 +261,7 @@ test("top-bar warnings discover within the current TopBar and retire a living ol
     assert.equal(unrelated.fill.style.backgroundColor, undefined);
     assert.equal(wholeHudScans, 0);
     const next = env.$.CreatePanel("Panel", core, "TopBar"), replacement = topbarHealth(env);
-    replacement.slot.SetParent(next);
+    assert.equal(replacement.roster.GetParent().GetParent().GetParent().GetParent(), next);
     env.clock.advance(300);
     assert.equal(original.fill.style.backgroundColor, undefined);
     assert.equal(replacement.fill.style.backgroundColor, "rgb(255, 86, 86)");
@@ -281,25 +270,47 @@ test("top-bar warnings discover within the current TopBar and retire a living ol
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("top-bar warning ticks validate each current native fill once before reading live health", () => {
+test("top-bar warning ticks read native clips without rediscovering stable slots", () => {
     const env = setup({ ENABLE_TOPBAR_ENEMY_HP_WARNING_65: 1 });
     const slot = topbarHealth(env);
+    let lookups = 0, samples = 0, clip = "rect(41.095890%, 100.0%, 100.0%, 0.0%)";
+    Object.defineProperty(slot.fill.style, "clip", { configurable: true, get() { samples++; return clip; } });
     env.feature.onEnable();
-    let lookups = 0, samples = 0, health = 500;
     const find = slot.parent.FindChild;
-    slot.parent.FindChild = function (id) {
-        if (id === "HeroHealth_Left") lookups++;
-        return find.call(this, id);
-    };
-    Object.defineProperty(slot.parent, "value", { configurable: true, get() { samples++; return health; } });
+    slot.parent.FindChild = function (id) { lookups++; return find.call(this, id); };
     env.clock.advance(1000);
-    assert.ok(samples >= 5, "recurring live-health updates ran");
-    assert.equal(lookups, samples, "a current cached fill needs one ownership check per health sample");
+    assert.ok(samples >= 5);
+    assert.equal(lookups, 0);
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 123, 0)");
-    health = 900;
-    env.clock.advance(300);
+    clip = "rect(0%, 100%, 100%, 0%)"; env.clock.advance(300);
     assert.equal(slot.fill.style.backgroundColor, "rgb(255, 86, 86)");
     env.feature.onDisable();
     assert.equal(slot.fill.style.backgroundColor, undefined);
     assert.deepEqual(env.clock.errors, []);
+});
+
+test("top-bar color uses the inclusive clip thresholds and releases unreadable or ambiguous input", () => {
+    const env = setup({ ENABLE_TOPBAR_ALLY_HP_WARNING_25: 1, ENABLE_TOPBAR_ALLY_HP_WARNING_65: 1, ENABLE_TOPBAR_ALLY_HP_WARNING_75: 1 });
+    const { fill, team } = topbarHealth(env, "friend");
+    env.feature.onEnable();
+    for (const [top, color] of [[0, "255, 255, 255"], [25, "255, 240, 120"], [35, "255, 177, 0"]]) {
+        fill.style.clip = `rect(${top}%, 100%, 100%, 0%)`;
+        env.clock.advance(300);
+        assert.equal(fill.style.backgroundColor, `rgb(${color})`);
+    }
+    fill.style.clip = "rect(75%, 100%, 100%, 0%)"; env.clock.advance(300);
+    const low = fill.style.backgroundColor; env.clock.advance(300);
+    assert.notEqual(fill.style.backgroundColor, low);
+    for (const clip of ["none", "rect(20px, 100%, 100%, 0%)", "rect(79%, 100%, 90%, 0%)", "rect(101%, 100%, 100%, 0%)"]) {
+        fill.style.clip = clip; env.clock.advance(300);
+        assert.equal(fill.style.backgroundColor, undefined);
+        assert.equal(fill.style.clip, clip);
+    }
+    fill.style.clip = "rect(41.095890%, 100.0%, 100.0%, 0.0%)"; env.clock.advance(300);
+    assert.equal(fill.style.backgroundColor, "rgb(255, 177, 0)");
+    team.AddClass("enemy"); env.clock.advance(300);
+    assert.equal(fill.style.backgroundColor, undefined);
+    team.RemoveClass("enemy"); env.clock.advance(300);
+    assert.equal(fill.style.backgroundColor, "rgb(255, 177, 0)");
+    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });

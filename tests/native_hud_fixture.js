@@ -47,6 +47,21 @@ function minimapHost($, hud) {
     return child($, minimapOwner($, gameplay($, hud)), "minimap_persp");
 }
 
+function topbarHealthSlot($, top, kind, clip) {
+    const teams = child($, top, "TeamsContainer");
+    const team = child($, teams, kind === "enemy" ? "TeamEnemy" : "TeamFriendly");
+    team.AddClass(kind);
+    const roster = child($, child($, team, "PlayerContents"), "PlayersContainer");
+    const slot = $.CreatePanel("CitadelHudTopBarPlayer", roster, "");
+    const hero = child($, child($, slot, "PlayerDetailsContainer"), "HeroContents");
+    const inner = $.CreatePanel("Panel", hero, ""); inner.AddClass("HeroInnerContent");
+    const owner = child($, inner, "HealthBar");
+    const parent = child($, owner, "HealthBar_Contents");
+    const fill = child($, parent, "HealthBar_Fill");
+    fill.style.clip = clip;
+    return { team, roster, slot, owner, parent, fill };
+}
+
 function rosterPlayer($, topBar, name, heroId) {
     const team = child($, child($, topBar, "TeamsContainer"), "TeamFriendly");
     const players = child($, child($, team, "PlayerContents"), "PlayersContainer");
@@ -83,4 +98,4 @@ function nativeHealthLabels($, canvas, current, total) {
     }
 }
 
-module.exports = { hudCore, gameClock, matchClock, gameplay, crosshair, lowerLeft, minimapOwner, minimapHost, rosterPlayer, pregameHeroOwner, nativeHealthLabels };
+module.exports = { topbarHealthSlot, hudCore, gameClock, matchClock, gameplay, crosshair, lowerLeft, minimapOwner, minimapHost, rosterPlayer, pregameHeroOwner, nativeHealthLabels };

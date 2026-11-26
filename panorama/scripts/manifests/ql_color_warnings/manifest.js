@@ -105,58 +105,75 @@
             release
         };
     };
-    const belongsTo = (panel, root) => {
-        for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-            if (panel === root) return true;
-            panel = panel.GetParent();
+    // Native top-bar player XML and the November 27 Debugger show a full-size
+    // masked panel. The native clip removes the missing health from the top.
+    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%\s*\)$/;
+    const readTopbarPercent = fill => {
+        const match = healthClip.exec(fill.style.clip);
+        return match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
+    };
+    const teamIds = ["TeamFriendly", "TeamEnemy"];
+    const rosterOf = team => P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
+    const resolveFill = slot => {
+        const details = P.findChild(slot, "PlayerDetailsContainer");
+        const hero = P.findChild(details, "HeroContents");
+        const inner = P.findChildByClass(hero, "HeroInnerContent");
+        return P.findChild(P.findChild(P.findChild(inner, "HealthBar"), "HealthBar_Contents"), "HealthBar_Fill");
+    };
+    const rosterFills = roster => {
+        const entries = [];
+        for (const slot of roster.Children()) {
+            if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer") continue;
+            const fill = resolveFill(slot);
+            if (fill) entries.push({ slot, fill });
         }
-        return false;
+        return entries;
+    };
+    // Check the short owner chain while sampling. Rediscover first-child
+    // ordering and late slots periodically even when all cached handles live.
+    const isBound = ({ slot, fill }, roster) => {
+        if (!P.isAlive(slot) || slot.GetParent() !== roster || !P.isAlive(fill) || fill.id !== "HealthBar_Fill") return false;
+        const contents = fill.GetParent();
+        const bar = contents?.GetParent();
+        const inner = bar?.GetParent();
+        const hero = inner?.GetParent();
+        const details = hero?.GetParent();
+        return contents?.id === "HealthBar_Contents" && bar?.id === "HealthBar" && inner?.BHasClass("HeroInnerContent") &&
+            hero?.id === "HeroContents" && details?.id === "PlayerDetailsContainer" && details.GetParent() === slot;
     };
     const createTopbarWarnings = () => {
         const presentation = createPresentation();
         const pulses = { enemy: createPulse(), ally: createPulse() };
-        let rootOwner = null, entries = [], nextScanMs = 0;
+        const rosters = new Map();
         const release = () => {
             presentation.release();
-            for (const pulse of Object.values(pulses)) pulse.reset();
-            rootOwner = null;
-            entries = [];
-            nextScanMs = 0;
-        };
-        const isCurrent = (entry, root) => P.isAlive(entry.parent) && entry.parent.id === "HeroHealth" &&
-            P.isAlive(entry.owner) && entry.owner.id === "HealthBar" && P.findChild(entry.parent, "HeroHealth_Left") === entry.fill &&
-            entry.fill.BHasClass("ProgressBarLeft") && entry.parent.GetParent() === entry.owner && belongsTo(entry.owner, root);
-        const discover = (core, now, force) => {
-            const scope = P.findChild(core, "TopBar");
-            if (rootOwner !== scope) { release(); rootOwner = scope; }
-            if (!P.isAlive(scope)) return;
-            if (!force && now < nextScanMs && entries.every(entry => isCurrent(entry, scope))) return;
-            entries = [];
-            for (const fill of U.FindPanelsByClass(scope, "ProgressBarLeft")) {
-                if (!P.isAlive(fill) || fill.id !== "HeroHealth_Left") continue;
-                const parent = fill.GetParent(), owner = P.isAlive(parent) ? parent.GetParent() : null;
-                if (!P.isAlive(parent) || parent.id !== "HeroHealth" || !P.isAlive(owner) || owner.id !== "HealthBar") continue;
-                const entry = { fill, parent, owner };
-                if (isCurrent(entry, scope)) entries.push(entry);
-            }
-            nextScanMs = now + (entries.length ? 1200 : 2000);
-        };
-        const readPercent = entry => {
-            const value = Number(entry.parent.value), max = Number(entry.parent.max);
-            if (Number.isFinite(value) && Number.isFinite(max) && max > 0) return Math.max(0, Math.min(100, value / max * 100));
-            const height = Number(entry.parent.actuallayoutheight), filled = Number(entry.fill.actuallayoutheight);
-            return Number.isFinite(height) && Number.isFinite(filled) && height > 0 ? Math.max(0, Math.min(100, filled / height * 100)) : NaN;
+            pulses.enemy.reset();
+            pulses.ally.reset();
+            rosters.clear();
         };
         return {
             update(core, model, now, force) {
                 if (!model.enemy.enabled && !model.ally.enabled) { release(); return; }
-                discover(core, now, force);
+                const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
                 const values = { enemy: [], ally: [] };
-                for (const entry of entries) {
-                    const enemy = U.HasClassInHierarchy(entry.fill, "enemy"), ally = U.HasClassInHierarchy(entry.fill, "friend");
-                    if (enemy === ally) continue;
-                    const name = enemy ? "enemy" : "ally", percent = readPercent(entry);
-                    if (Number.isFinite(percent)) values[name].push({ panel: entry.fill, percent });
+                for (const id of teamIds) {
+                    const team = P.findChild(teams, id);
+                    const enemy = team && team.BHasClass("enemy"), ally = team && team.BHasClass("friend");
+                    const name = enemy ? "enemy" : "ally";
+                    if (enemy === ally || !model[name].enabled) { rosters.delete(id); continue; }
+                    const roster = rosterOf(team);
+                    if (!roster) { rosters.delete(id); continue; }
+                    let binding = rosters.get(id);
+                    if (force || binding?.roster !== roster || now >= binding.nextScan ||
+                        !binding.entries.every(entry => isBound(entry, roster))) {
+                        const entries = rosterFills(roster);
+                        binding = { roster, entries, nextScan: now + (entries.length ? 1200 : 2000) };
+                        rosters.set(id, binding);
+                    }
+                    for (const { fill } of binding.entries) {
+                        const percent = readTopbarPercent(fill);
+                        if (Number.isFinite(percent)) values[name].push({ panel: fill, percent });
+                    }
                 }
                 const desired = new Map();
                 for (const name of ["enemy", "ally"]) {
@@ -206,10 +223,15 @@
         },
         test() {
             const core = P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore");
-            const bars = U.FindPanelsByClass(P.findChild(core, "TopBar"), "ProgressBarLeft");
-            if (!bars.length) return null;
-            return { passed: true, name: "Color warning progress bars found", message: "Found " + bars.length + " ProgressBarLeft panels",
-                assertions: [{ passed: true, name: "ProgressBarLeft traversal succeeded (" + bars.length + " found)" }] };
+            const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
+            for (const id of teamIds) {
+                const roster = rosterOf(P.findChild(teams, id));
+                if (roster && rosterFills(roster).some(({ fill }) => Number.isFinite(readTopbarPercent(fill)))) {
+                    return { passed: true, name: "Top-bar health clip found", message: "",
+                        assertions: [{ passed: true, name: "Native roster fill has a readable health clip" }] };
+                }
+            }
+            return null;
         }
     });
 })();
