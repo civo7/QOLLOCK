@@ -71,7 +71,7 @@ test("production clipboard export is short and decodes the complete supplied con
     const { global: g, hud } = load();
     const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(code.startsWith("[QOL-4-1-0]:"), "clipboard codes advertise the mod release");
+    assert.ok(code.startsWith("[QOL-4-1-1]:"), "clipboard codes advertise the mod release");
     assert.ok(code.length <= 120, `Expected <=120 characters, received ${code.length}`);
     const payload = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
     assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload, "4.0.5")), config);
