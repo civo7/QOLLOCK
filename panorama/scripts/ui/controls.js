@@ -255,7 +255,6 @@
         maxPerfTier: (a) => a,
         buildPerfLineForTier: () => "",
         hideTextTooltip: () => {},
-        cancelHide: () => {},
         showRowTooltip: () => {},
         hideTooltipDeferred: () => {},
         bindSectionPerfTooltip: () => {}
@@ -588,7 +587,6 @@
 
         resetBtn.SetPanelEvent("onmouseover", () => {
             getTooltip().hideTextTooltip();
-            getTooltip().cancelHide();
             getTooltip().showRowTooltip(
                 resetBtn,
                 "",
@@ -599,7 +597,7 @@
         });
         resetBtn.SetPanelEvent("onmouseout", () => {
             getTooltip().hideTextTooltip();
-            getTooltip().hideTooltipDeferred("section_reset_btn_mouseout");
+            getTooltip().hideTooltipDeferred(resetBtn);
         });
         resetBtn.SetPanelEvent("onactivate", () => {
             const keys = buildResetKeys();
@@ -797,7 +795,6 @@
 
         resetBtn.SetPanelEvent("onmouseover", () => {
             getTooltip().hideTextTooltip();
-            getTooltip().cancelHide();
             getTooltip().showRowTooltip(
                 resetBtn,
                 "",
@@ -808,7 +805,7 @@
         });
         resetBtn.SetPanelEvent("onmouseout", () => {
             getTooltip().hideTextTooltip();
-            getTooltip().hideTooltipDeferred("section_runtime_reset_btn_mouseout");
+            getTooltip().hideTooltipDeferred(resetBtn);
         });
         resetBtn.SetPanelEvent("onactivate", () => {
             const changed = resetRuntimeRowsInSectionFromTitleRow(titleRow);
@@ -1100,7 +1097,6 @@
 
         btn.SetPanelEvent("onmouseover", () => {
             getTooltip().hideTextTooltip();
-            getTooltip().cancelHide();
             getTooltip().showRowTooltip(
                 btn,
                 "",
@@ -1110,7 +1106,7 @@
             );
         });
         btn.SetPanelEvent("onmouseout", () => {
-            getTooltip().hideTooltipDeferred("section_title_checkbox_mouseout");
+            getTooltip().hideTooltipDeferred(btn);
         });
         btn.SetPanelEvent("onactivate", () => {
             if (!getIsAvailable()) {
@@ -1513,7 +1509,6 @@
             rowResetBtn.SetPanelEvent("onmouseover", () => {
                 hideCustomRowTooltip();
                 getTooltip().hideTextTooltip();
-                getTooltip().cancelHide();
                 getTooltip().showRowTooltip(
                     rowResetBtn,
                     "",
@@ -1524,7 +1519,7 @@
             });
             rowResetBtn.SetPanelEvent("onmouseout", () => {
                 getTooltip().hideTextTooltip();
-                getTooltip().hideTooltipDeferred("row_reset_btn_mouseout");
+                getTooltip().hideTooltipDeferred(rowResetBtn);
             });
             rowResetBtn.SetPanelEvent("onactivate", () => {
                 if (isRuntimeSliderRow) {
@@ -1559,11 +1554,10 @@
 
         if (hasRowTooltip) {
             showCustomRowTooltip = () => {
-                getTooltip().cancelHide();
                 getTooltip().showRowTooltip(row, rowTooltipPerfLine, rowTooltipDescLine, rowPerfTier, rowCreatedBy);
             };
             hideCustomRowTooltip = () => {
-                getTooltip().hideTooltipDeferred("row_mouseout");
+                getTooltip().hideTooltipDeferred(row);
             };
             row.SetPanelEvent("onmouseover", () => { showCustomRowTooltip(); });
             row.SetPanelEvent("onmouseout", () => { hideCustomRowTooltip(); });
@@ -1966,7 +1960,6 @@
                     const testTooltipText = localize("Play Sound", true) + " " + localize(String(soundVariant), true);
                     testBtn.SetPanelEvent("onmouseover", () => {
                         getTooltip().hideTextTooltip();
-                        getTooltip().cancelHide();
                         getTooltip().showRowTooltip(
                             testBtn,
                             "",
@@ -1976,7 +1969,7 @@
                         );
                     });
                     testBtn.SetPanelEvent("onmouseout", () => {
-                        getTooltip().hideTooltipDeferred("announcer_buff_filter_test_mouseout");
+                        getTooltip().hideTooltipDeferred(testBtn);
                     });
                     testBtn.SetPanelEvent("onactivate", () => {
                         suppressNextOptionToggle = true;
@@ -2234,7 +2227,6 @@
                 swatch.SetPanelEvent("onmouseover", () => {
                     hideCustomRowTooltip();
                     getTooltip().hideTextTooltip();
-                    getTooltip().cancelHide();
                     getTooltip().showRowTooltip(
                         swatch,
                         "",
@@ -2244,7 +2236,7 @@
                     );
                 });
                 swatch.SetPanelEvent("onmouseout", () => {
-                    getTooltip().hideTooltipDeferred("palette_swatch_mouseout");
+                    getTooltip().hideTooltipDeferred(swatch);
                 });
                 swatch.SetPanelEvent("onactivate", () => {
                     modCfg[configId] = value;
@@ -2363,7 +2355,6 @@
                         if (customSlotIndex <= 0) return;
                         optionPanelRef.SetPanelEvent("onmouseover", () => {
                             getTooltip().hideTextTooltip();
-                            getTooltip().cancelHide();
                             const hoverInfo = (Q.ui && Q.ui.audio && typeof Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo === "function")
                                 ? Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex)
                                 : (typeof globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo === "function" ? globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex) : null);
@@ -2373,11 +2364,11 @@
                                 "",
                                 PERF_IMPACT_TIER_NONE,
                                 "",
-                                { voiceMeta: hoverInfo }
+                                { voiceMeta: hoverInfo, trigger: optionPanelRef }
                             );
                         });
                         optionPanelRef.SetPanelEvent("onmouseout", () => {
-                            getTooltip().hideTooltipDeferred("voice_dropdown_option_mouseout");
+                            getTooltip().hideTooltipDeferred(optionPanelRef);
                         });
                     })(optionPanel, optionValue, row);
                 }
@@ -2506,7 +2497,6 @@
                 const voiceTestTooltipText = localize("Play current announcer voice.", true);
                 voiceTestBtn.SetPanelEvent("onmouseover", () => {
                     getTooltip().hideTextTooltip();
-                    getTooltip().cancelHide();
                     getTooltip().showRowTooltip(
                         voiceTestBtn,
                         "",
@@ -2516,7 +2506,7 @@
                     );
                 });
                 voiceTestBtn.SetPanelEvent("onmouseout", () => {
-                    getTooltip().hideTooltipDeferred("voice_test_btn_mouseout");
+                    getTooltip().hideTooltipDeferred(voiceTestBtn);
                 });
                 voiceTestBtn.SetPanelEvent("onactivate", () => {
                     playAnnouncerPreviewSound();
@@ -2910,7 +2900,6 @@
             }
             rowResetBtn.SetPanelEvent("onmouseover", () => {
                 getTooltip().hideTextTooltip();
-                getTooltip().cancelHide();
                 getTooltip().showRowTooltip(
                     rowResetBtn,
                     "",
@@ -2921,7 +2910,7 @@
             });
             rowResetBtn.SetPanelEvent("onmouseout", () => {
                 getTooltip().hideTextTooltip();
-                getTooltip().hideTooltipDeferred("row_reset_btn_mouseout");
+                getTooltip().hideTooltipDeferred(rowResetBtn);
             });
             rowResetBtn.SetPanelEvent("onactivate", () => {
                 const changedCount = applyResetForConfigKeys(rowConfigKeys);
@@ -2944,11 +2933,10 @@
         let hideCustomRowTooltip = () => {};
         if (hasRowTooltip) {
             showCustomRowTooltip = () => {
-                getTooltip().cancelHide();
                 getTooltip().showRowTooltip(row, rowTooltipPerfLine, rowTooltipDescLine, rowPerfTier, rowCreatedBy);
             };
             hideCustomRowTooltip = () => {
-                getTooltip().hideTooltipDeferred("row_mouseout");
+                getTooltip().hideTooltipDeferred(row);
             };
             row.SetPanelEvent("onmouseover", () => { showCustomRowTooltip(); });
             row.SetPanelEvent("onmouseout", () => { hideCustomRowTooltip(); });

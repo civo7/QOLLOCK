@@ -292,7 +292,6 @@
             if (Q.tooltip) {
                 try {
                     Q.tooltip.hideTextTooltip();
-                    Q.tooltip.cancelHide();
                     const playText = (typeof LocalizeSettingsText === "function")
                         ? `${LocalizeSettingsText("Play Sound", true)} ${LocalizeSettingsText(reminder.label || "", true)}`
                         : `Play Sound ${reminder.label || ""}`;
@@ -302,7 +301,7 @@
         });
         testBtn.SetPanelEvent("onmouseout", () => {
             if (Q.tooltip) {
-                try { Q.tooltip.hideTooltipDeferred("dl4d_reminder_test_mouseout"); } catch (_) {}
+                try { Q.tooltip.hideTooltipDeferred(testBtn); } catch (_) {}
             }
         });
         testBtn.SetPanelEvent("onactivate", () => {

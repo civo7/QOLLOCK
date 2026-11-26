@@ -52,11 +52,10 @@
         const text = localize(description, true);
         if (Q.tooltip && typeof Q.tooltip.showRowTooltip === "function") {
             panel.SetPanelEvent("onmouseover", () => {
-                Q.tooltip.cancelHide?.();
                 Q.tooltip.showRowTooltip(panel, "", text, perfImpact, "");
             });
             panel.SetPanelEvent("onmouseout", () => {
-                Q.tooltip.hideTooltipDeferred?.("ui_renderer_row_mouseout");
+                Q.tooltip.hideTooltipDeferred?.(panel);
             });
         } else {
             panel.SetPanelEvent("onmouseover", () => {

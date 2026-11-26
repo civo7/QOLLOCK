@@ -166,7 +166,6 @@
         if (tooltipText && Q.tooltip) {
             const showTooltip = () => {
                 Q.tooltip.hideTextTooltip?.();
-                Q.tooltip.cancelHide?.();
                 Q.tooltip.showRowTooltip?.(
                     button,
                     "",
@@ -176,7 +175,7 @@
                 );
             };
             const hideTooltip = () => {
-                Q.tooltip.hideTooltipDeferred?.(String(buttonId || "config_section_icon_btn") + "_mouseout");
+                Q.tooltip.hideTooltipDeferred?.(button);
             };
             button.SetPanelEvent("onmouseover", showTooltip);
             button.SetPanelEvent("onmouseout", hideTooltip);
