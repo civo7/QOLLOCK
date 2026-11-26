@@ -37,6 +37,7 @@
             const _findChild = P.findChild;
             const BASE_X = 135, BASE_Y = 0, VALUE_BFS_LIMIT = 200;
             const DISCOVERY_RETRY_MS = 800;
+            const OVERLAY_ORDER_CHECK_MS = 500;
             const STAT_DEFS = [
                 { id: "fireRateContainer",        key: "fireRate",      icon: "FireRate",                cfg: "CROSSHAIR_STATS_SHOW_FIRERATE", expectsPostfix: true },
                 { id: "speedDisplayContainer",    key: "moveSpeed",     icon: "MoveSpeed",               cfg: "CROSSHAIR_STATS_SHOW_MOVESPEED", expectsPostfix: true },
@@ -73,7 +74,7 @@
             const tree = P.createOwnedTree();
             let active = false, rootOwner = null, model = null, loop = null, overlay = null, overlayParent = null;
             const rows = new Map();
-            let layoutSignature = null;
+            let layoutSignature = null, nextOverlayOrderCheck = 0;
             let sourceScopes = {}, discoveryNextMs = {};
             let scopeParents = {}, scopeNextMs = {};
             const state = { sourcePanel: null, sourceContainers: {}, sourceValueRefs: {} };
@@ -275,12 +276,20 @@
                 hideOverlay();
                 tree.clear();
                 overlay = null; overlayParent = null; rows.clear(); layoutSignature = null;
+                nextOverlayOrderCheck = 0;
+            }
+
+            function sweepOverlay() {
+                const now = Date.now();
+                const checkOrder = now >= nextOverlayOrderCheck;
+                if (checkOrder) nextOverlayOrderCheck = now + OVERLAY_ORDER_CHECK_MS;
+                const complete = tree.sweep(checkOrder);
+                if (!complete) rows.clear();
+                return complete;
             }
 
             function ensureOverlay(core, content) {
-                // The sweep validates every owned ID and its current parent.
-                // Reuse complete child handles until that topology changes.
-                if (!tree.sweep()) rows.clear();
+                const completeTree = sweepOverlay();
                 const parent = P.findChild(core, "gameplay_hud");
                 if (!_isAlive(parent)) { removeOverlay(); return false; }
                 if (overlayParent !== parent) {
@@ -288,7 +297,9 @@
                     overlayParent = parent;
                 }
                 const previous = overlay;
-                overlay = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                if (!completeTree || !_isAlive(overlay) || overlay.hittest !== false || overlay.hittestchildren !== false) {
+                    overlay = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                }
                 if (previous !== overlay) { rows.clear(); layoutSignature = null; }
                 if (!_isAlive(overlay)) return false;
                 let complete = true;
@@ -309,7 +320,7 @@
                     if (!_isAlive(icon) || !_isAlive(value)) { complete = false; continue; }
                     for (const name of ["QOLCrosshairStatIcon", "statIcon", "PropertiesIcon", def.icon]) P.setClass(icon, name, true);
                     P.setClass(value, "QOLCrosshairStatValue", true);
-                    rows.set(def.key, { row, icon, value });
+                    if (cached?.row !== row || cached.icon !== icon || cached.value !== value) rows.set(def.key, { row, icon, value });
                 }
                 // Retain partial construction for the next tick, but never show
                 // an incomplete overlay or cache it as completely rendered.
@@ -365,7 +376,7 @@
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
                 if (QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root) ||
                     (!preview && !QOL.core.hud.isGameplayHudShown(root))) {
-                    if (!tree.sweep()) rows.clear();
+                    sweepOverlay();
                     hideOverlay();
                     return;
                 }

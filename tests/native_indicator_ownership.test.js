@@ -241,6 +241,11 @@ test("damage styling preserves cumulative typography and native fades while clea
     assert.equal(description.style.fontSize, "28px"); assert.equal(description.style.opacity, "0.40");
     assert.equal(cumulative.style.fontSize, "38px", "cumulative font stays native");
     assert.equal(smallParent.style.opacity, "0", "controller must not revive an unowned native container fade");
+    const parent = small.GetParent.bind(small);
+    let ancestryReads = 0;
+    small.GetParent = () => { ancestryReads++; return parent(); };
+    env.clock.advance(500);
+    assert.equal(ancestryReads, 1, "membership and live font role share one ancestry pass");
     env.feature.onDisable(); env.clock.advance(3000);
     for (const panel of [small, description, cumulative]) assert.equal(panel.style.opacity, undefined);
     assert.equal(small.style.fontSize, undefined); assert.equal(description.style.fontSize, undefined);

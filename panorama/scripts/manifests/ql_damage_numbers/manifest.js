@@ -36,7 +36,13 @@
                 const cfg = ctx.config.view();
                 const opacity = utils.NormalizeOpacityNumber(cfg.DAMAGE_NUMBER_OPACITY ?? 1, 1).toFixed(2);
                 const size = QOL.settings.readNumber("HUD_INDICATOR_SIZE", cfg.HUD_INDICATOR_SIZE);
-                return { size, opacity, active: size !== 18 || opacity !== "1.00" };
+                const useFont = size !== 18;
+                const nativeFont = opacity === "1.00" ? {} : { opacity };
+                return {
+                    useFont, active: useFont || opacity !== "1.00", nativeFont,
+                    number: { ...nativeFont, fontSize: size + "px" },
+                    description: { ...nativeFont, fontSize: Math.min(28, size) + "px" }
+                };
             }
 
             function release(target) { styles.apply(target, {}); }
@@ -56,15 +62,6 @@
                 nextDiscovery = utils.PerfNowMs() + 2500;
             }
 
-            function apply(target) {
-                // Valve can recycle a live label for another indicator role.
-                // Re-read those native classes rather than freezing metadata.
-                const cumulative = utils.HasClassInHierarchy(target, "cumulative") || utils.HasClassInHierarchy(target, "batched");
-                const plan = model.opacity !== "1.00" ? { opacity: model.opacity } : {};
-                if (!cumulative && model.size !== 18) plan.fontSize = (target.id === "Desc" || target.id === "Effectiveness" ? Math.min(28, model.size) : model.size) + "px";
-                return styles.apply(target, plan);
-            }
-
             function update() {
                 if (!active) return;
                 const current = panels.findHud($.GetContextPanel());
@@ -78,14 +75,23 @@
                 if (!panels.isAlive(source)) return;
                 const now = utils.PerfNowMs();
                 if (now >= nextDiscovery) discover();
+                if (!owners.size) return;
+                const sharedNativeFont = !model.useFont || utils.HasClassInHierarchy(source, "cumulative") || utils.HasClassInHierarchy(source, "batched");
                 for (const target of owners) {
                     if (!panels.isAlive(target)) { owners.delete(target); nextDiscovery = 0; continue; }
+                    let nativeFont = sharedNativeFont;
                     let ancestor = target;
-                    for (let depth = 0; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) ancestor = ancestor.GetParent();
+                    for (let depth = 0; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) {
+                        // A pooled label can change roles while remaining attached.
+                        if (!nativeFont) nativeFont = ancestor.BHasClass("cumulative") || ancestor.BHasClass("batched");
+                        ancestor = ancestor.GetParent();
+                    }
                     if (ancestor !== source || !target.BHasClass("HudIndicatorText")) {
                         release(target); owners.delete(target); nextDiscovery = 0; continue;
                     }
-                    apply(target);
+                    const plan = nativeFont ? model.nativeFont :
+                        (target.id === "Desc" || target.id === "Effectiveness") ? model.description : model.number;
+                    styles.apply(target, plan);
                 }
             }
 

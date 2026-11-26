@@ -1047,7 +1047,7 @@ test("compass resumes the same heading after its image is unavailable", () => {
 for (const property of ["preTransformRotate2d", "transform"]) test(`compass reads native ${property} once per heading observation`, () => {
     const e = fixture();
     const source = localPlayer(e, e.renderer, 40);
-    const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 0, MINIMAP_ROTATE_WITH_PLAYER: 1 });
+    const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
     let degrees = 40, reads = 0;
     Object.defineProperty(source.image.style, "preTransformRotate2d", {
         configurable: true,
@@ -1057,6 +1057,11 @@ for (const property of ["preTransformRotate2d", "transform"]) test(`compass read
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "40°");
     assert.equal(e.renderer.style.preTransformRotate2d, "-130.00deg");
     assert.equal(reads, 1, "compass and rotation share one native heading observation");
+    const hasClass = source.player.BHasClass.bind(source.player);
+    let playerChecks = 0;
+    source.player.BHasClass = name => { if (name === "player") playerChecks++; return hasClass(name); };
+    e.clock.advance(100);
+    assert.equal(playerChecks, reads - 1, "speed uses the same marker selection as the heading");
     degrees = 75;
     e.clock.advance(1200);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");

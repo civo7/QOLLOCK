@@ -195,7 +195,9 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
     enableActiveStats(Q); hud.clock.advance(300);
     const overlay = hud.root.FindChildTraverse("QOLCrosshairStatsOverlay");
     const find = overlay.FindChild;
-    let individualLookups = 0, overlayLookups = 0, contentReads = 0, childLookups = 0;
+    let individualLookups = 0, overlayLookups = 0, contentReads = 0, childLookups = 0, siblingSnapshots = 0;
+    const children = overlay.Children.bind(overlay);
+    overlay.Children = () => { siblingSnapshots++; return children(); };
     for (const ownedRow of overlay.Children()) {
         const findChild = ownedRow.FindChild;
         ownedRow.FindChild = function (id) {
@@ -220,7 +222,8 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
     assert.equal(individualLookups, 0, "row construction must not search the same sibling list once per stat");
     assert.ok(contentReads > 0, "the normal live update path was exercised");
     assert.equal(childLookups, 0, "the ownership sweep already validates stable icon/value handles");
-    assert.equal(overlayLookups, contentReads, "the owned tree resolves the overlay once per content update");
+    assert.equal(overlayLookups, 0, "stable ownership keeps the overlay lookup out of the live update");
+    assert.ok(siblingSnapshots > 0 && siblingSnapshots < contentReads, "periodic order checks are separated from live content updates");
     const old = row(hud.root, "fireRate");
     old.SetParent($.CreatePanel("Panel", null, "RetiredRows"));
     hud.clock.advance(200);

@@ -428,6 +428,7 @@
             return complete;
         };
         const retain = (panels) => {
+            if (!records.size) { cancelCleanup(); return true; }
             const current = new Set(panels);
             let complete = true;
             for (const panel of records.keys()) if (!current.has(panel) && !release(panel)) complete = false;

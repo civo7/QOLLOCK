@@ -242,7 +242,7 @@
 
             function resetSamples() {
                 _minimapLocalPlayerPanel = null;
-                headingSample = undefined;
+                headingSample = playerSample = undefined;
                 _nextSpeedSampleMs = 0;
                 _lastPosTimeMs = 0;
                 _speedSmoothed = null;
@@ -325,7 +325,7 @@
             let _minimapRotateLastValidHeadingMs = 0;
 
             // Heading snapshot
-            let headingSample;
+            let headingSample, playerSample;
 
             // Scan throttling
             let _localPlayerPanelNextScanMs = 0;
@@ -419,11 +419,16 @@
                 return next;
             }
 
+            function _sampleLocalPlayer(nowMs, aggressiveScan) {
+                if (playerSample === undefined) playerSample = _findLocalMinimapPlayerPanel(nowMs, aggressiveScan);
+                return playerSample;
+            }
+
             function _getLocalPlayerHeadingDegrees(nowMs, aggressiveScan) {
                 // The compass and rotation consume the same heading sample
                 // after native source discovery for this tick.
                 if (headingSample === undefined) {
-                    const player = _findLocalMinimapPlayerPanel(nowMs, aggressiveScan);
+                    const player = _sampleLocalPlayer(nowMs, aggressiveScan);
                     headingSample = _readPanelHeadingDegrees(P.findChild(player, "MainImage")) ?? _readPanelHeadingDegrees(player);
                 }
                 return headingSample;
@@ -633,7 +638,7 @@
                 _minimapRotateHeadingVelDegPerSec = 0;
                 _minimapRotateLastValidHeadingDeg = null;
                 _minimapRotateLastValidHeadingMs = 0;
-                headingSample = undefined;
+                headingSample = playerSample = undefined;
                 _localPlayerPanelNextScanMs = 0;
                 _localPlayerPanelScanBackoffMs = 0;
             }
@@ -685,7 +690,7 @@
                 let speedValueText = _lastSpeedValueText || "--";
                 if (nowMs >= _nextSpeedSampleMs) {
                     speedValueText = "--";
-                    let playerPanel = _findLocalMinimapPlayerPanel(nowMs);
+                    const playerPanel = _sampleLocalPlayer(nowMs);
                     if (playerPanel) {
                         let posText = "";
                         const position = playerPanel.style?.position;
@@ -797,7 +802,7 @@
                     if (checkOrder) nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
                     if (!overlays.sweep(checkOrder)) { _overlayReady = false; appliedLayout = null; }
                 }
-                headingSample = undefined;
+                headingSample = playerSample = undefined;
                 const gameplay = discoverGameplay(hud, nowMs);
                 discover();
                 if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
