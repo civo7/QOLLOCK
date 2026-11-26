@@ -111,6 +111,12 @@ test("crosshair skips static decoration of inactive rows and repairs them before
     assert.equal(icon.BHasClass("FireRate"), true, "static classes are repaired before the row is shown");
     assert.equal(icon.hittest, false);
     assert.equal(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay").style.visibility, "visible");
+    const clip = row(hud.root, "clipSize");
+    assert.equal(clip.GetChildCount(), 0, "an unused row reserves its position without allocating an icon or label");
+    addModifier($, nativeOwners($, source).weapon, "clipSizeContainer", { number: "+4", classes: ["shouldShow"] });
+    hud.clock.advance(2000);
+    assert.equal(row(hud.root, "clipSize"), clip);
+    assert.equal(value(hud.root, "clipSize").text, "+4");
     Q.core.FeatureRegistry.disable("ql_crosshair_stats"); hud.clock.advance(20);
     assert.equal(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay"), null);
     assert.deepEqual(hud.clock.errors, []);

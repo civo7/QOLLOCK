@@ -32,6 +32,25 @@ function publish(env, values) {
 }
 
 const changed = { TOP_BAR_X_OFFSET: 100, TOP_BAR_Y_OFFSET: -80, TOP_BAR_SCALE: 0.8, TOP_BAR_OPACITY: 0.5 };
+
+test("topbar checks ancestor visibility only while it can suppress a geometry override", () => {
+    const env = setup();
+    const check = env.Q.isHudVisibleForTopBarRuntime;
+    let checks = 0;
+    env.Q.isHudVisibleForTopBarRuntime = (...args) => { checks++; return check(...args); };
+    env.clock.advance(1500);
+    assert.equal(checks, 0);
+    publish(env, changed);
+    assert.ok(checks > 0);
+    expectChanged(env.top);
+    publish(env, { HUD_TOP_BAR_ENABLED: 0 });
+    const before = checks;
+    env.clock.advance(1500);
+    assert.equal(checks, before);
+    assert.equal(env.top.style.visibility, "collapse");
+    assert.equal(env.top.style.x, undefined);
+});
+
 function expectChanged(top) {
     assert.equal(top.style.x, "100px");
     assert.equal(top.style.y, "80px");

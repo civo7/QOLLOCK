@@ -309,13 +309,19 @@
                     const cached = rows.get(def.key);
                     const row = rowPanels ? rowPanels[index] : cached.row;
                     if (!_isAlive(row)) { complete = false; continue; }
-                    // The ownership sweep still retires lost hidden children.
-                    // Reconcile their presentation only when it can be shown.
-                    if (cached?.row === row && !content.has(def.key)) continue;
+                    // Keep row order stable. Create the icon and label on first
+                    // use, and retain them across later hide/show transitions.
+                    if (!content.has(def.key)) {
+                        if (cached?.row !== row) {
+                            P.setClass(row, "QOLCrosshairStatRow", true);
+                            rows.set(def.key, { row, icon: null, value: null });
+                        }
+                        continue;
+                    }
                     P.setClass(row, "QOLCrosshairStatRow", true);
-                    const icon = cached?.row === row && cached.icon.hittest === false && cached.icon.hittestchildren === false
+                    const icon = cached?.row === row && cached.icon?.hittest === false && cached.icon.hittestchildren === false
                         ? cached.icon : tree.child(row, "Panel", id + "_icon");
-                    const value = cached?.row === row && cached.value.hittest === false && cached.value.hittestchildren === false
+                    const value = cached?.row === row && cached.value?.hittest === false && cached.value.hittestchildren === false
                         ? cached.value : tree.child(row, "Label", id + "_value");
                     if (!_isAlive(icon) || !_isAlive(value)) { complete = false; continue; }
                     for (const name of ["QOLCrosshairStatIcon", "statIcon", "PropertiesIcon", def.icon]) P.setClass(icon, name, true);

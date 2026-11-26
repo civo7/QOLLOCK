@@ -33,17 +33,13 @@
         return 999;
     }
 
-    function directClass(parent, name) {
-        return P.isAlive(parent) ? parent.Children().find(panel => P.hasClassToken(panel, name)) || null : null;
-    }
-
     function findSource(core) {
         let owner = core;
         for (const id of SOURCE_PATH) {
             owner = P.findChild(owner, id);
             if (!owner) return null;
         }
-        return P.findChild(directClass(owner, "hudDeathGoldContainer"), "hudDeathGoldLabel");
+        return P.findChild(P.findChildByClass(owner, "hudDeathGoldContainer"), "hudDeathGoldLabel");
     }
 
     function dangerLevel(source, souls) {
@@ -104,7 +100,6 @@
             }
 
             function ensureOverlay(parent) {
-                tree.sweep();
                 if (!P.isAlive(parent)) { release(false); return false; }
                 if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
                     release(false);
@@ -139,7 +134,7 @@
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
-                const core = directClass(root, "HudCore");
+                const core = P.findChildByClass(root, "HudCore");
                 if (!ensureOverlay(P.findChild(core, "gameplay_hud"))) return;
                 P.setClass(overlay, "qol-hidden", false);
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("unsecuredTimer", QOL.presentation.visibilityConfig(ctx), root, model.styles));
@@ -147,8 +142,7 @@
                 const now = QOL.utils.PerfNowMs();
                 const current = findSource(core);
                 if (current !== source) { resetEstimate(); source = current; }
-                const rawText = source && typeof source.text === "string" ? source.text : "";
-                const parsed = parseSouls(rawText);
+                const parsed = parseSouls(source?.text);
                 const unresolved = parsed === null;
                 const souls = unresolved ? 0 : parsed;
                 const status = estimate(souls, unresolved, root, now);
@@ -184,7 +178,7 @@
         test() {
             try {
                 const root = P.findHud($.GetContextPanel());
-                const gp = P.findChild(directClass(root, "HudCore"), "gameplay_hud");
+                const gp = P.findChild(P.findChildByClass(root, "HudCore"), "gameplay_hud");
                 if (!gp) return null;
                 return { passed: true, name: "Unsecured souls anchor panel exists", message: "",
                     assertions: [{ passed: true, name: "gameplay_hud panel exists" }] };
