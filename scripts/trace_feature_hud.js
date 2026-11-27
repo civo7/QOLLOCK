@@ -5,15 +5,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
-const { collectProfile } = require("./profile_hud.js");
+const { collectProfile, parseConfigOverrides } = require("./profile_hud.js");
 const { loadXmlEvidence, indexEvidence, sourceStatus } = require("./capture_sources");
 
 const DEFAULT_CAPTURE = path.join(__dirname, "..", "tests", "fixtures", "hud", "2026-10-03-hero-testing.json");
+const EVENT_LIMIT = 10000;
+const MAX_CALL_SITES = 2048;
 
 function parseArgs(args = process.argv.slice(2)) {
     const opts = {
         feature: null, seconds: 10, warmupMs: 8000, capturePath: DEFAULT_CAPTURE,
-        verbose: false, json: false, includeEvents: false, enableAll: true, configOverrides: {},
+        verbose: false, json: false, includeEvents: false, includeSites: false, enableAll: true, configOverrides: {},
         vanilla: null,
     };
     for (let i = 0; i < args.length; i++) {
@@ -27,19 +29,14 @@ function parseArgs(args = process.argv.slice(2)) {
         if (a === "--verbose" || a === "-v") opts.verbose = true;
         else if (a === "--json") opts.json = true;
         else if (a === "--events") opts.includeEvents = true;
+        else if (a === "--sites") opts.includeSites = true;
         else if (a === "--defaults") opts.enableAll = false;
         else if (a === "--capture") opts.capturePath = value();
         else if (a === "--vanilla") opts.vanilla = value();
         else if (a === "--seconds") opts.seconds = Number(value());
         else if (a === "--warmup") opts.warmupMs = Number(value()) * 1000;
-        else if (a === "--enable") {
-            for (const spec of value().split(",")) {
-                const [key, raw = "1"] = spec.split("=");
-                const n = Number(raw);
-                if (!key || !raw || !Number.isFinite(n)) throw new Error(`invalid override: ${spec}`);
-                opts.configOverrides[key] = n;
-            }
-        } else if (!a.startsWith("-") && !opts.feature) opts.feature = a;
+        else if (a === "--enable") Object.assign(opts.configOverrides, parseConfigOverrides(value()));
+        else if (!a.startsWith("-") && !opts.feature) opts.feature = a;
         else throw new Error(`unknown argument: ${a}`);
     }
     if (!Number.isFinite(opts.seconds) || opts.seconds <= 0 || opts.seconds > 120) {
@@ -66,61 +63,96 @@ function panelPath(panel) {
     return parts.join("/");
 }
 
+function sourceFrames() {
+    return String(new Error().stack).replace(/\\/g, "/").split("\n")
+        .flatMap(line => {
+            const match = line.match(/\b(panorama\/scripts\/[^\r\n]+:\d+:\d+)\)?$/);
+            return match ? [match[1]] : [];
+        }).slice(0, 4);
+}
+
 // Called after HUD construction/warm-up. Callbacks read the virtual clock at
 // execution time; no fixed time slicing or rounded-up sample duration.
-function collectTrace(hud, { seconds, feature = null, xmlEvidence = [] }) {
+function collectTrace(hud, { seconds, feature = null, xmlEvidence = [], includeEvents = true, includeSites = false, eventLimit = EVENT_LIMIT }) {
+    if (!Number.isInteger(eventLimit) || eventLimit < 0) throw new Error("trace event limit must be a nonnegative integer");
     const counters = hud.counters;
     const events = [];
+    const byFeature = new Map(), bySearch = new Map(), bySite = new Map();
+    let omittedEvents = 0, omittedSiteEvents = 0, observerErrors = 0;
+    const observerErrorMessages = [];
     const startMs = hud.clock.now();
     const hooks = ["onTraverse", "onClassTraverse", "onFindChild"];
     const previous = hooks.map(key => counters[key]);
     const observe = e => {
         const label = e.label || "<unattributed>";
         if (!matchesLabel(label, feature)) return;
-        events.push({
-            t: (hud.clock.now() - startMs) / 1000,
-            feature: label, type: e.type,
-            target: e.type === "FindChildrenWithClassTraverse" ? "." + e.target : e.target,
-            found: e.matches === undefined ? !!e.found : e.matches > 0,
-            matches: e.matches, visited: e.visited,
-            hudRootSearch: e.type !== "FindChild" &&
-                (e.rootPanel === hud.doc.root || e.rootPanel === hud.doc.absRoot),
-            searchRoot: e.rootPanel.getBreadcrumbs(),
-            searchRootPath: panelPath(e.rootPanel),
-            resultBreadcrumbs: e.found ? e.found.getBreadcrumbs() : null,
-            resultPath: e.found ? panelPath(e.found) : null,
-            resultPaths: (e.results || (e.found ? [e.found] : [])).map(panelPath),
-            results: (e.results || (e.found ? [e.found] : [])).map(panel => panel.getBreadcrumbs()),
-        });
+        const target = e.type === "FindChildrenWithClassTraverse" ? "." + e.target : e.target;
+        const found = !!e.found;
+        const hudRootSearch = e.type !== "FindChild" && (e.rootPanel === hud.doc.root || e.rootPanel === hud.doc.absRoot);
+        let row = byFeature.get(label);
+        if (!row) {
+            row = { feature: label, calls: 0, visits: 0, misses: 0,
+                hudRootMisses: 0, missedTargets: Object.create(null), foundTargets: Object.create(null) };
+            byFeature.set(label, row);
+        }
+        row.calls++;
+        row.visits += e.visited;
+        if (!found) {
+            row.misses++;
+            if (hudRootSearch) row.hudRootMisses++;
+            row.missedTargets[target] = (row.missedTargets[target] || 0) + 1;
+        }
+        try {
+            const searchRootUid = e.rootPanel._uid;
+            const key = JSON.stringify([label, e.type, target, searchRootUid]);
+            let search = bySearch.get(key);
+            if (!search) {
+                search = { feature: label, type: e.type, target, searchRootUid, searchRoot: e.rootPanel.getBreadcrumbs(),
+                    searchRootPath: panelPath(e.rootPanel), calls: 0, visits: 0, misses: 0 };
+                bySearch.set(key, search);
+            }
+            search.calls++;
+            search.visits += e.visited;
+            if (!found) search.misses++;
+            const frames = includeSites ? sourceFrames() : null;
+            if (frames) {
+                const siteKey = JSON.stringify([label, e.type, frames]);
+                let site = bySite.get(siteKey);
+                if (!site && bySite.size < MAX_CALL_SITES) {
+                    site = { feature: label, type: e.type, frames, calls: 0, visits: 0, misses: 0 };
+                    bySite.set(siteKey, site);
+                }
+                if (site) {
+                    site.calls++;
+                    site.visits += e.visited;
+                    if (!found) site.misses++;
+                } else omittedSiteEvents++;
+            }
+            const resultPath = found ? panelPath(e.found) : null;
+            const resultBreadcrumbs = found ? e.found.getBreadcrumbs() : null;
+            if (found) row.foundTargets[target] = { path: resultBreadcrumbs, resultPath, resultUid: e.found._uid, visits: e.visited };
+            if (!includeEvents) return;
+            if (events.length >= eventLimit) { omittedEvents++; return; }
+            const results = e.results || (found ? [e.found] : []);
+            events.push({
+                t: (hud.clock.now() - startMs) / 1000, feature: label, type: e.type, target,
+                found, matches: e.matches, visited: e.visited, hudRootSearch,
+                searchRoot: e.rootPanel.getBreadcrumbs(), searchRootPath: panelPath(e.rootPanel), searchRootUid,
+                resultBreadcrumbs, resultPath, resultUid: found ? e.found._uid : null,
+                resultPaths: results.map(panelPath), results: results.map(panel => panel.getBreadcrumbs()),
+                resultUids: results.map(panel => panel._uid),
+                ...(frames ? { frames } : {}),
+            });
+        } catch (error) {
+            observerErrors++;
+            if (observerErrorMessages.length < 10) observerErrorMessages.push(String(error?.message || error));
+        }
     };
     for (const key of hooks) counters[key] = observe;
     let profile;
     try { profile = collectProfile(hud, seconds); }
     finally { hooks.forEach((key, i) => { counters[key] = previous[i]; }); }
-
-    const byFeature = new Map(), bySearch = new Map();
-    for (const e of events) {
-        const key = JSON.stringify([e.feature, e.type, e.target, e.searchRootPath]);
-        if (!bySearch.has(key)) bySearch.set(key, { feature: e.feature, type: e.type, target: e.target,
-            searchRoot: e.searchRoot, searchRootPath: e.searchRootPath, calls: 0, visits: 0, misses: 0 });
-        const search = bySearch.get(key);
-        search.calls++;
-        search.visits += e.visited;
-        if (!e.found) search.misses++;
-        let row = byFeature.get(e.feature);
-        if (!row) {
-            row = { feature: e.feature, calls: 0, visits: 0, misses: 0,
-                hudRootMisses: 0, missedTargets: Object.create(null), foundTargets: Object.create(null) };
-            byFeature.set(e.feature, row);
-        }
-        row.calls++;
-        row.visits += e.visited;
-        if (!e.found) {
-            row.misses++;
-            if (e.hudRootSearch) row.hudRootMisses++;
-            row.missedTargets[e.target] = (row.missedTargets[e.target] || 0) + 1;
-        } else row.foundTargets[e.target] = { path: e.resultBreadcrumbs, resultPath: e.resultPath, visits: e.visited };
-    }
+    if (observerErrors) profile.validity.issues.push("lookup trace observer failures; details are incomplete");
     const xmlIndex = indexEvidence(xmlEvidence);
     const searches = [...bySearch.values()].sort((a, b) => b.visits - a.visits).map(row => {
         const kind = row.type === "FindChildrenWithClassTraverse" ? "class" : "id";
@@ -138,7 +170,13 @@ function collectTrace(hud, { seconds, feature = null, xmlEvidence = [] }) {
             ...row, callsPerSec: row.calls / seconds, visitsPerSec: row.visits / seconds,
             missesPerSec: row.misses / seconds,
         })),
-        events,
+        ...(includeEvents ? { events } : {}),
+        ...(includeSites ? { callSites: [...bySite.values()].sort((a, b) => b.visits - a.visits) } : {}),
+        traceCoverage: {
+            events: { requested: includeEvents, limit: includeEvents ? eventLimit : 0, retained: events.length, omitted: omittedEvents },
+            callSites: { requested: includeSites, limit: includeSites ? MAX_CALL_SITES : 0, retained: bySite.size, omittedEvents: omittedSiteEvents },
+            observerErrors: { count: observerErrors, messages: observerErrorMessages },
+        },
         searches,
     };
 }
@@ -148,11 +186,18 @@ function reportText(result, verbose) {
         `Tree: ${result.totalPanels} panels; sample: ${result.seconds}s; warm-up: ${result.meta.warmupMs / 1000}s`,
         `Config: ${result.meta.configMode}; enabled: ${result.enabledStart.length} -> ${result.enabledEnd.length}`];
     for (const note of result.notes) out.push(`NOTE: ${note}`);
-    if (verbose) for (const e of result.events) {
+    if (verbose) for (const e of result.events || []) {
         out.push(`[T=${e.t.toFixed(3)}s] [${e.feature}] ${e.type}(${JSON.stringify(e.target)}) ` +
             `${e.found ? "FOUND" : "MISS"}; ${e.visited} model visits`,
         `  Under: ${e.searchRoot}`);
         if (e.resultBreadcrumbs) out.push(`  Result: ${e.resultBreadcrumbs}`);
+    }
+    if (result.traceCoverage.events.omitted) out.push(`Omitted ${result.traceCoverage.events.omitted} events from the retained prefix. Aggregates cover the full window.`);
+    if (result.callSites) {
+        out.push("", "TOP LOOKUP CALL SITES (modeled visits)");
+        for (const site of result.callSites.slice(0, 20)) out.push(
+            `${site.feature} ${site.type}: ${(site.visits / result.seconds).toFixed(1)} visits/s; ${site.frames.join(" <- ") || "source frame unavailable"}`);
+        if (result.traceCoverage.callSites.omittedEvents) out.push(`Omitted ${result.traceCoverage.callSites.omittedEvents} events from call-site details.`);
     }
     out.push("", "FEATURE                             LOOKUPS/S     VISITS/S     MISSES/S");
     for (const r of result.features) {
@@ -188,10 +233,11 @@ function main() {
             capturedTree, warmupMs: opts.warmupMs,
             enableAll: opts.enableAll, configOverrides: opts.configOverrides,
         });
-        const result = collectTrace(hud, { ...opts, xmlEvidence: loadXmlEvidence({ vanilla: opts.vanilla }) });
+        const result = collectTrace(hud, { ...opts,
+            includeEvents: opts.includeEvents || (!opts.json && (opts.verbose || !!opts.feature)),
+            xmlEvidence: loadXmlEvidence({ vanilla: opts.vanilla }) });
         result.xmlScope = opts.vanilla ? "QOLLOCK and extracted native layouts; overrides take precedence" : "QOLLOCK layouts only; pass --vanilla for native source evidence";
         if (opts.json) {
-            if (!opts.includeEvents) delete result.events;
             process.stdout.write(JSON.stringify(result, null, 2) + "\n");
         } else process.stdout.write(reportText(result, opts.verbose || !!opts.feature) + "\n");
         if (result.validity.issues.length) {

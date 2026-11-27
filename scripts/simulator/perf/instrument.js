@@ -30,6 +30,7 @@ const READ_COVERAGE = {
     styleReads: "String-key panel.style[property] gets; panel.style itself and setter comparisons are excluded",
     classReads: ["BHasClass"],
     propertyReads: ["text", ...PANEL_READ_PROPERTIES],
+    panelMethods: { getParentRequests: "GetParent()", isValidRequests: "IsValid()" },
     aggregation: "Owner/kind/property (class name for BHasClass), pooled across panels; no panel identity or repeated-value evidence",
     unavailable: ["native getter/setter cost and CSS normalization", "unlisted panel properties/APIs", "color computation and other pure JavaScript work", "visual changes, layout, frame times and FPS"],
 };
@@ -37,6 +38,7 @@ const ENUMERATION_COVERAGE = {
     requests: ["Children", "GetChild", "GetChildCount"],
     childrenReturnedReferences: "Number of references returned by explicit Children() calls, including repeated returns of the same child",
     getChildRequests: "Requested child slots, including out-of-range slots; no claim of native visits or allocations",
+    getChildReturnedReferences: "Successful explicit GetChild() results, including repeated returns of the same child",
     exclusions: "Native-search model internals use private children and are excluded; direct private access and unlisted APIs are unobserved",
     unavailable: ["native enumeration cost", "JavaScript work after enumeration", "layout, frame times and FPS"],
 };
@@ -57,7 +59,12 @@ function mutateStyle(panel, property, operation, previousValue, requestedValue, 
     const observe = counters.enabled && counters.onStyleWrite;
     let failure = null, outcome = "completed";
     try { silently(mutate); }
-    catch (error) { failure = error; outcome = "threw"; throw error; }
+    catch (error) {
+        counters.add("styleWriteFailures");
+        failure = error;
+        outcome = "threw";
+        throw error;
+    }
     finally {
         if (typeof observe === "function") observe({
             panel, label: counters.label, property: String(property), operation,
@@ -141,12 +148,16 @@ function install() {
     };
 
     // These are explicit production enumeration requests, not search visits.
-    for (const [method, key] of [["Children", "childrenRequests"], ["GetChild", "getChildRequests"], ["GetChildCount", "getChildCountRequests"]]) {
+    for (const [method, key] of [
+        ["Children", "childrenRequests"], ["GetChild", "getChildRequests"], ["GetChildCount", "getChildCountRequests"],
+        ["GetParent", "getParentRequests"], ["IsValid", "isValidRequests"],
+    ]) {
         const original = Panel.prototype[method];
         Panel.prototype[method] = function (...args) {
             counters.add(key);
             const result = original.apply(this, args);
             if (method === "Children") counters.add("childrenReturnedReferences", result.length);
+            if (method === "GetChild" && result) counters.add("getChildReturnedReferences");
             return result;
         };
     }
@@ -196,7 +207,7 @@ function install() {
         const has = this._attrs.has(key);
         const value = has ? String(this._attrs.get(key)) : (typeof fallback === "undefined" ? "" : fallback);
         counters.add("attrReads", 1);
-        counters.add("attrReadBytes", typeof value === "string" ? value.length : 0);
+        counters.add("attrReadBytes", typeof value === "string" ? Buffer.byteLength(value) : 0);
         return value;
     };
 
@@ -204,7 +215,7 @@ function install() {
         this._assertValid("SetAttributeString");
         const str = String(value);
         counters.add("attrWrites", 1);
-        counters.add("attrWriteBytes", str.length);
+        counters.add("attrWriteBytes", Buffer.byteLength(str));
         this._attrs.set(key, str);
     };
 

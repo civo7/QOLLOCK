@@ -15,7 +15,7 @@ scenario do not establish native absence.
 | Which active HUD ID/class dependencies occur in the capture? | `node scripts/audit_lookups_vs_capture.js --json` | Defaults to `tests/fixtures/hud/2026-10-03-hero-testing.json`. Static inventory, not execution or caller reachability. |
 | Which Panorama functions select alternate search roots or retry a target in another scope? | `node scripts/audit_panel_searches.js` | Scans all checked-in Panorama JavaScript and lists its mod XML includes. Add `--file <path substring>` for one owner, `--sites` for the lookup inventory, or `--json` for functions, sites and findings. |
 | Which owners repeatedly search broad subtrees or miss? | `node scripts/trace_feature_hud.js --all --seconds 20 --json` | Defaults to the same capture. Counts simulated calls and visited nodes by actual search root. |
-| Where does one owner's lookup work come from? | `node scripts/trace_feature_hud.js ql_compass --seconds 20 --json` | The feature argument filters the report; other enabled features still run. Use `--events` for individual lookup events. |
+| Where does one owner's lookup work come from? | `node scripts/trace_feature_hud.js ql_compass --seconds 20 --sites --json` | The feature argument filters the report; other enabled features still run. Use `--sites` for source stacks or `--events` for a bounded prefix of individual lookups. |
 | Which owners issue lookups, covered reads, identical writes and callbacks? | `node scripts/profile_hud.js --seconds 20 --json` | Defaults to the same capture. Reports owner/property investigation candidates and explicit partial API coverage, not native costs or proof of redundant work. `--tree <file>` selects another hierarchy. |
 | Which panels receive inline style writes, in what order and from which owners? | `node scripts/trace_styles_hud.js --seconds 20 --events --json` | Same default capture; `--capture <file>` selects another. Bounded owner/panel/property details and ordered modeled mutation outcomes. Values are requested inline values, not computed styles, visual changes or proof of a writer conflict. |
 | Where is a CSS selector token declared, and which source chains reach it? | `node scripts/trace_style_sources.js .hud_hero_testing_root --property y --layout panorama/layout/hud.xml` | Static local XML/CSS graph, independent of capture replay. Shows declaration locations and include/import routes; does not establish native component loading, selector applicability or cascade. |
@@ -24,7 +24,7 @@ scenario do not establish native absence.
 The tracer and profiler use expanded config unless `--defaults` is supplied.
 Use `--enable KEY=VALUE` for specific settings. Expanded coverage does not exercise
 every numeric variant; choose `--healthbar` explicitly for a profiler healthbar run.
-Compare the same tree, config, warm-up, sample duration and enabled coverage.
+Compare the same tree, injected and effective config, warm-up, sample duration and enabled coverage.
 Read callback/registry errors and capture fidelity before interpreting counts.
 None of these tools measures native traversal time, frame times or FPS.
 
@@ -43,8 +43,9 @@ replaced owner to verify the resulting scope. A capture omission cannot rule
 out another native layout.
 
 The profiler separately counts explicit `Children`, `GetChild` and `GetChildCount`
-requests, with returned-reference counts for `Children`. Inspect owner rows and
-`meta.enumerationCoverage`; these do not contribute native-search visits or acquire
+requests, with returned-reference counts for `Children` and `GetChild`, plus
+explicit `GetParent` and `IsValid` requests. Inspect owner rows and
+`meta.enumerationCoverage` or `meta.readCoverage`; these do not contribute native-search visits or acquire
 native-cost weights. Moving a search into a JavaScript walk does not make that work
 free or fully measured.
 

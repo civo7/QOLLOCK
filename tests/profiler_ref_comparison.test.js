@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Sandbox } = require("../scripts/simulator/sandbox");
 const { createProfiledHud } = require("../scripts/simulator/perf/profile");
+const { Counters } = require("../scripts/simulator/perf/counters");
 const { assess, measure } = require("../scripts/compare_hud_refs");
 
 test("historical source executes in the sandbox without reading a checkout file", () => {
@@ -31,7 +32,10 @@ function run() {
     return {
         meta: { modelFingerprint: "model", treeSource: "captured", treeFingerprint: "tree", configMode: "defaults", configFingerprint: "cfg", warmupMs: 8000, wrappedScheduler: true, captureFidelity: { fingerprint: "capture" } },
         enabledStart: ["oldOwner"], enabledEnd: ["oldOwner"], callbackErrors: [], registryErrorsStart: {}, registryErrorsEnd: {},
-        snapshot: { seconds: 20, total: { costUnits: 20, traverseNodes: 100, classTraverseNodes: 20, traverseCalls: 5, classTraverseCalls: 1, styleWritesChanged: 2, styleWritesRedundant: 3, attrReadBytes: 80 } }
+        effectiveConfig: { startFingerprint: "effective", endFingerprint: "effective" },
+        snapshot: { seconds: 20, total: { ...new Counters().snapshot(20).total, costUnits: 20,
+            traverseNodes: 100, classTraverseNodes: 20, traverseCalls: 5, classTraverseCalls: 1,
+            childrenRequests: 2, childrenReturnedReferences: 24, styleWritesChanged: 2, styleWritesRedundant: 3, attrReadBytes: 80 } }
     };
 }
 test("ref comparisons expose owner coverage changes and reject unequal inputs or hidden failures", () => {
@@ -82,8 +86,10 @@ function observedRun(value = { text: "ready", visible: true }) {
 test("percentages require matching selected output and stable owner coverage", () => {
     const before = observedRun(), after = observedRun();
     after.snapshot.total.traverseNodes = 40;
+    after.snapshot.total.childrenReturnedReferences = 36;
     assert.equal(assess(before, after).comparable, true);
     assert.equal(assess(before, after).rates.nodes.changePercent, -50);
+    assert.equal(assess(before, after).rates.childrenReturnedReferences.changePercent, 50);
     delete after.observation;
     assert.equal(assess(before, after).observationStatus, "incomparable");
     delete before.observation;
@@ -94,6 +100,21 @@ test("percentages require matching selected output and stable owner coverage", (
     after.enabledStart = after.enabledEnd = ["otherOwner"];
     assert.equal(assess(before, after).sameCoverage, false);
     assert.equal(assess(before, after).rates.nodes.changePercent, null);
+});
+
+test("identical injected input does not allow comparison when effective feature settings differ", () => {
+    const capturedTree = { domTree: { id: "Hud" } };
+    const before = createProfiledHud({ capturedTree, enableAll: false });
+    const after = createProfiledHud({ capturedTree, enableAll: false, configInput: before.inputConfig });
+    const flat = after.sandbox.global.State.lastConfig;
+    flat.AMMO_PANEL_SCALE = (flat.AMMO_PANEL_SCALE || 100) + 1;
+    const beforeReport = measure(before, 0.01, {}, "true");
+    const afterReport = measure(after, 0.01, {}, "true");
+    assert.equal(afterReport.meta.configFingerprint, beforeReport.meta.configFingerprint);
+    assert.notEqual(afterReport.effectiveConfig.startFingerprint, beforeReport.effectiveConfig.startFingerprint);
+    const comparison = assess(beforeReport, afterReport);
+    assert.equal(comparison.validInputs, false);
+    assert.ok(comparison.issues.some(issue => issue.includes("different or unknown effective HUD configuration")));
 });
 
 test("changed, failed or differently selected output cannot yield improvement percentages", () => {

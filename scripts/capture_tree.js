@@ -132,11 +132,17 @@ function comparisonIssues(current, previous) {
     for (const key of ["modelFingerprint", "treeSource", "treeFingerprint", "configMode", "configFingerprint", "warmupMs"]) {
         if (a[key] === undefined || b[key] === undefined || a[key] !== b[key]) issues.push("different or unknown " + key);
     }
+    for (const key of ["startFingerprint", "endFingerprint"]) {
+        if (!current.effectiveConfig?.[key] || current.effectiveConfig[key] !== previous.effectiveConfig?.[key]) {
+            issues.push("different or unknown effective HUD configuration at sample boundary");
+        }
+    }
     if (!a.captureFidelity?.fingerprint || a.captureFidelity.fingerprint !== b.captureFidelity?.fingerprint) issues.push("different or unknown captured hierarchy/state");
     for (const run of [current, previous]) {
         if (run.meta?.unsupportedCalls?.length) issues.push("run contains unsupported simulator calls");
         if (run.meta?.wrapperErrors?.count) issues.push("run contains wrapped callback failures (including recovered errors)");
         if (run.callbackErrors?.length || run.eventErrors?.length || Object.values(run.registryErrorsEnd || {}).some(n => n > 0)) issues.push("run contains callback/registry errors");
+        if (run.effectiveConfig?.startFingerprint !== run.effectiveConfig?.endFingerprint) issues.push("effective HUD configuration changed during sample");
         if (Array.isArray(run.enabledStart) && Array.isArray(run.enabledEnd) &&
             JSON.stringify([...run.enabledStart].sort()) !== JSON.stringify([...run.enabledEnd].sort())) {
             issues.push("enabled feature coverage changed during sample");

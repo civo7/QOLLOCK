@@ -4,9 +4,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
-const { isDeepStrictEqual } = require("node:util");
+const { isDeepStrictEqual, parseArgs } = require("node:util");
 const layout = require("./simulator/layout.js");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
+const { OP_KEYS } = require("./simulator/perf/counters.js");
+const { collectProfile, parseConfigOverrides } = require("./profile_hud.js");
 const { inspectCapture, comparisonIssues } = require("./capture_tree.js");
 
 function runtimeAt(ref) {
@@ -20,7 +22,7 @@ function runtimeAt(ref) {
     for (const script of sources.scripts) {
         const relative = path.relative(layout.REPO_ROOT, script.absPath).split(path.sep).join("/");
         script.source = read(relative); // Missing objects fail; never mix revisions.
-        hash.update(relative).update(script.source);
+        hash.update(JSON.stringify([relative, script.source]));
     }
     return { sources, identity: { ref, commit, workingTree: working, sourceFingerprint: hash.digest("hex"), scripts: sources.scripts.length } };
 }
@@ -44,19 +46,11 @@ function measure(hud, seconds, identity, observation) {
     if (observation !== undefined && (typeof observation !== "string" || !observation.trim() || observation.length > 16384)) {
         throw Error("Observation must be a nonempty expression of at most 16384 characters");
     }
-    const state = () => hud.sandbox.evalJson("({enabled:QOL.core.FeatureRegistry.getEnabledIds(),errors:QOL.core.FeatureRegistry.getErrorCounts()})");
-    const start = state();
-    const observedStart = observation === undefined ? undefined : readObservation(hud, observation);
-    const snapshot = hud.measure(seconds * 1000);
-    const observedEnd = observation === undefined ? undefined : readObservation(hud, observation);
-    const end = state();
+    const { observations, investigations: _investigations, ...profile } =
+        collectProfile(hud, seconds, observation === undefined ? undefined : () => readObservation(hud, observation));
     return {
-        source: identity, meta: hud.meta, tree: { panels: hud.tree.panels, notes: hud.tree.notes }, snapshot,
-        enabledStart: start.enabled, enabledEnd: end.enabled,
-        registryErrorsStart: start.errors, registryErrorsEnd: end.errors,
-        eventErrors: hud.doc.eventErrors.map(e => ({ panel: e.panel, name: e.name, message: e.error.message })),
-        callbackErrors: hud.clock.errors.map(e => ({ atMs: e.at, message: e.error.message })),
-        ...(observation === undefined ? {} : { observation: { expression: observation, start: observedStart, end: observedEnd } })
+        ...profile, source: identity,
+        ...(observations ? { observation: { expression: observation, ...observations } } : {})
     };
 }
 
@@ -64,6 +58,7 @@ function assess(before, after) {
     const issues = comparisonIssues(after, before).filter(issue => issue !== "different enabled feature coverage");
     if (before.snapshot.seconds !== after.snapshot.seconds) issues.push("different sample duration");
     for (const run of [before, after]) {
+        if (run.validity?.issues.length) issues.push(...run.validity.issues);
         if (!run.meta.wrappedScheduler) issues.push("missing Scheduler attribution");
         if (Object.values(run.registryErrorsStart || {}).some(n => n > 0)) issues.push("warm-up registry errors");
         if (!Number.isFinite(run.snapshot.seconds) || run.snapshot.seconds <= 0) issues.push("invalid sample duration");
@@ -77,10 +72,19 @@ function assess(before, after) {
         lookups: t => t.traverseCalls + t.classTraverseCalls,
         changedStyles: t => t.styleWritesChanged,
         redundantStyles: t => t.styleWritesRedundant,
+        childrenRequests: t => t.childrenRequests,
+        childrenReturnedReferences: t => t.childrenReturnedReferences,
+        getChildRequests: t => t.getChildRequests,
+        getChildReturnedReferences: t => t.getChildReturnedReferences,
+        getChildCountRequests: t => t.getChildCountRequests,
+        getParentRequests: t => t.getParentRequests,
+        isValidRequests: t => t.isValidRequests,
         attributeReadBytes: t => t.attrReadBytes
     };
-    for (const run of [before, after]) for (const metric of Object.values(metrics)) {
-        if (!Number.isFinite(metric(run.snapshot.total)) || metric(run.snapshot.total) < 0) issues.push("invalid operation counters");
+    for (const run of [before, after]) {
+        if (OP_KEYS.some(key => !Number.isSafeInteger(run.snapshot.total[key]) || run.snapshot.total[key] < 0)) {
+            issues.push("invalid operation counters");
+        }
     }
     const sameOwners = (a, b) => Array.isArray(a) && Array.isArray(b)
         && isDeepStrictEqual([...a].sort(), [...b].sort());
@@ -109,7 +113,7 @@ function compare({ beforeRef = "main", afterRef = "working-tree", seconds = 20, 
     if (!Number.isFinite(warmupMs) || warmupMs < 0) throw new Error("--warmup-ms must be nonnegative");
     if (capturedTree) inspectCapture(capturedTree, { requireHud: true });
     const beforeRuntime = runtimeAt(beforeRef), afterRuntime = runtimeAt(afterRef);
-    const opts = { capturedTree, warmupMs, enableAll, configOverrides: { HEALTHBAR_TYPE: 0, ...configOverrides } };
+    const opts = { capturedTree, warmupMs, enableAll, configOverrides };
     const first = createProfiledHud({ ...opts, runtimeSources: beforeRuntime.sources });
     const before = measure(first, seconds, beforeRuntime.identity, observation);
     // The baseline's complete input is published unchanged in both runtimes.
@@ -119,29 +123,28 @@ function compare({ beforeRef = "main", afterRef = "working-tree", seconds = 20, 
 }
 
 function main() {
-    const args = process.argv.slice(2);
-    const arg = (key, fallback) => {
-        const index = args.indexOf("--" + key);
-        if (index < 0) return fallback;
-        if (!args[index + 1] || args[index + 1].startsWith("--")) throw new Error(`--${key} needs a value`);
-        return args[index + 1];
-    };
-    const treePath = arg("tree", null);
-    const configOverrides = { HEALTHBAR_TYPE: Number(arg("healthbar", 0)) };
-    for (const item of arg("enable", "").split(",").filter(Boolean)) {
-        const [key, value = "1"] = item.split("=");
-        const n = Number(value);
-        configOverrides[key.trim()] = Number.isNaN(n) ? value : n;
+    const { values } = parseArgs({ options: {
+        before: { type: "string", default: "main" }, after: { type: "string", default: "working-tree" },
+        tree: { type: "string" }, seconds: { type: "string", default: "20" }, "warmup-ms": { type: "string", default: "8000" },
+        healthbar: { type: "string" }, enable: { type: "string" }, expanded: { type: "boolean" },
+        observe: { type: "string" }, output: { type: "string" }, json: { type: "boolean" },
+    } });
+    const configOverrides = {};
+    if (values.healthbar !== undefined) {
+        const healthbar = Number(values.healthbar);
+        if (!Number.isFinite(healthbar)) throw new Error("--healthbar must be finite");
+        configOverrides.HEALTHBAR_TYPE = healthbar;
     }
+    if (values.enable !== undefined) Object.assign(configOverrides, parseConfigOverrides(values.enable));
     const result = compare({
-        beforeRef: arg("before", "main"), afterRef: arg("after", "working-tree"),
-        seconds: Number(arg("seconds", 20)), warmupMs: Number(arg("warmup-ms", 8000)), enableAll: args.includes("--expanded"), configOverrides,
-        capturedTree: treePath ? JSON.parse(fs.readFileSync(treePath, "utf8")) : null,
-        observation: arg("observe", undefined)
+        beforeRef: values.before, afterRef: values.after,
+        seconds: Number(values.seconds), warmupMs: Number(values["warmup-ms"]), enableAll: !!values.expanded, configOverrides,
+        capturedTree: values.tree ? JSON.parse(fs.readFileSync(values.tree, "utf8")) : null,
+        observation: values.observe
     });
-    const output = arg("output", null);
+    const output = values.output;
     if (output) fs.writeFileSync(output, JSON.stringify(result, null, 2) + "\n");
-    if (args.includes("--json")) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    if (values.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
     else {
         console.log("OFFLINE HUD REF COMPARISON (operations; no native timings or FPS)");
         for (const key of ["before", "after"]) console.log(`${key}: ${result[key].source.ref} ${result[key].source.commit}; ${result[key].source.scripts} scripts`);

@@ -13,7 +13,7 @@ const { buildCapturedHud } = require("../scripts/simulator/perf/hud_tree");
 const { createProfiledHud, makeMaximalConfig } = require("../scripts/simulator/perf/profile");
 const { parseArgs, matchesLabel, collectTrace } = require("../scripts/trace_feature_hud");
 const { Counters, READ_DETAIL_LIMIT } = require("../scripts/simulator/perf/counters");
-const { collectProfile, report } = require("../scripts/profile_hud");
+const { collectProfile, report, compareReport } = require("../scripts/profile_hud");
 const { comparisonIssues } = require("../scripts/capture_tree");
 
 install();
@@ -77,6 +77,31 @@ test("read detail limit retains exact aggregates and reports omitted events", ()
     assert.equal(snap.readDetailCoverage.omittedEvents, 1);
     assert.equal(snap.total.costUnits, 0, "new reads must not acquire invented native-cost weights");
     c.reset(); assert.equal(c.snapshot(1).readDetailCoverage.omittedEvents, 0);
+});
+
+test("parent/validity reads count explicit calls and string bytes count UTF-8", () => {
+    const doc = new Document(new Clock()), panel = doc.root;
+    const snap = counted(() => {
+        assert.equal(panel.GetParent(), doc.absRoot);
+        assert.equal(panel.IsValid(), true);
+        panel.SetAttributeString("probe", "я🔔");
+        assert.equal(panel.GetAttributeString("probe"), "я🔔");
+        panel.FindChild("missing");
+    });
+    assert.equal(snap.total.getParentRequests, 1);
+    assert.equal(snap.total.isValidRequests, 1);
+    assert.equal(snap.total.attrReadBytes, 6);
+    assert.equal(snap.total.attrWriteBytes, 6);
+});
+
+test("saved run compares total ID and class model visits", () => {
+    const before = new Counters(), after = new Counters();
+    before.enabled = after.enabled = true;
+    before.recordTraverse("panel", 2, true);
+    after.recordTraverse("panel", 2, true);
+    before.recordClassTraverse(10);
+    after.recordClassTraverse(20);
+    assert.match(compareReport(after.snapshot(1), before.snapshot(1)), /tree nodes\/s\s+12\s+22\s+\+10/);
 });
 
 for (const [script, args] of [
@@ -315,6 +340,30 @@ test("trace reports callback failures and timestamps at callback execution", () 
     assert.equal(result.events.length, 1);
     assert.ok(Math.abs(result.events[0].t - 0.037) < 1e-9);
     assert.equal(result.callbackErrors[0].message, "injected failure");
+});
+
+test("lookup trace groups replacement scopes by object and retains full totals beyond event cap", () => {
+    const hud = createProfiledHud({ capturedTree: fixture(), enableAll: false });
+    const { sandbox, doc } = hud;
+    const addScope = () => doc.root.addChild(doc.create("Panel", { id: "scope" }));
+    let scope = addScope();
+    sandbox.global.probeScope = () => scope;
+    sandbox.global.replaceScope = () => { scope._destroy(); scope = addScope(); };
+    sandbox.loadSource(`$.Schedule(0.001, () => {
+        probeScope().FindChild("missing");
+        replaceScope();
+        probeScope().FindChild("missing");
+    });`, path.join(__dirname, "../panorama/scripts/probe.js"));
+    const result = collectTrace(hud, { seconds: 0.01, includeSites: true, eventLimit: 1 });
+    const searches = result.searches.filter(row => row.target === "missing");
+    assert.equal(searches.length, 2);
+    assert.equal(searches[0].searchRootPath, searches[1].searchRootPath);
+    assert.notEqual(searches[0].searchRootUid, searches[1].searchRootUid);
+    assert.equal(result.events.length, 1);
+    assert.ok(result.traceCoverage.events.omitted >= 1);
+    const sites = result.callSites.filter(row => row.frames.some(frame => frame.includes("panorama/scripts/probe.js")));
+    assert.equal(sites.reduce((calls, row) => calls + row.calls, 0), 2);
+    assert.ok(sites.every(site => site.feature === "<unattributed>"));
 });
 
 test("CLI emits parseable JSON even with a feature and verbose, without a local capture dependency", t => {

@@ -237,7 +237,8 @@ test("class trace retains its first matching panel and separates identical IDs u
 
 test("before/after comparisons reject different captures, configuration, warmup, coverage and callback failures", () => {
     const run = { meta: { modelFingerprint: "model", treeSource: "captured", treeFingerprint: "tree-state", configMode: "defaults", configFingerprint: "cfg", warmupMs: 8000,
-        captureFidelity: { fingerprint: "tree" } }, enabledEnd: ["ql_a"], callbackErrors: [], registryErrorsEnd: {} };
+        captureFidelity: { fingerprint: "tree" } }, enabledEnd: ["ql_a"], callbackErrors: [], registryErrorsEnd: {},
+        effectiveConfig: { startFingerprint: "effective", endFingerprint: "effective" } };
     assert.deepEqual(comparisonIssues(run, run), []);
     for (const key of ["configFingerprint", "warmupMs", "treeSource", "treeFingerprint"]) {
         const other = { ...run, meta: { ...run.meta, [key]: "different" } };
