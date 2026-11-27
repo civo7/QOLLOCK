@@ -73,12 +73,10 @@ test("production clipboard export is short and decodes the complete supplied con
     const { global: g, hud } = load();
     const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(code.startsWith("[QOL-4-1-1-C]:"), "compact codes display the release version");
+    assert.match(code, /^\[QOL-4-1-1\]:[A-Za-z0-9_-]+$/);
     assert.ok(code.length <= 120, `Expected <=120 characters, received ${code.length}`);
-    assert.equal(Buffer.from(code.split(":")[1], "base64url").subarray(2, 8).toString("hex"), "e0039cb144a3",
-        "Both original readers recognize the frozen shared prefix");
     const payload = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...hud.sandbox.global.QOL.core.codec.deserializeSettings(payload, "4.0.5") }, config);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload)), config);
     assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code).ok, true);
     assert.equal(g.QOL.persistence.serializeSettings(config).charAt(0), "{", "disk storage remains JSON");
     const frozenPayload = g.QOL.persistence.fromBase64Url(frozenCode.split(":")[1]);
@@ -95,10 +93,10 @@ test("new exchange preserves changed fractions, wide coordinates, custom colors 
         STAMINA_CHARGE_COLOR: 0x112abef, ACTIVE_PRESET_NAME: "Тест 🐈 日本語\ud800" };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(cfg);
     const raw = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...hud.sandbox.global.QOL.core.codec.deserializeSettings(raw) }, cfg);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(raw)), cfg);
     const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code);
     assert.equal(imported.ok, true);
-    assert.equal(imported.source, "json");
+    assert.equal(imported.source, "settingsCode");
     for (const key of ["DRAG_ENABLED", "AUTO_SAVE_CHANGES", "ENABLE_UPDATE_CHECKER"]) {
         assert.equal(imported.candidateConfig[key], g.MOD_CONFIG[key]);
     }
@@ -112,13 +110,13 @@ test("every built-in preset round-trips through the production sharing writer an
         const code = g.QOL.ui.configTab.getCurrentExportSettingsString(cfg);
         const raw = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
         const reader = hud.sandbox.global.QOL.core.codec;
-        assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...reader.deserializeSettings(raw) }, expected, name);
-        assert.deepEqual(plain(reader.deserializeSettings(g.QOL.persistence.serializeSettingsCode(cfg))), expected, name);
+        assert.deepEqual(plain(reader.deserializeSettings(raw)), expected, name);
     }
 });
 
-test("the two published dictionary branches resolve their overlapping ID and re-export through the named envelope", () => {
-    const { global: g, hud } = load();
+test("published branch and JSON codes import, and Copy exports their settings in one compact token", () => {
+    const env = load();
+    const { global: g, hud } = env;
     const importer = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics;
     const installed = importer(installedWouksCode);
     const git = importer(gitBreadCode);
@@ -139,17 +137,36 @@ test("the two published dictionary branches resolve their overlapping ID and re-
     assert.equal(git.candidateConfig.SHOP_STATS_X_OFFSET, 0);
     for (const [key, value] of Object.entries(shopValues)) assert.equal(installed.candidateConfig[key], value, key);
 
-    const config = { ...installed.candidateConfig, ENABLE_BETTER_BUILDS: 1 };
-    const token = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(token.startsWith("[QOL-4-1-1][QOL-4-0-5]:"));
-    assert.match(g.QOL.ui.configTab.formatImportSettingsDisplayString(token),
+    const config = { ...installed.candidateConfig, ENABLE_BETTER_BUILDS: 1, SHOW_RANK_TEAM_AVERAGE: 1 };
+    const envelope = g.QOL.persistence.serializeSettings(config);
+    const legacyToken = "[QOL-4-1-1][QOL-4-0-5]:" + g.QOL.persistence.toBase64Url(envelope);
+    const formatted = g.QOL.ui.configTab.formatImportSettingsDisplayString(legacyToken);
+    assert.match(formatted,
         /^\[QOL-4-1-1\]\[QOL-4-0-5\]:[A-Za-z0-9_-]+\n[A-Za-z0-9_-]+$/);
-    const result = importer(token);
+    const legacyResult = importer(formatted);
+    assert.equal(legacyResult.ok, true);
+    assert.equal(legacyResult.source, "json");
+    assert.deepEqual(plain(legacyResult.candidateConfig), config);
+
+    g.QOL.ui.window.setOpen(true);
+    env.clock.advance(500);
+    Object.assign(g.MOD_CONFIG, legacyResult.candidateConfig);
+    let copied;
+    const dispatch = g.$.DispatchEvent;
+    g.$.DispatchEvent = (name, ...args) => {
+        if (name === "CopyStringToClipboard") copied = args[0];
+        return dispatch(name, ...args);
+    };
+    g.QOL.ui.configTab.render(env.list);
+    env.em.FindChildTraverse("ConfigCopyBtn")._fire("onactivate");
+    assert.match(copied, /^\[QOL-4-1-1\]:[A-Za-z0-9_-]+$/);
+    assert.ok(copied.length < 512, `Expected a short compact code, received ${copied.length} characters`);
+    const result = importer(copied);
     assert.equal(result.ok, true);
-    assert.equal(result.source, "json");
+    assert.equal(result.source, "settingsCode");
     assert.deepEqual(plain(result.candidateConfig), config);
-    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(
-        g.QOL.persistence.fromBase64Url(token.split(":")[1]), "4.0.5")), JSON.parse(g.QOL.persistence.serializeSettings(config)).data);
+    const payload = g.QOL.persistence.fromBase64Url(copied.split(":")[1]);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload)), JSON.parse(envelope).data);
 
     assert.equal(g.QOL.ui.presets.applyPresetByName("Wouks"), true);
     // The retired Unspent Souls flag remains off for community presets.

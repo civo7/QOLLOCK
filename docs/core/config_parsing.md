@@ -25,8 +25,8 @@ format discrimination, integrity and compatibility rules.
 `ql_legacy_compact.js` owns frozen historical tables and binary decoding only;
 its development encoder lives in `scripts/legacy_compact_encoder.js` and is not
 included by runtime XML. Current settings metadata is declared independently.
-Older clients cannot import new `-C` tokens. Old binary codes and existing
-envelope tokens remain readable.
+The importer also reads earlier `-C` codes, old binary codes and existing
+envelope tokens.
 
 ## Legacy parsing and compatibility
 

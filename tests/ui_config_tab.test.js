@@ -92,7 +92,7 @@ function createTestEnvironment() {
                 },
             },
             persistence: {
-                serializeSettings: () => "mock-compact-bytes",
+                serializeSettingsCode: () => "mock-compact-bytes",
                 toBase64Url: () => "bW9jay1jb21wYWN0LWJ5dGVz",
                 applyParsedConfigWithDiagnostics: () => ({ clampedKeys: 0, unknownKeys: 0 }),
             },

@@ -556,12 +556,14 @@
         for (let i = 0; i < value.length; i++) writeVarint(bytes, value.charCodeAt(i));
     };
     const isPayload = raw => String(raw).charAt(0) === "Q";
-    const encode = (canonical, count) => {
-        const changes = dictionary.slice(0, count).flatMap(([key, reference], id) =>
+    const serialize = config => {
+        for (const key of Object.keys(QOL_DEFAULT_CONFIG)) if (!keys.has(key)) unsupported();
+        const canonical = JSON.parse(QOL_CODEC.SerializeSettings(config)).data;
+        const changes = dictionary.flatMap(([key, reference], id) =>
             Object.prototype.hasOwnProperty.call(canonical, key) && canonical[key] !== reference ? [id] : []);
         const bytes = [81, 1]; // Separate from every historical compact wire byte.
-        writeVarint(bytes, count);
-        writeUint32(bytes, signatures[count - 1]);
+        writeVarint(bytes, dictionary.length);
+        writeUint32(bytes, signatures[dictionary.length - 1]);
         writeVarint(bytes, changes.length);
         let previous = -1;
         for (const id of changes) {
@@ -581,22 +583,6 @@
         }
         writeUint32(bytes, checksum(bytes));
         return bytes.map(byte => String.fromCharCode(byte)).join("");
-    };
-    const serializeEnvelope = config => {
-        for (const key of Object.keys(QOL_DEFAULT_CONFIG)) if (!keys.has(key)) unsupported();
-        return QOL_CODEC.SerializeSettings(config);
-    };
-    const serialize = config => encode(JSON.parse(serializeEnvelope(config)).data, dictionary.length);
-    const branchEntries = dictionary.slice(sharedPrefixLength);
-    const serializeForSharing = config => {
-        const envelope = serializeEnvelope(config);
-        const canonical = JSON.parse(envelope).data;
-        // Named envelope fields allow older clients to apply the settings they
-        // support. Compact codes using the common prefix are accepted by both.
-        const needsBranchSettings = branchEntries.some(([key, reference]) =>
-            Object.prototype.hasOwnProperty.call(canonical, key) &&
-            (canonical[key] !== reference || QOL_DEFAULT_CONFIG[key] !== reference));
-        return needsBranchSettings ? envelope : encode(canonical, sharedPrefixLength);
     };
     const deserialize = raw => {
         if (typeof raw !== "string" || raw.length < 12 || raw.length > MAX_BYTES) invalid();
@@ -678,7 +664,7 @@
         if (position !== end) invalid();
         return config;
     };
-    Q.settingsCode = Object.freeze({ serialize, serializeForSharing, deserialize, isPayload });
+    Q.settingsCode = Object.freeze({ serialize, deserialize, isPayload });
     QOL_CODEC.SerializeSettingsCode = serialize;
     const readSettings = QOL_CODEC.DeserializeSettings;
     QOL_CODEC.DeserializeSettings = (raw, version) => isPayload(raw)

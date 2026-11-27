@@ -25,24 +25,10 @@
     const format = (text, values) => Q.ui.theme.FormatSettingsText(text, values);
     const EXPORT_PREFIX = /^(?:\[QOL-\d+-\d+-\d+\])?\[QOL-\d+-\d+-\d+(?:-C)?\]:/i;
 
-    const getExportPrefix = payload => {
-        const release = Q.VERSION || globalThis.QOL_SCHEMA_SEMVER || "4.0.0";
-        const releaseTag = `QOL-${String(release).replace(/\./g, "-")}`;
-        if (Q.settingsCode?.isPayload?.(payload)) return `[${releaseTag}-C]:`;
-
-        // Original readers validate the JSON token's schema against its envelope.
-        const schema = globalThis.QOL_SCHEMA_SEMVER || release;
-        if (schema === release) return `[${releaseTag}]:`;
-        return `[${releaseTag}][QOL-${String(schema).replace(/\./g, "-")}]:`;
-    };
-
     const getCurrentExportSettingsString = (config) => {
         const conf = config || globalThis.MOD_CONFIG || {};
-        const payload = Q.settingsCode?.serializeForSharing?.(conf) || Q.persistence?.serializeSettings?.(conf) ||
-            (typeof globalThis.SerializeSettings === "function" ? globalThis.SerializeSettings(conf) : "");
-        const encoded = Q.persistence?.toBase64Url?.(payload) ||
-            (typeof globalThis.ToBase64Url === "function" ? globalThis.ToBase64Url(payload) : "");
-        return getExportPrefix(payload) + encoded;
+        const payload = Q.persistence.serializeSettingsCode(conf);
+        return `[QOL-${Q.VERSION.replace(/\./g, "-")}]:${Q.persistence.toBase64Url(payload)}`;
     };
 
     const formatExportSettingsDisplayString = (rawExport) => {
