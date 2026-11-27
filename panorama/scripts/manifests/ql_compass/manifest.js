@@ -31,8 +31,17 @@
     const COMPASS_OWNER_CHECK_MS = 500;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
-    const COMPASS_TICK_COUNT = 17;
-    const COMPASS_TICK_ENTRIES = Array.from({ length: COMPASS_TICK_COUNT }, (_, index) => ({ id: "QOLCompassTick" + index }));
+    const COMPASS_VISIBLE_TICKS = 17;
+    const COMPASS_TICK_PERIOD = 4;
+    const COMPASS_TICK_CENTER = Math.floor(COMPASS_VISIBLE_TICKS / 2);
+    const TICK_SHOWN = { opacity: "1.00" };
+    const TICK_HIDDEN = { opacity: "0.00" };
+    // Each phase sees a different 17-tick window over one repeating strip.
+    const COMPASS_TICK_ENTRIES = Array.from({ length: COMPASS_VISIBLE_TICKS + COMPASS_TICK_PERIOD - 1 }, (_, index) => {
+        const offset = index - COMPASS_TICK_CENTER;
+        const major = offset % 2 === 0, cardinal = offset % COMPASS_TICK_PERIOD === 0;
+        return { id: "QOLCompassTick" + index, offset, major, cardinal, height: cardinal ? 34 : major ? 24 : 16, width: cardinal ? 3 : 2 };
+    });
     const COMPASS_SPEED_SCALE = 2.12;
     const COMPASS_SPEED_QUANT = 2;
     const COMPASS_SPEED_SAMPLE_MS = 40;
@@ -206,8 +215,15 @@
                 const x = number("COMPASS_X_OFFSET"), y = number("COMPASS_Y_OFFSET");
                 const next = { compass: Number(cfg.ENABLE_COMPASS) === 1, speed: Number(cfg.ENABLE_COMPASS_SPEED) === 1,
                     spin: Number(cfg.MINIMAP_ROTATE_WITH_PLAYER) === 1, flip: Number(cfg.MINIMAP_FLIP) === 1,
-                    scale, stretchX, stretchY, x, y, speedX: number("COMPASS_SPEED_X_OFFSET"), speedY: number("COMPASS_SPEED_Y_OFFSET"),
+                    scale, x, y, speedX: number("COMPASS_SPEED_X_OFFSET"), speedY: number("COMPASS_SPEED_Y_OFFSET"),
                     appliedY: 240 - y, width: Math.round(200 * stretchX / 100), height: Math.round(50 * stretchY / 100) };
+                if (next.compass) {
+                    const spacing = COMPASS_TICK_SPACING_PX * (stretchX / 100);
+                    next.tickLayout = { spacing, styles: COMPASS_TICK_ENTRIES.map(({ offset, height, width }) => ({
+                        height: Math.max(4, Math.round(height * (stretchY / 100))) + "px",
+                        x: (next.width * 0.5 - width * 0.5 + offset * spacing).toFixed(4) + "px"
+                    })) };
+                }
                 const speedBaseX = next.compass ? next.x : 0;
                 const speedBaseY = next.compass ? next.appliedY + next.height + 14 : 120;
                 next.layout = {
@@ -367,10 +383,15 @@
                 ticks.forEach((tick, index) => {
                     if (tick !== _compassTicks[index]) {
                         layoutStyles.delete(_compassTicks[index]);
-                        _lastRenderedHeadingDeg = null;
+                        _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
                     }
+                    if (!_isAlive(tick)) { tickClassesReady = false; return; }
+                    const { major, cardinal } = COMPASS_TICK_ENTRIES[index];
                     P.setClass(tick, "QOLCompassTick", true);
-                    tickClassesReady = _isAlive(tick) && tick.BHasClass("QOLCompassTick") && tickClassesReady;
+                    P.setClass(tick, "Major", major);
+                    P.setClass(tick, "Cardinal", cardinal);
+                    tickClassesReady = tick.BHasClass("QOLCompassTick") && tick.BHasClass("Major") === major &&
+                        tick.BHasClass("Cardinal") === cardinal && tickClassesReady;
                 });
                 _compassTicks = ticks;
                 if (!tickClassesReady || ![_compassRoot, _compassBox, _compassTicksContainer, _compassNeedle, _compassFadeLeft,
@@ -554,46 +575,40 @@
             }
 
             let _lastRenderedHeadingDeg = null;
-            let _lastRenderedBoxWidth = 0;
-            let _lastRenderedStretchX = 0;
-            let _lastRenderedStretchY = 0;
+            let appliedTickLayout = null;
+            let visibleTickPhase = null;
 
-            function _updateCompassTicks(heading360, boxWidth, stretchX, stretchY) {
-                if (_lastRenderedHeadingDeg !== null && Math.abs(_shortestDelta(_lastRenderedHeadingDeg, heading360)) < 0.15 &&
-                    boxWidth === _lastRenderedBoxWidth && stretchX === _lastRenderedStretchX && stretchY === _lastRenderedStretchY) return;
-                const steps = Math.round(360 / COMPASS_TICK_STEP_DEG);
-                const center = Math.floor(COMPASS_TICK_COUNT / 2);
-                const unit = heading360 / COMPASS_TICK_STEP_DEG;
-                const base = Math.floor(unit), fraction = unit - base;
+            function updateTickWindow(phase) {
+                if (phase === visibleTickPhase) return true;
                 let complete = true;
-                const layoutChanged = _lastRenderedHeadingDeg === null || Math.floor(_lastRenderedHeadingDeg / COMPASS_TICK_STEP_DEG) !== base ||
-                    boxWidth !== _lastRenderedBoxWidth || stretchX !== _lastRenderedStretchX || stretchY !== _lastRenderedStretchY;
-                if (layoutChanged) {
-                    _compassTicks.forEach((tick, i) => {
-                        const relative = i - center;
-                        const step = ((base + relative) % steps + steps) % steps;
-                        const major = step % 2 === 0, cardinal = step % 4 === 0;
-                        P.setClass(tick, "Major", major);
-                        P.setClass(tick, "Cardinal", cardinal);
-                        complete = tick.BHasClass("Major") === major && tick.BHasClass("Cardinal") === cardinal && complete;
-                        const width = cardinal ? 3 : 2;
-                        const height = Math.max(4, Math.round((cardinal ? 34 : major ? 24 : 16) * stretchY));
-                        const x = boxWidth * 0.5 - width * 0.5 + relative * COMPASS_TICK_SPACING_PX * stretchX;
-                        complete = sync(tick, { height: height + "px", x: x.toFixed(4) + "px" }) && complete;
-                    });
+                for (let i = 0; i < _compassTicks.length; i++) {
+                    const shown = phase <= i && i < phase + COMPASS_VISIBLE_TICKS;
+                    if (visibleTickPhase !== null && shown === (visibleTickPhase <= i && i < visibleTickPhase + COMPASS_VISIBLE_TICKS)) continue;
+                    // Opacity masks the edge independently of the stylesheet's
+                    // simplified visibility rules. Geometry has its own signature.
+                    const result = P.syncStyles(_compassTicks[i], shown ? TICK_SHOWN : TICK_HIDDEN, null);
+                    complete = result.sig !== null && complete;
                 }
-                const shift = -fraction * COMPASS_TICK_SPACING_PX * stretchX;
-                complete = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(4) + "px)" }) && complete;
-                if (complete) {
-                    _lastRenderedHeadingDeg = heading360;
-                    _lastRenderedBoxWidth = boxWidth;
-                    _lastRenderedStretchX = stretchX;
-                    _lastRenderedStretchY = stretchY;
-                } else {
-                    // A partial graduation change may already have moved ticks.
-                    // Returning to the previous heading must rebuild them too.
-                    _lastRenderedHeadingDeg = null;
+                visibleTickPhase = complete ? phase : null;
+                return complete;
+            }
+
+            function _updateCompassTicks(heading360, layout) {
+                if (_lastRenderedHeadingDeg !== null && Math.abs(_shortestDelta(_lastRenderedHeadingDeg, heading360)) < 0.15 &&
+                    appliedTickLayout === layout) return;
+                if (appliedTickLayout !== layout) {
+                    let complete = true;
+                    for (let i = 0; i < _compassTicks.length; i++) {
+                        complete = sync(_compassTicks[i], layout.styles[i]) && complete;
+                    }
+                    if (complete) appliedTickLayout = layout;
                 }
+                const unit = heading360 / COMPASS_TICK_STEP_DEG;
+                const phase = Math.floor(unit) % COMPASS_TICK_PERIOD;
+                const windowReady = updateTickWindow(phase);
+                const shift = -(unit % COMPASS_TICK_PERIOD) * layout.spacing;
+                const shifted = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(4) + "px)" });
+                _lastRenderedHeadingDeg = appliedTickLayout === layout && windowReady && shifted ? heading360 : null;
             }
 
             function _resetCompassRuntimeState() {
@@ -602,10 +617,7 @@
                 _lastPosTimeMs = 0;
                 _speedSmoothed = null;
                 _speedSamples = [];
-                _lastRenderedHeadingDeg = null;
-                _lastRenderedBoxWidth = 0;
-                _lastRenderedStretchX = 0;
-                _lastRenderedStretchY = 0;
+                _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
             }
 
             function _hideCompassOverlay() {
@@ -667,7 +679,6 @@
                 if (!root) return;
                 _overlayHidden = false;
                 renderLayout(cfg, hud);
-                const boxWidth = cfg.width, stretchX = cfg.stretchX, stretchY = cfg.stretchY;
                 if (!showSpeed && _speedLabel && _speedLabel.text !== "") _speedLabel.text = "";
 
                 if (showCompass) {
@@ -675,7 +686,7 @@
                     if (heading360 === null) {
                         if (_compassDegree && _compassDegree.text !== "N/A") _compassDegree.text = "N/A";
                     } else {
-                        _updateCompassTicks(heading360, boxWidth, (stretchX / 100), (stretchY / 100));
+                        _updateCompassTicks(heading360, cfg.tickLayout);
                         if (_compassDegree) {
                             let degreeText = String(Math.round(heading360)) + "\u00B0";
                             if (_compassDegree.text !== degreeText) {

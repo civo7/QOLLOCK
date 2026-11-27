@@ -676,9 +676,16 @@ test("compass translates one tape between graduations and retains heading geomet
     const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 0 });
     feature.onEnable();
     const root = e.gameplay.FindChild("QOLCompassRoot"), tape = root.FindChildTraverse("QOLCompassTicks");
-    let tickWrites = 0, translations = 0, lookups = 0;
+    let geometryWrites = 0, edgeWrites = 0, classWrites = 0, translations = 0, lookups = 0;
     for (const tick of tape.Children()) {
-        tick.style = new Proxy(tick.style, { set(target, key, value) { tickWrites++; target[key] = value; return true; } });
+        tick.style = new Proxy(tick.style, { set(target, key, value) {
+            if (key === "opacity") edgeWrites++;
+            else geometryWrites++;
+            target[key] = value;
+            return true;
+        } });
+        const setClass = tick.SetHasClass;
+        tick.SetHasClass = function (name, active) { classWrites++; return setClass.call(this, name, active); };
     }
     tape.style = new Proxy(tape.style, { set(target, key, value) {
         if (key === "transform") translations++;
@@ -689,7 +696,8 @@ test("compass translates one tape between graduations and retains heading geomet
         panel.FindChild = function (id) { if (id.startsWith("QOLCompass")) lookups++; return find.call(this, id); };
     }
     source.image.style.preTransformRotate2d = "41deg"; e.clock.advance(150);
-    assert.equal(tickWrites, 0, "fractional heading movement must not update 17 tick layouts");
+    assert.equal(geometryWrites, 0, "fractional heading movement must not update tick geometry");
+    assert.equal(edgeWrites, 0, "fractional heading movement keeps the same window");
     assert.equal(translations, 1, "one tape transform moves every tick");
     assert.equal(lookups, 0, "the ownership sweep already validated the complete tree");
     const checkGeometry = (heading, stretchX = 100, stretchY = 100) => {
@@ -697,7 +705,11 @@ test("compass translates one tape between graduations and retains heading geomet
         const shift = /^translateX\(([-\d.]+)px\)$/.exec(tape.style.transform);
         assert.ok(shift, "the tape owns the common fractional shift");
         const unit = heading / 22.5, base = Math.floor(unit), fraction = unit - base;
-        tape.Children().forEach((tick, i) => {
+        const ticks = tape.Children(), shown = ticks.filter(tick => tick.style.opacity === "1.00");
+        assert.equal(ticks.length, 20);
+        assert.equal(shown.length, 17);
+        assert.equal(ticks.filter(tick => tick.style.opacity === "0.00").length, 3);
+        shown.forEach((tick, i) => {
             const step = ((base + i - 8) % 16 + 16) % 16, cardinal = step % 4 === 0, major = step % 2 === 0;
             const expected = Math.round(200 * stretchX / 100) / 2 - (cardinal ? 3 : 2) / 2 + (i - 8 - fraction) * 12.5 * stretchX / 100;
             assert.ok(Math.abs(parseFloat(tick.style.x) + Number(shift[1]) - expected) < 0.006, `tick ${i} at ${heading}°`);
@@ -705,7 +717,11 @@ test("compass translates one tape between graduations and retains heading geomet
             assert.equal(tick.style.height, Math.max(4, Math.round((cardinal ? 34 : major ? 24 : 16) * stretchY / 100)) + "px");
         });
     };
-    for (const heading of [44, 45, 90, 359, 0, 1, 22.5]) checkGeometry(heading);
+    checkGeometry(44); checkGeometry(45);
+    assert.equal(edgeWrites, 2, "crossing one graduation switches only the entering and leaving ticks");
+    for (const heading of [90, 359, 0, 1, 22.5, 0, 359]) checkGeometry(heading);
+    assert.equal(geometryWrites, 0, "crossing graduations keeps fixed heights and positions");
+    assert.equal(classWrites, 0, "crossing graduations keeps fixed tick classes");
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_STRETCH_X", 133);
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_STRETCH_Y", 175);
     feature.onSettingsChanged(); checkGeometry(22.5, 133, 175);
@@ -725,18 +741,34 @@ test("compass retries a rejected tape transform before caching the heading", () 
     feature.onDisable(); e.clean();
 });
 
-test("compass rebuilds partially changed graduations when heading returns to its last successful value", () => {
+test("compass restores the tick window if a rejected translation is followed by its previous heading", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40), { feature } = directCompass(e);
     feature.onEnable();
     const tape = e.gameplay.FindChild("QOLCompassRoot").FindChildTraverse("QOLCompassTicks");
-    const center = tape.FindChild("QOLCompassTick8"), failed = onceFailStyle(tape, "transform");
-    assert.equal(center.BHasClass("Major"), false);
+    const first = tape.FindChild("QOLCompassTick1"), entering = tape.FindChild("QOLCompassTick18");
+    const previousShift = tape.style.transform, failed = onceFailStyle(tape, "transform");
+    assert.equal(first.style.opacity, "1.00"); assert.equal(entering.style.opacity, "0.00");
     source.image.style.preTransformRotate2d = "46deg"; e.clock.advance(50);
-    assert.equal(failed(), 1); assert.equal(center.BHasClass("Major"), true);
+    assert.equal(failed(), 1);
+    assert.equal(first.style.opacity, "0.00"); assert.equal(entering.style.opacity, "1.00");
     source.image.style.preTransformRotate2d = "40deg"; e.clock.advance(50);
-    assert.equal(center.BHasClass("Major"), false, "failed movement cannot leave new graduations under the previous heading");
-    const shift = /^translateX\(([-\d.]+)px\)$/.exec(tape.style.transform);
-    assert.ok(Math.abs(parseFloat(center.style.x) + Number(shift[1]) - (99 - (40 / 22.5 - 1) * 12.5)) < 0.006);
+    assert.equal(first.style.opacity, "1.00"); assert.equal(entering.style.opacity, "0.00");
+    assert.equal(tape.style.transform, previousShift);
+    feature.onDisable(); e.clean();
+});
+
+test("compass retries an incomplete edge update at the same heading", () => {
+    const e = fixture(), source = localPlayer(e, e.renderer, 40), { feature } = directCompass(e);
+    feature.onEnable();
+    const tape = e.gameplay.FindChild("QOLCompassRoot").FindChildTraverse("QOLCompassTicks");
+    const entering = tape.FindChild("QOLCompassTick18"), failed = onceFailStyle(entering, "opacity");
+    source.image.style.preTransformRotate2d = "46deg"; e.clock.advance(50);
+    assert.equal(failed(), 1);
+    assert.equal(entering.style.opacity, "0.00");
+    e.clock.advance(50);
+    assert.equal(failed(), 2);
+    assert.equal(entering.style.opacity, "1.00");
+    assert.equal(tape.Children().filter(tick => tick.style.opacity === "1.00").length, 17);
     feature.onDisable(); e.clean();
 });
 
@@ -764,7 +796,7 @@ test("compass owns every moved tick/readout child and contains inactive settings
     feature.onSettingsChanged(); assert.equal(e.gameplay.FindChild("QOLCompassRoot"), null);
     feature.onEnable();
     const compass = e.gameplay.FindChild("QOLCompassRoot"), speed = e.gameplay.FindChild("QOLSpeedRoot");
-    const children = [...createdTimerChildren(compass), ...createdTimerChildren(speed)]; assert.equal(children.length, 25);
+    const children = [...createdTimerChildren(compass), ...createdTimerChildren(speed)]; assert.equal(children.length, 28);
     for (const panel of children) panel.SetParent(e.orphan);
     e.clock.advance(150); for (const panel of children) assert.equal(panel.IsValid(), false, panel.id);
     assert.equal(compass.FindChildTraverse("QOLCompassDegree").text, "40°");
@@ -793,7 +825,8 @@ test("compass reconciles its tick siblings in one snapshot and repairs a moved t
     assert.notEqual(replacement, old);
     assert.equal(old.IsValid(), false);
     assert.equal(replacement.BHasClass("QOLCompassTick"), true);
-    assert.notEqual(replacement.style.x, oldX, "replacement receives current heading geometry");
+    assert.equal(replacement.style.x, oldX, "replacement receives the same fixed geometry");
+    assert.equal(replacement.style.opacity, "1.00", "replacement enters the current window");
     assert.equal(compass.FindChildTraverse("QOLCompassDegree").text, "90°");
     assert.equal(siblingSearches, 0, "tick reconciliation must not scan the same sibling list once per tick");
     feature.onDisable(); e.clock.advance(150); e.clean();

@@ -57,10 +57,14 @@ Both readout trees use complete created-child ownership, including moved ticks
 and labels. Active ticks validate retained handles and their expected parents.
 The ownership sweep rechecks sibling order at the native owner check cadence;
 construction is reconciled again only after an incomplete tree or ownership
-change. Between graduations, one tape transform supplies the fractional heading
-shift. Tick geometry and major/cardinal classes update on graduation, geometry
-or panel changes. The stationary compass box clips the translating tape. Partial
-class/style writes remain retryable before the heading is retained. Partial
+change. The repeating pattern uses 20 owned ticks with fixed major/cardinal
+classes. Geometry is applied when the settings-derived layout or owned ticks
+change. One tape transform supplies the heading shift over the four-graduation
+period. Each sector shows 17 ticks, masking the extra edge ticks with opacity
+so the simplified stylesheet can still collapse minor ticks. Only ticks that
+enter or leave the window need a new opacity when the sector changes.
+The stationary compass box clips the translating tape. Partial class/style
+writes remain retryable before the heading is retained. Partial
 construction hides both readouts while native rotation keeps
 its independent lifetime. Immediate re-enable waits for previous asynchronous
 deletion, and inactive settings hooks cannot create panels or resume polling.
