@@ -630,19 +630,29 @@
         const sweep = (checkOrder = true) => {
             const previousSize = nodes.size;
             const parents = checkOrder ? new Map() : null;
+            let lastParent, lastParentAlive;
             for (const [id, record] of nodes) {
                 if (record.handle || !checkOrder) {
                     let attached = false;
                     try {
-                        attached = isPanelAlive(record.panel) && isPanelAlive(record.parent) &&
-                            record.panel.GetParent() === record.parent && (record.handle || record.panel.id === id);
+                        if (isPanelAlive(record.panel)) {
+                            if (record.parent !== lastParent) {
+                                lastParent = record.parent;
+                                lastParentAlive = isPanelAlive(lastParent);
+                            }
+                            attached = lastParentAlive && record.panel.GetParent() === record.parent &&
+                                (record.handle || record.panel.id === id);
+                        }
                     } catch (_) {}
-                    if (!attached) discard(id);
+                    if (!attached) { discard(id); lastParent = undefined; }
                     continue;
                 }
                 if (!parents.has(record.parent)) parents.set(record.parent, indexChildren(record.parent));
                 if (!isPanelAlive(record.panel) || !isPanelAlive(record.parent) ||
-                    parents.get(record.parent).get(id) !== record.panel) discard(id);
+                    parents.get(record.parent).get(id) !== record.panel) {
+                    discard(id);
+                    lastParent = undefined;
+                }
             }
             for (const panel of retired) {
                 if (!isPanelAlive(panel)) retired.delete(panel);

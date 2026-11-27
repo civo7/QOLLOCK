@@ -193,7 +193,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            let hudCore = null, mapClamp = null, nextOwnerCheck = 0, nextOverlayCheck = 0;
+            let hudCore = null, gameplay = null, mapClamp = null, nextOwnerCheck = 0, nextOverlayCheck = 0;
             const layoutStyles = new Map();
             let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
@@ -204,7 +204,7 @@
                 ctx.events.emit("minimap_rotation_changed", { panel, degrees });
             }
             const overlays = P.createOwnedTree();
-            let active = false, model = null, rootOwner = null;
+            let active = false, model = null, rootOwner = null, overlayParent = null;
             let minimapScope = null;
             let _loop = null;
 
@@ -278,7 +278,9 @@
                 if (recheck || !_isAlive(hudCore) || hudCore.GetParent() !== hud || !hudCore.BHasClass("HudCore")) {
                     hudCore = P.findChildByClass(hud, "HudCore");
                 }
-                const gameplay = P.findChild(hudCore, "gameplay_hud");
+                if (recheck || !_isAlive(gameplay) || gameplay.GetParent() !== hudCore || gameplay.id !== "gameplay_hud") {
+                    gameplay = P.findChild(hudCore, "gameplay_hud");
+                }
                 if (recheck || !_isAlive(mapClamp) || mapClamp.GetParent() !== gameplay || !mapClamp.BHasClass("clamp_width")) {
                     mapClamp = P.findChildByClass(gameplay, "clamp_width");
                 }
@@ -355,8 +357,8 @@
 
             function _ensureCompassOverlay(parent) {
                 if (!_isAlive(parent)) { _releaseOverlay(); return null; }
-                if ((_isAlive(_compassRoot) && _compassRoot.GetParent() !== parent) ||
-                    (_isAlive(_speedRoot) && _speedRoot.GetParent() !== parent)) _releaseOverlay();
+                if (overlayParent && overlayParent !== parent) _releaseOverlay();
+                overlayParent = parent;
                 // The owned-tree sweep already validates every recorded child.
                 // Reconcile only after construction or an ownership change.
                 if (_overlayReady) return _compassRoot;
@@ -404,6 +406,7 @@
 
             function _releaseOverlay() {
                 _overlayReady = false;
+                overlayParent = null;
                 nextOverlayCheck = 0;
                 _hideCompassOverlay(); overlays.clear();
                 _compassRoot = _compassBox = _compassTicksContainer = _compassNeedle = _compassFadeLeft = _compassFadeRight = null;
@@ -639,7 +642,7 @@
                     }
                 });
                 minimapScope = null;
-                hudCore = mapClamp = null;
+                hudCore = gameplay = mapClamp = null;
                 nextOwnerCheck = 0;
                 _minimapContainer = null;
                 _minimapLocalPlayerPanel = null;
