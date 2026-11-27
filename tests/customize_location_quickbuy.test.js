@@ -232,11 +232,13 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         g.MOD_CONFIG[prefix + "X_OFFSET"] = 76;
         g.MOD_CONFIG[prefix + "Y_OFFSET"] = 28;
         g.MOD_CONFIG[prefix + "SCALE"] = 125;
+        if (id === "minimapLocation") g.MOD_CONFIG.MINIMAP_LOCATION_ANGLE = 15;
         g.SaveAndSync(); clock.advance(1500);
         assert.equal(decoy.style.x, undefined, "missing native owner cannot adopt a same-ID panel elsewhere in the HUD");
         const old = e.make(); clock.advance(2500);
         const oldGeometry = id === "quickbuy" ? [old.owner] : old.targets;
         for (const target of oldGeometry) { assert.equal(target.style.x, "76px"); assert.equal(target.style.y, "-28px"); }
+        if (id === "minimapLocation") assert.equal(old.owner.style.transform, "rotateZ(15deg)");
         old.owner.SetParent(e.add(e.hud.root, "RetiredOwner"));
         const next = e.make(); clock.advance(3000);
         const nextGeometry = id === "quickbuy" ? [next.owner] : next.targets;
@@ -244,6 +246,10 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
             assert.equal(target.style.x, undefined, "living retired content releases code position"); assert.equal(target.style.uiScale, undefined);
         }
         for (const target of nextGeometry) { assert.equal(target.style.x, "76px"); assert.equal(target.style.uiScale, "125%"); }
+        if (id === "minimapLocation") {
+            assert.equal(old.owner.style.transform, undefined);
+            assert.equal(next.owner.style.transform, "rotateZ(15deg)");
+        }
         assert.equal(old.owner.IsValid(), true);
         if (id === "quickbuy") {
             const previous = next.targets[3];
@@ -256,14 +262,53 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         const registry = e.hud.sandbox.global.QOL.core.FeatureRegistry;
         registry.disable(feature);
         for (const target of nextGeometry) { assert.equal(target.style.x, undefined); assert.equal(target.style.uiScale, undefined); }
+        if (id === "minimapLocation") assert.equal(next.owner.style.transform, undefined);
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), false);
         registry.enable(feature); clock.advance(1200);
         assert.equal(nextGeometry.at(-1).style.x, "76px");
         assert.equal(nextGeometry.at(-1).style.uiScale, "125%");
+        if (id === "minimapLocation") assert.equal(next.owner.style.transform, "rotateZ(15deg)");
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), true);
         assert.deepEqual(clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
     });
 }
+
+test("minimap location rotation uses the native default and persists an absolute angle", () => {
+    const e = fixture("minimapLocation"), { Q, g, clock } = e;
+    const { owner } = e.make();
+    const key = "MINIMAP_LOCATION_ANGLE";
+    Q.ui.window.setActiveTabAndRefresh("Minimap"); clock.advance(300);
+    const row = e.list.FindChildrenWithClassTraverse("SettingRow_" + key)[0];
+    const ordinaryInput = row.FindChildrenWithClassTraverse("ValueInput")[0];
+    assert.equal(ordinaryInput.text, "-30°");
+    assert.equal(owner.style.transform, undefined);
+
+    ordinaryInput.text = "0°";
+    ordinaryInput._fire("oninputsubmit"); clock.advance(1200);
+    assert.equal(g.MOD_CONFIG[key], 0);
+    assert.equal(owner.style.transform, "rotateZ(0deg)");
+
+    assert.equal(Q.ui.customize.start(null, { elementId: "minimapLocation" }), true);
+    e.edit(key, -60); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    e.edit(key, 181); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    e.activate("QOLCustomizeReset"); clock.advance(1200);
+    assert.equal(e.find("QOLCustomize_" + key).text, "-30");
+    assert.equal(owner.style.transform, undefined);
+    e.activate("QOLCustomizeCancel"); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(0deg)");
+
+    Q.ui.customize.start(null, { elementId: "minimapLocation" });
+    e.edit(key, -60);
+    e.activate("QOLCustomizeApply"); clock.advance(1200);
+    const code = Q.ui.configTab.getCurrentExportSettingsString();
+    const result = Q.ui.modal.tryApplyImportStringWithDiagnostics(code);
+    assert.equal(result.ok, true);
+    assert.equal(result.candidateConfig[key], -60);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    assert.deepEqual(clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
 
 test("minimap location visibility is reactive, reachable in Minimap, localized, and preserved by reset", () => {
     const e = fixture("minimapLocation"), { Q, g, clock } = e;

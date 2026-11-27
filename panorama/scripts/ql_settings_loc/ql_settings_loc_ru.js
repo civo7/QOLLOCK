@@ -1058,6 +1058,7 @@
     "Editor error:": "Ошибка редактора:",
     "Press Enter to preview a typed value.": "Нажми Enter, чтобы посмотреть введённое значение на HUD.",
     "Enter a valid number or #RRGGBB color.": "Введи корректное число или цвет #RRGGBB.",
+    "Enter a number.": "Введите число.",
     "Saving HUD changes...": "Сохранение изменений HUD...",
     "HUD changes saved.": "Изменения HUD сохранены.",
     "HUD changes applied, but saving failed. Retry save or close.": "HUD изменён, но сохранить настройки не удалось. Повтори сохранение или закрой редактор.",

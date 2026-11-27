@@ -549,7 +549,11 @@
 
         createSep(list);
         createTitle(list, "Minimap Location Text", null, "minimapLocation");
-        if (createRow) createRow(list, "Minimap Location Text", "ENABLE_MINIMAP_LOCATION", "toggle", null, null, null, null, "");
+        if (createRow) {
+            createRow(list, "Minimap Location Text", "ENABLE_MINIMAP_LOCATION", "toggle", null, null, null, null, "");
+            const angle = Q.settings.get("MINIMAP_LOCATION_ANGLE");
+            createRow(list, "Rotation", angle.key, "angle_slider", angle.min, angle.max, angle.step, null, "");
+        }
         createSep(list);
         createTitle(list, "Addons");
         if (createRow) {

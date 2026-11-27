@@ -61,7 +61,7 @@
                 const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 return P.findChild(host, "minimap_location");
             },
-            fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true)] },
+            fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true), f("MINIMAP_LOCATION_ANGLE", "Rotation")] },
         ...[
             ["midBossTimer", "Mid Boss Timer", "Rejuv", "MINIMAP_MID_BOSS_", "ENABLE_MINIMAP_REJUV_TIMER"],
             ["buffTimer", "Buff Timer", "Buff", "MINIMAP_BUFF_", "ENABLE_MINIMAP_BUFF_TIMER"]

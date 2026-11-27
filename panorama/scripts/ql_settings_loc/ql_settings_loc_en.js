@@ -1058,6 +1058,7 @@
     "Editor error:": "Editor error:",
     "Press Enter to preview a typed value.": "Press Enter to preview a typed value.",
     "Enter a valid number or #RRGGBB color.": "Enter a valid number or #RRGGBB color.",
+    "Enter a number.": "Enter a number.",
     "Saving HUD changes...": "Saving HUD changes...",
     "HUD changes saved.": "HUD changes saved.",
     "HUD changes applied, but saving failed. Retry save or close.": "HUD changes applied, but saving failed. Retry save or close.",

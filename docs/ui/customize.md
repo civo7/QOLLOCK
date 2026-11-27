@@ -98,8 +98,10 @@ Reset or disabling its presentation owner restores native ancestor clipping.
 Customized inventory and souls geometry releases the same LowerLeft/StatsAndMods
 clipping, including the centered 21:9 clamp, without changing native icon clipping
 or the HUD's aspect-ratio dimensions. Reset and owner disable restore it.
-Minimap Location Text has independent offsets, scale and a
-visibility switch. Its upright label keeps the native district visibility gate and content.
+Minimap Location Text has independent offsets, scale, rotation and a
+visibility switch. At the default angle the native stylesheet supplies the
+rotation. An explicit angle sets the label orientation in screen coordinates.
+The label keeps the native district visibility gate and content.
 Base minimap exposes its overall
 opacity and the Minimalist switch; its background opacity appears only while
 that draft mode is enabled, including after history changes.
@@ -317,6 +319,8 @@ the editor and ordinary gameplay controls. Visibility controls distinguish hidin
 enabling custom layout or a magazine indicator.
 Range feedback localizes the complete `Use a number from {min} to {max}.`
 source key before substituting the displayed numeric limits.
+Coordinate fields show inline feedback only for invalid input. Malformed text
+prompts for a number, and out-of-range numbers show the accepted limits.
 
 Stamina Rotation displays an additional angle from the current native layout:
 zero leaves the native transform unchanged. `ql_customize_data.js` owns the
