@@ -31,8 +31,9 @@ function auditCapture(capture, sources, xmlEvidence = []) {
         const matches = (row.kind === "id" ? inspected.ids : inspected.classes).get(row.token) || [];
         const declarations = xmlIndex.get(row.kind + ":" + row.token) || [];
         const creation = row.kind === "id" ? created.get(row.token) || [] : [];
-        return { ...row, status: matches.length ? "OBSERVED" : "NOT_OBSERVED",
-            occurrences: matches[0]?.count || matches.length, examples: matches.slice(0, 3),
+        const unavailable = row.kind === "class" && inspected.fidelity.classCoverage === "unavailable";
+        const status = unavailable ? "UNAVAILABLE" : matches.length ? "OBSERVED" : "NOT_OBSERVED";
+        return { ...row, status, occurrences: unavailable ? null : matches[0]?.count || matches.length, examples: matches.slice(0, 3),
             modCreationEvidence: creation, sourceStatus: sourceStatus(declarations, creation), xmlEvidence: declarations };
     }).sort((a, b) => a.status.localeCompare(b.status) || b.sites.length - a.sites.length || a.token.localeCompare(b.token));
     return {
@@ -40,6 +41,7 @@ function auditCapture(capture, sources, xmlEvidence = []) {
         fidelity: inspected.fidelity, notes: inspected.notes,
         summary: { scripts: sources.length, dependencies: dependencies.length,
             notObserved: dependencies.filter(r => r.status === "NOT_OBSERVED").length,
+            unavailable: dependencies.filter(r => r.status === "UNAVAILABLE").length,
             duplicateIds: dependencies.filter(r => r.kind === "id" && r.occurrences > 1).length,
             sourceCreatedNotObserved: dependencies.filter(r => r.status === "NOT_OBSERVED" && r.modCreationEvidence.length).length,
             xmlDeclaredNotObserved: dependencies.filter(r => r.status === "NOT_OBSERVED" && r.sourceStatus === "XML_DECLARED").length,
@@ -51,18 +53,19 @@ function auditCapture(capture, sources, xmlEvidence = []) {
 function reportText(result) {
     const out = ["QOLLOCK CAPTURE DEPENDENCY AUDIT", result.scope,
         `Capture: ${result.fidelity.panels} panels under ${result.fidelity.scope}; classes: ${result.fidelity.classCoverage}`,
-        `Active HUD scripts: ${result.summary.scripts}; dependencies: ${result.summary.dependencies}; not observed: ${result.summary.notObserved}`,
+        `Active HUD scripts: ${result.summary.scripts}; dependencies: ${result.summary.dependencies}; not observed: ${result.summary.notObserved}; unavailable: ${result.summary.unavailable}`,
         `Dynamic arguments omitted from static comparison: ${result.summary.dynamicCalls}`,
         `XML-declared but not observed in this snapshot: ${result.summary.xmlDeclaredNotObserved}`];
     for (const note of result.notes) out.push("NOTE: " + note);
     for (const row of result.dependencies) {
         if (row.status === "OBSERVED" && (row.kind !== "id" || row.occurrences < 2)) continue;
-        out.push("", `${row.status} ${row.kind === "class" ? "." : "#"}${row.token} (${row.occurrences} occurrences)`);
+        out.push("", `${row.status} ${row.kind === "class" ? "." : "#"}${row.token}` +
+            (row.occurrences === null ? "" : ` (${row.occurrences} occurrences)`));
         for (const site of row.sites) out.push(`  ${site.file}:${site.line} ${site.call}`);
         if (row.modCreationEvidence.length) out.push("  QOLLOCK source creates this ID; availability depends on feature config/lifecycle.");
         for (const symbol of row.xmlEvidence.slice(0, 3)) out.push(`  ${symbol.evidence}: ${symbol.file}:${symbol.line} (${symbol.ancestry})`);
         if (row.status === "NOT_OBSERVED" && row.sourceStatus === "XML_DECLARED") out.push("  Declared in XML; may be conditional, a snippet or another UI state. Absence here is not a broken lookup.");
-        if (row.occurrences > 1) out.push("  Duplicate IDs require caller scope/order inspection; existence does not identify the intended panel.");
+        if (row.kind === "id" && row.occurrences > 1) out.push("  Duplicate IDs require caller scope/order inspection; existence does not identify the intended panel.");
     }
     out.push("", "NOT_OBSERVED means unknown outside this captured scope/state. Do not delete a lookup from this result.",
         "OBSERVED does not establish reachability from the caller. Use trace_feature_hud.js for simulated search scopes.");

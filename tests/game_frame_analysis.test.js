@@ -83,6 +83,28 @@ test("malformed CSV and incomplete native windows fail visibly", () => {
     assert.equal(cancelled.rows.length, 0);
 });
 
+test("missing frame coverage inside the sample invalidates an otherwise complete window", () => {
+    const { csv, meta } = fixture();
+    const incomplete = csv.split("\n").filter(line => {
+        const qpc = Number(line.split(",")[3]);
+        return qpc <= 6000 || qpc > 6700 || !Number.isFinite(qpc);
+    }).join("\n");
+    const row = analyzeCapture(incomplete, meta).rows[0];
+    assert.equal(row.confirmed, false);
+    assert.equal(row.windows[1].quality, "insufficient native frame coverage");
+    const actualStall = incomplete.replace("0xA,6705,5,", "0xA,6705,705,");
+    assert.equal(analyzeCapture(actualStall, meta).rows[0].windows[1].quality, "comparable");
+});
+
+test("overlapping phases and contradictory condition markers cannot confirm native improvements", () => {
+    const { csv, meta } = fixture();
+    meta.windows[1].startAt = meta.windows[0].endAt - 1;
+    assert.throws(() => analyzeCapture(csv, meta), /overlap/);
+    meta.windows[1].startAt = meta.windows[0].endAt + 1000;
+    meta.windows[1].ids = ["different"];
+    assert.throws(() => analyzeCapture(csv, meta), /Conflicting native trial markers/);
+});
+
 test("long captures align against periodic clock anchors rather than rejecting accumulated small clock slew", () => {
     const { csv, meta } = fixture();
     meta.anchors[1].utcMs += 8;

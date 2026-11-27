@@ -796,6 +796,9 @@ using piecewise interpolation; local formatted dates are not used. The analyzer 
 uncertain anchors, trace errors and ambiguous substantial swap chains. Foreground
 PID is sampled every half second: observed focus changes or missing coverage
 invalidate affected comparisons; briefer unobserved transitions remain possible.
+The analyzer checks Present interval coverage throughout each measured window.
+The generic A/B/B/A analyzer also verifies that phases are ordered, disjoint and
+describe the same trial condition.
 
 Results under `captures/native-fps-*/` include `frames.csv`, `capture.json`,
 `source.json`, `native-analysis.json`, PresentMon diagnostics and `report.txt`.

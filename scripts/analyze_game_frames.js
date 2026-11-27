@@ -1,5 +1,6 @@
 "use strict";
 const fs = require("node:fs");
+const { isDeepStrictEqual } = require("node:util");
 const { parseCsv } = require("./import_translations");
 
 const number = value => value === "" || value === undefined || value === "NA" ? null : Number.isFinite(Number(value)) ? Number(value) : null;
@@ -65,7 +66,16 @@ function summarizeWindow(frames, focus, window, processId) {
     const focusPoints = before && after ? focus.filter(point => point.at >= before.at && point.at <= after.at) : [];
     if (!before || !after || focusPoints.some((point, i) => i && point.at - focusPoints[i - 1].at > 1500)) quality = "missing focus coverage";
     else if (focusPoints.some(point => point.pid !== processId)) quality = "game focus changed";
-    if (selected.length < 60 || !selected.length || selected[0].at - window.startAt > 250 || window.endAt - selected.at(-1).at > 250) quality = "insufficient native frame coverage";
+    const maxGapMs = 250;
+    let coveredThrough = window.startAt;
+    let hasGap = false;
+    for (const frame of selected) {
+        // A long reported interval can cover an actual stall. A gap between
+        // intervals indicates missing coverage even when both edges are present.
+        if (frame.at - frame.interval - coveredThrough > maxGapMs) hasGap = true;
+        coveredThrough = frame.at;
+    }
+    if (selected.length < 60 || hasGap || window.endAt - coveredThrough > maxGapMs) quality = "insufficient native frame coverage";
     return { phase: window.phase, startAt: window.startAt, endAt: window.endAt, samples: selected.length,
         meanMs, fps: meanMs === null ? null : 1000 / meanMs, p95Ms: percentile(intervals, 0.95),
         displayFps: displayMs === null ? null : 1000 / displayMs,
@@ -97,7 +107,8 @@ function analyzeCapture(csv, meta) {
             !Number.isInteger(window.phase) || window.phase < 0 || window.phase > 3) throw Error("Invalid native trial window marker");
         if (!trials.has(window.trial)) trials.set(window.trial, { name: window.name, ids: window.ids, patch: window.patch, windows: [] });
         const trial = trials.get(window.trial);
-        if (trial.name !== window.name || trial.windows.some(previous => previous.phase === window.phase)) throw Error("Conflicting native trial markers");
+        if (trial.name !== window.name || !isDeepStrictEqual(trial.ids, window.ids) || !isDeepStrictEqual(trial.patch, window.patch) ||
+            trial.windows.some(previous => previous.phase === window.phase)) throw Error("Conflicting native trial markers");
         trial.windows.push(summarizeWindow(frames, focus, window, meta.processId));
     }
     const rows = [], incompleteTrials = [];
@@ -107,6 +118,9 @@ function analyzeCapture(csv, meta) {
             incompleteTrials.push(trial.name); continue;
         }
         trial.windows.sort((a, b) => a.phase - b.phase);
+        if (trial.windows.some((window, i) => i && window.startAt < trial.windows[i - 1].endAt)) {
+            throw Error("Native trial phases overlap or are out of chronological order");
+        }
         const [a, b, c, d] = trial.windows;
         const covered = trial.windows.every(window => window.quality === "comparable");
         const referenceMs = covered ? (a.meanMs + d.meanMs) / 2 : null;

@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { auditQuickbuy, auditHud } = require("../scripts/audit_runtime_lifecycle");
+const { auditQuickbuy, auditHud, measure, quickbuyEnvironment } = require("../scripts/audit_runtime_lifecycle");
 const { installScheduleProbe } = require("../scripts/simulator/perf/schedules");
 const { Sandbox } = require("../scripts/simulator/sandbox");
 
@@ -59,4 +59,15 @@ test("HUD lifecycle audit exercises the real scoreboard bridge and collects call
     const baseline = report.phases[0];
     for (const phase of report.phases.slice(1)) assert.equal(phase.pending, baseline.pending);
     assert.ok(baseline.schedules.some(row => row.origin.includes("panorama/scripts/")));
+});
+
+test("lifecycle audit reports model-only deletion callbacks separately from explicit schedules", () => {
+    const env = quickbuyEnvironment(true);
+    const child = env.sandbox.doc.create("Panel");
+    env.context.addChild(child);
+    child.DeleteAsync(0.001);
+    const result = measure(env, "deletion", 10);
+    assert.equal(result.clockFired, result.fired + 1);
+    assert.equal(result.clockPending, result.pending);
+    assert.equal(child.IsValid(), false);
 });

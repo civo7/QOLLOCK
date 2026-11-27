@@ -46,6 +46,7 @@ node scripts/trace_feature_hud.js --defaults --enable ENABLE_CROSSHAIR_STATS=1
 The static audit scans actual active HUD includes for ID/class dependencies,
 including supported aliases and constant strings. `--vanilla <panorama-dir>` adds
 extracted native XML evidence; otherwise only QOLLOCK layouts are consulted.
+Legacy aggregate inputs report class occurrence data as unavailable.
 Dynamic arguments are reported separately. This is an inventory, not executed
 lookup frequency, exhaustive context coverage or proof of native absence.
 
@@ -243,7 +244,9 @@ HUD defaults run over the tracked capture with injected hideout/scoreboard chang
 Neither path establishes native panel retention or teardown.
 
 Pending task counts, stack-derived schedule origins, callback errors and modeled
-operations are reported. Quickbuy's single-poll invariant fails on growth; HUD
+operations are reported. Probe totals cover explicit `$.Schedule` calls.
+Separate clock totals include internal callbacks such as deferred panel deletion.
+Quickbuy's single-poll invariant fails on growth; HUD
 growth is reported for investigation because delayed work can be legitimate.
 `tests/runtime_lifecycle_audit.test.js` includes fault injection that recreates the
 quickbuy scheduling leak and must fail the audit. `--quickbuy-ref <ref>` reads only
