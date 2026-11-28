@@ -63,17 +63,14 @@
 		<include src="s2r://panorama/scripts/ql_minimap_loot_data.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_loot/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_cast_failed_hint/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_mouse_cursor/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_statlocker/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_nicknames/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ult_cooldowns/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_unspent/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ability_icons/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_damage_report/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_passive_cooldown/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_chat_geometry/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_chat_images/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_chat_translate/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_lane_with_party/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ui_controls/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_unsecured_souls_timer/manifest.vjs_c" />
@@ -93,7 +90,6 @@
 		<include src="s2r://panorama/scripts/manifests/ql_damage_impact/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_sigflash/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_zipboost/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_spm/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_combat_indicator/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_heroshop/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_keyboard/diagnostics.vjs_c" />

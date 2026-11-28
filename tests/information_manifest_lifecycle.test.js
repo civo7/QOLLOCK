@@ -705,24 +705,10 @@ test("urn retries a partial overlay creation and resets the spawn window for a n
     assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("retired economy config keys stay recognized and inactive without native discovery or polling", () => {
+test("retired economy manifests stay unregistered", () => {
     const env = fixture();
-    const polls = [];
-    const createPoll = env.Q.core.Scheduler.createPollLoop;
-    env.Q.core.Scheduler.createPollLoop = (callback, rate, id) => { polls.push(id); return createPoll(callback, rate, id); };
-    env.config({ ENABLE_MIN_SOULS: 1, ENABLE_UNSPENT_SOULS: 1 });
-    const exported = env.Q.core.ConfigAdapter.exportToFlat();
-    assert.equal(exported.ENABLE_MIN_SOULS, 0, "retired saved values retain their established disabled normalization");
-    assert.equal(exported.ENABLE_UNSPENT_SOULS, 0);
-    env.Q.core.FeatureRegistry.enable("ql_spm");
-    env.Q.core.FeatureRegistry.enable("ql_unspent");
-    assert.equal(polls.includes("ql_spm"), false);
-    assert.equal(polls.includes("ql_unspent"), false);
-    assert.equal(env.find("PlayerSPMDisplay"), null);
-    assert.equal(env.find("SpentSoulDisplay"), null);
-    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_spm").test, undefined);
-    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_unspent").test, undefined);
-    env.config({ ENABLE_MIN_SOULS: 0, ENABLE_UNSPENT_SOULS: 0 });
+    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_spm"), null);
+    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_unspent"), null);
     assert.deepEqual(env.hud.clock.errors, []);
 });
 

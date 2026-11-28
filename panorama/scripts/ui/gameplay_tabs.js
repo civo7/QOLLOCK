@@ -53,11 +53,6 @@
         { label: "Scoreboard", key: "RECENT_PURCHASES_QUICK_SCOREBOARD" }
     ];
 
-    const STATS_POSITION_SIDE_OPTIONS = [
-        { label: "Left", value: 0 },
-        { label: "Right", value: 1 }
-    ];
-
     // =========================================================================
     // Helper Resolvers
     // =========================================================================
@@ -656,7 +651,6 @@
         TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS,
         TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS,
         RECENT_PURCHASE_REPOSITION_OPTIONS,
-        STATS_POSITION_SIDE_OPTIONS,
         renderCrosshairTab,
         renderHudTab,
         renderHealthbarTab,
@@ -675,6 +669,5 @@
         globalThis.TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS = TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS;
         globalThis.TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS = TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS;
         globalThis.RECENT_PURCHASE_REPOSITION_OPTIONS = RECENT_PURCHASE_REPOSITION_OPTIONS;
-        globalThis.STATS_POSITION_SIDE_OPTIONS = STATS_POSITION_SIDE_OPTIONS;
     }
 })();

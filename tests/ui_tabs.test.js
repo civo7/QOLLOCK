@@ -34,7 +34,6 @@ test("ui/tabs: exports tab definitions on QOL.ui.tabs and globalThis", () => {
 
     // Display Name
     assert.strictEqual(ctx.QOL.ui.tabs.GetSettingsTabDisplayName("Config"), "Settings");
-    assert.strictEqual(ctx.QOL.ui.tabs.GetSettingsTabDisplayName("MOG"), "MOGLOCK");
     assert.strictEqual(ctx.QOL.ui.tabs.GetSettingsTabDisplayName("Crosshair"), "Crosshair");
 
     // Groups

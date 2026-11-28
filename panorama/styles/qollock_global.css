@@ -216,17 +216,6 @@ CitadelHud.gShopOpen #minimap_persp
     visibility: collapse;
 }
 
-/* ── BHOP gamemode ── */
-
-.bhop_gamemode_active #StatsAndModsContainer,
-.bhop_gamemode_active .ModsContainer,
-.bhop_gamemode_active #AbilitiesContainer,
-.bhop_gamemode_active #minimap_container,
-.bhop_gamemode_active #health_and_abilities_container
-{
-    visibility: collapse;
-}
-
 /* ── Hideout — hide QOLLOCK overlays ── */
 
 .InHideout #QOLKeyboardOverlayRoot,

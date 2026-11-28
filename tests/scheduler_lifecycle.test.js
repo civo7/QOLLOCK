@@ -8,24 +8,32 @@ test("scheduler lets features clean up when the HUD enters Hideout", () => {
     const hud = sim.createHud({ inHideout: false });
     hud.assertLoaded();
     const g = hud.sandbox.global;
-    const cursor = g.QOL.core.FeatureRegistry.getManifest("ql_mouse_cursor").create({});
-    g.GameUI.GetCursorPosition = () => ({ x: 200, y: 300 });
-    hud.root.AddClass("gShopOpen");
-    cursor.onEnable();
+    g.QOL.core.App.shutdown();
+    const core = g.$.CreatePanel("Panel", hud.root, "");
+    core.AddClass("HudCore");
+    g.$.CreatePanel("Panel", core, "gameplay_hud");
+    g.QOL.core.ConfigAdapter.loadFromFlat({ ...g.QOL.buildDefaultConfig(), ENABLE_ZIP_BOOST: 1 });
+    const zip = g.QOL.core.FeatureRegistry.getManifest("ql_zipboost").create({
+        id: "ql_zipboost",
+        events: g.QOL.core.EventBus,
+        config: { view: () => g.QOL.core.ConfigStore.view("ql_zipboost") }
+    });
+    zip.onEnable();
     hud.clock.advance(100);
-    assert.equal(hud.root.BHasClass("qol_custom_cursor_replace_active"), true);
+    const overlay = hud.root.FindChildTraverse("QOLZipBoostOverlay");
+    assert.ok(overlay);
+    assert.equal(overlay.BHasClass("qol-hidden"), false);
 
     hud.root.AddClass("InHideout");
     g.QOL.core.EventBus.emit("engine:game_state_changed");
     hud.clock.advance(2000);
-    assert.equal(hud.root.BHasClass("qol_custom_cursor_replace_active"), false,
-        "Hideout must restore the native cursor instead of leaving cursor:none active");
-    assert.equal(hud.root.FindChildTraverse("QOLGameplayMouseCursor").BHasClass("qol-hidden"), true);
+    assert.equal(overlay.BHasClass("qol-hidden"), true,
+        "Hideout must hide owned gameplay overlays");
 
     hud.root.RemoveClass("InHideout");
-    hud.clock.advance(100);
-    assert.equal(hud.root.BHasClass("qol_custom_cursor_replace_active"), true);
-    cursor.onDisable();
+    hud.clock.advance(500);
+    assert.equal(overlay.BHasClass("qol-hidden"), false);
+    zip.onDisable();
 });
 
 test("scheduler stops callbacks when their owning panel is destroyed", () => {

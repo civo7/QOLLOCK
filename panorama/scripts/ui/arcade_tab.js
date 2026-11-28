@@ -225,94 +225,9 @@
         }
     }
 
-    // =========================================================================
-    // MOG Tab Content Renderer
-    // =========================================================================
-
-    function renderMogTab(list) {
-        if (!list) return;
-
-        const createTitle = (typeof globalThis.CreateSectionTitle === "function")
-            ? globalThis.CreateSectionTitle
-            : ((p, t) => Q.ui?.renderer?.createSectionHeader?.(p, t));
-        const createRow = (typeof globalThis.CreateRow === "function")
-            ? globalThis.CreateRow
-            : null;
-
-        const mogNoteWrap = $.CreatePanel("Panel", list, "MogTabNoteWrap");
-        mogNoteWrap.AddClass("ConsoleTabNoteWrap");
-        mogNoteWrap.AddClass("MogTabNoteWrap");
-        mogNoteWrap.AddClass("SupportHeroCard");
-
-        const mogNoteTitle = $.CreatePanel("Label", mogNoteWrap, "MogTabNoteTitle");
-        mogNoteTitle.AddClass("SupportTabSectionTitle");
-        mogNoteTitle.AddClass("MogTabNoteTitle");
-        mogNoteTitle.text = "MOGLOCK";
-
-        const mogNoteList = $.CreatePanel("Panel", mogNoteWrap, "MogTabNoteList");
-        mogNoteList.AddClass("SupportHeroBulletList");
-        mogNoteList.AddClass("MogTabNoteList");
-
-        const mogInfoRow = $.CreatePanel("Panel", mogNoteList, "");
-        mogInfoRow.AddClass("SupportHeroBullet");
-        mogInfoRow.AddClass("MogTabNoteBullet");
-
-        const mogInfoMarker = $.CreatePanel("Panel", mogInfoRow, "");
-        mogInfoMarker.AddClass("SupportHeroBulletMarker");
-        mogInfoMarker.AddClass("MogTabNoteMarker");
-
-        const mogNoteText = $.CreatePanel("Label", mogInfoRow, "MogTabNoteText");
-        mogNoteText.AddClass("SupportTabText");
-        mogNoteText.AddClass("SupportHeroBulletLabel");
-        mogNoteText.AddClass("MogTabNoteText");
-        mogNoteText.text = (typeof LocalizeSettingsText === "function")
-            ? LocalizeSettingsText("MOG is Deadlock's first custom gamemode community server network.", true)
-            : "MOG is Deadlock's first custom gamemode community server network.";
-
-        const mogLinkRow = $.CreatePanel("Panel", mogNoteList, "");
-        mogLinkRow.AddClass("SupportHeroBullet");
-        mogLinkRow.AddClass("MogTabNoteBullet");
-        mogLinkRow.AddClass("MogTabSiteLine");
-
-        const mogLinkMarker = $.CreatePanel("Panel", mogLinkRow, "");
-        mogLinkMarker.AddClass("SupportHeroBulletMarker");
-        mogLinkMarker.AddClass("MogTabNoteMarker");
-
-        const mogLinkContent = $.CreatePanel("Panel", mogLinkRow, "MogTabSiteLineContent");
-        mogLinkContent.AddClass("MogTabSiteLineContent");
-
-        const mogLinkPrefix = $.CreatePanel("Label", mogLinkContent, "MogTabSiteLinkPrefix");
-        mogLinkPrefix.AddClass("SupportTabText");
-        mogLinkPrefix.AddClass("SupportHeroBulletLabel");
-        mogLinkPrefix.AddClass("MogTabSiteLinkPrefix");
-        mogLinkPrefix.text = (typeof LocalizeSettingsText === "function")
-            ? LocalizeSettingsText("Check out our site to join", true)
-            : "Check out our site to join";
-
-        const mogLinkBtn = $.CreatePanel("Button", mogLinkContent, "MogTabSiteLink");
-        mogLinkBtn.AddClass("MogTabSiteLink");
-
-        const mogLinkLbl = $.CreatePanel("Label", mogLinkBtn, "MogTabSiteLinkLabel");
-        mogLinkLbl.AddClass("MogTabSiteLinkLabel");
-        mogLinkLbl.text = "moglock.gg";
-
-        mogLinkBtn.SetPanelEvent("onactivate", () => {
-            if (typeof $.DispatchEvent === "function") {
-                $.DispatchEvent("ExternalBrowserGoToURL", "https://moglock.gg");
-            }
-        });
-
-        // Gamemodes Section
-        createTitle(list, "Gamemodes");
-        if (createRow) {
-            createRow(list, "BHOP UI", "ENABLE_BHOP", "toggle", null, null, null, null, "For custom BHop gamemode UI changes.");
-        }
-    }
-
     // Register tab renderers with window manager
     if (Q.ui?.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Arcade", renderArcadeTab);
-        Q.ui.window.registerTabRenderer("MOG", renderMogTab);
     }
 
     // =========================================================================
@@ -322,7 +237,6 @@
     const arcadeTabApi = {
         render: renderArcadeTab,
         renderArcadeTab,
-        renderMogTab,
         createArcadeGameRow,
         ARCADE_DEFAULT_DIFFICULTY_OPTIONS,
         ARCADE_GAMES,
@@ -333,6 +247,5 @@
     if (typeof globalThis === "object" && globalThis) {
         globalThis.ARCADE_DEFAULT_DIFFICULTY_OPTIONS = ARCADE_DEFAULT_DIFFICULTY_OPTIONS;
         globalThis.RenderArcadeTabContent = renderArcadeTab;
-        globalThis.RenderMogTabContent = renderMogTab;
     }
 })();

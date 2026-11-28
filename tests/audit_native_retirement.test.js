@@ -5,7 +5,7 @@ const { createHud } = require("../scripts/simulator");
 
 function setup() {
     const env = createHud({ inHideout: false }); env.assertLoaded();
-    const { QOL: Q, $, GameUI } = env.sandbox.global;
+    const { QOL: Q, $ } = env.sandbox.global;
     Q.core.App.shutdown();
     const add = (parent, id, type = "Panel") => $.CreatePanel(type, parent, id);
     const feature = (id, cfg = {}) => Q.core.FeatureRegistry.getManifest(id).create({
@@ -22,8 +22,7 @@ function setup() {
         const group = add(numbers, ""); group.AddClass("healthContainer");
         return { core, panel, group, frame: add(border, "health_bar_frame") };
     };
-    const cursor = () => { GameUI.GetCursorPosition = () => ({ x: 200, y: 300 }); env.doc.root.AddClass("gShopOpen"); };
-    return { ...env, Q, add, feature, health, cursor };
+    return { ...env, Q, add, feature, health };
 }
 function rejectWash(panel) {
     const clear = panel.ClearPropertyFromCode.bind(panel);
@@ -31,16 +30,6 @@ function rejectWash(panel) {
     panel.ClearPropertyFromCode = property => {
         if (property === "wash-color") { calls++; if (reject) return false; }
         return clear(property);
-    };
-    return { recover() { reject = false; }, calls: () => calls };
-}
-const cursorClass = "qol_custom_cursor_replace_active";
-function rejectCursor(panel) {
-    const set = panel.SetHasClass.bind(panel);
-    let reject = true, calls = 0;
-    panel.SetHasClass = (name, value) => {
-        if (name === cursorClass) { calls++; if (!value && reject) return false; }
-        return set(name, value);
     };
     return { recover() { reject = false; }, calls: () => calls };
 }
@@ -106,45 +95,19 @@ test("accent releases living replacements and cannot erase rapid re-enable prese
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("cursor retries native fallback restoration after disable, then stops writes", () => {
-    const env = setup(); env.cursor(); const feature = env.feature("ql_mouse_cursor");
-    feature.onEnable(); env.clock.advance(100); assert.equal(env.root.BHasClass(cursorClass), true);
-    const rejection = rejectCursor(env.root); feature.onDisable();
-    rejection.recover(); env.clock.advance(300); assert.equal(env.root.BHasClass(cursorClass), false);
-    assert.equal(env.root.FindChild("QOLGameplayMouseCursor"), null);
-    const calls = rejection.calls(); env.clock.advance(2000); assert.equal(rejection.calls(), calls);
-    assert.deepEqual(env.clock.errors, []);
-});
-
-test("cursor releases a living previous HUD and old cleanup preserves a rapid new owner", () => {
-    const env = setup(); env.cursor(); const feature = env.feature("ql_mouse_cursor");
-    feature.onEnable(); env.clock.advance(100);
-    const previous = env.doc.root, oldRejection = rejectCursor(previous);
-    env.doc.root = env.add(null, "Hud", "CitadelHud"); env.cursor(); env.clock.advance(100);
-    assert.equal(previous.IsValid(), true); assert.equal(env.doc.root.BHasClass(cursorClass), true);
-    oldRejection.recover(); env.clock.advance(300); assert.equal(previous.BHasClass(cursorClass), false);
-    const rejection = rejectCursor(env.doc.root); feature.onDisable();
-    const next = env.feature("ql_mouse_cursor"); next.onEnable(); env.clock.advance(100);
-    rejection.recover(); env.clock.advance(500); assert.equal(env.doc.root.BHasClass(cursorClass), true);
-    const calls = rejection.calls(); env.clock.advance(500); assert.equal(rejection.calls(), calls);
-    next.onDisable(); env.clock.advance(300); assert.equal(env.doc.root.BHasClass(cursorClass), false);
-    assert.deepEqual(env.clock.errors, []);
-});
-
 test("same controllers reclaim rejected retirement on immediate re-enable", () => {
     const env = setup(), { frame } = env.health(), cfg = { HEALTHBAR_TYPE: 0, PLAYER_HEALTHBAR_ACCENT_COLOR: 3 };
     const health = env.feature("ql_healthbar", cfg);
-    env.cursor(); const cursor = env.feature("ql_mouse_cursor");
-    health.onEnable(); cursor.onEnable(); env.clock.advance(100);
-    const wash = rejectWash(frame), nativeCursor = rejectCursor(env.root);
-    health.onDisable(); cursor.onDisable();
+    health.onEnable(); env.clock.advance(100);
+    const wash = rejectWash(frame);
+    health.onDisable();
     cfg.PLAYER_HEALTHBAR_ACCENT_COLOR = 5;
-    health.onEnable(); cursor.onEnable(); env.clock.advance(100);
+    health.onEnable(); env.clock.advance(100);
     const currentColor = frame.style.washColor; assert.ok(currentColor);
-    wash.recover(); nativeCursor.recover(); env.clock.advance(700);
-    assert.equal(frame.style.washColor, currentColor); assert.equal(env.root.BHasClass(cursorClass), true);
-    health.onDisable(); cursor.onDisable(); env.clock.advance(300);
-    assert.equal(frame.style.washColor, undefined); assert.equal(env.root.BHasClass(cursorClass), false);
+    wash.recover(); env.clock.advance(700);
+    assert.equal(frame.style.washColor, currentColor);
+    health.onDisable(); env.clock.advance(300);
+    assert.equal(frame.style.washColor, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
 test("keyboard component styling leaves moved native glyph overrides untouched on disable", () => {

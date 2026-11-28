@@ -124,7 +124,7 @@
     const loadFromFlat = (flatConfig, enableKeyMap) => {
         if (!flatConfig || typeof flatConfig !== "object") return;
 
-        flatConfig = { ...flatConfig, ENABLE_MIN_SOULS: 0, ENABLE_UNSPENT_SOULS: 0 };
+        flatConfig = { ...flatConfig };
         delete flatConfig.DEFAULT_HERO;
 
         const keyMap = getKeyToFeatureMap();
@@ -172,14 +172,6 @@
             }
         }
 
-        if (processed["ql_spm"]) {
-            processed["ql_spm"]["enabled"] = false;
-            processed["ql_spm"]["ENABLE_MIN_SOULS"] = false;
-        }
-        if (processed["ql_unspent"]) {
-            processed["ql_unspent"]["enabled"] = false;
-            processed["ql_unspent"]["ENABLE_UNSPENT_SOULS"] = false;
-        }
         if (processed["_legacy"]) {
             delete processed["_legacy"]["DEFAULT_HERO"];
         }

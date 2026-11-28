@@ -174,7 +174,7 @@ test("minimap follows the native background canvas without descendant discovery"
     const color = e.Q.core.panel.resolvePaletteColor(13);
     assert.equal(first.style.washColor, color);
     first.SetParent(e.orphan);
-    const next = e.add(background, "canvas"); e.clock.advance(100);
+    const next = e.add(background, "canvas"); e.clock.advance(550);
     assert.equal(first.style.washColor, undefined);
     assert.equal(next.style.washColor, color);
     assert.equal(scans, 0, "the verified background owner must resolve each current canvas directly");

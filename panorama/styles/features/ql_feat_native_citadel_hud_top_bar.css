@@ -18,16 +18,6 @@ CitadelHudTopBar CitadelHudItemBarGraph
 	background-color: #00000000;
 }
 
-.bhop_gamemode_active CitadelHudTopBar#TopBar
-{
-	visibility: collapse;
-}
-
-.unspent_souls_disabled .SpentSoulDisplay
-{
-	visibility: collapse;
-}
-
 .obj_dmg_disabled .objDamageContainer
 {
 	visibility: collapse;
@@ -190,32 +180,6 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 }
 
 .hiddenGoldValue
-{
-	visibility: collapse;
-}
-
-.SpentSoulDisplay
-{
-	font-size: 12px;
-	horizontal-align: center;
-	vertical-align: center;
-	text-overflow: shrink;
-}
-
-.SpentSoulsTitle
-{
-	font-weight: semi-bold;
-	opacity: 0.3;
-	color: cyan;
-}
-
-.UnSoulsValueContainer
-{
-	margin-top: 2px;
-	visibility: visible;
-}
-
-.gamemode_streetbrawl .UnSoulsValueContainer
 {
 	visibility: collapse;
 }

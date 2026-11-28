@@ -51,15 +51,8 @@ test("top-bar player override preserves current spectator hit routing", () => {
     assert.ok(nickname, "missing AlwaysPlayerName label");
     assert.match(nickname[0], /\bhittest="false"/);
 
-    for (const className of ["UnSoulsValueContainer"]) {
-        const panel = layout.match(new RegExp(`<Panel\\b(?=[^>]*\\bclass="[^"]*\\b${className}\\b[^"]*")[^>]*>`));
-        assert.ok(panel, `missing ${className} panel`);
-        assert.match(panel[0], /\bhittest="false"/);
-        assert.match(panel[0], /\bhittestchildren="false"/);
-    }
-
     assert.match(openingTag(layout, "Label", "HiddenGoldValue"), /\bhittest="false"/);
-    assert.doesNotMatch(layout, /SPMContainer|PlayerSPMDisplay/);
+    assert.doesNotMatch(layout, /SPMContainer|PlayerSPMDisplay|UnSoulsValueContainer|SpentSoulDisplay/);
 
     for (let slot = 1; slot <= 4; slot += 1) {
         const ability = openingTag(layout, "CitadelAbilityIcon", `AbilityButton${slot}`);
@@ -73,10 +66,9 @@ test("retired souls-per-minute surfaces are removed without removing the urn sou
     const team = fs.readFileSync(path.join(root, "panorama/layout/citadel_hud_top_bar.xml"), "utf8");
     const player = readLayout();
     const styles = fs.readFileSync(path.join(root, "panorama/styles/features/ql_feat_native_citadel_hud_top_bar.css"), "utf8");
-    assert.doesNotMatch(team + player + styles, /SPMContainer|[Pp]layerSPMDisplay|[Tt]eamSPMDisplay|min_souls_disabled/);
+    assert.doesNotMatch(team + player + styles, /SPMContainer|[Pp]layerSPMDisplay|[Tt]eamSPMDisplay|min_souls_disabled|UnSoulsValueContainer|SpentSoulDisplay|unspent_souls_disabled/);
     assert.equal((team.match(/class="ScoreLabel"/g) || []).length, 2);
     assert.match(player, /id="HiddenGoldValue"[^>]*class="hiddenGoldValue"[^>]*text="\{s:gold\}"/);
     assert.match(styles, /\.hiddenGoldValue\s*\{\s*visibility:\s*collapse;/);
-    assert.match(styles, /\.gamemode_streetbrawl \.UnSoulsValueContainer\s*\{\s*visibility:\s*collapse;/);
     assert.match(styles, /(?:^|\n)\.StatLabel\s*\{\s*opacity:\s*0\.2;/);
 });
