@@ -52,6 +52,23 @@ test("combat evidence prefers the current living native shop and retries a late 
     assert.equal(env.Q.getCachedPanel("combatStatusAlertPanel"), null); assert.deepEqual(env.clock.errors, []);
 });
 
+test("a live HUD combat signal avoids observing auxiliary combat owners", () => {
+    const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), native = env.tree();
+    let lookups = 0;
+    const find = native.core.FindChild;
+    native.core.FindChild = function (id) { lookups++; return find.call(this, id); };
+    env.root.AddClass("gInCombat");
+    env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
+    env.clock.advance(600);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
+    assert.equal(lookups, 0);
+    env.root.RemoveClass("gInCombat"); env.clock.advance(3500);
+    assert.ok(lookups > 0, "losing the global signal rechecks the verified auxiliary owners");
+    assert.equal(env.root.BHasClass("combat_indicator_active"), false);
+    env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
+    assert.deepEqual(env.clock.errors, []);
+});
+
 test("combat follows the native announcements and shop classes without a visible alert", () => {
     const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), native = env.tree();
     const announcements = env.add(native.gameplay, "CitadelHudGameAnnouncements", "CitadelHudGameAnnouncements");

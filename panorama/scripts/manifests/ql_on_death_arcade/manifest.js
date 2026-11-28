@@ -19,6 +19,12 @@
         return Number.isFinite(seconds) ? seconds : null;
     }
 
+    function findRespawnLabel(P, timer) {
+        const container = P.findChildByClass(timer, "respawn_timer_container");
+        const column = P.findChildByClass(container, "respawn_timer_col_right");
+        return P.findChildByClass(column, "respawn_number");
+    }
+
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
         enableKey: "ENABLE_ON_DEATH_GAMES",
@@ -32,7 +38,7 @@
             const tokenAttr = B.channels.onDeathArcadeToken.attr;
             const escapeAttr = B.channels.onDeathArcadeEscapeOwned.attr;
             const respawnResolver = QOL.panelCache.createIdResolver("respawn_timer", {
-                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud_dead"]
+                ownerPath: [{ className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;
             const ownedEscape = new Set();
@@ -88,10 +94,10 @@
                 return targets;
             }
 
-            function readLife(force) {
-                const hud = bridgeTargets.find(panel => panel.id === "Hud") || root;
-                const source = respawnResolver.resolve(hud, force);
-                const timer = QOL.utils.FindFirstPanelByClass(source, "respawn_number");
+            function readLife(hud) {
+                if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return "unknown";
+                const source = respawnResolver.resolve(hud);
+                const timer = findRespawnLabel(P, source);
                 if (!P.isAlive(timer)) return "unknown";
                 const hidden = panel => !P.isVisible(panel) || ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
                 if (hidden(timer) || hidden(source)) return "alive";
@@ -122,11 +128,11 @@
                 }
             }
 
-            function update(force = false) {
+            function update() {
                 const hud = refreshBridge();
                 if (!P.isAlive(root)) return;
                 if (!pool.length || QOL.core.hud.isInHideout(root)) { clearSession(); return; }
-                const life = readLife(force);
+                const life = readLife(hud);
                 if (life === "alive") { clearSession(); return; }
                 if (life === "dead" && !wasDead) {
                     const now = QOL.utils.PerfNowMs();
@@ -147,7 +153,7 @@
             function refreshSettings() {
                 const cfg = ctx.config.view();
                 pool = Number(cfg.ENABLE_ON_DEATH_GAMES) === 1 ? GAMES.filter(([key]) => Number(cfg[key]) === 1).map(([, id]) => id) : [];
-                update(true);
+                update();
             }
 
             return {
@@ -164,9 +170,11 @@
             };
         },
         test() {
-            const root = $.GetContextPanel();
-            const timer = QOL.core.panel.findTraverse(root, "respawn_timer");
-            const escape = QOL.core.panel.findTraverse(root, "EscapeMenu");
+            const P = QOL.core.panel;
+            const hud = P.findHud($.GetContextPanel());
+            const core = P.findChildByClass(hud, "HudCore");
+            const timer = P.findChild(P.findChild(core, "gameplay_hud_dead"), "respawn_timer");
+            const escape = P.findChild(hud, "EscapeMenu");
             return { passed: !!(timer && escape), name: "On-death arcade panels exist",
                 message: [!timer && "respawn_timer not found", !escape && "EscapeMenu not found"].filter(Boolean).join("; "),
                 assertions: [{ passed: !!timer, name: "respawn_timer exists" }, { passed: !!escape, name: "EscapeMenu exists" }] };

@@ -1,7 +1,7 @@
 # On-death arcade coordination
 
-The HUD `ql_on_death_arcade` owner observes the existing local respawn timer and
-retains its established class fallback. It derives the selected game pool from
+The HUD `ql_on_death_arcade` owner observes the existing local respawn label via
+the timer container and its right column in `hud.xml`. It derives the selected game pool from
 accepted settings; arcade implementations and modal polling remain in the
 separate settings context. A missing/unreadable native timer is unknown evidence,
 so replacing a timer does not cancel a running request. A hidden timer or a

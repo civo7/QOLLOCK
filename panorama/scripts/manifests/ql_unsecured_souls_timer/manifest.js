@@ -6,7 +6,9 @@
 (() => {
     "use strict";
     const P = QOL.core.panel;
-    const SOURCE_PATH = ["StatsAndModsContainer", "LowerLeft", "gold_and_ap_container", "hudGoldContainer"];
+    const GOLD_PATH = ["LowerLeft", "gold_and_ap_container", "hudGoldContainer"];
+    const OWNER_ORDER_CHECK_MS = 500;
+    const inputDisabled = panel => panel.hittest === false && panel.hittestchildren === false;
 
     function parseSouls(text) {
         const raw = String(text || "").replace(/[\s,]/g, "").toLowerCase();
@@ -33,9 +35,9 @@
         return 999;
     }
 
-    function findSource(core) {
-        let owner = core;
-        for (const id of SOURCE_PATH) {
+    function findSource(stats) {
+        let owner = stats;
+        for (const id of GOLD_PATH) {
             owner = P.findChild(owner, id);
             if (!owner) return null;
         }
@@ -67,7 +69,9 @@
         create(ctx) {
             const tree = P.createOwnedTree();
             const presentation = P.createNativeStyleOwner();
-            let running = false, loop = null, rootOwner = null, model = null, overlay = null, stateLabel = null;
+            let running = false, loop = null, rootOwner = null, model = null;
+            let overlay = null, overlayParent = null, overlayParts = null, title = null, stateLabel = null, nextOverlayCheck = 0;
+            let statsOwner = null, nextStatsCheck = 0;
             let source = null;
             let lastSouls = -1, lastGameSeconds = 0, etaEndMs = 0;
 
@@ -92,26 +96,45 @@
             function release(resetSource = true) {
                 presentation.clear();
                 tree.clear();
-                overlay = null; stateLabel = null;
+                overlay = overlayParent = overlayParts = title = stateLabel = null;
+                nextOverlayCheck = 0;
                 if (resetSource) {
-                    source = null; rootOwner = null;
+                    source = statsOwner = rootOwner = null;
+                    nextStatsCheck = 0;
                     resetEstimate();
                 }
             }
 
-            function ensureOverlay(parent) {
+            function ensureOverlay(parent, now) {
                 if (!P.isAlive(parent)) { release(false); return false; }
-                if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
-                    release(false);
+                if (overlayParent && overlayParent !== parent) release(false);
+                overlayParent = parent;
+                if (overlayParts) {
+                    const checkOrder = now >= nextOverlayCheck;
+                    if (checkOrder) nextOverlayCheck = now + OWNER_ORDER_CHECK_MS;
+                    if (tree.sweep(checkOrder) && overlayParts.every(inputDisabled)) return true;
+                    overlayParts = null;
                 }
+                const previous = overlay;
                 overlay = tree.child(parent, "Panel", "QOLUnsecuredSoulsOverlay");
+                if (previous && overlay !== previous) presentation.clear();
                 if (!P.isAlive(overlay)) return false;
                 const icon = tree.child(overlay, "Panel", "QOLUnsecuredSoulsIcon");
                 const text = tree.child(overlay, "Panel", "QOLUnsecuredSoulsTextContainer");
-                const title = tree.child(text, "Label", "QOLUnsecuredSoulsLabel");
-                if (P.isAlive(title) && title.text !== "Unsecured Souls") title.text = "Unsecured Souls";
+                title = tree.child(text, "Label", "QOLUnsecuredSoulsLabel");
                 stateLabel = tree.child(text, "Label", "QOLUnsecuredSoulsState");
-                return P.isAlive(icon) && P.isAlive(title) && P.isAlive(stateLabel);
+                if (!P.isAlive(icon) || !P.isAlive(title) || !P.isAlive(stateLabel)) return false;
+                overlayParts = [overlay, icon, text, title, stateLabel];
+                nextOverlayCheck = now + OWNER_ORDER_CHECK_MS;
+                return true;
+            }
+
+            function readSource(core, now) {
+                if (now >= nextStatsCheck || !P.isAlive(statsOwner) || statsOwner.GetParent() !== core || statsOwner.id !== "StatsAndModsContainer") {
+                    statsOwner = P.findChild(core, "StatsAndModsContainer");
+                    nextStatsCheck = now + OWNER_ORDER_CHECK_MS;
+                }
+                return findSource(statsOwner);
             }
 
             function estimate(souls, unresolved, root, now) {
@@ -134,13 +157,14 @@
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
+                const now = QOL.utils.PerfNowMs();
                 const core = P.findChildByClass(root, "HudCore");
-                if (!ensureOverlay(P.findChild(core, "gameplay_hud"))) return;
+                if (!ensureOverlay(P.findChild(core, "gameplay_hud"), now)) return;
+                if (title.text !== "Unsecured Souls") title.text = "Unsecured Souls";
                 P.setClass(overlay, "qol-hidden", false);
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("unsecuredTimer", QOL.presentation.visibilityConfig(ctx), root, model.styles));
                 QOL.utils.SetStyleIfChanged(stateLabel, "fontSize", model.fontSize);
-                const now = QOL.utils.PerfNowMs();
-                const current = findSource(core);
+                const current = readSource(core, now);
                 if (current !== source) { resetEstimate(); source = current; }
                 const parsed = parseSouls(source?.text);
                 const unresolved = parsed === null;

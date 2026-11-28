@@ -62,6 +62,26 @@
                 nextDiscovery = utils.PerfNowMs() + 2500;
             }
 
+            function parentRole(parent, roles, path) {
+                path.length = 0;
+                let ancestor = parent;
+                while (path.length < 63 && !roles.has(ancestor) && panels.isAlive(ancestor)) {
+                    path.push(ancestor);
+                    ancestor = ancestor.GetParent();
+                }
+                let role = roles.get(ancestor);
+                if (!role || role.depth + path.length > 63) { roles.set(parent, null); return null; }
+                for (let index = path.length - 1; index >= 0; index--) {
+                    const panel = path[index];
+                    role = {
+                        depth: role.depth + 1,
+                        nativeFont: role.nativeFont || panel.BHasClass("cumulative") || panel.BHasClass("batched")
+                    };
+                    roles.set(panel, role);
+                }
+                return role;
+            }
+
             function update() {
                 if (!active) return;
                 const current = panels.findHud($.GetContextPanel());
@@ -77,26 +97,17 @@
                 if (now >= nextDiscovery) discover();
                 if (!owners.size) return;
                 const sharedNativeFont = !model.useFont || utils.HasClassInHierarchy(source, "cumulative") || utils.HasClassInHierarchy(source, "batched");
-                // Native Value and GoldPlusPrefix share a container. Reuse its
-                // ancestry only within this update: recycled events can move or change role.
-                const parentRoles = new Map();
+                // Value, GoldPlusPrefix and Desc share event ancestors even
+                // across different immediate parents. Recompute on each tick
+                // because a pooled event can move or change role in place.
+                const parentRoles = new Map([[source, { depth: 0, nativeFont: sharedNativeFont }]]);
+                const path = [];
                 for (const target of owners) {
-                    if (!panels.isAlive(target)) { owners.delete(target); nextDiscovery = 0; continue; }
-                    const parent = target.GetParent();
-                    if (!parentRoles.has(parent)) {
-                        let nativeFont = sharedNativeFont;
-                        let ancestor = parent;
-                        for (let depth = 1; depth < 64 && panels.isAlive(ancestor) && ancestor !== source; depth++) {
-                            if (!nativeFont) nativeFont = ancestor.BHasClass("cumulative") || ancestor.BHasClass("batched");
-                            ancestor = ancestor.GetParent();
-                        }
-                        parentRoles.set(parent, ancestor === source ? nativeFont : null);
-                    }
-                    const parentNativeFont = parentRoles.get(parent);
-                    if (parentNativeFont === null || !target.BHasClass("HudIndicatorText")) {
+                    const role = panels.isAlive(target) ? parentRole(target.GetParent(), parentRoles, path) : null;
+                    if (role === null || !target.BHasClass("HudIndicatorText")) {
                         release(target); owners.delete(target); nextDiscovery = 0; continue;
                     }
-                    const nativeFont = parentNativeFont || target.BHasClass("cumulative") || target.BHasClass("batched");
+                    const nativeFont = role.nativeFont || target.BHasClass("cumulative") || target.BHasClass("batched");
                     const plan = nativeFont ? model.nativeFont :
                         (target.id === "Desc" || target.id === "Effectiveness") ? model.description : model.number;
                     styles.apply(target, plan);

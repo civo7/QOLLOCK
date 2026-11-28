@@ -274,19 +274,26 @@ test("damage labels share one parent-role observation per update and retain inde
     const event = env.add(source, "Event"), group = env.add(event, "Container");
     const value = env.add(group, "Value", ["HudIndicatorText"], "Label");
     const prefix = env.add(group, "GoldPlusPrefix", ["HudIndicatorText", "batched"], "Label");
+    const description = env.add(event, "Desc", ["HudIndicatorText"], "Label");
     const getParent = group.GetParent.bind(group);
-    let reads = 0;
+    const getEventParent = event.GetParent.bind(event);
+    let reads = 0, eventReads = 0;
     group.GetParent = () => { reads++; return getParent(); };
+    event.GetParent = () => { eventReads++; return getEventParent(); };
     env.feature.onEnable();
     assert.equal(reads, 1);
+    assert.equal(eventReads, 1, "different immediate parents share the same event ancestry");
     assert.equal(value.style.fontSize, "30px");
     assert.equal(prefix.style.fontSize, undefined);
+    assert.equal(description.style.fontSize, "28px");
     event.AddClass("cumulative"); env.clock.advance(500);
     assert.equal(value.style.fontSize, undefined);
+    assert.equal(description.style.fontSize, undefined);
     event.RemoveClass("cumulative"); prefix.RemoveClass("batched"); env.clock.advance(500);
     assert.equal(value.style.fontSize, "30px"); assert.equal(prefix.style.fontSize, "30px");
     group.SetParent(env.root); env.clock.advance(500);
     assert.equal(value.style.opacity, undefined); assert.equal(prefix.style.opacity, undefined);
+    assert.equal(description.style.fontSize, "28px", "moving one branch keeps the sibling live");
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 

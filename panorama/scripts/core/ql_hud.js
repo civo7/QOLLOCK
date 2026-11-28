@@ -434,18 +434,22 @@
         }
     };
 
+    const hasGlobalCombatSignal = panel => _panelHelpers.hasClassToken(panel, "gInCombat");
     const isCombatSignalActive = (root, sources) => {
         const hud = findHud(root || $.GetContextPanel());
         if (!isAlive(hud)) return false;
+        if (hasGlobalCombatSignal(hud)) return true;
         // Native active-player stats and unit indicators listen to gInCombat.
         // Our static listener remains available while the shop is absent.
         const hasSources = sources && typeof sources === "object";
         const core = hasSources ? sources.core : _panelHelpers.findChildByClass(hud, "HudCore");
+        if (hasGlobalCombatSignal(core)) return true;
         const listener = _panelHelpers.findChild(core, "QOLCombatStateListener");
+        if (hasGlobalCombatSignal(listener)) return true;
         const gameplay = hasSources ? sources.gameplay : _panelHelpers.findChild(core, "gameplay_hud");
         // Native announcements apply gInCombat to the listener's owner.
         const announcements = _panelHelpers.findChild(gameplay, "CitadelHudGameAnnouncements");
-        if ([hud, core, listener, announcements].some(panel => isAlive(panel) && panel.BHasClass("gInCombat"))) return true;
+        if (hasGlobalCombatSignal(announcements)) return true;
         const shop = _panelHelpers.findChild(core, "CitadelHudHeroShop");
         if (isAlive(shop) && shop.BHasClass("inCombat")) return true;
         const nav = _panelHelpers.findChild(_panelHelpers.findChild(shop, "Shop"), "NavPanel");
