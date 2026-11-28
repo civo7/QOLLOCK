@@ -116,13 +116,22 @@ test("minimap timer clicks send one current value to native team chat and preser
     const chat = env.add(env.core, "Chat");
     const controls = env.add(chat, "ChatControls");
     const input = env.$.CreatePanel("TextEntry", controls, "ChatInput");
-    const target = env.text(controls, "ChatTargetLabel", "To (ALL):");
+    const target = env.text(controls, "ChatTargetLabel", "送信先：全員");
+    const gameLocalization = env.$.Localize;
+    env.$.Localize = key => {
+        if (key === "#citadel_chatwheel_label_bridge_buff_here") return "橋のバフ";
+        if (key === "#Objective_MidBoss") return "ミッドボス";
+        return gameLocalization(key);
+    };
     const sent = [], original = env.$.DispatchEvent;
     let openedChannel = "ChatTarget_GameAllies";
+    let opens = 0;
     env.$.DispatchEvent = (name, ...args) => {
         if (name === "CitadelConCommand" && args[0] === "say_chat_team") {
+            opens++;
             chat.RemoveClass("ChatTarget_GameAllies");
             chat.RemoveClass("ChatTarget_Party");
+            chat.AddClass("ChatExpanded");
             chat.AddClass("ChatTarget_GameAll");
             const channel = openedChannel;
             env.$.Schedule(0.14, () => {
@@ -132,9 +141,11 @@ test("minimap timer clicks send one current value to native team chat and preser
         }
         if (name === "CitadelChatInputSubmitted") {
             assert.equal(args[0], input);
-            assert.equal(chat.BHasClass("ChatTarget_GameAllies"), true);
-            sent.push(args[0].text);
+            assert.equal(chat.BHasClass("ChatExpanded"), true);
+            const channel = chat.BHasClass("ChatTarget_GameAllies") ? "Allies" : chat.BHasClass("ChatTarget_Party") ? "Party" : "All";
+            sent.push({ channel, text: args[0].text });
         }
+        if (name === "CitadelChatInputBlur" && args[0] === input) chat.RemoveClass("ChatExpanded");
         return original(name, ...args);
     };
     const settings = { ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_REJUV_TIMER: 1 };
@@ -147,7 +158,8 @@ test("minimap timer clicks send one current value to native team chat and preser
     env.hud.clock.advance(220);
     assert.equal(bridge.activate(), true);
     bridge.activate(); env.hud.clock.advance(450);
-    assert.deepEqual(sent, [env.$.Localize("#citadel_chatwheel_label_bridge_buff_here") + " 2:47"]);
+    assert.deepEqual(sent, [{ channel: "Allies", text: "橋のバフ 2:47" }]);
+    assert.equal(opens, 1, "a second click while pending does not reopen the chat");
     assert.equal(input.text, "");
 
     env.hud.clock.advance(1000);
@@ -157,20 +169,34 @@ test("minimap timer clicks send one current value to native team chat and preser
     assert.equal(sent.length, 1);
     input.text = "";
     midBoss.activate(); env.hud.clock.advance(450);
-    assert.equal(sent[1], env.$.Localize("#Objective_MidBoss") + " 0:00");
+    assert.deepEqual(sent[1], { channel: "Allies", text: "ミッドボス 0:00" });
 
     env.hud.clock.advance(1000);
     target.text = "#citadel_chat_placeholder_team";
     openedChannel = "ChatTarget_Party";
     bridge.activate(); env.hud.clock.advance(650);
-    assert.equal(sent.length, 2, "the native party class overrides stale team label text");
+    assert.equal(sent.length, 2, "native Party is rejected in a live match even with a stale team label");
+    assert.equal(chat.BHasClass("ChatExpanded"), false, "an empty chat opened by the mod is closed on timeout");
+
+    env.hud.root.AddClass("connectedToHeroTesting");
+    target.text = "送信先：パーティー";
+    bridge.activate(); env.hud.clock.advance(450);
+    assert.equal(sent.length, 2, "allow time for Allies to become available before using Party");
+    env.hud.clock.advance(200);
+    assert.deepEqual(sent[2], { channel: "Party", text: "橋のバフ 2:47" });
+    assert.equal(chat.BHasClass("ChatExpanded"), false);
 
     openedChannel = "ChatTarget_GameAllies";
+    env.hud.clock.advance(1000);
+    bridge.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent[3], { channel: "Allies", text: "橋のバフ 2:47" }, "Hero Testing also prefers Allies when available");
+
+    env.hud.clock.advance(1000);
     bridge.activate();
     env.hud.root.AddClass("QOLCustomizeActive"); env.hud.clock.advance(450);
     bridge.activate(); env.hud.clock.advance(100);
     assert.equal(bridge.hittest, false);
-    assert.equal(sent.length, 2, "Customize retires the queued click and reserves input for editing");
+    assert.equal(sent.length, 4, "Customize retires the queued click and reserves input for editing");
     assert.deepEqual(env.hud.clock.errors, []); assert.deepEqual(env.hud.doc.eventErrors, []);
 });
 

@@ -2,32 +2,26 @@
 (() => {
     "use strict";
     const Q = QOL, P = Q.core.panel;
-    const teamKey = "#citadel_chat_placeholder_team";
     const retryDelays = [0, 0.05, 0.05, 0.1, 0.15, 0.2];
 
     function chatSources(hud) {
         const core = P.findChildByClass(hud, "HudCore");
         const chat = P.findChild(core, "Chat");
         const controls = P.findChild(chat, "ChatControls");
-        return { chat, controls, input: P.findChild(controls, "ChatInput"), target: P.findChild(controls, "ChatTargetLabel") };
-    }
-
-    function isTeam({ chat, controls, target }, teamText) {
-        // Anti-Toxic-Chat observes the channel classes on the native chat
-        // component or between the target label and that component.
-        for (const panel of [chat, controls, target]) {
-            if (!P.isAlive(panel)) continue;
-            if (panel.BHasClass("ChatTarget_GameAll") || panel.BHasClass("ChatTarget_Party")) return false;
-            if (panel.BHasClass("ChatTarget_GameAllies") || panel.BHasClass("ChatTarget_Team")) return true;
-        }
-        const text = P.readText(target).trim();
-        return text === teamKey || Boolean(teamText && text === teamText);
+        return { chat, input: P.findChild(controls, "ChatInput") };
     }
 
     function closeChat(input) {
         if (!P.isAlive(input)) return;
         $.DispatchEvent("CitadelChatInputBlur", input);
         $.DispatchEvent("DropInputFocus", input);
+    }
+
+    function shareChannel(hud, chat) {
+        if (chat.BHasClass("ChatTarget_GameAll")) return null;
+        // The native team command can resolve to Party in Hero Testing.
+        if (chat.BHasClass("ChatTarget_Party")) return hud.BHasClass("connectedToHeroTesting") ? "party" : null;
+        return chat.BHasClass("ChatTarget_GameAllies") ? "allies" : null;
     }
 
     Q.features.createMinimapTimerChat = featureId => {
@@ -38,8 +32,8 @@
             pending = null;
             if (!request) return;
             request.task?.stop();
-            const sources = chatSources(request.hud);
-            if (sources.chat === request.chat && isTeam(sources, request.teamText) && !P.readText(sources.input)) closeChat(sources.input);
+            const { chat, input } = chatSources(request.hud);
+            if (chat === request.chat && chat.BHasClass("ChatExpanded") && !P.readText(input)) closeChat(input);
         }
 
         function send(hud, message, isCurrent) {
@@ -47,16 +41,20 @@
             if (pending || now - lastSend < 1000) return false;
             const { chat, input } = chatSources(hud);
             if (!P.isAlive(input) || chat.BHasClass("ChatExpanded") || P.readText(input)) return false;
-            const teamText = $.Localize(teamKey).trim();
-            const request = { hud, chat, teamText, task: null };
-            let readyInput = null;
+            const request = { hud, chat, task: null };
+            let readyInput = null, readyChannel = null, opened = false;
             function schedule(index) {
                 request.task = Q.core.Scheduler.scheduleOnce(() => {
                     if (pending !== request) return;
                     const sources = chatSources(hud);
                     if (!isCurrent() || sources.chat !== chat || P.readText(sources.input)) { cancel(); return; }
-                    const currentInput = P.isAlive(sources.input) && isTeam(sources, teamText) ? sources.input : null;
-                    if (currentInput && currentInput === readyInput) {
+                    const expanded = chat.BHasClass("ChatExpanded");
+                    if (opened && !expanded) { cancel(); return; }
+                    opened = expanded;
+                    const lastAttempt = index + 1 === retryDelays.length;
+                    const channel = expanded ? shareChannel(hud, chat) : null;
+                    const currentInput = channel && P.isAlive(sources.input) ? sources.input : null;
+                    if (currentInput && currentInput === readyInput && channel === readyChannel && (channel === "allies" || lastAttempt)) {
                         pending = null;
                         lastSend = Q.utils.PerfNowMs();
                         try {
@@ -66,8 +64,9 @@
                             if (P.isAlive(currentInput) && currentInput.text === message) currentInput.text = "";
                             closeChat(currentInput);
                         }
-                    } else if (index + 1 < retryDelays.length) {
+                    } else if (!lastAttempt) {
                         readyInput = currentInput;
+                        readyChannel = channel;
                         schedule(index + 1);
                     } else cancel();
                 }, retryDelays[index], featureId);

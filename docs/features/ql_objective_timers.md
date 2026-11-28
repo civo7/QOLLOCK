@@ -41,6 +41,12 @@ updates only the two position vectors between objective polls, leaving labels
 upright and independent offsets intact. Static team/user flip remains CSS-owned.
 The timer instance removes its subscription on disable and ignores old renderers.
 
+Clicking an interactive timer shares its localized objective name and remaining
+time through the native chat input. The sender checks the current `#Chat`
+channel class and prefers Allies. In Hero Testing it also accepts Party when
+the team command opens that channel and Allies never becomes available. Channel
+selection does not depend on the text of the localized chat label.
+
 Capture countdowns distinguish missing native sources from explicit cleared
 signals. Source replacement must not terminate a running capture merely because
 the new charge subtree has not appeared. Native charge tokens and the native
