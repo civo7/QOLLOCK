@@ -616,7 +616,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             }
             if (canNotify) {
                 const message = 'Need ' + String(Math.max(0, Math.floor(needed))).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' more for ' + (entry.itemName || 'item');
-                panelEvent(notify, 'onactivate', () => sendChat(message, panel, queue), message,
+                panelEvent(notify, 'onactivate', () => sendChat(message, panel, queue), 'notify',
                     () => belongsTo(notify, panel) && resolve(panel, 'NotifyButton', true) === notify);
             }
         }

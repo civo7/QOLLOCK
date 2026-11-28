@@ -157,8 +157,10 @@ test("Advanced mirrors survive category filters, same local IDs in different lis
     assert.equal(env.slots().length, 1, "sale removes only the sold sources");
     env.apply({ ENABLE_OLD_ITEM_COOLDOWNS: 1 });
     env.clock.advance(1);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_item_mirror"), false, "Basic mode disables the Advanced item mirror owner");
     assert.equal(env.overlay(), null, "Basic mode releases the Advanced overlay");
     env.apply({ ENABLE_OLD_ITEM_COOLDOWNS: 0 });
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_item_mirror"), true);
     assert.equal(env.slots().length, 1);
     env.apply({ ENABLE_PASSIVE_COOLDOWN: 0 });
     env.clock.advance(1);

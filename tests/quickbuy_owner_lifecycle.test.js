@@ -223,11 +223,17 @@ test("quickbuy rebinds live style labels and notify buttons within an unchanged 
     row.costLabel.SetParent(e.retired); row.notify.SetParent(e.retired);
     const cost = e.add(row.costs, "ModCost", "Label"); cost.text = "800";
     const notify = e.add(row.controls, "NotifyButton");
+    let notifyBindCount = 0;
+    const setPanelEvent = notify.SetPanelEvent;
+    notify.SetPanelEvent = function(...args) { notifyBindCount++; return setPanelEvent.apply(this, args); };
     row.notify.activate(); assert.equal(e.events.some(event => event.name === "CitadelConCommand"), false);
     e.refresh();
+    assert.equal(notifyBindCount, 1);
     assert.equal(row.costLabel.style.color, undefined);
     assert.equal(cost.style.color, "#d64259");
     assert.equal(row.remaining.text, "700");
+    e.souls.text = "250"; e.refresh();
+    assert.equal(notifyBindCount, 1, "soul updates refresh the callback payload without rebinding native events");
     notify.activate(); e.clock.advance(20);
     const submitted = e.events.filter(event => event.name === "CitadelChatInputSubmitted");
     assert.equal(submitted.length, 1);
