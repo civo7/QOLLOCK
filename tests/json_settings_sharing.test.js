@@ -64,7 +64,8 @@ test("shared imports ignore internal flags and preview the configuration that wi
     assert.equal(imported.ok, true);
     assert.equal(imported.candidateConfig.ACTIVE_PRESET_NAME, "");
     assert.equal(imported.candidateConfig.QOLLOCK_DEV_CORE_ROOT_TEST_MODE, 0);
-    assert.equal(imported.candidateConfig.ENABLE_UNSPENT_SOULS, 1);
+    assert.equal(imported.candidateConfig.ENABLE_UNSPENT_SOULS, undefined);
+    assert.equal(imported.candidateConfig.TOP_BAR_SCALE, 1.17);
     g.QOL.persistence.applyParsedConfigWithDiagnostics(imported.parsedConfig, imported.schemaVersion);
     g.SaveAndSync();
     assert.deepEqual(g.MOD_CONFIG, imported.candidateConfig);

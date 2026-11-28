@@ -438,48 +438,6 @@
         }
     }
 
-    function renderUiTab(list) {
-        const createRow = getCreateRow();
-        const createTitle = getCreateSectionTitle();
-        const createSep = getCreateSeparator();
-        const createAnimatedToggle = getCreateAnimatedToggle();
-
-        createTitle(list, "UI Controls");
-        if (createRow) {
-            createRow(list, "16:10 Support", "SUPPORT_16_10", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "4:3 Support", "SUPPORT_4_3", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "21:9 Stream Fix", "ENABLE_HUD_SHIFT", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "Lane with Party", "ENABLE_LANE_WITH_PARTY", "toggle", null, null, null, null, "Automatically selects 'With Party' in lane preference. Requires the party screen to be open.");
-            createRow(list, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
-            createRow(list, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
-            createRow(list, "Legacy Durations", "ENABLE_LEGACY_COOLDOWNS", "toggle", null, null, null, null, "");
-            createRow(list, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
-            createRow(list, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
-        }
-        createSep(list);
-
-        if (createAnimatedToggle) {
-            createAnimatedToggle(list, "Show Build ID", "ENABLE_SHOW_BUILD_ID", "Shows your build information always for content creators", (sectionParent) => {
-                if (createRow) {
-                    createRow(sectionParent, "Show Title", "ENABLE_SHOW_BUILD_ID_TITLE", "toggle", null, null, null, null, "");
-                }
-            });
-            createSep(list);
-            createAnimatedToggle(list, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "Use the compact minimalistic pause screen instead of the default large one.", null);
-            createSep(list);
-            createAnimatedToggle(list, "Damage Report", "DISABLE_DAMAGE_REPORT", "", null, { invert: true });
-        }
-
-        createSep(list);
-        if (createAnimatedToggle) {
-            createAnimatedToggle(list, "Chat", "ENABLE_CHAT", "", (sectionParent) => {
-                if (createRow) {
-                    createRow(sectionParent, "Images in Chat", "ENABLE_IMAGES_IN_CHAT", "toggle", null, null, null, null, "");
-                }
-            });
-        }
-    }
-
     function renderOverlayTab(list) {
         const createRow = getCreateRow();
         const createSep = getCreateSeparator();
@@ -619,9 +577,6 @@
             case "Shop":
                 renderShopTab(list);
                 return true;
-            case "UI":
-                renderUiTab(list);
-                return true;
             case "Overlay":
                 renderOverlayTab(list);
                 return true;
@@ -637,7 +592,6 @@
         Q.ui.window.registerTabRenderer("Healthbar", renderHealthbarTab);
         Q.ui.window.registerTabRenderer("Minimap", renderMinimapTab);
         Q.ui.window.registerTabRenderer("Shop", renderShopTab);
-        Q.ui.window.registerTabRenderer("UI", renderUiTab);
         Q.ui.window.registerTabRenderer("Overlay", renderOverlayTab);
     }
 
@@ -655,7 +609,6 @@
         renderHudTab,
         renderHealthbarTab,
         renderShopTab,
-        renderUiTab,
         renderOverlayTab,
         renderMinimapTab,
         render: renderTabByName,

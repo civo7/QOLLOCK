@@ -2,7 +2,7 @@
 // Coordinates belong to the native hud_minimap surface, including zoom/flip.
 "use strict";
 
-var CRATE_DATA = {
+const CRATE_DATA = {
     dl_midtown: {
         crates: [
             [0.4628,0.6935,0],
@@ -434,10 +434,7 @@ var CRATE_DATA = {
     }
 };
 
-
-// Backward compatibility alias for newer references.
-var MINIMAP_CRATE_DATA = CRATE_DATA;
-
-// Publish the shared crate catalog for direct namespace access.
-if (typeof QOL !== "undefined") QOL.minimapCrateData = CRATE_DATA;
+globalThis.CRATE_DATA = CRATE_DATA;
+globalThis.MINIMAP_CRATE_DATA = CRATE_DATA;
+if (typeof globalThis.QOL !== "undefined") globalThis.QOL.minimapCrateData = CRATE_DATA;
 

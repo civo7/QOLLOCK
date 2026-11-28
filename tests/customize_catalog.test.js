@@ -60,7 +60,7 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         // These masters are derived by the existing threshold normalizers.
         "ENABLE_COLORED_HEALTHBAR", "ENABLE_ENEMY_COLORED_HEALTHBAR", "ENABLE_ALLY_COLORED_HEALTHBAR",
         // Retained for saved-config compatibility; placement now uses Customize offsets.
-        "STATS_POSITION_SIDE", "MINIMALIST_HEALTHBAR_X_OFFSET", "MINIMALIST_HEALTHBAR_Y_OFFSET",
+        "MINIMALIST_HEALTHBAR_X_OFFSET", "MINIMALIST_HEALTHBAR_Y_OFFSET",
         // Split Alt/Tab fields own current map sizing; this is a legacy alias.
         "MINIMAP_LARGE_SIZE", "ENABLE_PERF_DEBUG", "ENABLE_PERF_DEBUG_DETAIL", "ENABLE_UPDATE_CHECKER",
         // Minimap gameplay addons and overlays remain in the Minimap settings tab
@@ -93,8 +93,8 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         }
     }
     assert.equal(catalog.elements.some(item => item.group === "Other Screens"), false);
-    env.global.QOL.ui.window.setActiveTabAndRefresh("UI"); env.clock.advance(300);
-    assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_ENABLE_STATLOCKER").length, 0);
+    env.global.QOL.ui.window.setActiveTabAndRefresh("Config"); env.clock.advance(300);
+    assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_ENABLE_STATLOCKER").length, 1);
     assert.equal(catalog.fieldMap.has("ENABLE_STATLOCKER"), false);
     for (const element of catalog.elements) {
         env.global.QOL.ui.customize.start(null, { elementId: element.id });

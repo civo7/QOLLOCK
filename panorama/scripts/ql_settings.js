@@ -133,13 +133,6 @@ function SyncConfigFromStorage() {
     if (QOL.arcade) QOL.arcade.updateBridgePollerState();
 }
 
-// PersistStatlockerProfileState — config persistence is via Skyrunner builds.
-// $.persistentStorage confirmed absent (2026-06-11). Exists as a no-op
-// because SaveAndSync() → ApplyPresetConfig() calls it.
-function PersistStatlockerProfileState(rawConfig, configObj) {
-    // no-op: persistence handled by Skyrunner builds
-}
-
 function GetRuntimePresetName() {
     var panel = $.GetContextPanel();
     var root = FindRootPanel();
@@ -175,45 +168,6 @@ function SetRuntimePresetName(presetName) {
     if (hud && hud.SetAttributeString) {
         try { hud.SetAttributeString(RUNTIME_PRESET_ATTR, value); } catch(e1) { WarnLog("settings", "op failed: " + (e1 && e1.message ? e1.message : String(e1 || ""))); }
     }
-}
-
-function PublishPaletteColorBridge(configId, value) {
-    var attrName = "";
-    if (configId === "PLAYER_HEALTHBAR_ACCENT_COLOR") {
-        attrName = PLAYER_HEALTHBAR_ACCENT_COLOR_ATTR;
-    } else if (configId === "BOTTOM_BAR_WASH_COLOR") {
-        attrName = BOTTOM_BAR_WASH_COLOR_ATTR;
-    } else if (configId === "KEYBOARD_OVERLAY_WASH_COLOR") {
-        attrName = KEYBOARD_OVERLAY_WASH_COLOR_ATTR;
-    } else if (configId === "STAMINA_CHARGE_COLOR") {
-        attrName = STAMINA_CHARGE_COLOR_ATTR;
-    } else if (configId === "AMMO_TEXT_COLOR") {
-        attrName = AMMO_TEXT_COLOR_ATTR;
-    } else if (configId === "MINIMAP_ICON_COLOR") {
-        attrName = MINIMAP_ICON_COLOR_ATTR;
-    }
-    if (!attrName) return "";
-    const bridgeValue = String(QOL_UTILS.SupportsCustomColor(configId)
-        ? QOL_UTILS.NormalizePaletteColorIndex(value)
-        : Math.max(0, Math.min(29, Math.round(Number(value) || 0))));
-    var panel = $.GetContextPanel();
-    var root = FindRootPanel();
-    var hud = null;
-    try { hud = (root && root.FindChildTraverse) ? root.FindChildTraverse("Hud") : null; } catch (eHud) { hud = null; }
-    try { if (panel && panel.SetAttributeString) panel.SetAttributeString(attrName, bridgeValue); } catch(ePanel) { WarnLog("settings", "op failed: " + (ePanel && ePanel.message ? ePanel.message : String(ePanel || ""))); }
-    try { if (root && root.SetAttributeString) root.SetAttributeString(attrName, bridgeValue); } catch(eRoot) { WarnLog("settings", "op failed: " + (eRoot && eRoot.message ? eRoot.message : String(eRoot || ""))); }
-    try { if (hud && hud.SetAttributeString) hud.SetAttributeString(attrName, bridgeValue); } catch(eHudSet) { WarnLog("settings", "op failed: " + (eHudSet && eHudSet.message ? eHudSet.message : String(eHudSet || ""))); }
-    // $.persistentStorage confirmed absent — accent color persisted via panel attrs only.
-    return bridgeValue;
-}
-
-function PublishPaletteColorBridges() {
-    PublishPaletteColorBridge("PLAYER_HEALTHBAR_ACCENT_COLOR", MOD_CONFIG.PLAYER_HEALTHBAR_ACCENT_COLOR);
-    PublishPaletteColorBridge("BOTTOM_BAR_WASH_COLOR", MOD_CONFIG.BOTTOM_BAR_WASH_COLOR);
-    PublishPaletteColorBridge("KEYBOARD_OVERLAY_WASH_COLOR", MOD_CONFIG.KEYBOARD_OVERLAY_WASH_COLOR);
-    PublishPaletteColorBridge("STAMINA_CHARGE_COLOR", MOD_CONFIG.STAMINA_CHARGE_COLOR);
-    PublishPaletteColorBridge("AMMO_TEXT_COLOR", MOD_CONFIG.AMMO_TEXT_COLOR);
-    PublishPaletteColorBridge("MINIMAP_ICON_COLOR", MOD_CONFIG.MINIMAP_ICON_COLOR);
 }
 
 // Settings publication owns one pending debounce, independently of durable CEF
@@ -288,7 +242,6 @@ function SaveAndSync() {
         }
     }
     if (alreadyPublished) {
-        PublishPaletteColorBridges();
         QOL.ui.cloudSync.autoSave.observe(data);
         return;
     }
@@ -298,8 +251,6 @@ function SaveAndSync() {
     gUserEditRevision = publication.revision;
     if (publication.complete) gLastSavedConfigRaw = data;
     if (!publication.acceptedCount) return;
-    PersistStatlockerProfileState(data, MOD_CONFIG);
-    PublishPaletteColorBridges();
     if (QOL.arcade) QOL.arcade.updateBridgePollerState();
     ApplySettingsThemeClasses(panel && panel.FindChildTraverse ? panel.FindChildTraverse("SettingsWindow") : null);
     QueueActivePresetHighlightRefresh(0.05);

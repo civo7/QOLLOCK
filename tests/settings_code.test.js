@@ -181,8 +181,7 @@ test("published branch and JSON codes import, and Copy exports their settings in
     assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload)), JSON.parse(envelope).data);
 
     assert.equal(g.QOL.ui.presets.applyPresetByName("Wouks"), true);
-    // The retired Unspent Souls flag remains off for community presets.
-    const expectedPreset = { ...installed.candidateConfig, ENABLE_UNSPENT_SOULS: 0 };
+    const expectedPreset = { ...installed.candidateConfig };
     // Omitted fields in a built-in preset inherit current defaults. The old
     // clipboard snapshot carries the original dictionary values for them.
     for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET",

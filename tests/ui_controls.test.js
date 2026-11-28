@@ -109,7 +109,6 @@ function createTestEnvironment(initialConfig = {}) {
         ResolveAnnouncerEventForVolume: (e) => e,
         PlayAnnouncerPreviewSound: () => {},
         PlayAnnouncerBridgeVariantPreviewSound: () => {},
-        PublishPaletteColorBridge: () => {},
         IsRussianSettingsLanguage: () => false,
         WarnLog: () => {}
     };

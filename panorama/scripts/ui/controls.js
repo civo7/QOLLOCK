@@ -225,11 +225,6 @@
         else if (typeof globalThis.PlayAnnouncerBridgeVariantPreviewSound === "function") globalThis.PlayAnnouncerBridgeVariantPreviewSound(v);
     };
 
-    const publishPaletteColorBridge = (id, val) => {
-        if (typeof PublishPaletteColorBridge === "function") PublishPaletteColorBridge(id, val);
-        else if (typeof globalThis.PublishPaletteColorBridge === "function") globalThis.PublishPaletteColorBridge(id, val);
-    };
-
     const isRussianLanguage = Q.ui.renderer.isRussian;
 
     const findRootPanel = () => {
@@ -2244,7 +2239,6 @@
                 });
                 swatch.SetPanelEvent("onactivate", () => {
                     modCfg[configId] = value;
-                    publishPaletteColorBridge(configId, value);
                     for (let pi = 0; pi < paletteRefreshFns.length; pi++) {
                         try { paletteRefreshFns[pi](); } catch (eRefresh) {
                             warnLog("settings", "op failed: " + (eRefresh && eRefresh.message ? eRefresh.message : String(eRefresh || "")));

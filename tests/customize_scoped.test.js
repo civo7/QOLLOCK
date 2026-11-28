@@ -220,28 +220,24 @@ test("scoped session rejects other fields atomically and cannot unlock or reset 
 test("Player Stats stays editable through Customize without duplicate ordinary controls or legacy Side", () => {
     const env = setup();
     const { global: g, clock } = env;
-    g.MOD_CONFIG.STATS_POSITION_SIDE = 1;
     g.QOL.core.storageBridge.saveSettings = (_config, callback) => callback(null);
-    for (const tab of ["HUD", "UI"]) {
-        g.QOL.ui.window.setActiveTabAndRefresh(tab); clock.advance(300);
-        assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_STATS_POSITION_SIDE").length, 0, tab);
-        for (const key of ["STATS_POSITION_HIDE_NORMAL", "STATS_POSITION_HIDE_SCOREBOARD"])
-            assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_" + key).length, 0, key);
-        assert.equal(env.em.FindChildTraverse("QOLCustomizeEntry_playerStats"), null);
-        assert.equal(g.QOL.ui.customize.start(null, { elementId: "playerStats" }), true);
-        assert.equal(env.em.FindChildTraverse("QOLCustomize_STATS_POSITION_SIDE"), null);
-        assert.equal(env.em.FindChildTraverse("QOLCustomize_ENABLE_STATS_POSITION"), null);
-        assert.equal(env.em.FindChildTraverse("QOLCustomizePositionBody").visible, true);
-        const input = env.em.FindChildTraverse("QOLCustomize_STATS_POSITION_X_OFFSET");
-        input.text = "125"; input._fire("oninputsubmit");
-        activate(env, "QOLCustomizeReset");
-        activate(env, "QOLCustomizeApply"); clock.advance(700);
-        assert.equal(g.MOD_CONFIG.STATS_POSITION_SIDE, 1, "obsolete persisted field remains untouched");
-        assert.equal(g.MOD_CONFIG.STATS_POSITION_X_OFFSET, 0);
-    }
+    g.QOL.ui.window.setActiveTabAndRefresh("HUD"); clock.advance(300);
+    assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_STATS_POSITION_SIDE").length, 0, "HUD");
+    for (const key of ["STATS_POSITION_HIDE_NORMAL", "STATS_POSITION_HIDE_SCOREBOARD"])
+        assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_" + key).length, 0, key);
+    assert.equal(env.em.FindChildTraverse("QOLCustomizeEntry_playerStats"), null);
+    assert.equal(g.QOL.ui.customize.start(null, { elementId: "playerStats" }), true);
+    assert.equal(env.em.FindChildTraverse("QOLCustomize_STATS_POSITION_SIDE"), null);
+    assert.equal(env.em.FindChildTraverse("QOLCustomize_ENABLE_STATS_POSITION"), null);
+    assert.equal(env.em.FindChildTraverse("QOLCustomizePositionBody").visible, true);
+    const input = env.em.FindChildTraverse("QOLCustomize_STATS_POSITION_X_OFFSET");
+    input.text = "125"; input._fire("oninputsubmit");
+    activate(env, "QOLCustomizeReset");
+    activate(env, "QOLCustomizeApply"); clock.advance(700);
+    assert.equal(g.MOD_CONFIG.STATS_POSITION_X_OFFSET, 0);
     const parsed = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(g.QOL.ui.configTab.getCurrentExportSettingsString());
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.candidateConfig.STATS_POSITION_SIDE, 1, "legacy field still round-trips");
+    assert.equal(parsed.candidateConfig.STATS_POSITION_SIDE, undefined);
     clean(env);
 });
 

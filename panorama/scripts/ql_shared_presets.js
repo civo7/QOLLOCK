@@ -149,155 +149,6 @@ if (typeof QOL_CODEC.GetStepDecimals !== "function") {
 
 var QOL_SCHEMA_UTILS = (typeof QOL_SCHEMA_UTILS === "object" && QOL_SCHEMA_UTILS) ? QOL_SCHEMA_UTILS : {};
 
-QOL_SCHEMA_UTILS.ParseConfigStorageRevision = QOL_UTILS.ParseRevisionNumber;
-
-if (typeof QOL_SCHEMA_UTILS.ResolveConfigStorageTargets !== "function") {
-    QOL_SCHEMA_UTILS.ResolveConfigStorageTargets = function(rootHint, panelHint) {
-        function getRootPanel(panel) {
-            var current = panel || null;
-            while (current && current.GetParent && current.GetParent()) {
-                current = current.GetParent();
-            }
-            return current || null;
-        }
-
-        function getTopLevelChild(root, panel) {
-            var current = panel || null;
-            while (current && current.GetParent && current.GetParent() !== root) {
-                current = current.GetParent();
-            }
-            if (current && current.GetParent && current.GetParent() === root) return current;
-            return null;
-        }
-
-        var contextPanel = panelHint || (($ && $.GetContextPanel) ? $.GetContextPanel() : null);
-        var root = rootHint || getRootPanel(contextPanel);
-        if (!root && $ && $.GetContextPanel) {
-            root = getRootPanel($.GetContextPanel());
-        }
-
-        var hud = null;
-        if (root && root.FindChildTraverse) {
-            try { hud = root.FindChildTraverse("Hud"); } catch (e0) { hud = null; }
-        }
-
-        var panel = panelHint || null;
-        if (!panel && root && root.FindChildTraverse) {
-            var settingsWindow = null;
-            try { settingsWindow = root.FindChildTraverse("SettingsWindow"); } catch (e1) { settingsWindow = null; }
-            if (settingsWindow) {
-                panel = getTopLevelChild(root, settingsWindow);
-            }
-        }
-        if (!panel) panel = contextPanel || null;
-
-        return {
-            root: root || null,
-            panel: panel || null,
-            hud: hud || null
-        };
-    };
-}
-
-if (typeof QOL_SCHEMA_UTILS.ReadConfigStorageState !== "function") {
-    QOL_SCHEMA_UTILS.ReadConfigStorageState = function(rootHint, panelHint) {
-        var storageKey = "Deadlock_Mod_Settings_v1";
-        var revAttr = "QOL_USER_EDIT_REV";
-        var targets = QOL_SCHEMA_UTILS.ResolveConfigStorageTargets(rootHint, panelHint);
-        var entries = [];
-
-        function pushEntry(name, panel, priority) {
-            if (!panel || !panel.GetAttributeString) return;
-            var raw = "";
-            var revision = 0;
-            try { raw = String(panel.GetAttributeString(storageKey, "") || ""); } catch (e0) { raw = ""; }
-            try { revision = QOL_SCHEMA_UTILS.ParseConfigStorageRevision(panel.GetAttributeString(revAttr, "")); } catch (e1) { revision = 0; }
-            entries.push({
-                name: String(name || ""),
-                panel: panel,
-                raw: raw,
-                revision: revision,
-                priority: Number(priority) || 0
-            });
-        }
-
-        pushEntry("panel", targets.panel, 0);
-        pushEntry("root", targets.root, 1);
-        pushEntry("hud", targets.hud, 2);
-
-        var chosenEntry = null;
-        var maxRevision = 0;
-        for (var i = 0; i < entries.length; i++) {
-            var entry = entries[i];
-            if (entry.revision > maxRevision) maxRevision = entry.revision;
-            if (!entry.raw) continue;
-            if (
-                !chosenEntry ||
-                entry.revision > chosenEntry.revision ||
-                (entry.revision === chosenEntry.revision && entry.priority > chosenEntry.priority)
-            ) {
-                chosenEntry = entry;
-            }
-        }
-
-        return {
-            raw: chosenEntry ? chosenEntry.raw : "",
-            revision: chosenEntry ? chosenEntry.revision : 0,
-            maxRevision: maxRevision,
-            source: chosenEntry ? chosenEntry.name : "",
-            targets: targets,
-            entries: entries
-        };
-    };
-}
-
-if (typeof QOL_SCHEMA_UTILS.ReadConfigStorageRaw !== "function") {
-    QOL_SCHEMA_UTILS.ReadConfigStorageRaw = function(rootHint, panelHint) {
-        var state = QOL_SCHEMA_UTILS.ReadConfigStorageState(rootHint, panelHint);
-        return state && state.raw ? String(state.raw) : "";
-    };
-}
-
-if (typeof QOL_SCHEMA_UTILS.WriteConfigStorageRaw !== "function") {
-    QOL_SCHEMA_UTILS.WriteConfigStorageRaw = function(rawText, rootHint, panelHint) {
-        var storageKey = "Deadlock_Mod_Settings_v1";
-        var revAttr = "QOL_USER_EDIT_REV";
-        var state = QOL_SCHEMA_UTILS.ReadConfigStorageState(rootHint, panelHint);
-        var nextRaw = String(rawText || "");
-        var nextRevision = (Number(state && state.maxRevision) || 0) + 1;
-        var uniqueTargets = [];
-        var writtenTargets = [];
-
-        function pushTarget(name, panel) {
-            if (!panel || !panel.SetAttributeString) return;
-            for (var i = 0; i < uniqueTargets.length; i++) {
-                if (uniqueTargets[i].panel === panel) return;
-            }
-            uniqueTargets.push({ name: String(name || ""), panel: panel });
-        }
-
-        pushTarget("panel", state && state.targets ? state.targets.panel : null);
-        pushTarget("root", state && state.targets ? state.targets.root : null);
-        pushTarget("hud", state && state.targets ? state.targets.hud : null);
-
-        for (var j = 0; j < uniqueTargets.length; j++) {
-            var target = uniqueTargets[j];
-            try { target.panel.SetAttributeString(storageKey, nextRaw); } catch(e0) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e0 && e0.message ? e0.message : String(e0 || ""))); }
-            try { target.panel.SetAttributeString(revAttr, String(nextRevision)); } catch(e1) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e1 && e1.message ? e1.message : String(e1 || ""))); }
-            writtenTargets.push(target);
-        }
-
-        return {
-            raw: nextRaw,
-            revision: nextRevision,
-            count: writtenTargets.length,
-            targets: state ? state.targets : null,
-            entries: state ? state.entries : [],
-            written: writtenTargets
-        };
-    };
-}
-
 if (typeof QOL_SCHEMA_UTILS.CompareSchemaSemver !== "function") {
     QOL_SCHEMA_UTILS.CompareSchemaSemver = function(a, b) {
         var aa = String(a || "").split(".");
@@ -733,8 +584,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"DISABLE_QUICK_BUY","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_heroshop","ql_presentation_scale"]},
     {"key":"ENABLE_HUD_SHIFT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]},
     {"key":"SUPPORT_4_3","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]},
-    {"key":"ENABLE_UNSPENT_SOULS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_MIN_SOULS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_OBJ_DMG","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_topbar"]},
     {"key":"ENABLE_OBJ_MAP","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_recent_purchases","ql_topbar"]},
     {"key":"ENABLE_URN_DIFF","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_urn_tracker","ql_recent_purchases"]},
@@ -805,10 +654,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"ENABLE_BETTER_UNSECURED_SHOW_ICON","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_better_unsecured_hud"]},
     {"key":"ENABLE_BETTER_UNSECURED_SHOW_TEXT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_better_unsecured_hud"]},
     {"key":"ENABLE_ULT_COOLDOWNS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ult_cooldowns","ql_recent_purchases"]},
-    {"key":"ULT_COOLDOWN_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":[]},
-    {"key":"ULT_COOLDOWN_SIZE","min":10,"max":32,"step":1,"kind":"number","role":"fontSize","unit":"px","displayFactor":1,"owners":[]},
-    {"key":"ULT_COOLDOWN_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
-    {"key":"ULT_COOLDOWN_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
     {"key":"LANGUAGE","min":0,"max":14,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"owners":["ql_better_builds"]},
     {"key":"MINIMALIST_HEALTHBAR_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_healthbar"]},
     {"key":"MINIMALIST_HEALTHBAR_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_healthbar"]},
@@ -851,11 +696,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"AMMO_CURRENT_SCALE","kind":"number","role":"fontScale","unit":"%","displayFactor":1,"owners":["ql_ammo"]},
     {"key":"AMMO_TOTAL_SCALE","kind":"number","role":"fontScale","unit":"%","displayFactor":1,"owners":["ql_ammo"]},
     {"key":"ENABLE_IMPROVED_HINT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_target_shapes"]},
-    {"key":"ENABLE_COMBAT_STATUS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"COMBAT_STATUS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":[]},
-    {"key":"COMBAT_STATUS_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
-    {"key":"COMBAT_STATUS_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_ENEMY_ULT_INDICATOR","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_NICKNAMES","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_nicknames"]},
     {"key":"MINIMAL_MINIMAP_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_minimap_runtime"]},
     {"key":"ENABLE_DAMAGE_FOUNTAIN","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_damage_numbers"]},
@@ -872,10 +712,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"ENABLE_ENEMY_COLOR_WARNING_25","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_ENEMY_COLOR_WARNING_65","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_ENEMY_COLOR_WARNING_75","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_URN_COLORS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_ENEMY_V2_ENHANCED","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_ENEMY_V2_ULT_INDICATOR","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
-    {"key":"ENABLE_ENEMY_V2_LEVEL","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ON_DEATH_GAME_MINESWEEPER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_on_death_arcade"]},
     {"key":"ON_DEATH_GAME_BLACKJACK","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_on_death_arcade"]},
     {"key":"ON_DEATH_GAME_FLAPPY_BAT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_on_death_arcade"]},
@@ -894,7 +730,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"MINIMAP_FLIP","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime","ql_compass"]},
     {"key":"ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_timers"]},
     {"key":"ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_timers"]},
-    {"key":"ENABLE_BHOP","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":[]},
     {"key":"ENABLE_IMAGES_IN_CHAT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_chat_images"]},
     {"key":"ENABLE_MINECRAFT_HEALTH_NUMBERS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_healthbar"]},
     {"key":"DISABLE_PLAYER_NAME_BLUR","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_topbar"]},
@@ -1036,7 +871,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"CROSSHAIR_STATS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_crosshair_stats"]},
     {"key":"CROSSHAIR_STATS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_crosshair_stats"]},
     {"key":"ENABLE_STATS_POSITION","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_stats_position"]},
-    {"key":"STATS_POSITION_SIDE","min":0,"max":1,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"owners":[]},
     {"key":"STATS_POSITION_X_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_stats_position"]},
     {"key":"STATS_POSITION_Y_OFFSET","min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"kind":"number","role":"position","unit":"px","displayFactor":1,"owners":["ql_stats_position"]},
     {"key":"STATS_POSITION_HIDE_NORMAL","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_stats_position"]},
@@ -1082,7 +916,6 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"COMPASS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
     {"key":"COMPASS_SPEED_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
     {"key":"ZIP_BOOST_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_zipboost"]},
-    {"key":"COMBAT_STATUS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":[]},
     {"key":"UNSECURED_SOUL_TIMER_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_unsecured_souls_timer"]},
     {"key":"UNSECURED_SOULS_HUD_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_better_unsecured_hud"]},
     {"key":"KEYBOARD_OVERLAY_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_presentation_scale"]},
@@ -1260,7 +1093,6 @@ var QOL_DEFAULT_CONFIG = {
         MINIMAL_MINIMAP_OPACITY: 0.9,
         MINIMAP_FLIP: 0,
         MINIMAP_ROTATE_WITH_PLAYER: 0,
-        ENABLE_URN_COLORS: 0,
         ENABLE_MINIMAP_BUFF_TIMER: 0,
         MINIMAP_MID_BOSS_X_OFFSET: 32,
         MINIMAP_MID_BOSS_Y_OFFSET: -3,
@@ -1397,7 +1229,6 @@ var QOL_DEFAULT_CONFIG = {
         COMPASS_OPACITY: 1,
         COMPASS_SPEED_OPACITY: 1,
         ZIP_BOOST_OPACITY: 1,
-        COMBAT_STATUS_OPACITY: 1,
         UNSECURED_SOUL_TIMER_OPACITY: 1,
         UNSECURED_SOULS_HUD_OPACITY: 1,
         KEYBOARD_OVERLAY_OPACITY: 1,
@@ -1418,20 +1249,11 @@ var QOL_DEFAULT_CONFIG = {
         STATS_LIST_SCALE: 100,
         STATS_LIST_OPACITY: 1,
         COMPASS_SPEED_SCALE: 100,
-        STATS_POSITION_SIDE: 0,
         STATS_POSITION_X_OFFSET: 0,
         STATS_POSITION_Y_OFFSET: 0,
         STATS_POSITION_HIDE_NORMAL: 0,
         STATS_POSITION_HIDE_SCOREBOARD: 0,
-        ENABLE_COMBAT_STATUS: 0,
-        COMBAT_STATUS_SCALE: 100,
-        COMBAT_STATUS_X_OFFSET: 0,
-        COMBAT_STATUS_Y_OFFSET: 0,
         ENABLE_ULT_COOLDOWNS: 0,
-        ULT_COOLDOWN_OPACITY: 0.9,
-        ULT_COOLDOWN_SIZE: 13,
-        ULT_COOLDOWN_X_OFFSET: 0,
-        ULT_COOLDOWN_Y_OFFSET: 0,
         ENABLE_PASSIVE_COOLDOWN: 0,
         ENABLE_OLD_ITEM_COOLDOWNS: 1,
         OLD_ITEM_COOLDOWNS_SCALE: 110,
@@ -1512,7 +1334,6 @@ var QOL_DEFAULT_CONFIG = {
         ENABLE_LANE_WITH_PARTY: 0,
         SUPPORT_16_10: 0,
         SUPPORT_4_3: 0,
-        ENABLE_UNSPENT_SOULS: 0,
         UNSECURED_SOULS_HUD_SCALE: 120,
         UNSECURED_SOULS_HUD_X_OFFSET: 120,
         UNSECURED_SOULS_HUD_Y_OFFSET: 925,
@@ -1520,7 +1341,6 @@ var QOL_DEFAULT_CONFIG = {
         ENABLE_BETTER_UNSECURED_SHOW_ICON_TEXT: 0,
         ENABLE_BETTER_UNSECURED_SHOW_ICON: 0,
         ENABLE_BETTER_UNSECURED_SHOW_TEXT: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 0,
         ENABLE_OBJ_MAP: 0,
         ENABLE_URN_DIFF: 0,
@@ -1546,7 +1366,6 @@ var QOL_DEFAULT_CONFIG = {
         DAMAGE_IMPACT_Y_OFFSET: 0,
         ENABLE_GAME_AUDIO: 1,
         GAME_DEFAULT_DIFFICULTY: 1,
-        ENABLE_BHOP: 0,
         ENABLE_ON_DEATH_GAMES: 0,
         ON_DEATH_GAME_MINESWEEPER: 0,
         ON_DEATH_GAME_BLACKJACK: 0,
@@ -1653,10 +1472,6 @@ var QOL_DEFAULT_CONFIG = {
         PLAYER_HEALTHBAR_X_OFFSET: 0,
         PLAYER_HEALTHBAR_Y_OFFSET: 0,
         PLAYER_HEALTHBAR_ACCENT_COLOR: 0,
-        ENABLE_ENEMY_V2_ENHANCED: 0,
-        ENABLE_ENEMY_V2_ULT_INDICATOR: 1,
-        ENABLE_ENEMY_V2_LEVEL: 1,
-        ENABLE_ENEMY_ULT_INDICATOR: 0,
         MINIMALIST_HEALTHBAR_X_OFFSET: 0,
         MINIMALIST_HEALTHBAR_Y_OFFSET: 0,
         ENABLE_PERF_DEBUG: 0,
@@ -1688,12 +1503,6 @@ QOL_SETTINGS_FIELDS.forEach(field => {
         field.max = QOL_DEFAULT_CONFIG.UNSECURED_SOULS_HUD_Y_OFFSET + QOL_SETTING_LIMITS.coordinate;
     }
 });
-
-// Retired readout keys remain serializable without an active UI/runtime owner.
-for (const key of ["COMBAT_STATUS_HIDE_NORMAL", "COMBAT_STATUS_HIDE_SCOREBOARD"]) {
-    QOL_DEFAULT_CONFIG[key] = 0;
-    QOL_SETTINGS_FIELDS.push({ key, min: 0, max: 1, step: 1, kind: "toggle", role: "toggle", unit: "", displayFactor: 1, owners: [] });
-}
 
 // State visibility is independent of placement and feature content. Defaults
 // approved by the maintainer: neither normal nor TAB state adds suppression.
@@ -1750,8 +1559,6 @@ var QOL_PRESETS = {
         KEYBOARD_OVERLAY_X_OFFSET: 270,
         KEYBOARD_OVERLAY_Y_OFFSET: 110,
         ENABLE_HUD_SHIFT: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -1799,7 +1606,6 @@ var QOL_PRESETS = {
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_REJUV_HUD: 1,
         ENABLE_RELOAD_COOLDOWN: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -1822,7 +1628,6 @@ var QOL_PRESETS = {
         MINIMAP_Y_OFFSET: 55,
         ENABLE_INTERVAL: 1,
         BRIDGE_BUFF_START: 15,
-        ULT_COOLDOWN_SIZE: 11,
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
         OLD_ITEM_COOLDOWNS_SCALE: 102,
@@ -1837,7 +1642,6 @@ var QOL_PRESETS = {
         KEYBOARD_OVERLAY_Y_OFFSET: -95,
         DISABLE_DAMAGE_REPORT: 1,
         SUPPORT_4_3: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -1913,7 +1717,6 @@ var QOL_PRESETS = {
         ENABLE_KEYBOARD_OVERLAY: 1,
         ENABLE_FULL_KEYBOARD_LAYOUT: 1,
         KEYBOARD_OVERLAY_X_OFFSET: -50,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_MISSING_HERO: 1,
@@ -1935,8 +1738,6 @@ var QOL_PRESETS = {
         ENABLE_FULL_KEYBOARD_LAYOUT: 1,
         KEYBOARD_OVERLAY_SCALE: 70,
         KEYBOARD_OVERLAY_X_OFFSET: -50,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_MISSING_HERO: 1,
@@ -1970,7 +1771,6 @@ var QOL_PRESETS = {
         ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
         ENABLE_SIMPLIFY_SHOP_STATS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_ZIP_BOOST: 1,
         ITEM_FILTER_DEF_ACTIVE: 1,
@@ -1999,8 +1799,6 @@ var QOL_PRESETS = {
         ENABLE_PASSIVE_COOLDOWN: 1,
         ITEM_FILTER_DEF_ACTIVE: 1,
         ITEM_FILTER_OFF_ACTIVE: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -2040,7 +1838,6 @@ var QOL_PRESETS = {
         VOICE_TYPE: 0,
         ENABLE_KEYBOARD_OVERLAY: 1,
         ENABLE_FULL_KEYBOARD_LAYOUT: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2069,7 +1866,6 @@ var QOL_PRESETS = {
         KEYBOARD_OVERLAY_SCALE: 79,
         KEYBOARD_OVERLAY_X_OFFSET: 40,
         KEYBOARD_OVERLAY_Y_OFFSET: -35,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_MISSING_HERO: 1,
@@ -2097,7 +1893,6 @@ var QOL_PRESETS = {
         ENABLE_LANE_WITH_PARTY: 1,
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 1,
         ENABLE_MISSING_HERO: 1,
         ENABLE_NICKNAMES: 1,
         ENABLE_OBJ_DMG: 1,
@@ -2137,7 +1932,6 @@ var QOL_PRESETS = {
         VOICE_TYPE: 0,
         ENABLE_SIMPLIFY_COMPASS: 1,
         KEYBOARD_OVERLAY_X_OFFSET: -50,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_SHOP_STATS: 1,
@@ -2165,8 +1959,6 @@ var QOL_PRESETS = {
         ENABLE_PASSIVE_COOLDOWN: 1,
         PASSIVE_COOLDOWN_SIZE: 36,
         VOICE_TYPE: 0,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2214,7 +2006,6 @@ var QOL_PRESETS = {
         ENABLE_ENHANCED_QUICKBUY: 1,
         ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
         ENABLE_SHOP_RECENT_PURCHASES: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         UNSECURED_SOULS_HUD_X_OFFSET: 1000,
         UNSECURED_SOULS_HUD_Y_OFFSET: 930,
         ENABLE_OBJ_MAP: 1,
@@ -2258,8 +2049,6 @@ var QOL_PRESETS = {
         ENABLE_ALT_ZOOM: 1,
         ENABLE_ONE_TIME: 1,
         ENABLE_INTERVAL: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1
     },
     "Maximum": {
@@ -2274,8 +2063,6 @@ var QOL_PRESETS = {
         ITEM_FILTER_DEF_ACTIVE: 1,
         ITEM_FILTER_OFF_ACTIVE: 1,
         VOICE_TYPE: 0,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2308,7 +2095,6 @@ var QOL_PRESETS = {
         ENABLE_KEYBOARD_OVERLAY: 1,
         KEYBOARD_OVERLAY_SCALE: 81,
         KEYBOARD_OVERLAY_Y_OFFSET: -180,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -2341,10 +2127,8 @@ var QOL_PRESETS = {
         ITEM_FILTER_DEF_ACTIVE: 1,
         ITEM_FILTER_OFF_ACTIVE: 1,
         ENABLE_MINIMAP_REMINDER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_BETTER_UNSECURED: 1,
         ENABLE_BETTER_UNSECURED_SHOW_ICON: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2366,7 +2150,6 @@ var QOL_PRESETS = {
         MINIMAP_BASE_OPACITY: 0.95,
         MINIMAL_MINIMAP: 1,
         MINIMAL_MINIMAP_OPACITY: 0.3,
-        ENABLE_URN_COLORS: 1,
         ENABLE_ONE_TIME: 1,
         ENABLE_ONE_TIME_TIER2: 1,
         ENABLE_ONE_TIME_TIER3: 1,
@@ -2376,9 +2159,6 @@ var QOL_PRESETS = {
         ENABLE_RELOAD_COOLDOWN: 1,
         RELOAD_COOLDOWN_SIZE: 24,
         ENABLE_HIDE_RELOAD_ICON: 1,
-        COMBAT_STATUS_SCALE: 178,
-        COMBAT_STATUS_X_OFFSET: -940,
-        COMBAT_STATUS_Y_OFFSET: -875,
         ENABLE_ULT_COOLDOWNS: 1,
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
@@ -2394,11 +2174,9 @@ var QOL_PRESETS = {
         COMPASS_STRETCH_Y: 70,
         COMPASS_Y_OFFSET: -675,
         ENABLE_LANE_WITH_PARTY: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         UNSECURED_SOULS_HUD_SCALE: 105,
         UNSECURED_SOULS_HUD_Y_OFFSET: 930,
         ENABLE_BETTER_UNSECURED: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2429,10 +2207,6 @@ var QOL_PRESETS = {
         PLAYER_HEALTHBAR_OPACITY: 0.6,
         PLAYER_HEALTHBAR_X_OFFSET: -910,
         PLAYER_HEALTHBAR_Y_OFFSET: -875,
-        ENABLE_ENEMY_V2_ENHANCED: 1,
-        ENABLE_ENEMY_V2_ULT_INDICATOR: 0,
-        ENABLE_ENEMY_V2_LEVEL: 0,
-        ENABLE_ENEMY_ULT_INDICATOR: 1,
         ON_DEATH_GAME_FLAPPY_BAT: 1,
         ON_DEATH_GAME_ZERGGY_MANIA: 1,
         ON_DEATH_GAME_WHACK_A_REM: 1
@@ -2454,7 +2228,6 @@ var QOL_PRESETS = {
         ENABLE_SIMPLIFY_COMPASS: 1,
         ENABLE_FULL_KEYBOARD_LAYOUT: 1,
         ENABLE_LANE_WITH_PARTY: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2528,8 +2301,6 @@ var QOL_PRESETS = {
         ENABLE_COMPASS_SPEED: 1,
         COMPASS_SCALE: 50,
         ENABLE_HUD_SHIFT: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2557,7 +2328,6 @@ var QOL_PRESETS = {
         KEYBOARD_OVERLAY_SCALE: 90,
         KEYBOARD_OVERLAY_X_OFFSET: 1000,
         KEYBOARD_OVERLAY_Y_OFFSET: -200,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_MISSING_HERO: 1,
@@ -2593,7 +2363,6 @@ var QOL_PRESETS = {
         KEYBOARD_OVERLAY_X_OFFSET: 420,
         KEYBOARD_OVERLAY_Y_OFFSET: -295,
         DISABLE_QUICK_BUY: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -2712,7 +2481,6 @@ var QOL_PRESETS = {
         ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
         ENABLE_SIMPLIFY_ITEMS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -2747,8 +2515,6 @@ var QOL_PRESETS = {
         MINIMAP_REMINDER_INTERVAL: 25,
         DISABLE_QUICK_BUY: 1,
         ENABLE_HUD_SHIFT: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -2773,13 +2539,11 @@ var QOL_PRESETS = {
         ENABLE_BUFF_HUD: 1,
         ENABLE_HERO_SCENE_PANEL: 0,
         ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_REJUV_HUD: 1,
         ENABLE_SHOP_STATS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -2869,7 +2633,6 @@ var QOL_PRESETS = {
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_REJUV_HUD: 1,
         ENABLE_SHOP_STATS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -2902,7 +2665,6 @@ var QOL_PRESETS = {
         ENABLE_KEYBOARD_OVERLAY: 1,
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_NICKNAMES: 1,
         ENABLE_OBJ_DMG: 1,
@@ -2922,7 +2684,6 @@ var QOL_PRESETS = {
         ENABLE_TAB_ZOOM: 1,
         ENABLE_ULT_COOLDOWNS: 1,
         ENABLE_UNSECURED_SOUL_TIMER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -2976,7 +2737,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
@@ -3041,7 +2801,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_NICKNAMES: 1,
         ENABLE_OBJ_DMG: 1,
@@ -3058,7 +2817,6 @@ var QOL_PRESETS = {
         ENABLE_SHOP_STATS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
         ENABLE_UNSECURED_SOUL_TIMER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -3106,7 +2864,6 @@ var QOL_PRESETS = {
         ENABLE_TOPBAR_ALLY_HP_WARNING: 1,
         ENABLE_TOPBAR_ALLY_HP_WARNING_25: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -3172,7 +2929,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
         ENABLE_PASSIVE_COOLDOWN: 1,
@@ -3182,7 +2938,6 @@ var QOL_PRESETS = {
         ENABLE_SIMPLIFY_ITEMS: 1,
         ENABLE_SIMPLIFY_SHOP: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         HEALTHBAR_TYPE: 3,
         ITEM_FILTER_DEF_ACTIVE: 1,
         ITEM_FILTER_OFF_ACTIVE: 1,
@@ -3194,8 +2949,6 @@ var QOL_PRESETS = {
         PLAYER_HEALTHBAR_OPACITY: 0.85,
         PLAYER_HEALTHBAR_SCALE: 125,
         RELOAD_COOLDOWN_OPACITY: 1,
-        ULT_COOLDOWN_OPACITY: 0.25,
-        ULT_COOLDOWN_SIZE: 20,
         VOICE_TYPE: 5
     },
     "Gambler": {
@@ -3207,8 +2960,6 @@ var QOL_PRESETS = {
         ENABLE_HIDE_RELOAD_ICON: 1,
         ENABLE_PASSIVE_COOLDOWN: 1,
         VOICE_TYPE: 0,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -3239,8 +2990,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_REMINDER: 1,
         DISABLE_QUICK_BUY: 1,
         ENABLE_HUD_SHIFT: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -3279,7 +3028,6 @@ var QOL_PRESETS = {
         ITEM_FILTER_DEF_ACTIVE: 1,
         ITEM_FILTER_OFF_ACTIVE: 1,
         VOICE_TYPE: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -3305,8 +3053,6 @@ var QOL_PRESETS = {
         ITEM_FILTER_DEF_ACTIVE: 1,
         VOICE_TYPE: 0,
         ENABLE_MINIMAP_REMINDER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -3381,7 +3127,6 @@ var QOL_PRESETS = {
         ENABLE_KEYBOARD_OVERLAY: 1,
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_NICKNAMES: 1,
         ENABLE_OBJ_DMG: 1,
@@ -3394,7 +3139,6 @@ var QOL_PRESETS = {
         ENABLE_SIMPLIFY_ITEMS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
         ENABLE_UNSECURED_SOUL_TIMER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -3408,8 +3152,6 @@ var QOL_PRESETS = {
         PASSIVE_COOLDOWN_OPACITY: 0.3,
         PASSIVE_COOLDOWN_SIZE: 33,
         PASSIVE_COOLDOWN_Y: 4,
-        ULT_COOLDOWN_OPACITY: 1,
-        ULT_COOLDOWN_SIZE: 18,
         VOICE_TYPE: 0,
         VOICE_VOLUME: 80,
         ZIP_BOOST_SCALE: 81,
@@ -3425,7 +3167,6 @@ var QOL_PRESETS = {
         ENABLE_LANE_WITH_PARTY: 1,
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
@@ -3434,7 +3175,6 @@ var QOL_PRESETS = {
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_REJUV_HUD: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -3458,7 +3198,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_BUFF_TIMER: 1,
         ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
         ENABLE_ONE_TIME: 1,
@@ -3469,14 +3208,11 @@ var QOL_PRESETS = {
         ENABLE_SHOP_STATS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
         ENABLE_UNSECURED_SOUL_TIMER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_URN_COLORS: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
         MINIMAL_MINIMAP: 1,
         MINIMAP_SMALL_SIZE: 505,
-        ULT_COOLDOWN_SIZE: 18,
         UNSECURED_SOULS_HUD_SCALE: 115,
         UNSECURED_SOUL_TIMER_SCALE: 91,
         VOICE_TYPE: 7,
@@ -3506,7 +3242,6 @@ var QOL_PRESETS = {
         ENABLE_ONE_TIME: 1,
         ENABLE_INTERVAL: 1,
         VOICE_TYPE: 0,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -3547,7 +3282,6 @@ var QOL_PRESETS = {
         ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
         ENABLE_MINIMAP_REJUV_TIMER: 1,
         ENABLE_MINIMAP_REM_TUNNELS: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_MISSING_HERO: 1,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
@@ -3567,7 +3301,6 @@ var QOL_PRESETS = {
         ENABLE_TOPBAR_ENEMY_HP_WARNING: 1,
         ENABLE_TOPBAR_ENEMY_HP_WARNING_25: 1,
         ENABLE_UNSECURED_SOUL_TIMER: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_ZIP_BOOST: 1,
         HUD_INDICATOR_SIZE: 22,
@@ -3592,7 +3325,6 @@ var QOL_PRESETS = {
         RELOAD_COOLDOWN_Y_OFFSET: -38,
         ENABLE_HIDE_RELOAD_ICON: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ULT_COOLDOWN_SIZE: 20,
         ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
         PASSIVE_COOLDOWN_SIZE: 32,
@@ -3602,14 +3334,12 @@ var QOL_PRESETS = {
         COMPASS_STRETCH_X: 75,
         COMPASS_STRETCH_Y: 75,
         DISABLE_QUICK_BUY: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         UNSECURED_SOULS_HUD_SCALE: 166,
         UNSECURED_SOULS_HUD_X_OFFSET: 115,
         UNSECURED_SOULS_HUD_Y_OFFSET: 920,
         ENABLE_BETTER_UNSECURED: 1,
         ENABLE_BETTER_UNSECURED_SHOW_ICON_TEXT: 1,
         ENABLE_BETTER_UNSECURED_SHOW_ICON: 1,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
@@ -3673,7 +3403,6 @@ var QOL_PRESETS = {
         ENABLE_SHOP_STATS: 1,
         ENABLE_SIMPLIFY_SHOP_STATS: 1,
         ENABLE_ULT_COOLDOWNS: 1,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_ZIP_BOOST: 1,
@@ -3694,7 +3423,6 @@ var QOL_PRESETS = {
     "Jerboa": {
         MINIMAL_MINIMAP: 1,
         MINIMAL_MINIMAP_OPACITY: 0.3,
-        ENABLE_URN_COLORS: 1,
         ENABLE_ONE_TIME: 1,
         ENABLE_ONE_TIME_TIER3: 1,
         ENABLE_BUFF_SOUND_1: 0,
@@ -3703,9 +3431,6 @@ var QOL_PRESETS = {
         ENABLE_HIDE_AMMO_ALL: 1,
         ENABLE_HIDE_MAGAZINE: 1,
         ENABLE_HIDE_RELOAD_ICON: 1,
-        COMBAT_STATUS_SCALE: 178,
-        COMBAT_STATUS_X_OFFSET: -940,
-        COMBAT_STATUS_Y_OFFSET: -875,
         ENABLE_PASSIVE_COOLDOWN: 1,
         VOICE_VOLUME: 40,
         ENABLE_LANE_WITH_PARTY: 1,
@@ -3735,10 +3460,6 @@ var QOL_PRESETS = {
         PLAYER_HEALTHBAR_OPACITY: 0.35,
         PLAYER_HEALTHBAR_X_OFFSET: -750,
         PLAYER_HEALTHBAR_Y_OFFSET: 405,
-        ENABLE_ENEMY_V2_ENHANCED: 1,
-        ENABLE_ENEMY_V2_ULT_INDICATOR: 0,
-        ENABLE_ENEMY_V2_LEVEL: 0,
-        ENABLE_ENEMY_ULT_INDICATOR: 1,
         ON_DEATH_GAME_ZERGGY_MANIA: 1,
         ON_DEATH_GAME_WHACK_A_REM: 1
     },
@@ -3746,8 +3467,6 @@ var QOL_PRESETS = {
         MINIMAP_SMALL_SIZE: 600,
         MINIMAL_MINIMAP: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0,
-        ENABLE_UNSPENT_SOULS: 0,
-        ENABLE_MIN_SOULS: 0,
         ENABLE_OBJ_DMG: 1,
         ENABLE_OBJ_MAP: 1,
         ENABLE_URN_DIFF: 1,
@@ -3768,7 +3487,6 @@ var QOL_PRESETS = {
         PASSIVE_COOLDOWN_OPACITY: 0.75,
         KEYBOARD_OVERLAY_SCALE: 70,
         KEYBOARD_OVERLAY_X_OFFSET: -50,
-        ENABLE_UNSPENT_SOULS: 0,
         ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
         ENABLE_MISSING_HERO: 1,
@@ -3930,7 +3648,6 @@ var QOL_PRESETS = {
         PLAYER_HEALTHBAR_SCALE: 128,
         PLAYER_HEALTHBAR_X_OFFSET: -210,
         PLAYER_HEALTHBAR_Y_OFFSET: 330,
-        ULT_COOLDOWN_SIZE: 12,
         ZIP_BOOST_SCALE: 67,
         ZIP_BOOST_X_OFFSET: -195
     },
@@ -3940,7 +3657,7 @@ var QOL_PRESETS = {
     "4:3": {
         SUPPORT_4_3: 1,
         DISABLE_DAMAGE_REPORT: 1
-    },
+    }
 };
 
 // Community presets migrated from settings strings. Keep these as hardcoded
@@ -4006,7 +3723,6 @@ QOL_PRESETS["Sneed"] = {
     ENABLE_INTERVAL: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -4023,7 +3739,6 @@ QOL_PRESETS["Sneed"] = {
     ENABLE_SHOP_RECENT_PURCHASES: 1,
     ENABLE_SHOP_STATS: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4046,7 +3761,6 @@ QOL_PRESETS["Vegas"] = {
     ENABLE_HERO_SCENE_PANEL: 0,
     ENABLE_HIDE_ABILITY_SUGGESTION: 1,
     ENABLE_INTERVAL: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -4057,7 +3771,6 @@ QOL_PRESETS["Vegas"] = {
     ENABLE_PASSIVE_COOLDOWN: 1,
     ENABLE_REJUV_HUD: 1,
     ENABLE_SHOP_STATS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4069,9 +3782,6 @@ QOL_PRESETS["Vegas"] = {
 };
 QOL_PRESETS["Piggy"] = {
     AMMO_TEXT_COLOR: 2,
-    COMBAT_STATUS_SCALE: 75,
-    COMBAT_STATUS_X_OFFSET: -500,
-    COMBAT_STATUS_Y_OFFSET: -500,
     DAMAGE_IMPACT_OPACITY: 0.75,
     DAMAGE_IMPACT_Y_OFFSET: 80,
     DEFAULT_HERO: "hero_hornet",
@@ -4079,8 +3789,6 @@ QOL_PRESETS["Piggy"] = {
     DISABLE_SHOP_BLUE: 1,
     ENABLE_BETTER_UNSECURED_SHOW_ICON: 1,
     ENABLE_CLEAN_DAMAGE_INDICATORS: 1,
-    ENABLE_ENEMY_V2_ENHANCED: 1,
-    ENABLE_ENEMY_V2_LEVEL: 0,
     ENABLE_HERO_SCENE_PANEL: 0,
     ENABLE_HIDE_BEHAVIOR_SUMMARY: 1,
     ENABLE_HIDE_COSMETIC_ABILITY: 1,
@@ -4110,10 +3818,6 @@ QOL_PRESETS["Piggy"] = {
     PASSIVE_COOLDOWN_Y: 4,
     PLAYER_HEALTHBAR_ACCENT_COLOR: 29,
     SHOP_OFFSET_X: 50,
-    ULT_COOLDOWN_OPACITY: 1,
-    ULT_COOLDOWN_SIZE: 18,
-    ULT_COOLDOWN_X_OFFSET: 0,
-    ULT_COOLDOWN_Y_OFFSET: 0,
     ZIP_BOOST_X_OFFSET: -225,
     ZIP_BOOST_Y_OFFSET: 10
 };
@@ -4151,7 +3855,6 @@ QOL_PRESETS["bonclide"] = {
     ENABLE_INTERVAL: 1,
     ENABLE_LANE_WITH_PARTY: 1,
     ENABLE_LEGACY_COOLDOWNS: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -4170,7 +3873,6 @@ QOL_PRESETS["bonclide"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING: 1,
     ENABLE_TOPBAR_ENEMY_HP_WARNING_25: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4238,7 +3940,6 @@ QOL_PRESETS["Starjadian"] = {
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4265,7 +3966,6 @@ QOL_PRESETS["Starjadian"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_75: 1,
     ENABLE_ULT_COOLDOWNS: 1,
     ENABLE_UNSECURED_SOUL_TIMER: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
     ENABLE_URN_TIMER: 1,
     HEALTHBAR_TYPE: 1,
@@ -4295,7 +3995,6 @@ QOL_PRESETS["Soramikali"] = {
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4316,7 +4015,6 @@ QOL_PRESETS["Soramikali"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_65: 1,
     ENABLE_ULT_COOLDOWNS: 1,
     ENABLE_UNSECURED_SOUL_TIMER: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
     ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4407,8 +4105,7 @@ QOL_PRESETS["Jaundice"] = {
     SHOP_OFFSET_X: 90,
     SHOW_RANK: 1,
     STAMINA_CHARGE_ANGLE: 89,
-    STAMINA_CHARGE_COLOR: 28,
-    ULT_COOLDOWN_OPACITY: 0.65
+    STAMINA_CHARGE_COLOR: 28
 };
 QOL_PRESETS["7eventy7"] = {
     AMMO_TEXT_COLOR: 2,
@@ -4494,7 +4191,6 @@ QOL_PRESETS["Munfins"] = {
     ENABLE_LEGACY_COOLDOWNS: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -4514,7 +4210,6 @@ QOL_PRESETS["Munfins"] = {
     ENABLE_SIMPLIFY_ITEMS: 1,
     ENABLE_SIMPLIFY_SHOP: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4597,7 +4292,6 @@ QOL_PRESETS["Veradox"] = {
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
     ENABLE_MINIMAP_REMINDER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4627,7 +4321,6 @@ QOL_PRESETS["Veradox"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_75: 1,
     ENABLE_ULT_COOLDOWNS: 1,
     ENABLE_UNSECURED_SOUL_TIMER: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4672,7 +4365,6 @@ QOL_PRESETS["k49"] = {
     ENABLE_MINIMAP_CRATE_OVERLAY: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4696,7 +4388,6 @@ QOL_PRESETS["k49"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_75: 1,
     ENABLE_ULT_COOLDOWNS: 1,
     ENABLE_UNSECURED_SOUL_TIMER: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4710,8 +4401,6 @@ QOL_PRESETS["k49"] = {
     SETTINGS_THEME: 5,
     STAMINA_CHARGE_COLOR: 21,
     TAB_ZOOM_OPACITY: 0.9,
-    ULT_COOLDOWN_X_OFFSET: 0,
-    ULT_COOLDOWN_Y_OFFSET: 0,
     VOICE_TYPE: 0
 };
 QOL_PRESETS["ninjabladeJr"] = {
@@ -4774,7 +4463,6 @@ QOL_PRESETS["ninjabladeJr"] = {
     RELOAD_COOLDOWN_SIZE: 31,
     RELOAD_COOLDOWN_Y_OFFSET: -25,
     SHOP_SCALE: 0.5,
-    ULT_COOLDOWN_SIZE: 25,
     UNSECURED_SOULS_HUD_SCALE: 200,
     UNSECURED_SOUL_TIMER_SCALE: 200,
     UNSECURED_SOUL_TIMER_X_OFFSET: 530,
@@ -4786,9 +4474,6 @@ QOL_PRESETS["ninjabladeJr"] = {
 };
 QOL_PRESETS["FlintSnow"] = {
     ALT_ZOOM_DRAW_OVER_UI: 1,
-    COMBAT_STATUS_SCALE: 75,
-    COMBAT_STATUS_X_OFFSET: -500,
-    COMBAT_STATUS_Y_OFFSET: -500,
     DEFAULT_HERO: "hero_gigawatt",
     DISABLE_SHOP_BLUE: 1,
     ENABLE_ALT_ZOOM: 1,
@@ -4800,16 +4485,12 @@ QOL_PRESETS["FlintSnow"] = {
     ENABLE_COLOR_WARNING_65: 1,
     ENABLE_COLOR_WARNING_75: 1,
     ENABLE_COMBAT_INDICATOR: 1,
-    ENABLE_ENEMY_ULT_INDICATOR: 1,
-    ENABLE_ENEMY_V2_ENHANCED: 1,
-    ENABLE_ENEMY_V2_LEVEL: 0,
     ENABLE_ENHANCED_QUICKBUY: 1,
     ENABLE_HERO_PURCHASE_POPUPS: 1,
     ENABLE_KEYBOARD_OVERLAY: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4833,7 +4514,6 @@ QOL_PRESETS["FlintSnow"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_65: 1,
     ENABLE_TOPBAR_ENEMY_HP_WARNING_75: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
     ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4863,7 +4543,6 @@ QOL_PRESETS["Steqdyy"] = {
     ENABLE_LANE_WITH_PARTY: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -4879,7 +4558,6 @@ QOL_PRESETS["Steqdyy"] = {
     ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
     ENABLE_SHOP_RECENT_PURCHASES: 1,
     ENABLE_SHOW_BUILD_ID: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -4903,12 +4581,10 @@ QOL_PRESETS["Seyer"] = {
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_PASSIVE_COOLDOWN: 1,
     ENABLE_SHOP_CLICK_TO_NOTIFY: 1,
     ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     HUD_INDICATOR_SIZE: 16,
     MINIMAL_MINIMAP: 1,
     MINIMAP_SMALL_SIZE: 465,
@@ -4930,7 +4606,6 @@ QOL_PRESETS["T1FF4NNY"] = {
     ENABLE_INTERVAL: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -4941,14 +4616,11 @@ QOL_PRESETS["T1FF4NNY"] = {
     ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
     ENABLE_SHOP_RECENT_PURCHASES: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
     SETTINGS_THEME: 3,
-    SHOP_OFFSET_X: 90,
-    ULT_COOLDOWN_X_OFFSET: 0,
-    ULT_COOLDOWN_Y_OFFSET: 0
+    SHOP_OFFSET_X: 90
 };
 QOL_PRESETS["mituu"] = {
     ALT_ZOOM_DRAW_OVER_UI: 1,
@@ -5047,7 +4719,6 @@ QOL_PRESETS["munchkinman"] = {
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
     ENABLE_MINIMAP_REM_TUNNELS: 1,
-    ENABLE_MIN_SOULS: 1,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -5075,7 +4746,6 @@ QOL_PRESETS["munchkinman"] = {
     ENABLE_TOPBAR_ENEMY_HP_WARNING_65: 1,
     ENABLE_TOPBAR_ENEMY_HP_WARNING_75: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 1,
     ENABLE_URN_DIFF: 1,
     ENABLE_ZIP_BOOST: 1,
     MINIMAL_MINIMAP: 1,
@@ -5088,8 +4758,6 @@ QOL_PRESETS["munchkinman"] = {
     SETTINGS_THEME: 3,
     SHOP_OFFSET_X: 90,
     STAMINA_CHARGE_COLOR: 26,
-    ULT_COOLDOWN_OPACITY: 0.25,
-    ULT_COOLDOWN_SIZE: 10,
     VOICE_TYPE: 0,
     ZIP_BOOST_X_OFFSET: -755,
     ZIP_BOOST_Y_OFFSET: 115
@@ -5111,7 +4779,6 @@ QOL_PRESETS["Blank2762"] = {
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -5226,7 +4893,6 @@ QOL_PRESETS["Rosalia"] = {
     ENABLE_HIDE_RELOAD_CIRCLE: 1,
     ENABLE_HIDE_RELOAD_ICON: 1,
     ENABLE_INTERVAL: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OLD_ITEM_COOLDOWNS: 0,
     ENABLE_ONE_TIME: 1,
@@ -5236,7 +4902,6 @@ QOL_PRESETS["Rosalia"] = {
     ENABLE_PASSIVE_COOLDOWN: 1,
     ENABLE_REJUV_HUD: 1,
     ENABLE_SIMPLIFY_ITEMS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -5276,7 +4941,6 @@ QOL_PRESETS["notah"] = {
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -5290,7 +4954,6 @@ QOL_PRESETS["notah"] = {
     ENABLE_RELOAD_COOLDOWN: 1,
     ENABLE_SHOP_STATS: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -5353,7 +5016,6 @@ QOL_PRESETS["_ZODUK_"] = {
     ENABLE_LEGACY_COOLDOWNS: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
-    ENABLE_MIN_SOULS: 0,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -5366,7 +5028,6 @@ QOL_PRESETS["_ZODUK_"] = {
     ENABLE_SIMPLIFY_COMPASS: 1,
     ENABLE_SIMPLIFY_ITEMS: 1,
     ENABLE_UNSECURED_SOUL_TIMER: 1,
-    ENABLE_UNSPENT_SOULS: 0,
     ENABLE_URN_DIFF: 1,
         ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -5410,7 +5071,6 @@ QOL_PRESETS["nkonin.me"] = {
     ENABLE_LANE_WITH_PARTY: 1,
     ENABLE_MINIMAP_BUFF_TIMER: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 1,
     ENABLE_MISSING_HERO: 1,
     ENABLE_NICKNAMES: 1,
     ENABLE_OBJ_DMG: 1,
@@ -5420,7 +5080,6 @@ QOL_PRESETS["nkonin.me"] = {
     ENABLE_SHOP_CLICK_TO_NOTIFY: 1,
     ENABLE_SHOP_ITEM_NOTIFICATIONS: 1,
     ENABLE_ULT_COOLDOWNS: 1,
-    ENABLE_UNSPENT_SOULS: 1,
     ENABLE_URN_DIFF: 1,
     ENABLE_URN_TIMER: 1,
     ENABLE_ZIP_BOOST: 1,
@@ -5489,8 +5148,6 @@ QOL_PRESETS["Specty"] = {
     ENABLE_COLOR_WARNING_65: 1,
     ENABLE_COMBAT_INDICATOR: 1,
     ENABLE_DAMAGE_FOUNTAIN: 1,
-    ENABLE_ENEMY_V2_ENHANCED: 1,
-    ENABLE_ENEMY_V2_LEVEL: 0,
     ENABLE_ENHANCED_QUICKBUY: 1,
     ENABLE_HERO_PURCHASE_POPUPS: 1,
     ENABLE_HERO_SCENE_PANEL: 0,
@@ -5562,7 +5219,6 @@ QOL_PRESETS["loony"] = {
     ENABLE_CLEAN_STACKS: 1,
     ENABLE_HERO_SCENE_PANEL: 0,
     ENABLE_INTERVAL: 1,
-    ENABLE_MIN_SOULS: 1,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -5618,9 +5274,7 @@ QOL_PRESETS["leah"] = {
     PASSIVE_COOLDOWN_Y: -10,
     RELOAD_COOLDOWN_OPACITY: 0.75,
     SETTINGS_THEME: 3,
-    STAMINA_CHARGE_COLOR: 10,
-    ULT_COOLDOWN_X_OFFSET: 0,
-    ULT_COOLDOWN_Y_OFFSET: 0
+    STAMINA_CHARGE_COLOR: 10
 };
 
 var QOL_ACCOUNT_PRESET_BINDINGS = {};
@@ -5704,7 +5358,6 @@ QOL_PRESETS["Wouks"] = {
     ENABLE_MINIMAP_ELEVATION_MARKERS: 1,
     ENABLE_MINIMAP_HEALING_SNACKS: 1,
     ENABLE_MINIMAP_REJUV_TIMER: 1,
-    ENABLE_MIN_SOULS: 1,
     ENABLE_MISSING_HERO: 1,
     ENABLE_OBJ_DMG: 1,
     ENABLE_OBJ_MAP: 1,
@@ -5754,9 +5407,6 @@ QOL_PRESETS["Wouks"] = {
 (function() {
     for (var presetName in QOL_PRESETS) {
         if (!QOL_PRESETS.hasOwnProperty(presetName)) continue;
-        if (presetName !== "BreadRollius") {
-            QOL_PRESETS[presetName].ENABLE_UNSPENT_SOULS = 0;
-        }
         delete QOL_PRESETS[presetName].DEFAULT_HERO;
     }
 })();

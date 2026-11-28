@@ -66,7 +66,6 @@ test("visual check drives HUD config, groups X/Y and restores without persistent
     assert.equal(api.start(), false, "double start cannot replace original snapshot");
     let persisted = 0;
     g.SaveAndSync = () => { persisted++; };
-    g.PersistStatlockerProfileState = () => { persisted++; };
     g.QOL.core.storageBridge.saveSettings = () => { persisted++; };
     api.next();
     clock.advance(1200);

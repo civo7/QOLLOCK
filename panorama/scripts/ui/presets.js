@@ -492,9 +492,6 @@
             return;
         }
         modConfig.ACTIVE_PRESET_NAME = "";
-        if (Object.prototype.hasOwnProperty.call(modConfig, "ENABLE_UNSPENT_SOULS")) {
-            modConfig.ENABLE_UNSPENT_SOULS = 0;
-        }
         if (Object.prototype.hasOwnProperty.call(modConfig, "DEFAULT_HERO")) {
             delete modConfig.DEFAULT_HERO;
         }

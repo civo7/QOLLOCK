@@ -39,9 +39,8 @@ function renderReferences(points, kind, scale = 100) {
 function generateImages() {
     const context = { QOL: {} };
     vm.createContext(context);
-    for (const file of ["ql_minimap_crate_data.js", "ql_minimap_loot_data.js"]) {
-        vm.runInContext(fs.readFileSync(path.join(root, "panorama/scripts", file), "utf8"), context);
-    }
+    vm.runInContext(fs.readFileSync(path.join(root, "scripts/ql_minimap_crate_data.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(root, "panorama/scripts/ql_minimap_loot_data.js"), "utf8"), context);
     return Object.fromEntries(["crates", "tough_crates", "snacks", "statues"].flatMap(kind =>
         [50, 75, 100, 125, 150].map(scale => [
             `minimap_references_${kind}${scale === 100 ? "" : "_" + scale}.vsvg`,
