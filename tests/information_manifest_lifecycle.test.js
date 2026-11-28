@@ -110,47 +110,55 @@ test("bridge timers observe immediate native spawners and ignore nested marker l
 });
 
 test("minimap timer clicks send one current value to native team chat and preserve drafts", () => {
-    const env = fixture(), renderer = addNativeMinimap(env);
-    const host = renderer.GetParent().GetParent().GetParent();
+    const env = fixture();
+    addNativeMinimap(env);
     const { gameTime } = addTopbar(env, "12:10");
     const chat = env.add(env.core, "Chat");
     const controls = env.add(chat, "ChatControls");
     const input = env.$.CreatePanel("TextEntry", controls, "ChatInput");
     const target = env.text(controls, "ChatTargetLabel", "#citadel_chat_placeholder");
     const sent = [], original = env.$.DispatchEvent;
+    let focus = null;
     env.$.DispatchEvent = (name, ...args) => {
-        if (name === "CitadelConCommand" && args[0] === "say_chat_team") target.text = "#citadel_chat_placeholder_team";
-        if (name === "CitadelChatInputSubmitted") sent.push(args[0].text);
+        if (name === "CitadelConCommand" && args[0] === "say_chat_team") {
+            target.text = "#citadel_chat_placeholder";
+            env.$.Schedule(0.14, () => { target.text = "#citadel_chat_placeholder_team"; });
+        }
+        if (name === "SetInputFocus") focus = args[0];
+        if (name === "CitadelChatInputSubmitted") {
+            assert.equal(focus, input);
+            sent.push(args[0].text);
+        }
         return original(name, ...args);
     };
-    const settings = { ENABLE_MINIMAP_TIMER_CHAT: 1, ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_REJUV_TIMER: 1 };
+    const settings = { ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_REJUV_TIMER: 1 };
     env.config(settings); env.hud.clock.advance(400);
     const bridge = env.find("QOLMinimapBuffTimer"), midBoss = env.find("QOLMinimapRejuvTimer");
-    assert.equal(bridge.hittest, false);
-    host.AddClass("gScoreboardOpen"); env.hud.clock.advance(400);
+    assert.equal(bridge.paneltype, "Button");
     assert.equal(bridge.hittest, true);
     assert.equal(env.find("QOLMinimapTimersRoot").hittestchildren, true);
     gameTime.text = "12:13";
     env.hud.clock.advance(220);
-    bridge._fire("onmouseactivate"); bridge._fire("onmouseactivate"); env.hud.clock.advance(100);
+    assert.equal(bridge.activate(), true);
+    bridge.activate(); env.hud.clock.advance(450);
     assert.deepEqual(sent, [env.$.Localize("#citadel_chatwheel_label_bridge_buff_here") + " 2:47"]);
     assert.equal(input.text, "");
 
     env.hud.clock.advance(1000);
     input.text = "draft";
-    midBoss._fire("onmouseactivate"); env.hud.clock.advance(100);
+    midBoss.activate(); env.hud.clock.advance(100);
     assert.equal(input.text, "draft");
     assert.equal(sent.length, 1);
     input.text = "";
-    midBoss._fire("onmouseactivate"); env.hud.clock.advance(100);
+    midBoss.activate(); env.hud.clock.advance(450);
     assert.equal(sent[1], env.$.Localize("#Objective_MidBoss") + " 0:00");
 
     env.hud.clock.advance(1000);
-    bridge._fire("onmouseactivate");
-    env.config({ ...settings, ENABLE_MINIMAP_TIMER_CHAT: 0 }); env.hud.clock.advance(100);
-    bridge._fire("onmouseactivate"); env.hud.clock.advance(100);
+    bridge.activate();
+    env.hud.root.AddClass("QOLCustomizeActive"); env.hud.clock.advance(450);
+    bridge.activate(); env.hud.clock.advance(100);
     assert.equal(bridge.hittest, false);
-    assert.equal(sent.length, 2, "disabling the option retires the queued click");
+    assert.equal(sent.length, 2, "Customize retires the queued click and reserves input for editing");
     assert.deepEqual(env.hud.clock.errors, []); assert.deepEqual(env.hud.doc.eventErrors, []);
 });
 

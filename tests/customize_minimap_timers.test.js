@@ -22,14 +22,9 @@ test("Minimap addons retain ordinary toggles and expose independent timer inspec
         assert.equal(e.list.FindChildrenWithClassTraverse("SettingRow_" + key).length, 0, key);
     assert.ok(e.em.FindChildTraverse("QOLCustomizeEntry_minimap"));
     const chatKey = "ENABLE_MINIMAP_TIMER_CHAT";
-    const chatRow = e.list.FindChildrenWithClassTraverse("SettingRow_" + chatKey)[0];
-    assert.equal(e.global.MOD_CONFIG[chatKey], 0);
-    assert.equal(chatRow.FindChildrenWithClassTraverse("SwitchButton")[0]._fire("onactivate"), true);
-    e.clock.advance(900);
-    assert.equal(e.hud.sandbox.global.QOL.core.ConfigStore.get("ql_minimap_timers", chatKey), true);
-    const imported = Q.ui.modal.tryApplyImportStringWithDiagnostics(Q.ui.configTab.getCurrentExportSettingsString());
-    assert.equal(imported.ok, true);
-    assert.equal(imported.candidateConfig[chatKey], 1);
+    assert.equal(e.list.FindChildrenWithClassTraverse("SettingRow_" + chatKey).length, 0);
+    assert.equal(Q.settings.get(chatKey), null);
+    assert.equal(Q.presentation.fieldMap.has(chatKey), false);
     assert.deepEqual(e.doc.eventErrors, []); assert.deepEqual(e.clock.errors, []);
 });
 
@@ -44,6 +39,7 @@ function timerFixture() {
     const viewport = add(host, "minimap_container");
     const native = add(viewport, "HudMinimapContainer");
     const renderer = add(native, "hud_minimap");
+    Object.assign(g.MOD_CONFIG, { ENABLE_MINIMAP_REJUV_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER: 1 });
     g.SaveAndSync(); e.clock.advance(1200);
     const find = id => e.em.FindChildTraverse(id) || e.hud.root.FindChildTraverse(id);
     const click = id => { assert.ok(find(id), id); find(id)._fire("onactivate"); };
@@ -51,6 +47,21 @@ function timerFixture() {
         input.text = String(value); input._fire("oninputsubmit"); e.clock.advance(800); };
     return { ...e, g, viewport, native, renderer, find, click, edit };
 }
+
+test("Default disables both minimap timers through the settings bridge", () => {
+    const e = timerFixture();
+    const Q = e.g.QOL;
+    const store = e.hud.sandbox.global.QOL.core.ConfigStore;
+    assert.ok(e.find("QOLMinimapTimersRoot"));
+    assert.equal(Q.ui.presets.applyPresetByName("Default"), true);
+    e.clock.advance(1200);
+    for (const key of ["ENABLE_MINIMAP_REJUV_TIMER", "ENABLE_MINIMAP_BUFF_TIMER"]) {
+        assert.equal(e.g.MOD_CONFIG[key], 0);
+        assert.equal(store.get("ql_minimap_timers", key), false);
+    }
+    assert.equal(e.find("QOLMinimapTimersRoot"), null);
+    assert.deepEqual(e.clock.errors, []);
+});
 
 test("timer placement keeps fixed insets and uses independent offsets in every mode", () => {
     const e = timerFixture();

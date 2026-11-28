@@ -32,9 +32,10 @@ outside that tree's ownership.
 The timer retains accepted geometry for the current tree, settings and view size.
 Bridge-buff observations enumerate immediate native `hud_minimap` children, as
 declared by the map marker snippets and confirmed by the captured renderer.
-Nested overlay content cannot act as a spawner. The current direct children,
-their live classes and positions are sampled again each update, so moved or
-late markers do not leave a cached spawn state.
+Nested overlay content cannot act as a spawner. Observation reads the live
+classes and positions of retained direct markers. It rediscovers them after
+changes in the renderer, child count or marker ownership and periodically
+checks for late or same-count changes.
 On Bridge positions rotate with the accepted Spinny map angle. The compass event
 updates only the two position vectors between objective polls, leaving labels
 upright and independent offsets intact. Static team/user flip remains CSS-owned.

@@ -3,7 +3,7 @@
     "use strict";
     const Q = QOL, P = Q.core.panel;
     const teamKey = "#citadel_chat_placeholder_team";
-    const retryDelays = [0, 0.008, 0.012, 0.016, 0.032];
+    const retryDelays = [0, 0.05, 0.05, 0.1, 0.15, 0.2];
 
     function chatSources(hud) {
         const core = P.findChildByClass(hud, "HudCore");
@@ -28,14 +28,14 @@
             pending = null;
             if (!request) return;
             request.task?.stop();
-            if (request.isCurrentChat() && request.isTeam() && request.input.text === "") closeChat(request.chat, request.input);
+            if (request.isCurrentChat() && request.isTeam() && !P.readText(request.input)) closeChat(request.chat, request.input);
         }
 
         function send(hud, message, isCurrent) {
             const now = Q.utils.PerfNowMs();
             if (pending || now - lastSend < 1000) return false;
             const { chat, input, target } = chatSources(hud);
-            if (!P.isAlive(input) || !P.isAlive(target) || chat.BHasClass("ChatExpanded") || input.text !== "") return false;
+            if (!P.isAlive(input) || !P.isAlive(target) || chat.BHasClass("ChatExpanded") || P.readText(input)) return false;
             const teamText = $.Localize(teamKey).trim();
             const isTeam = () => {
                 const text = P.readText(target).trim();
@@ -50,9 +50,12 @@
             function schedule(index) {
                 request.task = Q.core.Scheduler.scheduleOnce(() => {
                     if (pending !== request) return;
-                    if (!isCurrent() || !isCurrentChat() || input.text !== "") { cancel(); return; }
+                    if (!isCurrent() || !isCurrentChat() || P.readText(input)) { cancel(); return; }
                     const team = isTeam();
                     if (team && sawTeam) {
+                        try { $.DispatchEvent("SetInputFocus", input); }
+                        catch (error) { cancel(); throw error; }
+                        if (!isCurrent() || !isCurrentChat() || !isTeam() || P.readText(input)) { cancel(); return; }
                         pending = null;
                         lastSend = Q.utils.PerfNowMs();
                         try {

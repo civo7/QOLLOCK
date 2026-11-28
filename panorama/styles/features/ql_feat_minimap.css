@@ -234,7 +234,7 @@
     padding: 0px 8px;
     background-color: rgba(18, 18, 18, 0.3);
     border-radius: 5px;
-    transition-property: width, height, margin, margin-left, margin-top, margin-bottom, padding, border-radius;
+    transition-property: width, height, margin, margin-left, margin-top, margin-bottom, padding, border-radius, pre-transform-scale2d, brightness;
     transition-duration: 0.12s;
     transition-timing-function: ease-out;
 }
@@ -320,4 +320,16 @@
 #QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer
 {
     cursor: hand;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer:hover
+{
+    pre-transform-scale2d: 1.06;
+    brightness: 1.35;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer:active
+{
+    pre-transform-scale2d: 1.02;
+    brightness: 1.15;
 }

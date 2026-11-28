@@ -27,7 +27,6 @@
                 .map(suffix => ({ key: prefix + suffix, type: "slider" }))),
             { key: "ENABLE_MINIMAP_REJUV_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER", type: "toggle" },
-            { key: "ENABLE_MINIMAP_TIMER_CHAT", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", type: "toggle" },
             { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle" },
             { key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", type: "toggle" },
@@ -72,7 +71,7 @@
                 const bridge = buff && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE");
                 const customized = role => geometry[role].x !== 0 || geometry[role].y !== 0 || geometry[role].scale !== 100;
                 return {
-                    geometry, buff, rejuv, bridge, share: U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_TIMER_CHAT"),
+                    geometry, buff, rejuv, bridge,
                     spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
                     freePlacement: rejuv && customized("rejuv") || buff &&
                         (bridge ? customized("left") || customized("right") : customized("buff")),
@@ -130,7 +129,7 @@
                     ["right", "BuffBridgeRight", "icon_powerup.svg"], ["rejuv", "Rejuv", "icon_rejuvenator.svg"]
                 ]) {
                     const parent = prefix === "buff" || prefix === "rejuv" ? next.docked : overlay;
-                    next[prefix] = child(parent, "Panel", "QOLMinimap" + suffix + "Timer", ["QOLMinimapTimer"]);
+                    next[prefix] = child(parent, "Button", "QOLMinimap" + suffix + "Timer", ["QOLMinimapTimer"]);
                     next[prefix + "Icon"] = child(next[prefix], "Image", "QOLMinimap" + suffix + "Icon", [], {
                         src: "s2r://panorama/images/hud/modifiers/" + image
                     });
@@ -226,10 +225,9 @@
                 }
                 // Match minimap runtime's established Alt-before-Tab precedence.
                 const alt = model.alt && (Q.core.hud.isClassActive("gDetailView") || hasClass(host, "gDetailView"));
-                const scoreboard = (model.tab || model.share) && Q.core.hud.isScoreboardOpen(root, host);
-                const tab = model.tab && scoreboard;
+                const tab = model.tab && Q.core.hud.isScoreboardOpen(root, host);
                 const size = model.fixedIcons ? (alt ? model.altSize : tab ? model.tabSize : model.baseSize) : 400;
-                return { remaining, rejuvRemaining, spawn, activeBuffs, size, scoreboard,
+                return { remaining, rejuvRemaining, spawn, activeBuffs, size,
                     buffText: Q.core.time.formatSeconds(remaining), rejuvText: spawn ? "Spawn" : Q.core.time.formatSeconds(rejuvRemaining) };
             }
 
@@ -276,8 +274,8 @@
             }
 
             function shareAllowed(root) {
-                return Boolean(model?.share && !root.BHasClass("QOLCustomizeActive") &&
-                    !hasClass(host, "gMinimapTargeting") && !hasClass(host, "gAbilityUpgradeMenu"));
+                return !root.BHasClass("QOLCustomizeActive") &&
+                    !hasClass(host, "gMinimapTargeting") && !hasClass(host, "gAbilityUpgradeMenu");
             }
 
             function shareTimer(overlay, role) {
@@ -292,7 +290,7 @@
                     return P.findChild(hostResolver.resolve(root), "minimap_container") === anchor &&
                         !panel.BHasClass("qol-hidden") && !overlay.root.BHasClass("qol-hidden");
                 }
-                if (inputOverlay !== overlay || !current() || !Q.core.hud.isScoreboardOpen(root, host)) return false;
+                if (inputOverlay !== overlay || !current()) return false;
                 let remaining, objective;
                 if (role === "rejuv") {
                     const state = Q.state?.rejuvState;
@@ -319,8 +317,8 @@
                         const panel = inputOverlay[role];
                         if (!P.isAlive(panel)) continue;
                         panel.hittest = false;
-                        if (typeof panel.ClearPanelEvent === "function") panel.ClearPanelEvent("onmouseactivate");
-                        else panel.SetPanelEvent("onmouseactivate", () => false);
+                        if (typeof panel.ClearPanelEvent === "function") panel.ClearPanelEvent("onactivate");
+                        else panel.SetPanelEvent("onactivate", () => false);
                     }
                 }
                 inputOverlay = overlay;
@@ -330,7 +328,7 @@
                 P.setClass(overlay.root, "QOLMinimapTimerChatActive", true);
                 for (const role of timerRoles) {
                     overlay[role].hittest = true;
-                    overlay[role].SetPanelEvent("onmouseactivate", () => shareTimer(overlay, role));
+                    overlay[role].SetPanelEvent("onactivate", () => shareTimer(overlay, role));
                 }
             }
 
@@ -368,7 +366,7 @@
                     if (overlay[role + "Time"].text !== text) overlay[role + "Time"].text = text;
                 }
                 show(overlay.root, true);
-                syncTimerInput(observed.scoreboard && shareAllowed(rootOwner) ? overlay : null);
+                syncTimerInput(shareAllowed(rootOwner) ? overlay : null);
             }
 
             function positionBridge(degrees) {
@@ -413,7 +411,6 @@
             function refresh() {
                 model = readModel();
                 if (!model.bridge) resetBridgeMarkers();
-                if (!model.share) teamChat.cancel();
                 hostResolver.reset();
                 update();
             }
@@ -424,7 +421,7 @@
                     update();
                 }, 0, id);
             }
-            function scoreboardRefresh() { if (model?.share || model?.fixedIcons && model.tab) queueViewRefresh(); }
+            function scoreboardRefresh() { if (model?.fixedIcons && model.tab) queueViewRefresh(); }
             function detailViewRefresh() { if (model?.fixedIcons && model.alt) queueViewRefresh(); }
 
             function release() {

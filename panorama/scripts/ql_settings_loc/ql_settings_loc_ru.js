@@ -895,8 +895,6 @@
     "Minimalistic Pause": "Минималистичная пауза",
     "Mirror active buffs/debuffs vertically next to the crosshair so they are visible mid-fight.": "Отзеркаливает активные баффы/дебаффы вертикально рядом с прицелом, чтобы они были видны прямо в бою.",
     "On Bridge": "На мосту",
-    "Share Timers in Team Chat": "Отправлять таймеры в командный чат",
-    "Open the scoreboard and click a minimap timer to share its time in team chat.": "Откройте таблицу счёта и нажмите на таймер миникарты, чтобы отправить время в командный чат.",
     "On Mid Boss": "На Мид Боссе",
     "Only simplifies the shop stats display.": "Упрощает только отображение характеристик в магазине.",
     "Opacity of the performance overlay panel.": "Прозрачность панели оверлея производительности.",

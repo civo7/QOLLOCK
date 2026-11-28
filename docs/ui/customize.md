@@ -116,10 +116,8 @@ beyond the minimap through scoped overflow classes; the native map renderer
 retains its clip. Reset, disable and owner replacement release those classes.
 The timer owner applies drafts through its ordinary settings
 hook and retains ownership of content, mode-dependent placement and visibility.
-The Minimap tab and Base Minimap's Content section share a timer-chat switch.
-With the switch on, click a visible timer while the scoreboard is open to send
-its time to team chat.
-The click leaves an open chat or existing draft alone.
+With a free cursor, click a visible minimap timer outside Customize to send its
+time to team chat. The click leaves an open chat or existing draft alone.
 Map References exposes marker size and layer opacity while map-relative coordinates stay attached to the native renderer.
 Camp name controls are absent from the ordinary Minimap tab. Crates follow their toggles throughout the match.
 Inspector panel descriptions are omitted for every selection.
