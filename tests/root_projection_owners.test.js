@@ -78,7 +78,9 @@ test("inventory and souls placement release ultrawide clipping only while their 
     const refresh = () => env.Q.core.hud.refreshRootClasses(env.root);
     const free = () => env.root.BHasClass("qol_free_inventory_placement");
     refresh(); assert.equal(free(), false);
-    registry.enable("ql_items"); env.Q.core.ConfigStore.set("ql_items", "ITEMS_X_OFFSET", -700);
+    registry.enable("ql_items"); env.Q.core.ConfigStore.set("ql_items", "ITEMS_X_OFFSET", 1587);
+    refresh(); assert.equal(free(), true);
+    env.Q.core.ConfigStore.set("ql_items", "ITEMS_X_OFFSET", 1588);
     refresh(); assert.equal(free(), true);
     registry.disable("ql_items"); refresh(); assert.equal(free(), false);
     registry.enable("ql_presentation_scale"); env.Q.core.ConfigStore.set("ql_presentation_scale", "ITEMS_SCALE", 135);
@@ -89,7 +91,7 @@ test("inventory and souls placement release ultrawide clipping only while their 
     env.Q.core.ConfigStore.set("ql_souls", "SOULS_Y_OFFSET", 0); refresh(); assert.equal(free(), false);
 });
 
-test("customized inventory releases only its verified ancestor and container overflow", () => {
+test("customized inventory releases overflow through its native slot columns", () => {
     const report = inspect({ root: path.resolve(__dirname, ".."), token: ".qol_free_inventory_placement", property: "overflow", layout: "panorama/layout/hud.xml" });
     assert.ok(report.matches.length > 0);
     const selectors = report.matches.flatMap(match => {
@@ -98,9 +100,13 @@ test("customized inventory releases only its verified ancestor and container ove
         assert.ok(match.declarations.some(row => row.property === "overflow" && row.value === "noclip"));
         return match.selector.split(",").map(selector => selector.trim()).filter(selector => selector.startsWith(".qol_free_inventory_placement"));
     });
+    const inventory = ".qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer";
+    const section = inventory + " > .ModSection";
+    const purchased = section + " > CitadelModsPurchasedPanel";
+    const icons = purchased + " > #ModIconsContainer";
     assert.deepEqual(selectors, [".qol_free_inventory_placement #StatsAndModsContainer",
         ".qol_free_inventory_placement #StatsAndModsContainer #LowerLeft",
-        ".qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer"]);
+        inventory, section, purchased, icons, icons + " > .ModIconColumn"]);
 });
 
 function setup() {

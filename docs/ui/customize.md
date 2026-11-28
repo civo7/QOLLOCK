@@ -95,9 +95,11 @@ position, scale and opacity for the queue and summary together; defaults keep
 their native docking and scrolling. Customized HUD geometry releases ancestor clipping on
 LowerLeft and StatsAndModsContainer through the shared root-class projector.
 Reset or disabling its presentation owner restores native ancestor clipping.
-Customized inventory and souls geometry releases the same LowerLeft/StatsAndMods
-clipping, including the centered 21:9 clamp, without changing native icon clipping
-or the HUD's aspect-ratio dimensions. Reset and owner disable restore it.
+Customized inventory and souls geometry releases overflow in the same
+LowerLeft/StatsAndMods owners. For inventory, this extends through the native
+slot columns so the last column can cross the centered 21:9 clamp. Individual
+icons and cooldowns retain their native clipping. Reset and owner disable
+restore native overflow.
 Minimap Location Text has independent offsets, scale, rotation and a
 visibility switch. At the default angle the native stylesheet supplies the
 rotation. An explicit angle sets the label orientation in screen coordinates.

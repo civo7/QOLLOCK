@@ -23,3 +23,14 @@
 {
     overflow: noclip;
 }
+
+/* The inventory frame can cross the ultrawide clamp while its nested slot
+ * lists still clip the outer column. Release the layout panels down to the
+ * columns, where the native icon and cooldown rendering begins. */
+.qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer > .ModSection,
+.qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer > .ModSection > CitadelModsPurchasedPanel,
+.qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer > .ModSection > CitadelModsPurchasedPanel > #ModIconsContainer,
+.qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer > .ModSection > CitadelModsPurchasedPanel > #ModIconsContainer > .ModIconColumn
+{
+    overflow: noclip;
+}
