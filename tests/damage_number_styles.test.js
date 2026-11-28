@@ -130,11 +130,13 @@ test("small and cumulative CSS gates remain independent for every damage type", 
     // the source cascade, not native parsing, animation or client rendering.
     const rules = [...read("features/ql_feat_damage_numbers.css").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .flatMap(([, list, body]) => list.split(",").map(selector => ({ selector: selector.trim(), body })))
-        .filter(rule => /^\.(?:hide_small_numbers_active|cumulative_dmg_disabled)\b/.test(rule.selector));
-    const matches = (selector, classes) => {
+        .filter(rule => /^\.(?:hide_small_numbers_active|cumulative_dmg_disabled|damage_fountain_active)\b/.test(rule.selector));
+    const matches = (selector, classes, type) => {
+        const requiredType = /^\w+/.exec(selector)?.[0];
         const excluded = [...selector.matchAll(/:not\(\.([\w-]+)\)/g)].map(match => match[1]);
         const required = [...selector.replace(/:not\([^)]*\)/g, "").matchAll(/\.([\w-]+)/g)].map(match => match[1]);
-        return required.every(name => classes.includes(name)) && excluded.every(name => !classes.includes(name));
+        return (!requiredType || requiredType === type) &&
+            required.every(name => classes.includes(name)) && excluded.every(name => !classes.includes(name));
     };
     const visibility = (roots, events) => {
         let value = "visible", specificity = -1;
@@ -142,7 +144,8 @@ test("small and cumulative CSS gates remain independent for every damage type", 
             const parts = rule.selector.split(/\s+/);
             const declaration = /visibility:\s*(\w+)\s*;/.exec(rule.body);
             const weight = (rule.selector.match(/\./g) || []).length;
-            if (parts.length === 2 && declaration && weight >= specificity && matches(parts[0], roots) && matches(parts[1], events)) {
+            if (parts.length === 2 && declaration && weight >= specificity &&
+                matches(parts[0], roots) && matches(parts[1], events, "CitadelHudDamageEventIndicator")) {
                 value = declaration[1]; specificity = weight;
             }
         }
@@ -161,6 +164,14 @@ test("small and cumulative CSS gates remain independent for every damage type", 
             assert.equal(visibility(roots, [small]), hideSmall ? "collapse" : "visible");
         }
         for (const event of [["healing"], ["gold"], ["deny"]]) assert.equal(visibility(roots, event), "visible");
+    }
+    for (const fountain of [false, true]) {
+        const roots = fountain ? ["damage_fountain_active"] : [];
+        for (const shape of ["individual", "cumulative", "cumulative_final"]) {
+            assert.equal(visibility(roots, [shape, "is_yourself"]), fountain ? "collapse" : "visible");
+            assert.equal(visibility(roots, [shape, "is_yourself", "healing"]), "visible");
+            assert.equal(visibility(roots, [shape, "bullet_damage_new"]), "visible");
+        }
     }
 });
 

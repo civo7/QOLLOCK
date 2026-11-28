@@ -99,7 +99,7 @@ test("enabling and polling recent purchases never trims the native history", () 
 });
 
 test("disable cancels pending hero mapping and reenable remains functional", () => {
-    const env = setup();
+    const env = setup({ ENABLE_SHOP_RECENT_PURCHASES: 0 });
     const pendingBefore = env.clock.pendingCount();
     env.feature.onEnable();
     env.clock.advance(100);

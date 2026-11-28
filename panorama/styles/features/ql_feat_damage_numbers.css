@@ -87,6 +87,11 @@
 	opacity: 0;
 }
 
+.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself:not(.healing)
+{
+	visibility: collapse;
+}
+
 .hide_trooper_damage_active #HudEventIndicatorsPanel .trooper,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorContainer,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorText,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorIcon,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorContainer,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorText,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorIcon
 {
 	visibility: collapse !important;

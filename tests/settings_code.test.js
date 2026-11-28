@@ -80,7 +80,9 @@ test("production clipboard export is short and decodes the complete supplied con
     assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code).ok, true);
     assert.equal(g.QOL.persistence.serializeSettings(config).charAt(0), "{", "disk storage remains JSON");
     const frozenPayload = g.QOL.persistence.fromBase64Url(frozenCode.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...plain(g.QOL.persistence.deserializeSettings(frozenPayload)) }, config,
+    const frozenConfig = { ...config, ENABLE_SHOP_RECENT_PURCHASES: 0, ENABLE_SHOP_STATS: 0,
+        RECENT_PURCHASES_PANEL_X_OFFSET: 0, RECENT_PURCHASES_PANEL_Y_OFFSET: 0 };
+    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...plain(g.QOL.persistence.deserializeSettings(frozenPayload)) }, frozenConfig,
         "previously published IDs and reference values must never change");
 });
 
@@ -134,7 +136,9 @@ test("published branch and JSON codes import, and Copy exports their settings in
     };
     assert.equal(installed.candidateConfig.ENABLE_BETTER_BUILDS, 0);
     assert.equal(git.candidateConfig.ENABLE_BETTER_BUILDS, 1);
-    assert.equal(git.candidateConfig.SHOP_STATS_X_OFFSET, 0);
+    // This branch predates Shop Stats geometry, so its import uses current defaults.
+    assert.equal(git.candidateConfig.SHOP_STATS_X_OFFSET, 65);
+    assert.equal(git.candidateConfig.SHOP_STATS_Y_OFFSET, -1);
     for (const [key, value] of Object.entries(shopValues)) assert.equal(installed.candidateConfig[key], value, key);
 
     const config = { ...installed.candidateConfig, ENABLE_BETTER_BUILDS: 1, SHOW_RANK_TEAM_AVERAGE: 1 };
@@ -171,6 +175,11 @@ test("published branch and JSON codes import, and Copy exports their settings in
     assert.equal(g.QOL.ui.presets.applyPresetByName("Wouks"), true);
     // The retired Unspent Souls flag remains off for community presets.
     const expectedPreset = { ...installed.candidateConfig, ENABLE_UNSPENT_SOULS: 0 };
+    // Omitted fields in a built-in preset inherit current defaults. The old
+    // clipboard snapshot carries the original dictionary values for them.
+    for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET"]) {
+        expectedPreset[key] = g.QOL_DEFAULT_CONFIG[key];
+    }
     assert.deepEqual(plain(g.MOD_CONFIG), expectedPreset);
 });
 
