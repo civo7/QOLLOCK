@@ -14,7 +14,10 @@ function setup(){
 }
 function panel(id,children=[],{readonly=false,prototype=null}={}){
     const p=Object.create(prototype);
-    Object.assign(p,{id,IsValid:()=>true,GetChildCount:()=>children.length,GetChild:i=>children[i]});
+    Object.assign(p,{id,IsValid:()=>true});
+    for (const [key,value] of Object.entries({GetChildCount:()=>children.length, GetChild:i=>children[i] || null})) {
+        Object.defineProperty(p,key,{value,writable:!readonly,configurable:!readonly,enumerable:true});
+    }
     if(!prototype)Object.defineProperty(p,"FindChildTraverse",{value:function(target){if(target==="throws")throw Error("native failure");return children.find(child=>child.id===target)||null;},writable:!readonly,configurable:!readonly,enumerable:true});
     return p;
 }
@@ -32,6 +35,8 @@ test("own native-like panel bindings are intercepted independently and restored 
     sandbox.clock.advance(1100);
     const observed=stats.lookupStats;
     assert.equal(observed.totalCalls,3,"cached original bypasses the observer; thrown calls are still attempts");
+    assert.equal(observed.byMethod.GetChild.totalCalls,0,"enumeration during the initial census is excluded");
+    assert.equal(observed.byMethod.GetChildCount.totalCalls,0);
     assert.equal(observed.panelsCovered,2);assert.equal(observed.prototypesHooked,0);
     assert.equal(observed.status,"partial-tree");assert.equal(observed.fullModCoverage,false);
     assert.equal(observed.restoreErrors,0);

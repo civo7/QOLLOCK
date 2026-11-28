@@ -394,14 +394,20 @@
     // Native searches execute inside the engine. Observe calls only. The native
     // client probe established own function properties on individual panels;
     // a shared prototype patch does not intercept those bindings.
-    const lookupMethods = ["FindChildTraverse", "FindChildrenWithClassTraverse", "Children"];
+    const lookupMethods = ["FindChild", "FindChildTraverse", "FindChildrenWithClassTraverse", "Children", "GetChild", "GetChildCount"];
     const startLookupObservation = panelRoot => {
         const result = { status: "unavailable", panelsScanned: 0, panelsCovered: 0, scanErrors: 0,
             prototypesHooked: 0, bindingsHooked: 0, restoreErrors: 0, displacedBindings: 0,
             totalCalls: 0, pollCalls: 0, outsidePollCalls: 0, byFeature: {}, byMethod: {},
             scope: "starting-tree-instance-bindings", fullModCoverage: false,
             cachedReferencesObserved: false, newPanelsObserved: false, initialTreeComplete: false };
-        for (const method of lookupMethods) result.byMethod[method] = { totalCalls: 0, pollCalls: 0, bindingsHooked: 0 };
+        for (const method of lookupMethods) {
+            result.byMethod[method] = { totalCalls: 0, pollCalls: 0, bindingsHooked: 0 };
+            if (method === "Children" || method === "GetChild") {
+                result.byMethod[method].returnedReferences = 0;
+                result.byMethod[method].pollReturnedReferences = 0;
+            }
+        }
         const restorers = [];
         const featureStack = [];
         let stopped = false;
@@ -440,16 +446,24 @@
                     const original = descriptor && !("value" in descriptor) ? null : panel[method];
                     if (typeof original === "function") {
                         const wrapped = function(...args) {
-                            if (!stopped) {
-                                result.totalCalls++; counts.totalCalls++;
-                                const currentFeature = featureStack[featureStack.length - 1];
-                                if (currentFeature) {
-                                    result.pollCalls++; counts.pollCalls++;
-                                    const key = Object.prototype.hasOwnProperty.call(result.byFeature, currentFeature) || Object.keys(result.byFeature).length < 127 ? currentFeature : "<other>";
-                                    result.byFeature[key] = (result.byFeature[key] || 0) + 1;
-                                } else result.outsidePollCalls++;
+                            // Do not count the setup census or retained aliases
+                            // from a stopped or replaced observation.
+                            if (stopped || lookupObservation !== session) return original.apply(this, args);
+                            result.totalCalls++; counts.totalCalls++;
+                            const currentFeature = featureStack[featureStack.length - 1];
+                            if (currentFeature) {
+                                result.pollCalls++; counts.pollCalls++;
+                                const key = Object.prototype.hasOwnProperty.call(result.byFeature, currentFeature) || Object.keys(result.byFeature).length < 127 ? currentFeature : "<other>";
+                                result.byFeature[key] = (result.byFeature[key] || 0) + 1;
+                            } else result.outsidePollCalls++;
+                            const returned = original.apply(this, args);
+                            if (counts.returnedReferences !== undefined && !stopped) {
+                                const references = method === "Children" && Array.isArray(returned) ? returned.length :
+                                    Number(method === "GetChild" && Boolean(returned));
+                                counts.returnedReferences += references;
+                                if (currentFeature) counts.pollReturnedReferences += references;
                             }
-                            return original.apply(this, args);
+                            return returned;
                         };
                         try {
                             Object.defineProperty(panel, method, descriptor ? { ...descriptor, value: wrapped } :
@@ -517,7 +531,10 @@
             `Panel lookup hook: ${lookups.status}; ${lookups.panelsCovered}/${lookups.panelsScanned} panels covered at start`,
             ...lookupMethods.map(method => {
                 const counts = lookups.byMethod[method];
-                return `${method} calls: ${counts.totalCalls} (${counts.pollCalls} in timed polls, ${counts.totalCalls - counts.pollCalls} outside)`;
+                if (!counts) return `${method} coverage unavailable`;
+                const refs = counts.returnedReferences === undefined ? "" :
+                    ` | Returned child references: ${counts.returnedReferences} (${counts.pollReturnedReferences} in timed polls)`;
+                return `${method} calls: ${counts.totalCalls} (${counts.pollCalls} in timed polls, ${counts.totalCalls - counts.pollCalls} outside), starting bindings: ${counts.bindingsHooked}/${lookups.panelsScanned}${refs}`;
             }),
             "These are native calls, not engine-internal panel visits. Other APIs are excluded."
         ] : [];
@@ -577,7 +594,7 @@
         }
 
         if (bm.lookupStats && bm.lookupStats.status !== "unavailable") {
-            lines.push("", "FINDCHILDTRAVERSE CALLS IN SCHEDULER POLLS:");
+            lines.push("", "OBSERVED PANEL LOOKUP AND ENUMERATION CALLS IN SCHEDULER POLLS:");
             const lookupRows = Object.keys(bm.lookupStats.byFeature)
                 .sort((a, b) => bm.lookupStats.byFeature[b] - bm.lookupStats.byFeature[a]);
             if (!lookupRows.length) lines.push("  No instrumented lookups in timed polls.");

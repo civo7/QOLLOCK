@@ -10,7 +10,7 @@ performance records live in the existing State.
 | `schedule(callback, rateSec, featureId)` | Alias for recurring polling, not a one-shot timeout. |
 | `cancelAllForFeature(id)` / `cancelAll(id)` | Cancel managed loops for that one feature. |
 | `getTimings(featureId?)`, `resetTimings(featureId?)` | Read/reset recorded per-feature callback statistics. |
-| `startBenchmark(durationSec, onComplete, options?)` | Starts callback timing; returns `{stop()}` or null if State is unavailable. Completion receives `(report, stats)`. The optional current-config `capturePanelLookups` diagnostic probes `FindChildTraverse` calls from `panelRoot`; it does not count native traversal steps. |
+| `startBenchmark(durationSec, onComplete, options?)` | Starts callback timing; returns `{stop()}` or null if State is unavailable. Completion receives `(report, stats)`. The optional current-config `capturePanelLookups` diagnostic records supported lookup and enumeration calls from `panelRoot`'s starting tree. |
 | `isBenchmarkActive()` | Reports the current benchmark flag. |
 | `formatBenchmarkReport(stats, durationSec, activeCount)` | Formats recorded benchmark data, not rendered frame timings. |
 | `getWorkSnapshot()` | Read-only array of `{id, polls, once}` outstanding managed tasks, without panel handles. |
@@ -46,17 +46,21 @@ not imply sub-millisecond precision. Stats cover synchronous callback/native
 work, not deferred layout, rendering, GPU work or all JS. Benchmark spike counts
 currently use a 4ms threshold; historical 8ms descriptions are obsolete.
 See [PROFILING.md](../PROFILING.md) for valid comparisons and client verification.
-The optional lookup probe temporarily wraps each writable `FindChildTraverse`
-instance binding found in the starting HUD tree. October 17 native client
-capability evidence showed these are own panel properties, so prototype-only
-hooks miss them. The bounded census runs before timing; completion/stop restores
+The optional probe attempts to wrap `FindChild`, `FindChildTraverse`,
+`FindChildrenWithClassTraverse`, `Children`, `GetChild` and `GetChildCount`
+instance bindings in the starting HUD tree. October 17 native client capability
+evidence showed the search methods are own panel properties, so prototype-only
+hooks miss them. The bounded census runs before timing and contributes no calls
+to the probe. Completion/stop restores
 original own descriptors or removes only the observer's inherited shadow.
 Bindings replaced by someone else are preserved and reported as displaced.
 Readonly bindings remain uncovered; cleanup failures are counted. Retained
 wrapper aliases stop recording after the session stops.
 
-`panelsCovered` describes successfully wrapped bindings at the initial census,
-not all native calls. Earlier aliases, panels created later and other JS realms
+`panelsCovered` counts starting panels with at least one successfully wrapped
+binding. Each method has a separate coverage count. The owner ranking combines
+all hooked methods. `Children` and `GetChild` also report returned references
+from successful requests. Earlier aliases, panels created later and other JS realms
 remain unobserved. A successful hook reports `partial-tree`, `fullModCoverage`
 remains false, and no visits/s or FPS estimate is derived from these counts.
 The legacy `prototypesHooked` field stays zero. This diagnostic runs only in the

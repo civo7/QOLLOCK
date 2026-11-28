@@ -83,12 +83,18 @@ test("QOL_DiagRequest with bm_ token triggers benchmark and writes benchmark rep
     hud.assertLoaded();
     const Scheduler = hud.sandbox.global.QOL.core.Scheduler;
     assert.ok(Scheduler && typeof Scheduler.startBenchmark === "function", "Scheduler.startBenchmark must be available");
-    const methods = ["FindChildTraverse", "FindChildrenWithClassTraverse", "Children"];
+    const methods = ["FindChild", "FindChildTraverse", "FindChildrenWithClassTraverse", "Children", "GetChild", "GetChildCount"];
     const bindings = methods.map(method => hud.root[method]);
+    const child = hud.doc.create("Panel", { id: "LookupFixture" });
+    hud.root.addChild(child);
     const fixture = Scheduler.createPollLoop(() => {
+        hud.root.FindChild("LookupFixture");
         hud.root.FindChildTraverse("LookupFixture");
         hud.root.FindChildrenWithClassTraverse("LookupFixture");
         hud.root.Children();
+        hud.root.GetChild(0);
+        hud.root.GetChild(-1);
+        hud.root.GetChildCount();
     }, 0.25, "lookup_fixture");
 
     const bmToken = "bm_2_normal_" + Date.now();
@@ -123,6 +129,10 @@ test("QOL_DiagRequest with bm_ token triggers benchmark and writes benchmark rep
     for (const method of methods) {
         assert.ok(lookups.byMethod[method].pollCalls > 0, method);
     }
+    assert.ok(lookups.byMethod.Children.pollReturnedReferences > lookups.byMethod.Children.pollCalls);
+    assert.ok(lookups.byMethod.GetChild.pollReturnedReferences > 0);
+    assert.ok(lookups.byMethod.GetChild.pollReturnedReferences < lookups.byMethod.GetChild.pollCalls, "missing slots return no reference");
+    assert.match(diag.benchmark.report, /OBSERVED PANEL LOOKUP AND ENUMERATION CALLS/);
     assert.match(diag.benchmark.report, /not engine-internal panel visits/);
 });
 

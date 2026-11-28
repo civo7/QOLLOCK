@@ -482,9 +482,10 @@ synchronous native calls inside those callbacks, but excludes deferred layout,
 rendering, GPU work and code running outside these callbacks. Timing uses
 `Date.now()`; printed decimals are not sub-millisecond measurement precision.
 The current-config run also attempts to wrap individual panel bindings for
-`FindChildTraverse`, `FindChildrenWithClassTraverse` and `Children`. Its report
-counts calls by method and managed poll owner, and lists the number of starting
-HUD panels with at least one hooked binding. Counts exclude cached bindings,
+`FindChild`, `FindChildTraverse`, `FindChildrenWithClassTraverse`, `Children`,
+`GetChild` and `GetChildCount`. It counts calls and hook coverage by method,
+combined calls by managed poll owner and returned references for both child
+enumeration methods. Counts exclude cached bindings,
 panels created later, engine-internal traversal and other JavaScript contexts.
 The initial panel census and
 the temporary hook add overhead, so this run is diagnostic rather than a clean
