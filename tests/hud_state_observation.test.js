@@ -58,6 +58,11 @@ test('scoreboard reads native listener state and follows listener replacement',(
  assert.equal(Q.core.hud.isScoreboardOpen(root,listener),true,'stationary listener tracks Tab after minimap class loss');
  stable.SetParent(other);stable=stats.addChild(doc.create('Panel',{id:'DamageReportGlobalClassListener'}));
  assert.equal(Q.core.hud.isScoreboardOpen(root),false,'replaced stationary listener is resolved again');
+ stable.AddClass('gScoreboardOpen');assert.equal(Q.core.hud.isScoreboardOpen(root),true);
+ stats.SetParent(other);
+ const currentStats=core.addChild(doc.create('Panel',{id:'StatsAndModsContainer'}));
+ currentStats.addChild(doc.create('Panel',{id:'DamageReportGlobalClassListener'}));
+ assert.equal(Q.core.hud.isScoreboardOpen(root),false,'the stably attached listener only counts under the current HudCore');
 });
 
 test('HUD life evidence stays unknown for ambiguous, spectator and replay states',()=>{

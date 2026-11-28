@@ -510,6 +510,22 @@ test("central feed rebinds a still-live top bar and seeds its existing history",
     env.stop(); env.clean();
 });
 
+test("central feed reads new purchases without rediscovering its attached HUD owners every tick", () => {
+    const env = fixture();
+    env.start();
+    const find = env.core.FindChild;
+    const lookups = { CitadelHudHeroShop: 0, TopBar: 0 };
+    env.core.FindChild = function (id) {
+        if (Object.hasOwn(lookups, id)) lookups[id]++;
+        return find.call(this, id);
+    };
+    env.purchase(env.shop.list, { name: "Mystic Burst", time: "02:00" });
+    env.clock.advance(1000);
+    assert.equal(env.entries().length, 1);
+    assert.ok(Object.values(lookups).every(count => count > 0 && count <= 2), JSON.stringify(lookups));
+    env.stop(); env.clean();
+});
+
 test("hero popups follow living card replacement and native hero identity changes", () => {
     const env = fixture({ ENABLE_HERO_PURCHASE_POPUPS: 1 });
     const first = env.card(); env.start(); env.purchase(); env.clock.advance(250);

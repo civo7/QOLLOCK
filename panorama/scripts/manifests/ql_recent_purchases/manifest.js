@@ -87,10 +87,9 @@
         ],
         create(ctx) {
             const featureId = ctx.id || "ql_recent_purchases";
-            const corePath = [{ id: "Hud", optional: true }, { className: "HudCore" }];
+            const ownerCheckMs = 500;
             const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000, refreshMs: 2000 });
-            const shopSource = resolver("RecentPurchasesPanel", [...corePath, "CitadelHudHeroShop", "Shop", "NavPanel"]);
-            const topSource = resolver("TopBar", corePath);
+            const shopSource = resolver("RecentPurchasesPanel", ["Shop", "NavPanel"]);
             const rejuvSource = resolver("RejuvenatorTimer", ["RejuvenatorCharges"]);
             const objectiveSource = resolver("ObjectivesMap", []);
             const urnSource = resolver("UrnTracker", []);
@@ -105,6 +104,7 @@
             const cardMap = new Map();
             let running = false, loop = null, model = null, generation = 0, controlsGeneration = 0;
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
+            let heroShop = null, nextOwnerCheck = 0;
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
             let cards = [], cardsReady = false, mapping = false, filterControlsReady = false, filtersVisible = true;
@@ -180,12 +180,22 @@
             }
             function releaseShop() { removeControls(); releaseNative(); }
             function resetSources() {
-                for (const source of [shopSource, topSource, rejuvSource, objectiveSource, urnSource]) source.reset();
+                heroShop = null; nextOwnerCheck = 0;
+                for (const source of [shopSource, rejuvSource, objectiveSource, urnSource]) source.reset();
+            }
+            function isAttached(panel, owner, id) {
+                return P.isAlive(panel) && panel.GetParent() === owner && panel.id === id;
             }
             function resolveSources(root) {
-                const nextShop = shopSource.resolve(root, forceSearch);
+                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const now = Q.utils.PerfNowMs();
+                const recheck = forceSearch || now >= nextOwnerCheck;
+                if (recheck || !isAttached(heroShop, core, "CitadelHudHeroShop")) heroShop = P.findChild(core, "CitadelHudHeroShop");
+                const nextShop = shopSource.resolve(heroShop);
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
-                const nextTop = model.mode ? topSource.resolve(root, forceSearch) : null;
+                let nextTop = model.mode ? topBar : null;
+                if (model.mode && (recheck || !isAttached(topBar, core, "TopBar"))) nextTop = P.findChild(core, "TopBar");
+                if (recheck) nextOwnerCheck = now + ownerCheckMs;
                 forceSearch = false;
                 if (nextShop !== shop || nextContainer !== container) {
                     releaseShop(); resetNotifications();
