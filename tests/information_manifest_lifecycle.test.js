@@ -111,7 +111,9 @@ test("bridge timers observe immediate native spawners and ignore nested marker l
 
 test("minimap timer clicks send one current value to native team chat and preserve drafts", () => {
     const env = fixture();
-    addNativeMinimap(env);
+    const map = addNativeMinimap(env);
+    const marker = env.add(map, "TestMidBoss", ["mid_boss", "map_button"]);
+    env.add(env.add(map, "OtherOverlay"), "DecoyMidBoss", ["mid_boss", "map_button", "midboss_spawned"]);
     const { gameTime } = addTopbar(env, "12:10");
     const chat = env.add(env.core, "Chat");
     const controls = env.add(chat, "ChatControls");
@@ -120,6 +122,7 @@ test("minimap timer clicks send one current value to native team chat and preser
     const gameLocalization = env.$.Localize;
     env.$.Localize = key => {
         if (key === "#citadel_chatwheel_label_bridge_buff_here") return "橋のバフ";
+        if (key === "#citadel_chatwheel_message_mid_boss_here") return "ミッドボスがいる";
         if (key === "#Objective_MidBoss") return "ミッドボス";
         return gameLocalization(key);
     };
@@ -163,13 +166,16 @@ test("minimap timer clicks send one current value to native team chat and preser
     assert.equal(input.text, "");
 
     env.hud.clock.advance(1000);
+    midBoss.activate(); env.hud.clock.advance(450);
+    assert.equal(opens, 1, "zero and a nested marker do not confirm a spawn");
+    marker.AddClass("midboss_spawned");
     input.text = "draft";
     midBoss.activate(); env.hud.clock.advance(100);
     assert.equal(input.text, "draft");
     assert.equal(sent.length, 1);
     input.text = "";
     midBoss.activate(); env.hud.clock.advance(450);
-    assert.deepEqual(sent[1], { channel: "Allies", text: "ミッドボス 0:00" });
+    assert.deepEqual(sent[1], { channel: "Allies", text: "ミッドボスがいる" });
 
     env.hud.clock.advance(1000);
     target.text = "#citadel_chat_placeholder_team";
@@ -197,6 +203,11 @@ test("minimap timer clicks send one current value to native team chat and preser
     bridge.activate(); env.hud.clock.advance(100);
     assert.equal(bridge.hittest, false);
     assert.equal(sent.length, 4, "Customize retires the queued click and reserves input for editing");
+
+    env.hud.root.RemoveClass("QOLCustomizeActive");
+    marker.RemoveClass("midboss_spawned"); env.hud.clock.advance(450);
+    midBoss.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent[4], { channel: "Allies", text: "ミッドボス 7:00" });
     assert.deepEqual(env.hud.clock.errors, []); assert.deepEqual(env.hud.doc.eventErrors, []);
 });
 

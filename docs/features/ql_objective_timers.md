@@ -42,7 +42,9 @@ upright and independent offsets intact. Static team/user flip remains CSS-owned.
 The timer instance removes its subscription on disable and ignores old renderers.
 
 Clicking an interactive timer shares its localized objective name and remaining
-time through the native chat input. The sender checks the current `#Chat`
+time through the native chat input. A Mid Boss with a spawned native minimap
+marker uses the game's localized chat-wheel message. An expired countdown with
+no confirmed spawn does not open chat. The sender checks the current `#Chat`
 channel class and prefers Allies. In Hero Testing it also accepts Party when
 the team command opens that channel and Allies never becomes available. Channel
 selection does not depend on the text of the localized chat label.

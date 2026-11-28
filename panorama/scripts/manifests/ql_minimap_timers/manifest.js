@@ -291,20 +291,26 @@
                         !panel.BHasClass("qol-hidden") && !overlay.root.BHasClass("qol-hidden");
                 }
                 if (inputOverlay !== overlay || !current()) return false;
-                let remaining, objective;
+                const time = Q.core.time;
+                let message;
                 if (role === "rejuv") {
                     const state = Q.state?.rejuvState;
                     if (!state?.running) return false;
-                    remaining = state.counter;
-                    objective = $.Localize("#Objective_MidBoss");
+                    const nativeContainer = P.findChild(anchor, "HudMinimapContainer");
+                    const currentRenderer = P.findChild(nativeContainer, "hud_minimap");
+                    const marker = P.findChildByClass(currentRenderer, "mid_boss");
+                    if (hasClass(marker, "map_button") && marker.BHasClass("midboss_spawned")) {
+                        message = $.Localize("#citadel_chatwheel_message_mid_boss_here");
+                    } else {
+                        if (state.counter <= 0) return false;
+                        message = $.Localize("#Objective_MidBoss") + " " + time.formatSeconds(state.counter);
+                    }
                 } else {
-                    const second = Q.core.time.readObservedGameTimeSample(root);
+                    const second = time.readObservedGameTimeSample(root);
                     if (second === null) return false;
-                    remaining = 300 - second % 300;
-                    objective = $.Localize("#citadel_chatwheel_label_bridge_buff_here");
+                    message = $.Localize("#citadel_chatwheel_label_bridge_buff_here") + " " + time.formatSeconds(300 - second % 300);
                 }
-                teamChat.send(root, objective + " " + Q.core.time.formatSeconds(remaining), current);
-                return true;
+                return teamChat.send(root, message, current);
             }
 
             function syncTimerInput(overlay) {
