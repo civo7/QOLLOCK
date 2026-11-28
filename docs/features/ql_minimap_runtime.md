@@ -108,11 +108,12 @@ class has one native owner rather than parallel discovery and render writers.
 
 Content discovery observes replacements of `canvas` while tint is enabled
 and replacements of legacy `map_render` and the background images while the
-base-view minimalist treatment is active. Both content paths stay inside
+minimalist treatment is active in Base, Alt or Tab. Both content paths stay inside
 `MinimapBackgroundTest` and use immediate children.
 An active diagnostic lease can inspect those targets independently. Minimalist
-opacity fades those images individually, preserving the
+opacity applies the same fade to those images in every view, preserving the
 native surface/underground/tunnel opacity gates and the sibling canvas/effects.
+The whole viewport has its own opacity control in each view.
 Previous living native targets release their
 owned tint/opacity overrides and range class; tunnel and crate panels belong to the
 current anchor generation. Missing native sources are retried without treating

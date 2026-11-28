@@ -87,7 +87,7 @@
 	opacity: 0;
 }
 
-.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself:not(.healing)
+.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself
 {
 	visibility: collapse;
 }

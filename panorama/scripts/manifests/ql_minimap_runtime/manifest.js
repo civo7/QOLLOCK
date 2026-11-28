@@ -69,7 +69,6 @@
             let crateImage = null;
             let createdComposition = "cache";
             const released = { geometry: true, decoration: true };
-            let lastView = null;
             let nativeReleaseResults = {};
             const probe = Q.core.minimapProbe;
             const diagnostic = probe.createOwner({
@@ -91,9 +90,9 @@
                     geometry: { anchor: probe.panelState(anchor), fixedIcons: renderer?.BHasClass("QOLFixedMinimapIcons") || false, ...geometry.inspect() },
                     decoration: { canvas: probe.panelState(canvas), mapRender: probe.panelState(mapRender), backgrounds: backgroundImages.map(probe.panelState),
                         releaseResults: { ...nativeReleaseResults }, activeTargets: {
-                            renderer: P.isAlive(renderer) && !!model?.minimalist && !lastView?.zoomed,
-                            mapRender: P.isAlive(mapRender) && !!model?.minimalist && !lastView?.zoomed,
-                            backgrounds: backgroundImages.some(P.isAlive) && !!model?.minimalist && !lastView?.zoomed,
+                            renderer: P.isAlive(renderer) && !!model?.minimalist,
+                            mapRender: P.isAlive(mapRender) && !!model?.minimalist,
+                            backgrounds: backgroundImages.some(P.isAlive) && !!model?.minimalist,
                             canvas: P.isAlive(canvas) && !!model?.iconColor,
                             ranges: hasNativeRanges()
                         } } })
@@ -247,7 +246,6 @@
             }
 
             function render(model, view) {
-                lastView = view;
                 if (diagnostic.controls?.releaseGeometry) released.geometry = geometry.release(true);
                 else {
                     const hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
@@ -262,7 +260,7 @@
             function renderNativeDecoration(model, view) {
                 const targets = diagnostic.controls?.releaseNativeTargets;
                 if (diagnostic.controls) nativeReleaseResults = {};
-                const minimalist = !view.zoomed && model.minimalist;
+                const minimalist = model.minimalist;
                 const rendererResult = nativeStyles.apply(renderer, !targets?.includes("renderer") && minimalist ? transparentBackground : {},
                     { ...(targets?.includes("renderer") ? {} : { minimalist_minimap_active: minimalist }),
                         [rangeClass]: Math.abs(view.size - 400) >= 0.5 && !targets?.includes("ranges") });
@@ -297,7 +295,7 @@
                 if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); return; }
                 const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
-                discoverDecoration(model.minimalist && !view.zoomed);
+                discoverDecoration(model.minimalist);
                 render(model, view);
                 if (diagnostic.controls) diagnostic.stages.render++;
             }

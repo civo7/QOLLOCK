@@ -125,7 +125,7 @@ test("big and small visibility collapses complete native events, including the f
     }
 });
 
-test("small and cumulative CSS gates remain independent for every damage type", () => {
+test("small, cumulative and local Fountain visibility gates remain independent", () => {
     // Model only these class selectors and visibility declarations. This checks
     // the source cascade, not native parsing, animation or client rendering.
     const rules = [...read("features/ql_feat_damage_numbers.css").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -169,7 +169,8 @@ test("small and cumulative CSS gates remain independent for every damage type", 
         const roots = fountain ? ["damage_fountain_active"] : [];
         for (const shape of ["individual", "cumulative", "cumulative_final"]) {
             assert.equal(visibility(roots, [shape, "is_yourself"]), fountain ? "collapse" : "visible");
-            assert.equal(visibility(roots, [shape, "is_yourself", "healing"]), "visible");
+            assert.equal(visibility(roots, [shape, "is_yourself", "healing"]), fountain ? "collapse" : "visible");
+            assert.equal(visibility(roots, [shape, "healing"]), "visible");
             assert.equal(visibility(roots, [shape, "bullet_damage_new"]), "visible");
         }
     }

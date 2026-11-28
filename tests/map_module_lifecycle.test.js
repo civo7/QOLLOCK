@@ -118,7 +118,7 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     e.clean();
 });
 
-test("legacy map render is discovered only for the active minimalist view", () => {
+test("legacy map render is discovered in every zoom while Minimalist is enabled", () => {
     const e = fixture();
     const background = e.renderer.FindChild("MinimapBackgroundTest");
     const decoy = e.add(e.renderer, "map_render");
@@ -145,10 +145,13 @@ test("legacy map render is discovered only for the active minimalist view", () =
     assert.equal(e.render.style.opacity, "0.25");
     e.host.AddClass("gDetailView");
     e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
+    assert.equal(e.render.style.opacity, "0.25");
+    e.configure({ MINIMAL_MINIMAP: 0 });
     assert.equal(e.render.style.opacity, undefined);
-    const beforeZoom = searches;
+    const beforeIdle = searches;
     e.clock.advance(1200);
-    assert.equal(searches, beforeZoom);
+    assert.equal(searches, beforeIdle);
+    e.configure({ MINIMAL_MINIMAP: 1 });
     e.host.RemoveClass("gDetailView");
     e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
     assert.equal(e.render.style.opacity, "0.25");
@@ -192,7 +195,7 @@ test("compass selects the renderer player instead of a viewport decoration", () 
     feature.onDisable(); e.clean();
 });
 
-test("minimalist opacity follows native background images without fading their canvas sibling", () => {
+test("minimalist styling follows native background images in Base, Alt and Tab without fading the canvas", () => {
     const e = fixture();
     e.render.DeleteAsync(0); e.clock.advance(1);
     const background = e.renderer.FindChild("MinimapBackgroundTest");
@@ -220,13 +223,25 @@ test("minimalist opacity follows native background images without fading their c
     assert.equal(replacement.style.opacity, "0.25");
     e.configure({ MINIMAL_MINIMAP_OPACITY: 0 });
     assert.equal(replacement.style.opacity, "0");
-    e.configure({ ENABLE_TAB_ZOOM: 1 }); e.host.AddClass("gScoreboardOpen"); e.clock.advance(700);
-    assert.equal(replacement.style.opacity, undefined);
-    e.host.RemoveClass("gScoreboardOpen"); e.clock.advance(700);
+    e.configure({ ENABLE_ALT_ZOOM: 1, ENABLE_TAB_ZOOM: 1, MINIMAP_LARGE_SIZE_ALT: 750, MINIMAP_LARGE_SIZE_TAB: 900 });
+    e.host.AddClass("gDetailView"); e.clock.advance(700);
+    assert.equal(e.viewport.style.uiScale, "187.5%");
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), true);
     assert.equal(replacement.style.opacity, "0");
+    e.configure({ MINIMAL_MINIMAP_OPACITY: 0.45 });
+    assert.equal(replacement.style.opacity, "0.45");
+    e.host.AddClass("gScoreboardOpen");
+    e.host.RemoveClass("gDetailView"); e.clock.advance(700);
+    assert.equal(e.viewport.style.uiScale, "225%");
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), true);
+    assert.equal(replacement.style.opacity, "0.45");
+    assert.equal(e.canvas.style.opacity, undefined);
     e.configure({ MINIMAL_MINIMAP: 0 });
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), false);
     assert.equal(replacement.style.opacity, undefined);
     e.configure({ MINIMAL_MINIMAP: 1, MINIMAL_MINIMAP_OPACITY: 0.6 });
+    assert.equal(replacement.style.opacity, "0.6");
+    e.host.RemoveClass("gScoreboardOpen"); e.clock.advance(700);
     assert.equal(replacement.style.opacity, "0.6");
     e.clean();
     assert.equal(replacement.style.opacity, undefined);

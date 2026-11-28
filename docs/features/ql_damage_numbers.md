@@ -37,8 +37,8 @@ former Medium presentation. Scale classes exist only while Fountain is enabled.
 The stylesheet shares identical rules and namespaces its animation names so disabling Fountain
 returns native indicators to their own presentation. Clean and visibility rules
 load afterwards and retain their independent settings.
-While Fountain is enabled, damage events targeting the local player are hidden.
-Self-healing indicators keep their own presentation.
+While Fountain is enabled, damage and healing events targeting the local player
+are hidden.
 
 Offline tests cover reactive classes, ownership retirement and settings sharing.
 After maintainer compilation/repacking, verify the scale range with gun, spirit, melee,
