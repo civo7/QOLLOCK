@@ -36,6 +36,8 @@ Nested overlay content cannot act as a spawner. Observation reads the live
 classes and positions of retained direct markers. It rediscovers them after
 changes in the renderer, child count or marker ownership and periodically
 checks for late or same-count changes.
+Only a typed native bridge buff with a known map side hides that side's timer.
+An untyped active marker or an unmeasured position leaves the countdown visible.
 On Bridge positions rotate with the accepted Spinny map angle. The compass event
 updates only the two position vectors between objective polls, leaving labels
 upright and independent offsets intact. Static team/user flip remains CSS-owned.

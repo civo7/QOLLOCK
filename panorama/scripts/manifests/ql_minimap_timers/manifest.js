@@ -6,10 +6,12 @@
     const P = Q.core.panel;
     const U = Q.utils;
     const id = "ql_minimap_timers";
-    const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement"];
+    const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement", "powerup_souls"];
     const geometryPrefixes = { rejuv: "MINIMAP_MID_BOSS_", buff: "MINIMAP_BUFF_", left: "MINIMAP_BRIDGE_LEFT_", right: "MINIMAP_BRIDGE_RIGHT_" };
     const timerRoles = Object.keys(geometryPrefixes);
     const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
+    const isBridgeMarker = panel => P.hasClassToken(panel, "bridge_buff") &&
+        panel.BHasClass("map_button") && panel.BHasClass("powerup_spawn");
     function hasClass(panel, className) {
         for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
             if (panel.BHasClass(className)) return true;
@@ -171,12 +173,12 @@
             function bridgeSide(panel) {
                 let position = panel.style?.position;
                 if (!position && panel.GetAttributeString) position = panel.GetAttributeString("style", "");
-                const match = String(position || "").match(/([+\-]?\d+(?:\.\d+)?)%/);
-                if (match && Number.isFinite(Number(match[1]))) return Number(match[1]) < 50 ? "left" : "right";
+                const match = String(position || "").match(/(?:^\s*|(?:^|;)\s*position\s*:\s*)(\d+(?:\.\d+)?)%(?:\s|$)/i);
+                const percent = match ? Number(match[1]) : NaN;
+                if (percent > 0 && percent < 100 && percent !== 50) return percent < 50 ? "left" : "right";
                 const offset = panel.actualxoffset;
-                const width = panel.GetParent?.()?.actuallayoutwidth;
-                if (Number.isFinite(offset) && width > 0) return offset < width / 2 ? "left" : "right";
-                if (Number.isFinite(offset) && offset > 0) return offset < 200 ? "left" : "right";
+                const width = renderer.actuallayoutwidth;
+                if (offset > 0 && offset < width && offset !== width / 2) return offset < width / 2 ? "left" : "right";
                 return null;
             }
 
@@ -190,7 +192,7 @@
                 if (!P.isAlive(renderer)) return [];
                 const now = U.PerfNowMs();
                 const count = renderer.GetChildCount();
-                const lostMarker = bridgeMarkers.some(panel => !P.hasClassToken(panel, "powerup_spawn") || panel.GetParent() !== renderer);
+                const lostMarker = bridgeMarkers.some(panel => !isBridgeMarker(panel) || panel.GetParent() !== renderer);
                 // Recheck when a marker or count changes. A periodic pass also
                 // catches new markers that reuse a slot without changing the count.
                 if (count === bridgeChildCount && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
@@ -201,7 +203,7 @@
                 // layout and in the Debugger captures before and after pickup.
                 for (let index = 0; index < count; index++) {
                     const panel = renderer.GetChild(index);
-                    if (P.hasClassToken(panel, "powerup_spawn")) bridgeMarkers.push(panel);
+                    if (isBridgeMarker(panel)) bridgeMarkers.push(panel);
                 }
                 return bridgeMarkers;
             }
@@ -215,12 +217,10 @@
                 const activeBuffs = { left: false, right: false };
                 const spawners = model.bridge ? readBridgeMarkers() : [];
                 for (const spawner of spawners) {
-                    if (!P.isAlive(spawner) || !(powerupClasses.some(cls => spawner.BHasClass(cls)) || spawner.BHasClass("active"))) continue;
-                    let side = bridgeSide(spawner);
-                    if (!side && spawners.length >= 2) {
-                        const firstLeft = (Number(spawners[0].actualxoffset) || 0) <= (Number(spawners[1].actualxoffset) || 0);
-                        side = (spawner === spawners[0]) === firstLeft ? "left" : "right";
-                    }
+                    // Native powerup type classes make the icon visible. Generic `active`
+                    // does not undo the base powerup marker's opacity of zero.
+                    if (!powerupClasses.some(cls => spawner.BHasClass(cls))) continue;
+                    const side = bridgeSide(spawner);
                     if (side) activeBuffs[side] = true;
                 }
                 // Match minimap runtime's established Alt-before-Tab precedence.

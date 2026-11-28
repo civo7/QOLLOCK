@@ -303,11 +303,13 @@ test("ql_minimap_timers hides bridge buff timer when powerup rune is spawned on 
     const spawnerLeft = $.CreatePanel("Panel", hudMinimap, "spawner_left");
     spawnerLeft.AddClass("map_button");
     spawnerLeft.AddClass("powerup_spawn");
+    spawnerLeft.AddClass("bridge_buff");
     spawnerLeft.style = { position: "25% 50% 0px" };
 
     const spawnerRight = $.CreatePanel("Panel", hudMinimap, "spawner_right");
     spawnerRight.AddClass("map_button");
     spawnerRight.AddClass("powerup_spawn");
+    spawnerRight.AddClass("bridge_buff");
     spawnerRight.style = { position: "75% 50% 0px" };
 
     const feat = Q.core.FeatureRegistry.getManifest("ql_minimap_timers");

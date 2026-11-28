@@ -71,15 +71,17 @@ function addNativeMinimap(env, gameplay = env.gameplay) {
 
 test("bridge timers observe immediate native spawners and ignore nested marker lookalikes", () => {
     const env = fixture(), renderer = addNativeMinimap(env);
-    addTopbar(env, "12:10");
+    addTopbar(env, "14:48");
     const marker = (parent, position, classes = []) => {
-        const panel = env.add(parent, "", ["map_button", "powerup_spawn", ...classes]);
+        const panel = env.add(parent, "", ["map_button", "powerup_spawn", "bridge_buff", ...classes]);
         panel.style.position = position;
         return panel;
     };
     const left = marker(renderer, "25% 50% 0px"), right = marker(renderer, "75% 50% 0px");
     const unrelated = env.add(renderer, "OtherMarkerContent");
-    marker(unrelated, "25% 50% 0px", ["active"]);
+    marker(unrelated, "25% 50% 0px", ["active", "powerup_gun"]);
+    const otherPowerup = marker(renderer, "25% 50% 0px", ["powerup_souls"]);
+    otherPowerup.RemoveClass("bridge_buff");
     const getChild = renderer.GetChild.bind(renderer);
     let enumerated = 0;
     renderer.GetChild = index => { enumerated++; return getChild(index); };
@@ -89,15 +91,25 @@ test("bridge timers observe immediate native spawners and ignore nested marker l
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "nested generated content is not a native spawner root");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
     const initialReads = enumerated;
-    right.AddClass("powerup_gun"); left.AddClass("active"); env.hud.clock.advance(400);
-    assert.equal(leftTimer.BHasClass("qol-hidden"), true); assert.equal(rightTimer.BHasClass("qol-hidden"), true);
+    left.AddClass("active"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), false, "an active marker with no buff icon must not hide a countdown");
+    assert.equal(rightTimer.BHasClass("qol-hidden"), false);
+    assert.equal(env.find("QOLMinimapBuffBridgeLeftTime").text, "0:12");
+    assert.equal(env.find("QOLMinimapBuffBridgeRightTime").text, "0:12");
+    right.AddClass("powerup_gun"); env.hud.clock.advance(200);
+    assert.equal(rightTimer.BHasClass("qol-hidden"), true);
     assert.equal(enumerated, initialReads, "stable ticks read cached markers without enumerating the renderer");
+    left.AddClass("powerup_casting"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), true);
+    left.RemoveClass("powerup_casting"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), false, "the countdown recovers while the native marker stays active");
     const late = env.add(unrelated, "ReusedMarkerSlot");
     left.SetParent(unrelated); late.SetParent(renderer); right.RemoveClass("powerup_gun"); env.hud.clock.advance(400);
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "living moved spawners leave the native source set immediately");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
     late.style.position = "25% 50% 0px";
     late.AddClass("powerup_spawn"); late.AddClass("powerup_gun");
+    late.AddClass("bridge_buff"); late.AddClass("map_button");
     env.hud.clock.advance(1300);
     assert.equal(leftTimer.BHasClass("buff_spawned"), true, "same-count spawns are discovered by the periodic probe");
     late.DeleteAsync(0); env.hud.clock.advance(400);
@@ -105,6 +117,12 @@ test("bridge timers observe immediate native spawners and ignore nested marker l
     marker(renderer, "25% 50% 0px", ["powerup_movement"]); env.hud.clock.advance(400);
     assert.equal(leftTimer.BHasClass("buff_spawned"), true, "late current spawners are sampled after a child count change");
     assert.equal(rightTimer.BHasClass("buff_spawned"), false);
+    const unplaced = marker(renderer, "", ["powerup_souls"]);
+    env.hud.clock.advance(400);
+    assert.equal(rightTimer.BHasClass("buff_spawned"), false, "a marker with no measured position cannot be assigned by child order");
+    renderer.actuallayoutwidth = 400; unplaced.actualxoffset = 265;
+    env.hud.clock.advance(400);
+    assert.equal(rightTimer.BHasClass("buff_spawned"), true, "the current renderer layout can establish the side once measured");
     env.Q.core.FeatureRegistry.disable("ql_minimap_timers"); env.hud.clock.advance(20);
     assert.ok(!env.find("QOLMinimapTimersRoot")); assert.deepEqual(env.hud.clock.errors, []);
 });
