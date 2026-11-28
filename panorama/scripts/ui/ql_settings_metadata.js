@@ -238,7 +238,7 @@ const SETTING_DESCRIPTION_OVERRIDE_BY_CONFIG = {
     "CHAT_X_OFFSET": "Adjust horizontal position of the in-game chat.",
     "CHAT_Y_OFFSET": "Adjust vertical position of the in-game chat.",
     "ENABLE_CHAT": "Show the in-game chat panel.",
-    "ENABLE_IMAGES_IN_CHAT": "Render image URLs as images.",
+    "ENABLE_IMAGES_IN_CHAT": "Preview direct Postimages image links in chat.",
     "HITMARKERS_RUNTIME": "Toggle the hitmarkers when attacking enemies.",
     "MINIMAL_MINIMAP": "Cleans up visuals of the minimap significantly to reduce clutter.",
     "MINIMAP_FLIP": "Rotates the static minimap 180 degrees.",

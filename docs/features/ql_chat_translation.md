@@ -34,16 +34,18 @@ the helper available and unavailable.
 
 ## Independent chat consumers
 
-`ql_chat_images` owns image children for whole-message image URLs within the
-native chat input length limit. Enabling Images in Chat allows automatic
-requests to the wsrv.nl image proxy for matching URLs posted by other players.
+`ql_chat_images` accepts whole-message HTTPS direct raster image links from
+Postimages on the exact host `i.postimg.cc`. It requests the image directly
+because wsrv.nl blocks this host. Once Panorama accepts the image request, the
+image takes the source label's place in the chat bubble.
 It shares only the native label selector with translation. Private channels follow both
 native top-bar teams and bottom chat, bound their message records and retry
 late labels or partial writes. Replacement, recycled text, disable and cache
-eviction remove owned images. No factory publishes lifetime closures or caches
-through the shared namespace or `State`. Native text/visibility and parent
-styles remain readable through unavailable image requests; actual proxy loading
-and native composition require client checks.
+eviction remove owned images and restore source label visibility. No factory
+publishes lifetime closures or caches through the shared namespace or `State`.
+The native URL remains visible when dispatch fails synchronously. Panorama
+does not expose a verified completion signal for these image requests. Verify
+proxy loading and bubble layout in the client.
 
 `ql_chat_geometry` is the sole native chat geometry/visibility writer. It
 remains alive while chat is hidden, applies accepted settings immediately,

@@ -596,6 +596,7 @@
     "Remind when small camps, boxes, and statues are spawning.": "Remind when small camps, boxes, and statues are spawning.",
     "Remind when walker resistance is reduced.": "Remind when walker resistance is reduced.",
     "Render image URLs as images.": "Render image URLs as images.",
+    "Preview direct Postimages image links in chat.": "Preview direct Postimages image links in chat.",
     "Replaces quickbuy with the Enhanced Quickbuy standalone layout and queue summaries.": "Replaces quickbuy with the Enhanced Quickbuy standalone layout and queue summaries.",
     "Reposition": "Reposition",
     "Request a community preset": "Request a community preset",

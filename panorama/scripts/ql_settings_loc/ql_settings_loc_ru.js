@@ -596,6 +596,7 @@
     "Remind when small camps, boxes, and statues are spawning.": "Напоминайте, когда появляются небольшие лагеря, ящики и статуи.",
     "Remind when walker resistance is reduced.": "Напомните, когда сопротивление Шагохода снизится.",
     "Render image URLs as images.": "Отображение URL-адресов изображений как изображений.",
+    "Preview direct Postimages image links in chat.": "Показывает картинки по прямым ссылкам Postimages, отправленным в чат.",
     "Replaces quickbuy with the Enhanced Quickbuy standalone layout and queue summaries.": "Заменяет быструю покупку автономным макетом Enhanced Quickbuy и сводками очереди.",
     "Reposition": "Переместить",
     "Request a community preset": "Запросить пресет сообщества",

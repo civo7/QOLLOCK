@@ -1,10 +1,11 @@
-// OWNS: URL image children in native chat messages; private source generations and bounded caches.
-// DOES NOT OWN: Chat geometry, native message text/visibility or image-load completion.
+// OWNS: URL image children and temporary suppression of their source labels.
 // Sources: hud.xml, citadel_hud_top_bar_chat.xml and chat.xml.
 (() => {
     "use strict";
-    const ID = "ql_chat_images", MAX_MESSAGES = 80, MAX_URL_LENGTH = 1024;
-    const URL_PATTERN = /^https?:\/\/\S+\.(?:png|jpg|jpeg|webp|gif)(?:\?\S*)?$/i;
+    const ID = "ql_chat_images", MAX_MESSAGES = 80;
+    const POSTIMAGES_IMAGE = /^https:\/\/i\.postimg\.cc\/[a-z0-9]{1,32}\/(?:[a-z0-9._~-]|%20){1,240}\.(?:png|jpe?g|webp|gif)$/i;
+    const IMAGE_STYLES = { maxWidth: "150px", maxHeight: "150px" };
+    const HIDDEN_LABEL = { visibility: "collapse" };
     QOL.core.FeatureRegistry.register({
         id: ID, enableKey: "ENABLE_IMAGES_IN_CHAT", enabledByDefault: false,
         settings: [{ key: "ENABLE_IMAGES_IN_CHAT", type: "toggle" }],
@@ -22,15 +23,9 @@
                 for (let depth = 0; depth < 64 && P.isAlive(panel); depth++, panel = parent(panel)) if (panel === owner) return true;
                 return false;
             }
-            function imageModel(text, bottom) {
-                if (text.length > MAX_URL_LENGTH || !URL_PATTERN.test(text)) return null;
-                let encoded;
-                try { encoded = encodeURIComponent(text); } catch (_) { return null; }
-                return { url: "https://wsrv.nl/?url=" + encoded + "&w=150&h=150&fit=inside",
-                    styles: { maxWidth: "150px", maxHeight: "150px", margin: bottom ? "4px 4px 4px 4px" : "8px 8px 8px 8px" } };
-            }
             function retireImage(record) {
                 if (P.isAlive(record.image)) { P.setVisible(record.image, false); P.delete(record.image); }
+                if (record.labelStyle) { record.labelStyle.clear(); record.labelStyle = null; }
                 record.image = null; record.signature = null; record.requested = null;
             }
             function releaseChannel(source) {
@@ -43,23 +38,34 @@
             }
             function render(record) {
                 const host = parent(record.label);
-                if (!record.model || !P.isAlive(host)) { retireImage(record); return true; }
+                if (!record.url || !P.isAlive(host)) { retireImage(record); return true; }
                 if (P.isAlive(record.image) && parent(record.image) !== host) retireImage(record);
                 if (!P.isAlive(record.image)) {
-                    record.image = P.create("Image", host, "InjectedChatImage_" + U.PerfNowMs() + "_" + (++imageSerial));
+                    record.image = P.create("Image", host, "InjectedChatImage_" + U.PerfNowMs() + "_" + (++imageSerial),
+                        { scaling: "stretch-to-fit-preserve-aspect", hittest: false });
                     record.signature = null; record.requested = null;
                     if (!P.isAlive(record.image)) return false;
                     P.setVisible(record.image, false);
                 }
-                P.setClass(record.image, "InjectedChatImage", true);
-                record.signature = P.syncStyles(record.image, record.model.styles, record.signature).sig;
+                record.signature = P.syncStyles(record.image, IMAGE_STYLES, record.signature).sig;
                 if (record.signature === null) return false;
-                if (record.requested !== record.model.url) {
-                    record.image.SetImage(record.model.url); record.requested = record.model.url;
+                if (record.requested !== record.url) {
+                    if (record.image.SetImage(record.url) === false) return false;
+                    record.requested = record.url;
                 }
-                if (record.image.visible !== true) P.setVisible(record.image, true);
-                // No verified generic load-completion callback exists. Native
-                // source text stays readable while the engine requests the image.
+                // SetImage dispatch is the last available signal for remote images.
+                if (record.image.visible !== true) {
+                    P.setVisible(record.image, true);
+                    if (record.image.visible !== true) {
+                        record.labelStyle?.clear();
+                        return false;
+                    }
+                }
+                if (!record.labelStyle) record.labelStyle = P.createNativeStyleOwner({ preserveStyles: ["visibility"] });
+                if (!record.labelStyle.apply(record.label, HIDDEN_LABEL)) {
+                    P.setVisible(record.image, false);
+                    return false;
+                }
                 return true;
             }
             function process(source) {
@@ -74,12 +80,13 @@
                     const label = findLabel(message), text = P.isAlive(label) ? String(label.text || "").trim() : "";
                     let record = source.records.get(message);
                     if (!record) {
-                        record = { message, label: null, text: null, model: null, image: null, signature: null, requested: null };
+                        record = { label: null, text: null, url: null, image: null, labelStyle: null, signature: null, requested: null };
                         source.records.set(message, record);
                     }
                     if (label !== record.label || text !== record.text) {
                         changed = true;
-                        retireImage(record); record.label = label; record.text = text; record.model = imageModel(text, source.bottom);
+                        retireImage(record); record.label = label; record.text = text;
+                        record.url = POSTIMAGES_IMAGE.test(text) ? text : null;
                     }
                     if (!render(record)) succeeded = false;
                 }
@@ -91,8 +98,8 @@
                     if (!P.isAlive(message) || !message.BHasClass("ChatMessage") || !belongs(message, source.container)) {
                         retireImage(record); source.records.delete(message); source.nextScan = 0;
                     } else if (record.label && (!P.isAlive(record.label) || !belongs(record.label, message))) {
-                        retireImage(record); record.label = null; record.text = null; record.model = null; source.nextScan = 0;
-                    } else if (record.model && (!P.isAlive(record.image) || parent(record.image) !== parent(record.label))) {
+                        retireImage(record); record.label = null; record.text = null; record.url = null; source.nextScan = 0;
+                    } else if (record.url && (!P.isAlive(record.image) || parent(record.image) !== parent(record.label))) {
                         retireImage(record); source.nextScan = 0;
                     }
                 }
