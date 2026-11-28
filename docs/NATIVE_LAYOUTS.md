@@ -17,7 +17,8 @@ prove that a removed override is safe.
 An earlier byte-identical hero-testing override and its inactive
 `ql_hero_testing.js` extension were retired. The current override preserves
 the native testing controls and adds QOLLOCK sandbox controls using native
-callbacks. `hero_testing_menu.css` and HUD settings extend visibility and placement.
+callbacks. `hero_testing_menu.css` opens the controls in the hideout practice
+area by default and collapses them there when **Testing Tools** is off.
 
 The party XML formerly existed only to append a placement stylesheet. Its native
 hierarchy, bindings and callbacks were unchanged. The game layout already loads
@@ -96,7 +97,7 @@ to reduce the file count.
 Retiring an override takes effect after the maintainer rebuilds and repacks.
 The full builder prunes outputs without source files. After a maintainer build,
 verify the native bot drills, QOLLOCK sandbox additions, practice-area visibility
-and force/hide settings in the client. Offline gates cover source loading,
+with **Testing Tools** off and on in the client. Offline gates cover source loading,
 existing CSS contracts and API usage.
 
 Whole-HUD profiling replays an explicit captured hierarchy; it no longer composes

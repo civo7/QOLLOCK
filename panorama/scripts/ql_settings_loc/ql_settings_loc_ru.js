@@ -660,6 +660,7 @@
     "Show Speed": "Показывать скорость",
     "Show Support": "Поддержать разработчика",
     "Show Testing Tools": "Показывать инструменты",
+    "Show testing tools in the hideout practice area.": "Показывает инструменты тестирования в тренировочной зоне хайдаута.",
     "Show Text": "Показать текст",
     "Show the estimated time for unsecured souls to dissapear.": "Показывает примерное время до исчезновения ненадёжных душ.",
     "Show the in-game chat panel.": "Показывает игровой чат.",

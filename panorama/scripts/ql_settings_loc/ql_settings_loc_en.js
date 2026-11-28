@@ -660,6 +660,7 @@
     "Show Speed": "Show Speed",
     "Show Support": "Show Support",
     "Show Testing Tools": "Show Testing Tools",
+    "Show testing tools in the hideout practice area.": "Show testing tools in the hideout practice area.",
     "Show Text": "Show Text",
     "Show the estimated time for unsecured souls to dissapear.": "Show the estimated time for unsecured souls to dissapear.",
     "Show the in-game chat panel.": "Show the in-game chat panel.",

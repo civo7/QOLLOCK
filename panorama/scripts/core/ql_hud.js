@@ -583,7 +583,7 @@
         ["ql_nicknames", { ENABLE_NICKNAMES: 0 }],
         ["ql_minimap_runtime", { MINIMAL_MINIMAP: 0, ENABLE_MINIMAP_ELEVATION_MARKERS: 0 }],
         ["ql_ui_controls", { SUPPORT_16_10: 0, SUPPORT_4_3: 0, ENABLE_HUD_SHIFT: 0,
-            ENABLE_CENTER_ESC: 0, ENABLE_CENTER_FRIENDS_LIST: 0, ENABLE_FORCE_TESTING_TOOLS: 0,
+            ENABLE_CENTER_ESC: 0, ENABLE_CENTER_FRIENDS_LIST: 0,
             ENABLE_HIDE_TESTING_TOOLS: 0, ENABLE_HIDE_BEHAVIOR_SUMMARY: 0, ENABLE_LEGACY_COOLDOWNS: 0 }]
     ];
     const presentationConfig = cfg => {
@@ -614,7 +614,6 @@
             ? QOL.utils.IsCfgEnabled(cfg, "ENABLE_RED_DIAMOND")
             : (Number(cfg?.ENABLE_RED_DIAMOND) === 1);
         const hideTestingTools = Number(cfg?.ENABLE_HIDE_TESTING_TOOLS) === 1;
-        const forceShowTestingTools = Number(cfg?.ENABLE_FORCE_TESTING_TOOLS) === 1 && !hideTestingTools;
         const healthbarType = (typeof QOL !== "undefined" && QOL.normalizeHealthbarTypeValue)
             ? QOL.normalizeHealthbarTypeValue(cfg?.HEALTHBAR_TYPE)
             : (Math.round(Number(cfg?.HEALTHBAR_TYPE)) || 0);
@@ -663,7 +662,6 @@
             cfg?.ENABLE_LEGACY_COOLDOWNS,
             cfg?.ENABLE_MINIMALISTIC_PAUSE,
             hideTestingTools ? 1 : 0,
-            forceShowTestingTools ? 1 : 0,
             cfg?.ENABLE_SPECIALS,
             cfg?.ENABLE_HERO_SCENE_PANEL,
             cfg?.ENABLE_HIDE_FAILED_HINT,
@@ -758,7 +756,6 @@
                 ["center_friends_list_active", Number(cfg?.ENABLE_CENTER_FRIENDS_LIST) === 1],
                 ["legacy_cooldowns_active", legacyCooldownsEnabled],
                 ["minimal_pause_active", Number(cfg?.ENABLE_MINIMALISTIC_PAUSE) === 1],
-                ["force_testing_tools_active", forceShowTestingTools],
                 ["hide_testing_tools_active", hideTestingTools],
                 ["specials_active", cfg?.ENABLE_SPECIALS === 1],
                 ["hero_scene_panel_visible", cfg?.ENABLE_HERO_SCENE_PANEL === 1],

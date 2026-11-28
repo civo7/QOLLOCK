@@ -5,10 +5,14 @@
     y: 75px;
 }
 
-/* The native menu deliberately collapses in the hideout even when the engine's
-   hero-testing class is active. QOLLOCK exposes the testing controls there when
-   the user enables the corresponding convar. */
+/* The native menu collapses in the hideout even with hero testing active.
+   QOLLOCK opens it in the practice area unless Testing Tools is off. */
 .connectedToHeroTesting.connectedToHideout:not(.InHideout) .hud_hero_testing_root
 {
     visibility: visible;
+}
+
+.connectedToHeroTesting.connectedToHideout.hide_testing_tools_active .hud_hero_testing_root
+{
+    visibility: collapse;
 }
