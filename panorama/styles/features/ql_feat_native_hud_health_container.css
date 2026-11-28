@@ -777,14 +777,12 @@
 	vertical-align: center;
 }
 
-.combat_indicator_active #HealthRegenAndTotal .healthRegenLabel,
-#HealthRegenAndTotal.combat_indicator_active .healthRegenLabel
+.combat_indicator_active #HealthRegenAndTotal .healthRegenLabel
 {
 	color: #fa6969;
 }
 
-.combat_indicator_active #HealthRegenAndTotal .healtRegenArrows,
-#HealthRegenAndTotal.combat_indicator_active .healtRegenArrows
+.combat_indicator_active #HealthRegenAndTotal .healtRegenArrows
 {
 	wash-color: #fa6969;
 }

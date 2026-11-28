@@ -103,8 +103,15 @@ test("steady warning colors avoid RGB formatting while threshold changes and pul
     const format = env.Q.utils.ToRgbString;
     let formats = 0;
     env.Q.utils.ToRgbString = rgb => { formats++; return format(rgb); };
+    const core = self.container.GetParent().GetParent(), find = core.FindChild;
+    let ownerLookups = 0;
+    core.FindChild = function (id) {
+        if (id === "gameplay_hud" || id === "TopBar") ownerLookups++;
+        return find.call(this, id);
+    };
     env.clock.advance(1000);
     assert.equal(formats, 0, "fixed colors are prepared once instead of formatted for every panel and tick");
+    assert.ok(ownerLookups > 0 && ownerLookups <= 4, "attached owners rediscover ordering independently of live health sampling");
     self.currentLabel.text = "900"; enemy.fill.style.clip = "rect(10%,100%,100%,0%)";
     env.clock.advance(300);
     assert.equal(self.fill.style.washColor, "rgb(255, 255, 255)");

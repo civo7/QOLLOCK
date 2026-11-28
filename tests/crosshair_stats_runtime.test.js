@@ -197,11 +197,11 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
     const hud = createCrosshairHud();
     const { $, QOL: Q } = hud.sandbox.global;
     const source = $.CreatePanel("Panel", hud.core, "hudActivePlayerStats");
-    addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
+    const fire = addModifier($, nativeOwners($, source).weapon, "fireRateContainer", { number: "+10", postfix: "%", classes: ["shouldShow", "isPositive"] });
     enableActiveStats(Q); hud.clock.advance(300);
     const overlay = hud.root.FindChildTraverse("QOLCrosshairStatsOverlay");
     const find = overlay.FindChild;
-    let individualLookups = 0, overlayLookups = 0, contentReads = 0, childLookups = 0, siblingSnapshots = 0;
+    let individualLookups = 0, overlayLookups = 0, sourceLookups = 0, childLookups = 0, siblingSnapshots = 0;
     const children = overlay.Children.bind(overlay);
     overlay.Children = () => { siblingSnapshots++; return children(); };
     for (const ownedRow of overlay.Children()) {
@@ -211,36 +211,39 @@ test("crosshair reconciles row siblings in one pass and replaces a moved owned r
             return findChild.call(this, id);
         };
     }
+    siblingSnapshots = 0;
     const findOverlay = hud.gameplay.FindChild, findSource = hud.core.FindChild;
     hud.gameplay.FindChild = function (id) {
         if (id === "QOLCrosshairStatsOverlay") overlayLookups++;
         return findOverlay.call(this, id);
     };
     hud.core.FindChild = function (id) {
-        if (id === "hudActivePlayerStats") contentReads++;
+        if (id === "hudActivePlayerStats") sourceLookups++;
         return findSource.call(this, id);
     };
     overlay.FindChild = function (id) {
         if (id.startsWith("QOLCrosshairStatRow_")) individualLookups++;
         return find.call(this, id);
     };
+    fire.FindChildrenWithClassTraverse("statNumber")[0].text = "+11";
     hud.clock.advance(500);
     assert.equal(individualLookups, 0, "row construction must not search the same sibling list once per stat");
-    assert.ok(contentReads > 0, "the normal live update path was exercised");
     assert.equal(childLookups, 0, "the ownership sweep already validates stable icon/value handles");
     assert.equal(overlayLookups, 0, "stable ownership keeps the overlay lookup out of the live update");
-    assert.ok(siblingSnapshots > 0 && siblingSnapshots < contentReads, "periodic order checks are separated from live content updates");
+    assert.ok(sourceLookups <= 1, "the attached native source only needs periodic order checks");
+    assert.ok(siblingSnapshots > 0 && siblingSnapshots <= 2, "the sibling snapshot is periodic");
+    assert.equal(value(hud.root, "fireRate").text, "+11%", "live updates reuse the verified source");
     const old = row(hud.root, "fireRate");
     old.SetParent($.CreatePanel("Panel", null, "RetiredRows"));
     hud.clock.advance(200);
     assert.equal(old.IsValid(), false);
     assert.notEqual(row(hud.root, "fireRate"), old);
-    assert.equal(value(hud.root, "fireRate").text, "+10%");
+    assert.equal(value(hud.root, "fireRate").text, "+11%");
     overlay.SetParent($.CreatePanel("Panel", null, "RetiredOverlay"));
     hud.clock.advance(200);
     assert.equal(overlay.IsValid(), false, "the owned tree retires a moved overlay without an extra lookup");
     assert.notEqual(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay"), overlay);
-    assert.equal(value(hud.root, "fireRate").text, "+10%", "the replacement receives the current native content");
+    assert.equal(value(hud.root, "fireRate").text, "+11%", "the replacement receives the current native content");
     Q.core.FeatureRegistry.disable("ql_crosshair_stats"); hud.clock.advance(20);
     assert.equal(hud.root.FindChildTraverse("QOLCrosshairStatsOverlay"), null);
     assert.deepEqual(hud.clock.errors, []);

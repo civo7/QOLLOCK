@@ -192,32 +192,33 @@
 
     // Native hud.css gates. InHideout is area-specific; connectedToHideout
     // remains set in the combat room and must not suppress this predicate.
-    const isGameplayHudShown = (root) => {
+    const findShownGameplayHud = (root) => {
         try {
             const hud = findHud(root);
-            if (!isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return false;
+            if (!isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return null;
             let joined = false;
             let ancestor = hud;
             for (let depth = 0; isAlive(ancestor) && depth < 64; depth++) {
-                if (isPanelSuppressedMaybe(ancestor) || ancestor.style?.visibility === "collapse" || ancestor.BHasClass("HudHiddenPanel")) return false;
+                if (isPanelSuppressedMaybe(ancestor) || ancestor.style?.visibility === "collapse" || ancestor.BHasClass("HudHiddenPanel")) return null;
                 if (["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame"]
-                    .some(cls => ancestor.BHasClass(cls))) return false;
+                    .some(cls => ancestor.BHasClass(cls))) return null;
                 if (ancestor.BHasClass("joined_team")) joined = true;
                 ancestor = ancestor.GetParent();
             }
-            if (ancestor || !joined) return false;
+            if (ancestor || !joined) return null;
             const core = _panelHelpers.findChildByClass(hud, "HudCore");
             const panel = _panelHelpers.findChild(core, PANEL_ID_GAMEPLAY_HUD);
-            if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return false;
+            if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return null;
             let current = panel;
             for (let depth = 0; isAlive(current) && depth < 64; depth++) {
-                if (current === hud) return true;
-                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return false;
+                if (current === hud) return panel;
+                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return null;
                 current = current.GetParent();
             }
         } catch (_) { /* native handles can disappear during transitions */ }
-        return false;
+        return null;
     };
+    const isGameplayHudShown = root => findShownGameplayHud(root) !== null;
 
     const isHudVisibleForTopBarRuntime = (root, topBar) => {
         if (!root) return true;
@@ -888,6 +889,7 @@
         getHighestRejuvChargeTokenOnPanel,
         isHudVisibleForTopBarRuntime,
         isGameplayHudShown,
+        findShownGameplayHud,
         isColorWarningEnabled,
         updateReloadCircleExceptionState,
         resolvePassiveCooldownMode,

@@ -18,9 +18,9 @@ function fixture(id) {
     const retired = add(null, "RetiredNative");
     function native() {
         if (id === "ql_combat_indicator") {
-            const core = add(e.root, "", "HudCore"), gp = add(core, "gameplay_hud");
-            const target = add(gp, "health_and_abilities_container"); e.root.AddClass("InCombat");
-            return { scope: core, target };
+            const hud = add(null, "Hud", "InCombat", "CitadelHud");
+            e.doc.root = hud;
+            return { scope: hud, target: hud };
         }
         const core = add(e.root, "", "HudCore"), scope = add(core, "TopBar");
         const { fill } = topbarHealthSlot($, scope, "enemy", "rect(50%, 100%, 100%, 0%)");

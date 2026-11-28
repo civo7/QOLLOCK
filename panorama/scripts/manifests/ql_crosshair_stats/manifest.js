@@ -78,6 +78,7 @@
             let sourceScopes = {}, discoveryNextMs = {};
             let scopeParents = {}, scopeNextMs = {};
             const state = { sourcePanel: null, sourceContainers: {}, sourceValueRefs: {} };
+            let nextSourceCheck = 0;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -119,8 +120,10 @@
                 return false;
             }
 
-            function readSource(core) {
+            function readSource(core, now) {
+                if (now < nextSourceCheck && _isDirectChild(state.sourcePanel, core, SOURCE_PANEL_ID)) return state.sourcePanel;
                 const source = P.findChild(core, SOURCE_PANEL_ID);
+                nextSourceCheck = now + DISCOVERY_RETRY_MS;
                 if (source !== state.sourcePanel) {
                     _resetDiscovery();
                     state.sourcePanel = source;
@@ -288,9 +291,8 @@
                 return complete;
             }
 
-            function ensureOverlay(core, content) {
+            function ensureOverlay(parent, content) {
                 const completeTree = sweepOverlay();
-                const parent = P.findChild(core, "gameplay_hud");
                 if (!_isAlive(parent)) { removeOverlay(); return false; }
                 if (overlayParent !== parent) {
                     removeOverlay();
@@ -333,8 +335,7 @@
                 return complete;
             }
 
-            function readContent(source) {
-                const now = Date.now();
+            function readContent(source, now) {
                 if (source) _refreshSourceOwners(state, source, now);
                 const content = new Map();
                 for (const def of STAT_DEFS) {
@@ -380,14 +381,16 @@
                 if (!_isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { removeOverlay(); return; }
                 if (!model.enabled) { removeOverlay(); return; }
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
-                if (QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root) ||
-                    (!preview && !QOL.core.hud.isGameplayHudShown(root))) {
+                const hidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
+                const gameplay = !hidden && !preview ? QOL.core.hud.findShownGameplayHud(root) : null;
+                if (hidden || (!preview && !gameplay)) {
                     sweepOverlay();
                     hideOverlay();
                     return;
                 }
-                const core = P.findChildByClass(root, "HudCore");
-                const content = readContent(readSource(core));
+                const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
+                const now = Date.now();
+                const content = readContent(readSource(core, now), now);
                 if (preview && !content.size) {
                     // Keep the real owned row tree editable when the hero has
                     // no active modifiers. No native value or filter is changed.
@@ -395,12 +398,14 @@
                     content.set(key, { text: "--", negative: false, neutral: true });
                 }
                 if (!content.size && !_isAlive(overlay)) return;
-                if (!ensureOverlay(core, content)) { hideOverlay(); return; }
+                const parent = gameplay || P.findChild(core, "gameplay_hud");
+                if (!ensureOverlay(parent, content)) { hideOverlay(); return; }
                 render(content);
             }
 
             function refreshSettings() {
                 model = readModel();
+                nextSourceCheck = 0;
                 discoveryNextMs = {}; scopeNextMs = {};
                 update();
             }

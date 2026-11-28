@@ -12,6 +12,7 @@ Provides Deadlock-specific HUD element discovery, match mode detection (Hideout,
 - `findHud(preferredRoot)`: Resolves and returns the main `#Hud` panel (delegates to `QOL.core.panel.findHud`).
 - `isInHideout(root)`: Checks if player is in sandbox/testing/hideout mode (`connectedToHideout` / `InHideout` classes).
 - `isGameplayHudShown(root)`: Reports native combat-HUD presentation evidence; requires a real Hud, joined-team state and a visible native `gameplay_hud` ancestry.
+- `findShownGameplayHud(root)`: Returns the same gate's resolved `gameplay_hud` panel, or null when presentation is unavailable. Consumers that render there can reuse the checked panel in the same update.
 - `isStreetBrawl(root)`: Checks current HUD/ancestor mode classes and the native HudCore gameplay/TopBar evidence. The round counter stays scoped to TopBar; missing or replaced owners never trigger whole-HUD discovery.
 - `isClassActive(className)`: Checks the HUD root, native `gameplay_hud` and abilities container for a class token.
 - `applyRootClasses(root, config, timestamp, hideoutConnected)`: Synchronizes feature CSS classes onto the root container based on the complete active configuration and live HUD evidence.
@@ -30,8 +31,9 @@ current supplied HUD instead of inheriting an older live context's cache.
 Core reads `gInCombat` from the HUD listener, its owner and the native game
 announcements, plus the shop's `inCombat` class. The current shop alert and older
 root signals remain compatibility sources.
-`ql_combat_indicator` owns healthbar/root indicator classes and recovery
-history. The former text readout is retired; historical settings slots remain
+`ql_combat_indicator` owns the current HUD's indicator classes and recovery
+history. The native health styles select descendant regen elements from that
+state. The former text readout is retired; historical settings slots remain
 readable and export their defaults without recreating a runtime owner. Reload-circle exception evidence
 also follows the current native progress source. The former unconsumed legacy
 cooldown attribute writer is removed; working root CSS settings remain.
@@ -96,11 +98,10 @@ explicitly hidden/transparent native panels or ancestors. Unset inline opacity
 does not establish transparency. This is observed presentation state, not
 computed CSS visibility or local-player identity.
 
-The helper reads current ancestor state rather than retaining an ancestor list.
-Its native panel cache is rebound after destruction, reparenting or a changed
-Hud. Missing native gameplay panels are retried at the discovery interval in
-source. Crosshair stats uses this gate before source discovery/value reads;
-its scoped `InHideout` row CSS also suppresses presentation between ticks.
+The helper reads current ancestor state and resolves the gameplay panel each
+time. Crosshair stats reuses that verified panel for placement and selects
+Active Player Stats under its current HudCore. Its scoped `InHideout` row CSS
+also suppresses presentation between ticks.
 
 ## Engine Reality Note
 - Many in-game panels are created dynamically at runtime by C++ code. The HUD root undergoes structural changes during match phase transitions (draft, spawn, hideout, game active). Always use `findHud()` or cache panel references with `isPanelAlive()` validation.

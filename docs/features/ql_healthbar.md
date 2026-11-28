@@ -48,6 +48,9 @@ its owner and the native game announcements. It also recognizes the shop's
 native `inCombat` class and retains its own recovery interval. The former text
 combat-status overlay is retired; its saved keys remain import/export compatible
 but have no runtime or Customize owner.
+The indicator owns its two classes on the current HUD. The native health and
+health-container styles apply the regen colors to descendant panels, so a
+replacement healthbar inherits the current indicator state on arrival.
 
 Self warnings follow the current health container's shipped canvas or captured
 native `HealthBarContent` owners directly. Number labels come from the immediate

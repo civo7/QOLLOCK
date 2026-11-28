@@ -26,17 +26,17 @@ test("combat evidence reads the global native signal without a shop and follows 
     listener.AddClass("gInCombat");
     assert.equal(env.Q.core.hud.isCombatSignalActive(env.root), true);
     env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
-    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     listener.SetParent(env.add(null, "RetiredListener"));
     const next = env.add(native.core, "QOLCombatStateListener", "GlobalClassListener");
     assert.equal(env.Q.core.hud.isCombatSignalActive(env.root), false);
     env.clock.advance(3500);
-    assert.equal(native.health.BHasClass("combat_indicator_active"), false);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), false);
     next.AddClass("gInCombat"); env.clock.advance(300);
-    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
     env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
-    assert.equal(native.health.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
     assert.deepEqual(env.clock.errors, []);
 });
@@ -57,39 +57,43 @@ test("combat follows the native announcements and shop classes without a visible
     const announcements = env.add(native.gameplay, "CitadelHudGameAnnouncements", "CitadelHudGameAnnouncements");
     announcements.AddClass("gInCombat");
     env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
-    assert.equal(native.bars.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     announcements.RemoveClass("gInCombat");
     native.shop.AddClass("inCombat"); env.clock.advance(3500);
-    assert.equal(native.bars.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     native.shop.RemoveClass("inCombat"); env.clock.advance(3500);
-    assert.equal(native.bars.BHasClass("combat_indicator_active"), false);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), false);
     env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
 });
 
-test("combat indicator owns independent recovery and releases living old healthbar targets", () => {
+test("combat recovery remains on the current Hud while native healthbars are replaced", () => {
     const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), first = env.tree();
     first.alert.AddClass("Visible"); env.Q.core.FeatureRegistry.enable("ql_combat_indicator");
-    for (const panel of [env.root, first.gameplay, first.health, first.content, first.total, first.bars]) assert.equal(panel.BHasClass("combat_indicator_active"), true);
+    assert.equal(env.root.BHasClass("combat_indicator_active"), true);
     first.core.SetParent(env.add(null, "RetiredHudCore")); const next = env.tree();
-    env.clock.advance(300); assert.equal(next.health.BHasClass("combat_indicator_active"), true, "same-HUD recovery remains active");
-    for (const panel of [first.gameplay, first.health, first.content, first.total, first.bars]) {
-        assert.equal(panel.IsValid(), true); assert.equal(panel.BHasClass("combat_indicator_enabled"), false); assert.equal(panel.BHasClass("combat_indicator_active"), false);
+    env.clock.advance(300); assert.equal(env.root.BHasClass("combat_indicator_active"), true, "same-HUD recovery remains active");
+    for (const { gameplay, health, content, total, bars } of [first, next]) {
+        for (const panel of [gameplay, health, content, total, bars]) {
+            assert.equal(panel.IsValid(), true);
+            assert.equal(panel.BHasClass("combat_indicator_enabled"), false);
+            assert.equal(panel.BHasClass("combat_indicator_active"), false);
+        }
     }
     env.Q.core.FeatureRegistry.disable("ql_combat_indicator");
-    for (const panel of [env.root, next.gameplay, next.health, next.content, next.total, next.bars]) assert.equal(panel.BHasClass("combat_indicator_enabled"), false);
-    env.clock.advance(300); assert.equal(next.health.BHasClass("combat_indicator_active"), false);
+    assert.equal(env.root.BHasClass("combat_indicator_enabled"), false);
+    env.clock.advance(300); assert.equal(env.root.BHasClass("combat_indicator_active"), false);
     assert.equal(env.Q.core.Scheduler.getWorkSnapshot().some(owner => owner.id === "ql_combat_indicator"), false); assert.deepEqual(env.clock.errors, []);
 });
 
 test("combat indicator retries partial native class writes and resets recovery for a new live Hud", () => {
     const env = setup({ ENABLE_COMBAT_INDICATOR: 1 }), first = env.tree(); first.alert.AddClass("Visible");
-    const set = first.health.SetHasClass.bind(first.health); let reject = true;
-    first.health.SetHasClass = (name, value) => { if (name === "combat_indicator_active" && reject) throw Error("modeled class rejection"); set(name, value); };
-    env.Q.core.FeatureRegistry.enable("ql_combat_indicator"); assert.equal(first.health.BHasClass("combat_indicator_active"), false);
-    reject = false; env.clock.advance(300); assert.equal(first.health.BHasClass("combat_indicator_active"), true);
-    env.doc.root = env.add(null, "Hud", "CitadelHud"); const next = env.tree(); env.clock.advance(300);
-    assert.equal(next.health.BHasClass("combat_indicator_enabled"), true); assert.equal(next.health.BHasClass("combat_indicator_active"), false);
-    assert.equal(first.health.BHasClass("combat_indicator_enabled"), false);
+    const set = env.root.SetHasClass.bind(env.root); let reject = true;
+    env.root.SetHasClass = (name, value) => { if (name === "combat_indicator_active" && reject) throw Error("modeled class rejection"); set(name, value); };
+    env.Q.core.FeatureRegistry.enable("ql_combat_indicator"); assert.equal(env.root.BHasClass("combat_indicator_active"), false);
+    reject = false; env.clock.advance(300); assert.equal(env.root.BHasClass("combat_indicator_active"), true);
+    const next = env.add(null, "Hud", "CitadelHud"); env.doc.root = next; env.tree(); env.clock.advance(300);
+    assert.equal(next.BHasClass("combat_indicator_enabled"), true); assert.equal(next.BHasClass("combat_indicator_active"), false);
+    assert.equal(env.root.BHasClass("combat_indicator_enabled"), false);
     env.Q.core.FeatureRegistry.disable("ql_combat_indicator"); assert.deepEqual(env.clock.errors, []);
 });
 

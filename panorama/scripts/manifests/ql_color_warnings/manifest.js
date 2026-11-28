@@ -50,16 +50,30 @@
             release() { owner.clear(); }
         };
     };
+    const OWNER_ORDER_CHECK_MS = 500;
+    const bindChild = id => {
+        let panel = null, nextOrderCheck = 0;
+        return (owner, now, force) => {
+            if (!owner) { panel = null; return null; }
+            if (force || now >= nextOrderCheck || !P.isAlive(panel) || panel.GetParent() !== owner || panel.id !== id) {
+                panel = P.findChild(owner, id);
+                nextOrderCheck = now + OWNER_ORDER_CHECK_MS;
+            }
+            return panel;
+        };
+    };
     const createSelfWarnings = () => {
         const pulse = createPulse(), presentation = createPresentation();
+        const gameplay = bindChild("gameplay_hud"), health = bindChild("health_and_abilities_container");
         let container = null;
         const release = () => {
             presentation.release();
             pulse.reset();
             container = null;
+            gameplay(null); health(null);
         };
-        const readSources = core => {
-            const current = P.findChild(P.findChild(core, "gameplay_hud"), "health_and_abilities_container");
+        const readSources = (core, now, force) => {
+            const current = health(gameplay(core, now, force), now, force);
             if (current !== container) {
                 presentation.release();
                 pulse.reset();
@@ -77,20 +91,20 @@
             const bars = P.findChild(content, "hud_health_bars");
             const border = P.findChildByClass(P.findChildByClass(bars, "health_bar_line"), "health_bar_border");
             const bar = P.findChild(border, "health_bar");
-            return { currentHealth, totalHealth, bars, bar, fill: P.findChild(bar, "health_bar_Left") };
+            return { currentHealth, totalHealth, bar, fill: P.findChild(bar, "health_bar_Left") };
         };
         const readPercent = sources => {
             const current = parseInt(P.readTextDeep(sources.currentHealth, 0).replace(/[^0-9]/g, ""), 10);
             const total = parseInt(P.readTextDeep(sources.totalHealth, 0).replace(/[^0-9]/g, ""), 10);
             if (Number.isFinite(current) && Number.isFinite(total) && total > 0) return current / total * 100;
-            const progress = P.isAlive(sources.fill) ? sources.fill.GetParent() : null;
+            const progress = P.isAlive(sources.fill) ? sources.bar : null;
             const value = Number(progress?.value), max = Number(progress?.max);
             return Number.isFinite(value) && Number.isFinite(max) && max > 0 ? value / max * 100 : NaN;
         };
         return {
-            update(core, model) {
+            update(core, model, now, force) {
                 if (!model.enabled) { release(); return; }
-                const sources = readSources(core);
+                const sources = readSources(core, now, force);
                 const percent = sources ? readPercent(sources) : NaN;
                 if (!Number.isFinite(percent)) { presentation.release(); return; }
                 if (model.warnings[0] && percent <= thresholds[0]) pulse.advance();
@@ -108,9 +122,14 @@
     // Native top-bar player XML and the November 27 Debugger show a full-size
     // masked panel. The native clip removes the missing health from the top.
     const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%\s*\)$/;
-    const readTopbarPercent = fill => {
-        const match = healthClip.exec(fill.style.clip);
-        return match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
+    const readTopbarPercent = entry => {
+        const clip = entry.fill.style.clip;
+        if (entry.clip !== clip) {
+            const match = healthClip.exec(clip);
+            entry.clip = clip;
+            entry.percent = match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
+        }
+        return entry.percent;
     };
     const teamIds = ["TeamFriendly", "TeamEnemy"];
     const rosterOf = team => P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
@@ -125,7 +144,7 @@
         for (const slot of roster.Children()) {
             if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer") continue;
             const fill = resolveFill(slot);
-            if (fill) entries.push({ slot, fill });
+            if (fill) entries.push({ slot, fill, clip: undefined, percent: NaN });
         }
         return entries;
     };
@@ -143,6 +162,7 @@
     };
     const createTopbarWarnings = () => {
         const presentation = createPresentation();
+        const top = bindChild("TopBar"), teamContainer = bindChild("TeamsContainer");
         const pulses = { enemy: createPulse(), ally: createPulse() };
         const rosters = new Map();
         const release = () => {
@@ -150,11 +170,12 @@
             pulses.enemy.reset();
             pulses.ally.reset();
             rosters.clear();
+            top(null); teamContainer(null);
         };
         return {
             update(core, model, now, force) {
                 if (!model.enemy.enabled && !model.ally.enabled) { release(); return; }
-                const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
+                const teams = teamContainer(top(core, now, force), now, force);
                 const values = { enemy: [], ally: [] };
                 for (const id of teamIds) {
                     const team = P.findChild(teams, id);
@@ -170,9 +191,9 @@
                         binding = { roster, entries, nextScan: now + (entries.length ? 1200 : 2000) };
                         rosters.set(id, binding);
                     }
-                    for (const { fill } of binding.entries) {
-                        const percent = readTopbarPercent(fill);
-                        if (Number.isFinite(percent)) values[name].push({ panel: fill, percent });
+                    for (const entry of binding.entries) {
+                        const percent = readTopbarPercent(entry);
+                        if (Number.isFinite(percent)) values[name].push({ panel: entry.fill, percent });
                     }
                 }
                 const desired = new Map();
@@ -201,8 +222,9 @@
                 const hud = P.findHud($.GetContextPanel());
                 if (!model || !P.isAlive(hud)) { self.release(); topbar.release(); return; }
                 const core = P.findChildByClass(hud, "HudCore");
-                self.update(core, model.self);
-                topbar.update(core, model, U.PerfNowMs(), force);
+                const now = U.PerfNowMs();
+                self.update(core, model.self, now, force);
+                topbar.update(core, model, now, force);
             };
             const refresh = () => { model = readModel(ctx.config.view()); update(true); };
             return {
