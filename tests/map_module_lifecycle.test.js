@@ -571,6 +571,7 @@ test("objective timers rebind individual living labels and native anchors, and d
 
 function directTimer(e) {
     e.Q.core.App.shutdown();
+    e.clock.advance(1);
     e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1 });
     const config = { view: () => e.Q.core.ConfigStore.view("ql_minimap_timers") };
     const create = () => e.Q.core.FeatureRegistry.getManifest("ql_minimap_timers").create({ events: e.Q.core.EventBus, id: "ql_minimap_timers", config });
@@ -1044,6 +1045,7 @@ test("compass layout and tick writes retry and follow a replaced overlay parent"
 
 test("map modules bound absent native discovery and recover when sources mount", () => {
     const e = fixture({ boot: false });
+    e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 0, ENABLE_MINIMAP_REJUV_TIMER: 0 });
     for (const id of e.Q.core.FeatureRegistry.getEnabledIds()) if (id !== "ql_minimap_runtime") e.Q.core.FeatureRegistry.disable(id);
     e.host.DeleteAsync(0); e.clock.advance(1);
     const original = e.root.FindChildTraverse;

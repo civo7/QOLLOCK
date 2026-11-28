@@ -49,6 +49,11 @@ test("shop placement uses fixed docking and clipping even at default geometry", 
     const stats = ruleBody(shop, nav + " > #TestPanel");
     assert.match(stats, /ignore-parent-flow:\s*true;/);
     assert.match(stats, /horizontal-align:\s*left;/);
+    assert.match(stats, /\bx:\s*65px;/);
+    assert.match(stats, /\by:\s*1px;/);
+    const purchases = ruleBody(shop, "CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel");
+    assert.match(purchases, /\bx:\s*45px;/);
+    assert.match(purchases, /\by:\s*81px;/);
     assert.match(ruleBody(base, "#RecentPurchasesPanel"), /ignore-parent-flow:\s*true;/);
     assert.match(ruleBody(shop, ".AspectRatio16x10 #NavPanel"), /width:\s*650px;/);
     assert.match(ruleBody(base, ".AspectRatio21x9 #Shop"), /max-width:\s*1700px;/);

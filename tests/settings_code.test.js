@@ -71,7 +71,11 @@ const withChecksum = bytes => {
 
 test("production clipboard export is short and decodes the complete supplied configuration", () => {
     const { global: g, hud } = load();
-    const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges };
+    // Keep the same timer values as the published size sample.
+    const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges,
+        ENABLE_MINIMAP_REJUV_TIMER: 0, ENABLE_MINIMAP_BUFF_TIMER: 0,
+        MINIMAP_MID_BOSS_X_OFFSET: 0, MINIMAP_MID_BOSS_Y_OFFSET: 0,
+        MINIMAP_BUFF_X_OFFSET: 0, MINIMAP_BUFF_Y_OFFSET: 0 };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
     assert.match(code, /^\[QOL-4-1-1\]:[A-Za-z0-9_-]+$/);
     assert.ok(code.length <= 120, `Expected <=120 characters, received ${code.length}`);
@@ -82,6 +86,10 @@ test("production clipboard export is short and decodes the complete supplied con
     const frozenPayload = g.QOL.persistence.fromBase64Url(frozenCode.split(":")[1]);
     const frozenConfig = { ...config, ENABLE_SHOP_RECENT_PURCHASES: 0, ENABLE_SHOP_STATS: 0,
         RECENT_PURCHASES_PANEL_X_OFFSET: 0, RECENT_PURCHASES_PANEL_Y_OFFSET: 0 };
+    // Timer geometry was appended after this snapshot's dictionary prefix.
+    for (const key of ["MINIMAP_MID_BOSS_X_OFFSET", "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_X_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
+        frozenConfig[key] = g.QOL_DEFAULT_CONFIG[key];
+    }
     assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...plain(g.QOL.persistence.deserializeSettings(frozenPayload)) }, frozenConfig,
         "previously published IDs and reference values must never change");
 });
@@ -177,7 +185,8 @@ test("published branch and JSON codes import, and Copy exports their settings in
     const expectedPreset = { ...installed.candidateConfig, ENABLE_UNSPENT_SOULS: 0 };
     // Omitted fields in a built-in preset inherit current defaults. The old
     // clipboard snapshot carries the original dictionary values for them.
-    for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET"]) {
+    for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET",
+        "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
         expectedPreset[key] = g.QOL_DEFAULT_CONFIG[key];
     }
     assert.deepEqual(plain(g.MOD_CONFIG), expectedPreset);

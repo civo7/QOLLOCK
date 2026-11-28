@@ -21,6 +21,9 @@ CitadelHudHeroShop > #Shop > #NavPanel > #TestPanel
     ignore-parent-flow: true;
     horizontal-align: left;
     vertical-align: top;
+    /* Zero code offsets fall back to this position, including saved profiles. */
+    x: 65px;
+    y: 1px;
 }
 
 CitadelHudHeroShop #RecentPurchasesPanel
@@ -333,6 +336,9 @@ CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel
 	opacity: 1;
 	margin-left: 20px;
 	ui-scale: 130%;
+	/* The shop's right inset puts its left-aligned navigation offscreen at 16:9. */
+	x: 45px;
+	y: 81px;
 	opacity-brush: gradient(linear, 0% 100%, 0% 100%, from(#ffffff), to(#ffffff00));
 	margin-top: 0px;
 	margin-bottom: 400px;

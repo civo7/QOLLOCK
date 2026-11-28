@@ -293,6 +293,7 @@ test("ql_minimap_timers hides bridge buff timer when powerup rune is spawned on 
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
 
     const root = hud.root;
     const persp = minimapHost($, root);
@@ -359,6 +360,7 @@ test("ql_minimap_timers ordinary plates retain Peer insets when either timer is 
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
 
     const root = hud.root;
     const persp = minimapHost($, root);
@@ -514,6 +516,7 @@ test("ql_minimap_timers maintains calibrated base coordinates across minimap sca
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
 
     const root = hud.root;
     const persp = minimapHost($, root);

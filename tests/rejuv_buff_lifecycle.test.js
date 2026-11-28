@@ -10,6 +10,7 @@ function createCaptureHarness() {
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
 
     const topBar = $.CreatePanel("Panel", hudCore($, hud.root), "TopBar");
     const gameTime = gameClock($, topBar);

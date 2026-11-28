@@ -35,7 +35,6 @@ function timerFixture() {
     const viewport = add(host, "minimap_container");
     const native = add(viewport, "HudMinimapContainer");
     const renderer = add(native, "hud_minimap");
-    Object.assign(g.MOD_CONFIG, { ENABLE_MINIMAP_REJUV_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER: 1 });
     g.SaveAndSync(); e.clock.advance(1200);
     const find = id => e.em.FindChildTraverse(id) || e.hud.root.FindChildTraverse(id);
     const click = id => { assert.ok(find(id), id); find(id)._fire("onactivate"); };
@@ -47,11 +46,13 @@ function timerFixture() {
 test("timer placement keeps fixed insets and uses independent offsets in every mode", () => {
     const e = timerFixture();
     const rejuv = e.find("QOLMinimapRejuvTimer");
+    assert.equal(rejuv.style.x, "32px"); assert.equal(rejuv.style.y, "3px");
     assert.equal(rejuv.style.horizontalAlign, "right");
     assert.equal(rejuv.style.marginRight, "103px");
     assert.equal(rejuv.style.marginBottom, "58px");
     assert.equal(rejuv.style.width, "100px");
     const buff = e.find("QOLMinimapBuffTimer");
+    assert.equal(buff.style.x, "-23px"); assert.equal(buff.style.y, "3px");
     assert.equal(buff.style.horizontalAlign, "left");
     assert.equal(buff.style.marginLeft, "60px");
     assert.equal(buff.style.marginBottom, "58px");
@@ -98,6 +99,8 @@ test("free timer placement releases native clipping classes on reset, disable an
     const host = e.viewport.GetParent();
     const free = "QOLFreeMinimapTimers";
     const update = patch => { Object.assign(e.g.MOD_CONFIG, patch); e.g.SaveAndSync(); e.clock.advance(800); };
+    assert.equal(e.viewport.BHasClass(free), true);
+    update({ MINIMAP_MID_BOSS_X_OFFSET: 0, MINIMAP_MID_BOSS_Y_OFFSET: 0, MINIMAP_BUFF_X_OFFSET: 0, MINIMAP_BUFF_Y_OFFSET: 0 });
     assert.equal(e.viewport.BHasClass(free), false);
     update({ MINIMAP_MID_BOSS_X_OFFSET: -2000 });
     assert.equal(e.viewport.BHasClass(free), true); assert.equal(host.BHasClass(free), true);
@@ -116,9 +119,9 @@ test("free timer placement releases native clipping classes on reset, disable an
 });
 
 test("timer sliders, Reset and history survive lost layout and allow a new drag after recovery", () => {
-    for (const [id, prefix, panelId] of [
-        ["midBossTimer", "MINIMAP_MID_BOSS_", "QOLMinimapRejuvTimer"],
-        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer"]
+    for (const [id, prefix, panelId, defaultX] of [
+        ["midBossTimer", "MINIMAP_MID_BOSS_", "QOLMinimapRejuvTimer", 32],
+        ["buffTimer", "MINIMAP_BUFF_", "QOLMinimapBuffTimer", -23]
     ]) {
         const e = timerFixture(), Q = e.g.QOL;
         const target = e.find(panelId), key = prefix + "X_OFFSET";
@@ -139,11 +142,11 @@ test("timer sliders, Reset and history survive lost layout and allow a new drag 
         assert.equal(target.style.x, "-100px");
         assert.equal(e.find("QOLCustomizeReset").enabled, true);
         e.click("QOLCustomizeReset"); e.clock.advance(500);
-        assert.equal(target.style.x, "0px"); assert.equal(slider.value, 0);
+        assert.equal(target.style.x, defaultX + "px"); assert.equal(slider.value, defaultX);
         e.click("QOLCustomizeUndo"); e.clock.advance(500);
         assert.equal(target.style.x, "-100px");
         e.click("QOLCustomizeRedo"); e.clock.advance(500);
-        assert.equal(target.style.x, "0px");
+        assert.equal(target.style.x, defaultX + "px");
         target.actuallayoutwidth = 100; e.clock.advance(500);
         const frame = e.find("QOLCustomizeFrame_" + id);
         assert.equal(frame.visible, true);
@@ -152,11 +155,11 @@ test("timer sliders, Reset and history survive lost layout and allow a new drag 
         assert.ok(proxy, id + " permits a fresh drag after Reset");
         e.g.GameUI.GetCursorPosition = () => [1625, 807]; e.clock.advance(50);
         drag.end(e, frame, proxy); e.clock.advance(500);
-        assert.equal(target.style.x, "-25px"); assert.equal(target.style.y, "-10px");
+        assert.equal(target.style.x, (defaultX - 25) + "px"); assert.equal(target.style.y, "-7px");
         assert.equal(e.find("QOLCustomizeReset").enabled, true);
         e.click("QOLCustomizeCancel"); e.clock.advance(800);
-        assert.equal(target.style.x, "0px"); assert.equal(target.style.y, "0px");
-        assert.equal(e.g.MOD_CONFIG[key], 0, "recovery and Cancel preserve canonical settings");
+        assert.equal(target.style.x, defaultX + "px"); assert.equal(target.style.y, "3px");
+        assert.equal(e.g.MOD_CONFIG[key], defaultX, "recovery and Cancel preserve canonical settings");
         assert.deepEqual(e.doc.eventErrors, []); assert.deepEqual(e.clock.errors, []);
     }
 });

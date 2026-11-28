@@ -48,8 +48,10 @@
 
             function readSettings() {
                 const cfg = ctx.config.view();
+                const showCapture = Number(cfg.ENABLE_REJUV_HUD) === 1 || Number(cfg.ENABLE_BUFF_HUD) === 1;
                 return {
-                    enabled: ["ENABLE_REJUV_HUD", "ENABLE_BUFF_HUD", "ENABLE_MINIMAP_REJUV_TIMER"].some(key => Number(cfg[key]) === 1)
+                    showCapture,
+                    enabled: showCapture || Number(cfg.ENABLE_MINIMAP_REJUV_TIMER) === 1
                 };
             }
 
@@ -213,6 +215,12 @@
                 warning(rejuvHUD, model.rejuvRemaining);
                 if (model.white) { P.setClass(rejuvHUD, "red", true); P.setClass(rejuvHUD, "yellow", false); }
                 warning(resolveOutput("buffHUD", top), model.bridgeRemaining);
+                if (!settings.showCapture) {
+                    releaseOutput("capture", outputs.get("capture"));
+                    outputs.delete("capture");
+                    outputs.delete("captureTime");
+                    return;
+                }
                 const capture = resolveOutput("capture", top);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
                 P.setClass(capture, "pop-in", model.captureMode === "hide");

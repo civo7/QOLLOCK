@@ -447,6 +447,7 @@ test("rejuv readouts follow shipped owners and ignore same-ID panels in another 
 test("rejuv publishes scalar phase state for the minimap-only consumer and resets at match transitions", () => {
     const env = fixture();
     const { top, gameTime } = addTopbar(env);
+    const capture = env.add(top, "RejuvBuff");
     env.config({ ENABLE_REJUV_HUD: 0, ENABLE_BUFF_HUD: 0, ENABLE_MINIMAP_REJUV_TIMER: 1 });
     env.hud.clock.advance(400);
     assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_rejuv_hud"), true);
@@ -459,6 +460,7 @@ test("rejuv publishes scalar phase state for the minimap-only consumer and reset
     env.hud.clock.advance(600);
     assert.equal(env.Q.state.rejuvState.spawnWaiting, false);
     assert.equal(env.Q.state.rejuvState.counter, 420);
+    assert.equal(capture.style.opacity, undefined, "the minimap timer does not own the top-bar capture readout");
     assert.deepEqual(Object.keys(env.Q.state.rejuvState).sort(), ["counter", "running", "spawnWaiting"]);
     env.hud.root.AddClass("InHideout");
     env.hud.clock.advance(300);

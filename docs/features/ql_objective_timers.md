@@ -11,6 +11,7 @@ reads the phase display from this snapshot and owns its own panels and geometry.
 It must not mutate the snapshot or retain the producer's native handles.
 The minimap rejuvenator toggle also enables the producer when its HUD toggles
 are off; root presentation classes govern those HUD panels independently.
+The top-bar capture readout is rendered only while a top-bar timer is enabled.
 Hideout, Street Brawl, disable and a new match reset the published phase.
 Rejuvenator and buff readouts follow the shipped direct-child paths under the
 current TopBar. Missing parents or labels wait for that local subtree; similarly

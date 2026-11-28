@@ -69,6 +69,17 @@ test("shop Customize moves and scales each surface without switching the shared 
     const main = add(shop, "MainPanel"), stats = add(nav, "TestPanel"), purchases = add(nav, "RecentPurchasesPanel");
     add(stats, "HeroStatsWeapon"); add(purchases, "RecentPurchasesContainer");
     e.hud.root.AddClass("gShopOpen");
+    const persistence = Q.core.persistence;
+    persistence.writeStorageConfigRawToUi(persistence.getUIRoot(), e.global.WrapConfigForStorage({
+        ...e.global.MOD_CONFIG, SHOP_STATS_X_OFFSET: 0, SHOP_STATS_Y_OFFSET: 0,
+        RECENT_PURCHASES_PANEL_X_OFFSET: 0, RECENT_PURCHASES_PANEL_Y_OFFSET: 0
+    }));
+    e.global.SyncConfigFromStorage(); e.clock.advance(800);
+    for (const panel of [stats, purchases]) {
+        // The simulator does not apply CSS. Saved zeros must leave its anchor in control.
+        assert.equal(panel.style.x, undefined);
+        assert.equal(panel.style.y, undefined);
+    }
     assert.equal(Q.ui.customize.start(null, { elementId: "shop" }), true);
     const find = id => e.em.FindChildTraverse(id);
     const select = id => find("QOLCustomizeSelect_" + id)._fire("onactivate");
@@ -77,8 +88,8 @@ test("shop Customize moves and scales each surface without switching the shared 
         input.text = String(value); input._fire("oninputsubmit");
     };
     select("recentPurchases");
-    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_X_OFFSET").text, "45");
-    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_Y_OFFSET").text, "-81");
+    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_X_OFFSET").text, "0");
+    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_Y_OFFSET").text, "0");
     e.clock.advance(1200);
     const geometry = panel => [panel.style.x, panel.style.y, panel.style.uiScale, panel.style.ignoreParentFlow];
     const layout = () => [e.hud.root.BHasClass("qol_free_shop_placement"), ...[shop, nav].map(geometry)];

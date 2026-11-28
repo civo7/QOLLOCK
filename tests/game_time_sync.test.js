@@ -10,6 +10,7 @@ test("buff, minimap and Rift countdowns update on the same observed game second"
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
     const top = $.CreatePanel("Panel", core, "TopBar");
     $.CreatePanel("Panel", top, "").AddClass("TeamNetworth");
