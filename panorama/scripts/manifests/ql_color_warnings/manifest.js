@@ -248,7 +248,7 @@
             const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
             for (const id of teamIds) {
                 const roster = rosterOf(P.findChild(teams, id));
-                if (roster && rosterFills(roster).some(({ fill }) => Number.isFinite(readTopbarPercent(fill)))) {
+                if (roster && rosterFills(roster).some(entry => Number.isFinite(readTopbarPercent(entry)))) {
                     return { passed: true, name: "Top-bar health clip found", message: "",
                         assertions: [{ passed: true, name: "Native roster fill has a readable health clip" }] };
                 }

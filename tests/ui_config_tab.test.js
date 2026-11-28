@@ -69,6 +69,9 @@ function createTestEnvironment() {
                 },
             },
             ui: {
+                theme: {
+                    FormatSettingsText: (text) => text,
+                },
                 window: {
                     registerTabRenderer: (name, fn) => {
                         registeredTabName = name;
@@ -281,5 +284,35 @@ test("ui/config_tab: renderConfigTab creates cards for General, Export, and Impo
 
     const toolsCard = list.FindChildTraverse("ConfigCardContentTools");
     assert.strictEqual(toolsCard, null, "ConfigCardContentTools must be removed from Config tab");
+
+    const rowsText = [];
+    const walk = (p) => {
+        if (p.text) rowsText.push(p.text);
+        if (p.Children) for (const c of p.Children()) walk(c);
+    };
+    walk(gameCard);
+    assert.ok(rowsText.includes("Statlocker"), "Statlocker toggle must be rendered in ConfigCardGameInterface");
+});
+
+test("ui/config_tab: valid import resets error color on ConfigImportHeader", () => {
+    const { sandbox, doc } = createTestEnvironment();
+    const origTryImport = sandbox.QOL.ui.modal.tryApplyImportStringWithDiagnostics;
+    sandbox.QOL.ui.modal.tryApplyImportStringWithDiagnostics = () => {
+        throw new Error("invalid");
+    };
+    const list = doc.create("Panel", { id: "SettingsList" });
+    sandbox.QOL.ui.configTab.render(list);
+    const importCard = list.FindChildTraverse("ConfigCardImport");
+    const importHeader = importCard.Children()[0].Children()[0];
+    const importEntry = list.FindChildTraverse("ConfigImportTextEntry");
+    const applyBtn = list.FindChildTraverse("ConfigApplyBtn");
+    importEntry.text = "bad";
+    applyBtn.activate();
+    assert.strictEqual(importHeader.style.color, "#ff4d4d");
+
+    sandbox.QOL.ui.modal.tryApplyImportStringWithDiagnostics = origTryImport;
+    importEntry.text = "[QOL-4-0-0]:valid";
+    applyBtn.activate();
+    assert.strictEqual(importHeader.style.color, null);
 });
 

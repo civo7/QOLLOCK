@@ -501,7 +501,7 @@ module.exports = [
     // Shipped Panorama scripts (core, manifests, features, infrastructure)
     {
         files: ["panorama/scripts/**/*.js"],
-        ignores: ["panorama/scripts/tools/qollock_smoke_test.js"],
+        ignores: ["panorama/scripts/tools/**"],
         languageOptions: {
             ecmaVersion: 2021,
             sourceType: "script",
@@ -552,7 +552,7 @@ module.exports = [
         languageOptions: {
             ecmaVersion: 2021,
             sourceType: "commonjs",
-            globals: Object.assign({}, SHARED_GLOBALS, NODE_GLOBALS, PANORAMA_GLOBALS, QOLLOCK_GLOBALS),
+            globals: Object.assign({}, SHARED_GLOBALS, NODE_GLOBALS),
         },
         rules: { ...BUG_RULES, ...MODERN_DECLARATION_RULES },
     },

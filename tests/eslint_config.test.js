@@ -80,6 +80,8 @@ test("ESLint: globals and module syntax stay in their owning contexts", async ()
         ["GetSettingsLanguage();", contexts[0]],
         ["require('node:fs');", contexts[7]],
         ["process.exit(1);", contexts[8]],
+        ["$.Msg('example');", contexts[4]],
+        ["$.Msg('example');", contexts[6]],
         ["$.Msg('example');", contexts[8]],
     ]) {
         assert.ok((await errors(source, filePath)).some(message => message.ruleId === "no-undef"), filePath);

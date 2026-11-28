@@ -200,8 +200,8 @@
         if (typeof syncFn === "function") syncFn();
         // The HUD's revision poll owns ConfigAdapter and feature lifecycle
         // updates. Avoid separately applying a partially synchronized config.
-        if (Q.core?.eventBus && typeof Q.core.eventBus.emit === "function") {
-            Q.core.eventBus.emit("config:loaded", { config: parsed, raw: normalizedRaw });
+        if (Q.core?.EventBus && typeof Q.core.EventBus.emit === "function") {
+            Q.core.EventBus.emit("config:loaded", { config: parsed, raw: normalizedRaw });
         }
         _log(`loadSettings completed (${data.length} characters).`);
         return { ok: true, applied: true, raw: normalizedRaw, config: parsed };

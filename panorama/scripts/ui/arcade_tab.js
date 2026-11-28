@@ -150,7 +150,7 @@
                 : "Play When On Death Enabled";
 
             const syncVisual = () => {
-                if (!onDeathBtn || !onDeathBtn.IsValid || !onDeathBtn.IsValid()) return;
+                if (!onDeathBtn || !onDeathBtn.IsValid || !onDeathBtn.IsValid()) return false;
                 const val = (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG)
                     ? (Number(globalThis.MOD_CONFIG[onDeathKey]) === 1)
                     : false;
@@ -158,6 +158,7 @@
                 onDeathBtn.SetHasClass("selected", val);
                 onDeathBtn.SetHasClass("IsSelected", val);
                 onDeathBtn.SetHasClass("Active", val);
+                return true;
             };
             syncVisual();
 
@@ -175,9 +176,13 @@
                 if (typeof globalThis.gArcadeOnDeathSyncFns !== "undefined" && Array.isArray(globalThis.gArcadeOnDeathSyncFns)) {
                     for (let i = globalThis.gArcadeOnDeathSyncFns.length - 1; i >= 0; i--) {
                         const fn = globalThis.gArcadeOnDeathSyncFns[i];
-                        if (typeof fn === "function") {
-                            try { fn(); } catch (_) {}
+                        let keep = true;
+                        if (typeof fn !== "function") {
+                            keep = false;
+                        } else {
+                            try { keep = (fn() !== false); } catch (_) { keep = false; }
                         }
+                        if (!keep) globalThis.gArcadeOnDeathSyncFns.splice(i, 1);
                     }
                 }
             });

@@ -424,6 +424,7 @@
                                 setLocalizedConfigFeedbackMessage("Import: refreshing UI...", "info", 0);
                                 if (isAlive(importHeader)) {
                                     importHeader.text = localize("Import Settings", true);
+                                    if (importHeader.style) importHeader.style.color = null;
                                 }
                                 applyBtn.RemoveClass("FailureState");
                                 applyBtn.AddClass("SuccessState");
@@ -511,6 +512,7 @@
             createRow(cardSystem, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
             createRow(cardSystem, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
             createRow(cardSystem, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
+            createRow(cardSystem, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
         }
     };
 

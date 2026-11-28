@@ -1649,13 +1649,17 @@
                     return;
                 }
                 input.RemoveClass("Invalid");
-                modCfg[configId] = commitValue(rawVal);
-                syncSlider(modCfg[configId]);
-                input.text = formatSliderInputValue(modCfg[configId]);
-                input.RemoveClass("ValueSavedFlash");
-                input.AddClass("ValueSavedFlash");
-                markConfigDirty();
-                refreshRowChangedState();
+                const nextVal = commitValue(rawVal);
+                const changed = nextVal !== modCfg[configId];
+                modCfg[configId] = nextVal;
+                syncSlider(nextVal);
+                input.text = formatSliderInputValue(nextVal);
+                if (changed) {
+                    input.RemoveClass("ValueSavedFlash");
+                    input.AddClass("ValueSavedFlash");
+                    markConfigDirty();
+                    refreshRowChangedState();
+                }
             };
             input.SetPanelEvent("oninputsubmit", submitSliderInput);
             input.SetPanelEvent("onblur", submitSliderInput);

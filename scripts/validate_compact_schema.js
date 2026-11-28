@@ -617,13 +617,9 @@ function main() {
     );
     installLegacyEncoder(settingsContext);
     installLegacyEncoder(coreContext);
-    const mirrorSettingsContext = null; // mirror not available
-    const mirrorCoreContext = null; // mirror not available
 
     const settingsExports = getValue(settingsContext, "globalThis.__schemaGuardExports");
     const coreExports = getValue(coreContext, "globalThis.__schemaGuardExports");
-    const mirrorSettingsExports = null; // mirror not available
-    const mirrorCoreExports = null; // mirror not available
     const defaultConfig = JSON.parse(JSON.stringify(settingsExports.defaultConfig));
     const presets = JSON.parse(JSON.stringify(settingsExports.presets));
     const sharedSemver = settingsExports.sharedSemver;
@@ -640,9 +636,6 @@ function main() {
     if (!community319Import || community319Import.ok !== true || !community319Import.parsedConfig) {
         fail("Current settings failed to import known 3.1.9 community string");
     }
-    const mirrorDefaultConfig = null; const hasMirror = false; // mirror not available
-    const mirrorSettingsRegistry = null; // mirror not available
-    const mirrorCoreRegistry = null; // mirror not available
 
     if (sharedSemver !== settingsLatestSemver) {
         fail(`Shared schema semver ${sharedSemver} does not match settings latest ${settingsLatestSemver}`);
@@ -860,97 +853,7 @@ function main() {
         "RECENT_PURCHASES_QUICK_OPACITY",
         "RECENT_PURCHASES_PANEL_OPACITY"
     ];
-    if (hasMirror) {
-    if (hasMirror) {
-    const releaseCompatSemvers = ["2.3.2", "2.3.5"];
-    for (const semver of releaseCompatSemvers) {
-        const settingsReleaseSchema = mirrorSettingsRegistry[semver] && mirrorSettingsRegistry[semver].schema;
-        const coreReleaseSchema = mirrorCoreRegistry[semver] && mirrorCoreRegistry[semver].schema;
-        if (!settingsReleaseSchema || !coreReleaseSchema) {
-            fail(`Release baseline missing schema for ${semver}`);
-        }
-        const currentSettingsDiff = compareSchemas(settingsRegistry[semver].schema, settingsReleaseSchema);
-        if (currentSettingsDiff) {
-            fail(`Settings ${semver} drifted from release baseline: ${currentSettingsDiff}`);
-        }
-        const currentCoreDiff = compareSchemas(coreRegistry[semver].schema, coreReleaseSchema);
-        if (currentCoreDiff) {
-            fail(`Core ${semver} drifted from release baseline: ${currentCoreDiff}`);
-        }
-    }
-
-    
-}
-if (hasMirror) {
-    const community232String = "[QOL-2-3-2]:AigUSxQjZMhMTkolk6khZCADp4clKBT4Q0MGEIKi4WVkZI5YQjZiCRlkAKBQwAQggwyAjCAcWVoyAicDy8HjgSWWYIklEg8yZwARAAAZZMiQkCGToeQDA0aGJZkE5g";
-    const release232Import = mirrorSettingsExports.tryImport(community232String);
-    const current232Import = settingsExports.tryImport(community232String);
-    if (!release232Import || release232Import.ok !== true || !release232Import.parsedConfig) {
-        fail("Release baseline failed to import known 2.3.2 community string");
-    }
-    if (!current232Import || current232Import.ok !== true || !current232Import.parsedConfig) {
-        fail("Current settings failed to import known 2.3.2 community string");
-    }
-    const release232Schema = mirrorSettingsRegistry["2.3.2"].schema;
-    const release232Decoded = release232Import.parsedConfig;
-    const current232Decoded = current232Import.parsedConfig;
-    const current232Diff = compareDecodedObjectsBySchema(current232Decoded, release232Decoded, release232Schema);
-    if (current232Diff.length > 0) {
-        fail(`2.3.2 community preset decode drift: ${current232Diff[0]}`);
-    }
-
-    
-}
-if (hasMirror) {
-    const release235FixtureConfig = Object.assign({}, mirrorDefaultConfig, {
-        ENABLE_ENEMY_COLORED_HEALTHBAR: 1,
-        ENABLE_ENEMY_COLOR_WARNING_25: 1,
-        ENABLE_ENEMY_COLOR_WARNING_65: 1,
-        ENABLE_ENEMY_COLOR_WARNING_75: 0,
-        DISABLE_PLAYER_NAME_BLUR: 1
-    });
-    const release235Encoded = mirrorSettingsExports.serialize(release235FixtureConfig, "2.3.5");
-    const release235Schema = mirrorSettingsRegistry["2.3.5"].schema;
-    const release235Decoded = mirrorSettingsExports.deserialize(release235Encoded, "2.3.5");
-    const current235Decoded = settingsExports.deserialize(release235Encoded, "2.3.5");
-    const current235Diff = compareDecodedObjectsBySchema(current235Decoded, release235Decoded, release235Schema);
-    if (current235Diff.length > 0) {
-        fail(`2.3.5 release fixture decode drift: ${current235Diff[0]}`);
-    }
-
-    const release235CompassSpeedFixtureConfig = Object.assign({}, mirrorDefaultConfig, {
-        ENABLE_COMPASS: 0,
-        ENABLE_COMPASS_SPEED: 1
-    });
-    const release235CompassSpeedEncoded = mirrorSettingsExports.serialize(release235CompassSpeedFixtureConfig, "2.3.5");
-    const current235CompassSpeedDecoded = settingsExports.deserialize(release235CompassSpeedEncoded, "2.3.5");
-    const current235CompassSpeedCandidate = settingsExports.buildCandidateConfig(
-        current235CompassSpeedDecoded,
-        "2.3.5",
-        defaultConfig
-    ).candidateConfig;
-    if (Number(current235CompassSpeedCandidate.ENABLE_COMPASS_SPEED) !== 0) {
-        fail("2.3.5 compass speed import should not enable standalone speed when compass is off");
-    }
-
-    const current250CompassSpeedConfig = Object.assign({}, defaultConfig, {
-        ENABLE_COMPASS: 0,
-        ENABLE_COMPASS_SPEED: 1
-    });
-    const current250CompassSpeedEncoded = settingsExports.serialize(current250CompassSpeedConfig, "2.5.0");
-    const current250CompassSpeedDecoded = settingsExports.deserialize(current250CompassSpeedEncoded, "2.5.0");
-    const current250CompassSpeedCandidate = settingsExports.buildCandidateConfig(
-        current250CompassSpeedDecoded,
-        "2.5.0",
-        defaultConfig
-    ).candidateConfig;
-    if (Number(current250CompassSpeedCandidate.ENABLE_COMPASS_SPEED) !== 1) {
-        fail("2.5.0 compass speed import should preserve standalone speed");
-    }
-
-    
-}
-const regressionConfig = Object.assign({}, defaultConfig, {
+    const regressionConfig = Object.assign({}, defaultConfig, {
         LANGUAGE: 2,
         ENABLE_CHAT: 0,
         ENABLE_GAME_AUDIO: 0,
@@ -1118,7 +1021,6 @@ const regressionConfig = Object.assign({}, defaultConfig, {
         } catch (_coreWireErr) {}
     }
 
-    } // end hasMirror
     const fuzzResult = runFuzzTests(settingsExports, coreExports, defaultConfig, settingsRegistry, coreRegistry);
     console.log(`[SchemaGuard] OK: ${settingsSemvers.length} schema versions, ${configNames.length} config states, ${fuzzResult.totalTests} fuzz tests validated.`);
 }

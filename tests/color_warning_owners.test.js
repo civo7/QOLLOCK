@@ -321,3 +321,13 @@ test("top-bar color uses the inclusive clip thresholds and releases unreadable o
     assert.equal(fill.style.backgroundColor, "rgb(255, 177, 0)");
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
+
+test("ql_color_warnings manifest test() verifies live top-bar roster fill without throwing", () => {
+    const env = setup({ ENABLE_TOPBAR_ENEMY_HP_WARNING_65: 1 });
+    const manifest = env.Q.core.FeatureRegistry.getManifest("ql_color_warnings");
+    assert.equal(manifest.test(), null);
+    topbarHealth(env, "enemy", 500, 1000);
+    const result = manifest.test();
+    assert.equal(result?.passed, true);
+    assert.deepEqual(env.clock.errors, []);
+});

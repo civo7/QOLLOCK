@@ -1101,15 +1101,7 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"STATS_LIST_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
     {"key":"STATS_LIST_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_presentation_scale"]},
     {"key":"STATS_LIST_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_presentation_scale"]},
-    {"key":"ENABLE_UPDATE_CHECKER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]},
-    {"key":"SHOP_STATS_X_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
-    {"key":"SHOP_STATS_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_heroshop"]},
-    {"key":"SHOP_STATS_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_heroshop"]},
-    {"key":"SHOP_STATS_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_heroshop"]},
-    {"key":"SHOP_QUICKBUY_X_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
-    {"key":"SHOP_QUICKBUY_Y_OFFSET","kind":"number","role":"position","unit":"px","displayFactor":1,"min":-QOL_SETTING_LIMITS.coordinate,"max":QOL_SETTING_LIMITS.coordinate,"step":1,"owners":["ql_presentation_scale"]},
-    {"key":"SHOP_QUICKBUY_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":1,"owners":["ql_presentation_scale"]},
-    {"key":"SHOP_QUICKBUY_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_presentation_scale"]}
+    {"key":"ENABLE_UPDATE_CHECKER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]}
 ];
 
 QOL_CODEC.SerializeSettings = config => WrapConfigForStorage(Object.assign({}, QOL_DEFAULT_CONFIG, QOL_CODEC.ReadSettingsEnvelope(WrapConfigForStorage(config))));
@@ -1158,7 +1150,6 @@ if (typeof QOL_SCHEMA_SEMVER === "string") QOL.schemaSemver = QOL_SCHEMA_SEMVER;
 QOL.settingsFields = QOL_SETTINGS_FIELDS;
 QOL.settingLimits = QOL_SETTING_LIMITS;
 if (typeof QOL_CODEC === "object") QOL.codec = QOL_CODEC;
-if (typeof QOL_DumpDiagnostics === "function") QOL.dumpDiagnostics = QOL_DumpDiagnostics;
 
 
 // Publish namespace to global scope
@@ -1251,6 +1242,7 @@ var QOL_DumpDiagnostics = function() {
     }
     return lines.join("\n");
 };
+if (typeof QOL_DumpDiagnostics === "function") QOL.dumpDiagnostics = QOL_DumpDiagnostics;
 
 var QOL_DEFAULT_CONFIG = {
     QOLLOCK_DEV_CORE_ROOT_TEST_MODE: 0,
