@@ -233,6 +233,7 @@
     margin: 0px 6px;
     padding: 0px 8px;
     background-color: rgba(18, 18, 18, 0.3);
+    border: 1px solid transparent;
     border-radius: 5px;
     transition-property: width, height, margin, margin-left, margin-top, margin-bottom, padding, border-radius, pre-transform-scale2d, brightness;
     transition-duration: 0.12s;
@@ -324,6 +325,7 @@
 
 #QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer:hover
 {
+    border: 1px solid #e2d5bd66;
     pre-transform-scale2d: 1.06;
     brightness: 1.35;
 }

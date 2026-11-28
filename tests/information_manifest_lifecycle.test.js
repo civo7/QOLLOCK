@@ -116,17 +116,23 @@ test("minimap timer clicks send one current value to native team chat and preser
     const chat = env.add(env.core, "Chat");
     const controls = env.add(chat, "ChatControls");
     const input = env.$.CreatePanel("TextEntry", controls, "ChatInput");
-    const target = env.text(controls, "ChatTargetLabel", "#citadel_chat_placeholder");
+    const target = env.text(controls, "ChatTargetLabel", "To (ALL):");
     const sent = [], original = env.$.DispatchEvent;
-    let focus = null;
+    let openedChannel = "ChatTarget_GameAllies";
     env.$.DispatchEvent = (name, ...args) => {
         if (name === "CitadelConCommand" && args[0] === "say_chat_team") {
-            target.text = "#citadel_chat_placeholder";
-            env.$.Schedule(0.14, () => { target.text = "#citadel_chat_placeholder_team"; });
+            chat.RemoveClass("ChatTarget_GameAllies");
+            chat.RemoveClass("ChatTarget_Party");
+            chat.AddClass("ChatTarget_GameAll");
+            const channel = openedChannel;
+            env.$.Schedule(0.14, () => {
+                chat.RemoveClass("ChatTarget_GameAll");
+                chat.AddClass(channel);
+            });
         }
-        if (name === "SetInputFocus") focus = args[0];
         if (name === "CitadelChatInputSubmitted") {
-            assert.equal(focus, input);
+            assert.equal(args[0], input);
+            assert.equal(chat.BHasClass("ChatTarget_GameAllies"), true);
             sent.push(args[0].text);
         }
         return original(name, ...args);
@@ -154,6 +160,12 @@ test("minimap timer clicks send one current value to native team chat and preser
     assert.equal(sent[1], env.$.Localize("#Objective_MidBoss") + " 0:00");
 
     env.hud.clock.advance(1000);
+    target.text = "#citadel_chat_placeholder_team";
+    openedChannel = "ChatTarget_Party";
+    bridge.activate(); env.hud.clock.advance(650);
+    assert.equal(sent.length, 2, "the native party class overrides stale team label text");
+
+    openedChannel = "ChatTarget_GameAllies";
     bridge.activate();
     env.hud.root.AddClass("QOLCustomizeActive"); env.hud.clock.advance(450);
     bridge.activate(); env.hud.clock.advance(100);
