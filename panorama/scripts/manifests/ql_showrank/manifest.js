@@ -41,10 +41,7 @@
             const averageStyles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true });
 
             function parent(panel) { try { return P.isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; } }
-            function belongs(panel, owner) {
-                for (let depth = 0; depth < 80 && P.isAlive(panel); depth++, panel = parent(panel)) if (panel === owner) return true;
-                return false;
-            }
+            const belongs = (panel, owner) => P.isWithin(panel, owner, 80);
             const attr = (panel, key, fallback = "") => U.SafeGetAttribute(panel, key, fallback);
             function writeAttr(panel, key, value) {
                 if (P.isAlive(panel) && attr(panel, key) !== String(value)) panel.SetAttributeString(key, String(value));

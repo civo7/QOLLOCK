@@ -18,11 +18,7 @@
             ];
             let running = false, model = null, root = null, loop = null, imageSerial = 0;
             function parent(panel) { return P.isAlive(panel) ? panel.GetParent() : null; }
-            function belongs(panel, owner) {
-                if (!P.isAlive(owner)) return false;
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++, panel = parent(panel)) if (panel === owner) return true;
-                return false;
-            }
+            const belongs = (panel, owner) => P.isWithin(panel, owner);
             function retireImage(record) {
                 if (P.isAlive(record.image)) { P.setVisible(record.image, false); P.delete(record.image); }
                 if (record.labelStyle) { record.labelStyle.clear(); record.labelStyle = null; }

@@ -14,11 +14,9 @@ tables, CSS values, test history or general verification caveats into it.
 | Reference | Responsibility / boundary |
 | --- | --- |
 | [ql_cast_failed_hint](../../panorama/scripts/manifests/ql_cast_failed_hint/manifest.js) | Hide the native cast-failed hint; key is ENABLE_HIDE_FAILED_HINT. |
-| [ql_mouse_cursor](../../panorama/scripts/manifests/ql_mouse_cursor/manifest.js) | Custom cursor overlay; disabled registration default. Hideout cleanup needs its scheduled callbacks to run. |
 | [ql_statlocker](../../panorama/scripts/manifests/ql_statlocker/manifest.js) | Statlocker profile link buttons and account-ID resolution; not a stat-locking engine. |
 | [ql_nicknames](../../panorama/scripts/manifests/ql_nicknames/manifest.js) | Persistent top-bar nickname visibility through native binding/CSS gates. |
 | [ql_ult_cooldowns](../../panorama/scripts/manifests/ql_ult_cooldowns/manifest.js) | Mirror top-bar ultimate cooldown text; keep source and visible labels distinct. |
-| [ql_unspent](../../panorama/scripts/manifests/ql_unspent/manifest.js) | Intentionally inactive unspent-souls compatibility manifest; do not reactivate as cleanup. |
 | [ql_disabled_abilities](../../panorama/scripts/manifests/ql_disabled_abilities/manifest.js) | Component CSS paints red-cross backgrounds on native `active_toggle` panels, scoped to HUD signature abilities and active items. Native disabled/toggled classes drive presentation without icon discovery, repair observers or ability XML overrides. Toggle borders and cooldown masks retain their native responsibilities. |
 | [ql_hit_marker](../../panorama/scripts/manifests/ql_hit_marker/manifest.js) | Independent normal/critical marker geometry, colors, shadow and glow inside the native gun marker host. Native hit classes and host opacity retain hit timing. Customize uses a temporary sample lease; disable/source replacement restores the native markers. |
 | [ql_ability_icons](../../panorama/scripts/manifests/ql_ability_icons/manifest.js) | Ability simplification, cosmetic borders, suggestions and stack classes. |
@@ -26,7 +24,6 @@ tables, CSS values, test history or general verification caveats into it.
 | [ql_passive_cooldown](../../panorama/scripts/manifests/ql_passive_cooldown/manifest.js) | Passive cooldown mode classes and Basic native-panel layout. |
 | [ql_chat_geometry](../../panorama/scripts/manifests/ql_chat_geometry/manifest.js) | Native chat visibility/offset/scale with independent lifecycle; does not depend on embedding. |
 | [ql_chat_images](../../panorama/scripts/manifests/ql_chat_images/manifest.js) | Preview direct Postimages links in native chat bubbles. |
-| [ql_chat_translate](../../panorama/scripts/manifests/ql_chat_translate/manifest.js) | Account-gated translation experiment; no public `ENABLE_CHAT_TRANSLATE` setting. The optional service is separate. |
 | [ql_lane_with_party](../../panorama/scripts/manifests/ql_lane_with_party/manifest.js) | Automatic party lane preference selection inside the native HUD PopupManager; missing popups never trigger gameplay-tree discovery. Key is ENABLE_LANE_WITH_PARTY. |
 | [ql_ui_controls](../../panorama/scripts/manifests/ql_ui_controls/manifest.js) | Global layout/support classes and UI settings metadata; not the control factory module. |
 | [ql_unsecured_souls_timer](../../panorama/scripts/manifests/ql_unsecured_souls_timer/manifest.js) | Estimated unsecured-souls conversion countdown, separate from the amount overlay. Reads compact or full amounts through native gold-owner breadcrumbs; missing owners remain syncing without a full-HUD compatibility search. Forecasts complete conversion using the extracted `citadel_secure_gold_*` rule and match time, including the shrinking balance and time growth. Counts down between amount updates; gains, source replacement and match-clock resets rebase the forecast. Saved position offsets retain their centered-margin meaning. |
@@ -43,7 +40,6 @@ tables, CSS values, test history or general verification caveats into it.
 | [ql_damage_impact](../../panorama/scripts/manifests/ql_damage_impact/manifest.js) | Native directional damage indicator styling. |
 | [ql_sigflash](../../panorama/scripts/manifests/ql_sigflash/manifest.js) | Flash on pressing an unavailable signature ability; shares `ENABLE_PASSIVE_COOLDOWN` and has no public Sigflash toggle. |
 | [ql_zipboost](../../panorama/scripts/manifests/ql_zipboost/manifest.js) | Zip boost state/countdown; preserve distinction between hint visibility and active boost. Hints stay within the current `gameplay_hud_alive > crosshair > button_hints_container`; effects use the same alive owner's direct `StatusEffects`. Directional/priority placement remains dynamic, and living retired hint/effect components cannot supply evidence. |
-| [ql_spm](../../panorama/scripts/manifests/ql_spm/manifest.js) | Intentionally inactive souls-per-minute compatibility manifest. |
 | [ql_combat_indicator](../../panorama/scripts/manifests/ql_combat_indicator/manifest.js) | Native healthbar/root indicator classes with private recovery history and source retirement. |
 | [ql_heroshop](../../panorama/scripts/manifests/ql_heroshop/manifest.js) | Shop layout, simplification and quickbuy behavior; quickbuy has a special-context companion. |
 | [ql_keyboard](ql_keyboard.md) | Private keyboard/binding overlay generations and reactive geometry/color; native glyphs remain engine-owned. |

@@ -51,6 +51,17 @@
         }
     };
 
+    const isWithin = (panel, owner, maxDepth = 64) => {
+        if (!isPanelAlive(owner)) return false;
+        try {
+            for (let depth = 0; depth < maxDepth && isPanelAlive(panel); depth++) {
+                if (panel === owner) return true;
+                panel = panel.GetParent?.();
+            }
+        } catch (_) {}
+        return false;
+    };
+
     // -- Hud resolution --
     const findHud = preferredRoot => {
         try {
@@ -754,6 +765,7 @@
         clearStyleProperty,
         activate,
         isVisible,
+        isWithin,
         readText,
         readTextDeep,
         readId,

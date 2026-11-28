@@ -241,13 +241,7 @@
                 return next;
             }
 
-            function belongsTo(panel, root) {
-                for (let depth = 0; depth < 32 && _isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent?.();
-                }
-                return false;
-            }
+            const belongsTo = (panel, root) => P.isWithin(panel, root, 32);
 
             function sync(panel, styles) {
                 if (!_isAlive(panel)) return false;

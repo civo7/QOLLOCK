@@ -50,13 +50,7 @@
         for (const name of names) if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
         return parts;
     }
-    function belongsTo(panel, owner) {
-        for (let depth = 0; P.isAlive(panel) && depth < 64; depth++) {
-            if (panel === owner) return true;
-            panel = panel.GetParent();
-        }
-        return false;
-    }
+    const belongsTo = (panel, owner) => P.isWithin(panel, owner);
     function icons() {
         return Q.recentPurchasesIcons || (typeof MOD_ICONS !== "undefined" ? MOD_ICONS : {});
     }

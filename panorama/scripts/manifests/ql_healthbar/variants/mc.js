@@ -72,15 +72,7 @@
             retryMs: 400, ownerPath: ['QOLHealthbarGeometry']
         });
         const IsPanelValid = P.isAlive;
-        function belongs(panel, root) {
-            try {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent();
-                }
-            } catch (_) {}
-            return false;
-        }
+        const belongs = (panel, root) => P.isWithin(panel, root);
 
 
         function ownStyle(panel, property, value) {

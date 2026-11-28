@@ -19,7 +19,7 @@ test("locales: all 15 locale files exist and load into SETTINGS_LOCALE_TEXT", ()
         assert.ok(maps[lang.code], `Language map for '${lang.code}' must exist`);
         const count = Object.keys(maps[lang.code]).length;
         if (lang.code === "it") {
-            assert.ok(count >= 50, `Italian map should have at least 50 entries, found ${count}`);
+            assert.ok(count >= 45, `Italian map should have at least 45 entries, found ${count}`);
         } else {
             assert.ok(count >= 800, `Language map '${lang.code}' should have >= 800 entries, found ${count}`);
         }

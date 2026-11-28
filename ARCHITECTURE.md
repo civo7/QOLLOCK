@@ -161,7 +161,6 @@ are compatibility guards, not evidence that browser APIs are available in HUD.
 | `scripts/` | Node/Python validation, profiling, translation and development tools |
 | `scripts/simulator/`, `tests/` | Offline runtime model, fixtures and regression scenarios |
 | `translations/` | CSV/JSON translation exchange files, not the dictionaries loaded by XML |
-| `tools/local_chat_translation/` | Separate optional Python translation/image helper |
 | `build_mod/` | Maintainer-owned compilation/packaging data and scripts; not agent-run tooling |
 
 In rows with a second abbreviated filename, it is in the same directory as the
@@ -598,13 +597,9 @@ is navigation, not evidence of tested gameplay behavior.
   `State.rejuvState` contract rather than running another timer state machine.
 - **Native HUD styling:** changing a shared parent affects other features.
   Restore only owned overrides and reset per-panel signatures on replacement.
-- **External resources:** rank, chat images, translation and update checks use
+- **External resources:** rank, chat images and update checks use
   their specific transport paths. Do not introduce browser fetch into Panorama
   or promise that a proxy prevents all resource/security failures.
-- **Restricted/experimental code:** `ql_spm` and `ql_unspent` intentionally retain
-  inactive compatibility hooks. Chat translation is account-gated. Do not make
-  them generally available as part of a refactor or infer UI settings that are
-  absent from their manifests/defaults.
 - **Update checker:** `ql_update_checker.js` is settings-side, not a registered
   HUD manifest. Public update markers are independent of package/settings
   versions. Follow the release procedure in [RELEASING.md](docs/RELEASING.md); ordinary
@@ -800,7 +795,6 @@ canonical source rather than copying them into many documents.
 | [FALLOW_SKILL.md](docs/FALLOW_SKILL.md) | Dead-code/clone-tool limitations in script-global Panorama code |
 | [translations/README.md](translations/README.md), [locales README](translations/locales/README.md) | CSV/JSON exchange workflows |
 | [Preset tools](panorama/scripts/tools/presets/README.md) | Historical preset editing utilities; check current script availability |
-| [Local translation helper](tools/local_chat_translation/README.md) | Optional external Python image/translation service |
 
 Historical migration plans and release audits are available in Git history.
 Recorded profiler results describe specific snapshots.

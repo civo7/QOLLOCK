@@ -37,30 +37,6 @@
 	vertical-align: center;
 }
 
-#SettingsWindow .MogTabSiteLink
-{
-	width: fit-children;
-	padding: 0px;
-	margin: 0px;
-	background-color: none;
-	border: 0px solid transparent;
-	box-shadow: none;
-}
-
-#SettingsWindow .MogTabSiteLinkLabel
-{
-	color: #6be8a2;
-	font-size: 13px;
-	font-weight: bold;
-	letter-spacing: 0.4px;
-	text-shadow: 0px 0px 8px rgba(107, 232, 162, 0.26);
-}
-
-#SettingsWindow .MogTabSiteLink:active .MogTabSiteLinkLabel
-{
-	color: #56c98a;
-}
-
 .ConfigTabInstruction
 {
 	margin-bottom: 12px;
@@ -239,28 +215,10 @@
 	img-shadow: 0px 0px 9px rgba(95, 230, 162, 0.58);
 }
 
-#SettingsWindow #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #6be8a2;
-	text-shadow: 0px 0px 8px rgba(107, 232, 162, 0.24);
-}
-
 #SettingsWindow #ConfigCopyBtn:active,
 #SettingsWindow #ConfigApplyBtn:active
 {
 	transform: translateY(1px);
-}
-
-#SettingsWindow .MogTabSiteLinkLabel:not(#MogTabSiteLinkLabel)
-{
-	color: #c1f6d7;
-	text-shadow: none;
-}
-
-#SettingsWindow .MogTabSiteLink:hover .MogTabSiteLinkLabel:not(#MogTabSiteLinkLabel)
-{
-	color: #eef4f6;
-	text-shadow: none;
 }
 
 #SettingsWindow #ConfigCopyBtn
@@ -434,11 +392,6 @@
 	animation-name: none;
 }
 
-#SettingsWindow .MogTabNoteWrap
-{
-	box-shadow: fill rgba(0, 0, 0, 0.28) 0px 10px 24px 0px;
-}
-
 #SettingsWindow #ConfigApplyBtn
 {
 	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 6px 14px 0px;
@@ -480,13 +433,6 @@
 	brightness: 1.0;
 }
 
-#SettingsWindow .MogTabNoteWrap
-{
-	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 24, 25, 0.78) ), to( rgba(12, 12, 13, 0.62) ) );
-	border: 1px solid rgba(220, 225, 220, 0.06);
-	border-radius: 3px;
-}
-
 #SettingsWindow #ConfigApplyBtn
 {
 	border: 1px solid rgba(106, 231, 154, 0.14);
@@ -519,13 +465,6 @@
 {
 	wash-color: #b8eecf;
 	opacity: 1.0;
-}
-
-#SettingsWindow .MogTabSiteLink:hover .MogTabSiteLinkLabel
-{
-	font-family: oracle;
-	color: #e4ebe7;
-	text-shadow: none;
 }
 
 #SettingsWindow .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
@@ -632,41 +571,6 @@
 	wash-color: #008a5a;
 }
 
-#SettingsWindow.SettingsThemeCream #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemeCream #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #9d642c;
-	text-shadow: 0px 0px 7px rgba(157, 100, 44, 0.22);
-}
-
-#SettingsWindow.SettingsThemeKitten #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemeKitten #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #ff9ad6;
-	text-shadow: 0px 0px 8px rgba(255, 154, 214, 0.30);
-}
-
-#SettingsWindow.SettingsThemeEmo #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemeEmo #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #ff3045;
-	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.30);
-}
-
-#SettingsWindow.SettingsThemeOcean #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemeOcean #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #72d7ff;
-	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.28);
-}
-
-#SettingsWindow.SettingsThemePsycho #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemePsycho #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #008a5a;
-	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.16);
-}
-
 #SettingsWindow.SettingsThemeCream .ConfigTabCard
 {
 	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 250, 235, 0.94) ), color-stop( 0.62, rgba(240, 220, 184, 0.88) ), to( rgba(214, 178, 122, 0.82) ) );
@@ -703,8 +607,7 @@
 	flow-children: down;
 }
 
-#SettingsWindow .ConsoleTabNoteTitle,
-#SettingsWindow .MogTabNoteTitle
+#SettingsWindow .ConsoleTabNoteTitle
 {
 	text-align: left;
 	horizontal-align: left;
@@ -718,24 +621,21 @@
 	margin-bottom: 7px;
 }
 
-#SettingsWindow .ConsoleTabNoteList,
-#SettingsWindow .MogTabNoteList
+#SettingsWindow .ConsoleTabNoteList
 {
 	width: 100%;
 	margin-top: 2px;
 	margin-bottom: 0px;
 }
 
-#SettingsWindow .ConsoleTabNoteBullet,
-#SettingsWindow .MogTabNoteBullet
+#SettingsWindow .ConsoleTabNoteBullet
 {
 	min-height: 20px;
 	margin-bottom: 4px;
 	vertical-align: center;
 }
 
-#SettingsWindow .ConsoleTabNoteMarker,
-#SettingsWindow .MogTabNoteMarker
+#SettingsWindow .ConsoleTabNoteMarker
 {
 	width: 5px;
 	min-width: 5px;
@@ -764,98 +664,31 @@
 	text-shadow: none;
 }
 
-#SettingsWindow .MogTabNoteWrap
-{
-	padding: 6px 0px 2px 0px;
-	flow-children: down;
-}
-
-#SettingsWindow .MogTabNoteText
-{
-	width: fill-parent-flow(1.0);
-	margin-top: 0px;
-	margin-bottom: 0px;
-	color: #c6cfd3;
-	font-size: 14px;
-	font-weight: normal;
-	letter-spacing: 0.25px;
-	line-height: 20px;
-	text-align: left;
-	horizontal-align: left;
-	white-space: normal;
-	text-overflow: noclip;
-	text-shadow: none;
-}
-
-#SettingsWindow .MogTabSiteLineContent
-{
-	width: fill-parent-flow(1.0);
-	flow-children: right;
-	vertical-align: top;
-}
-
-#SettingsWindow .MogTabSiteLinkPrefix
-{
-	width: fit-children;
-	margin-right: 5px;
-	font-size: 14px;
-	font-weight: normal;
-	letter-spacing: 0.25px;
-	line-height: 20px;
-	color: #c6cfd3;
-	text-shadow: none;
-}
-
-#SettingsWindow .MogTabSiteLink
-{
-	horizontal-align: left;
-	margin-top: 0px;
-	vertical-align: top;
-}
-
-#SettingsWindow #MogTabSiteLinkLabel
-{
-	font-family: oracle;
-	font-size: 15px;
-	font-weight: normal;
-	letter-spacing: 0.25px;
-	line-height: 20px;
-	margin-top: -1px;
-	text-transform: none;
-	color: #6be8a2;
-	text-shadow: 0px 0px 6px rgba(107, 232, 162, 0.16);
-}
-
-#SettingsWindow.SettingsThemeCream .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemeCream .MogTabNoteMarker
+#SettingsWindow.SettingsThemeCream .ConsoleTabNoteMarker
 {
 	background-color: rgba(157, 100, 44, 0.58);
 	border-color: rgba(255, 246, 222, 0.20);
 }
 
-#SettingsWindow.SettingsThemeKitten .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemeKitten .MogTabNoteMarker
+#SettingsWindow.SettingsThemeKitten .ConsoleTabNoteMarker
 {
 	background-color: rgba(255, 154, 214, 0.62);
 	border-color: rgba(255, 236, 249, 0.20);
 }
 
-#SettingsWindow.SettingsThemeEmo .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemeEmo .MogTabNoteMarker
+#SettingsWindow.SettingsThemeEmo .ConsoleTabNoteMarker
 {
 	background-color: rgba(255, 47, 67, 0.64);
 	border-color: rgba(255, 159, 171, 0.18);
 }
 
-#SettingsWindow.SettingsThemeOcean .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemeOcean .MogTabNoteMarker
+#SettingsWindow.SettingsThemeOcean .ConsoleTabNoteMarker
 {
 	background-color: rgba(114, 215, 255, 0.64);
 	border-color: rgba(218, 247, 255, 0.20);
 }
 
-#SettingsWindow.SettingsThemePsycho .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemePsycho .MogTabNoteMarker
+#SettingsWindow.SettingsThemePsycho .ConsoleTabNoteMarker
 {
 	background-color: rgba(0, 138, 90, 0.50);
 	border-color: rgba(7, 61, 45, 0.18);
@@ -867,15 +700,7 @@
 	border-color: rgba(97, 19, 253, 0.18);
 }
 
-#SettingsWindow.SettingsThemeMunfins #MogTabSiteLinkLabel,
-#SettingsWindow.SettingsThemeMunfins #MogTabSiteLink:hover #MogTabSiteLinkLabel
-{
-	color: #b99cff;
-	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.44);
-}
-
 #SettingsWindow.SettingsThemeMunfins .ConsoleTabNoteMarker,
-#SettingsWindow.SettingsThemeMunfins .MogTabNoteMarker,
 #SettingsWindow.SettingsThemeMunfins .ConfigSectionIconBtn:hover .ConfigSectionIconBtnIcon
 {
 	wash-color: #8e5dff;
