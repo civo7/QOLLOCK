@@ -582,6 +582,8 @@
             );
         }
         if (createRow) {
+            createRow(list, "Share Timers in Team Chat", "ENABLE_MINIMAP_TIMER_CHAT", "toggle", null, null, null, null,
+                "Open the scoreboard and click a minimap timer to share its time in team chat.");
             createTitle(list, "Map References", null, "mapLoot");
             createRow(list, "Show Crates", "ENABLE_MINIMAP_CRATE_OVERLAY", "toggle", null, null, null, null, "Static Midtown locations; markers do not track remaining loot.");
             createRow(list, "Tough Crates", "ENABLE_MINIMAP_TOUGH_CRATES", "toggle", null, null, null, null, "Static Midtown locations; markers do not track remaining loot.");

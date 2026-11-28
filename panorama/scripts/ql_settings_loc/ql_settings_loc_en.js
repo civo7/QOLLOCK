@@ -894,6 +894,8 @@
     "Minimalistic Pause": "Minimalistic Pause",
     "Mirror active buffs/debuffs vertically next to the crosshair so they are visible mid-fight.": "Mirror active buffs/debuffs vertically next to the crosshair so they are visible mid-fight.",
     "On Bridge": "On Bridge",
+    "Share Timers in Team Chat": "Share Timers in Team Chat",
+    "Open the scoreboard and click a minimap timer to share its time in team chat.": "Open the scoreboard and click a minimap timer to share its time in team chat.",
     "On Mid Boss": "On Mid Boss",
     "Only simplifies the shop stats display.": "Only simplifies the shop stats display.",
     "Opacity of the performance overlay panel.": "Opacity of the performance overlay panel.",

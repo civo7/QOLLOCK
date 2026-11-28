@@ -21,6 +21,15 @@ test("Minimap addons retain ordinary toggles and expose independent timer inspec
     for (const key of ["MINIMAP_CAMP_NAMES", "MINIMAP_ROUTE_FROM_MINUTE", "MINIMAP_ROUTE_UNTIL_MINUTE", "MINIMAP_CRATE_FROM_MINUTE", "MINIMAP_CRATE_UNTIL_MINUTE"])
         assert.equal(e.list.FindChildrenWithClassTraverse("SettingRow_" + key).length, 0, key);
     assert.ok(e.em.FindChildTraverse("QOLCustomizeEntry_minimap"));
+    const chatKey = "ENABLE_MINIMAP_TIMER_CHAT";
+    const chatRow = e.list.FindChildrenWithClassTraverse("SettingRow_" + chatKey)[0];
+    assert.equal(e.global.MOD_CONFIG[chatKey], 0);
+    assert.equal(chatRow.FindChildrenWithClassTraverse("SwitchButton")[0]._fire("onactivate"), true);
+    e.clock.advance(900);
+    assert.equal(e.hud.sandbox.global.QOL.core.ConfigStore.get("ql_minimap_timers", chatKey), true);
+    const imported = Q.ui.modal.tryApplyImportStringWithDiagnostics(Q.ui.configTab.getCurrentExportSettingsString());
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig[chatKey], 1);
     assert.deepEqual(e.doc.eventErrors, []); assert.deepEqual(e.clock.errors, []);
 });
 

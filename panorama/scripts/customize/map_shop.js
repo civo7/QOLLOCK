@@ -50,7 +50,8 @@
             t("ENABLE_MINIMAP_BUFF_TIMER", "Bridge Buff Timer"),
             t("ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", "On Bridge", { when: session => Number(session.value("ENABLE_MINIMAP_BUFF_TIMER")) === 1 }),
             t("ENABLE_MINIMAP_REJUV_TIMER", "Mid Boss Timer"),
-            t("ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", "On Mid Boss", { when: session => Number(session.value("ENABLE_MINIMAP_REJUV_TIMER")) === 1 })
+            t("ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", "On Mid Boss", { when: session => Number(session.value("ENABLE_MINIMAP_REJUV_TIMER")) === 1 }),
+            t("ENABLE_MINIMAP_TIMER_CHAT", "Share Timers in Team Chat")
         ]),
         minimap("minimapAlt", "Minimap: Alt", zoomFields("ALT"), "alt"),
         minimap("minimapTab", "Minimap: Tab", zoomFields("TAB"), "tab"),

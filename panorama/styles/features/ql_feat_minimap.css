@@ -310,9 +310,14 @@
 
 .connectedToHideout #QOLMinimapTimersRoot,
 .gamemode_streetbrawl #QOLMinimapTimersRoot,
-#minimap_persp.gDetailView #QOLMinimapTimersRoot,
-#minimap_persp.gScoreboardOpen #QOLMinimapTimersRoot,
+#minimap_persp.gDetailView #QOLMinimapTimersRoot:not(.QOLMinimapTimerChatActive),
+#minimap_persp.gScoreboardOpen #QOLMinimapTimersRoot:not(.QOLMinimapTimerChatActive),
 #minimap_persp.gAbilityUpgradeMenu #QOLMinimapTimersRoot
 {
     visibility: collapse;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer
+{
+    cursor: hand;
 }

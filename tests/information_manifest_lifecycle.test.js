@@ -80,21 +80,78 @@ test("bridge timers observe immediate native spawners and ignore nested marker l
     const left = marker(renderer, "25% 50% 0px"), right = marker(renderer, "75% 50% 0px");
     const unrelated = env.add(renderer, "OtherMarkerContent");
     marker(unrelated, "25% 50% 0px", ["active"]);
+    const getChild = renderer.GetChild.bind(renderer);
+    let enumerated = 0;
+    renderer.GetChild = index => { enumerated++; return getChild(index); };
     env.config({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1 });
     env.hud.clock.advance(400);
     const leftTimer = env.find("QOLMinimapBuffBridgeLeftTimer"), rightTimer = env.find("QOLMinimapBuffBridgeRightTimer");
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "nested generated content is not a native spawner root");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
+    const initialReads = enumerated;
     right.AddClass("powerup_gun"); left.AddClass("active"); env.hud.clock.advance(400);
     assert.equal(leftTimer.BHasClass("qol-hidden"), true); assert.equal(rightTimer.BHasClass("qol-hidden"), true);
-    left.SetParent(unrelated); right.RemoveClass("powerup_gun"); env.hud.clock.advance(400);
+    assert.equal(enumerated, initialReads, "stable ticks read cached markers without enumerating the renderer");
+    const late = env.add(unrelated, "ReusedMarkerSlot");
+    left.SetParent(unrelated); late.SetParent(renderer); right.RemoveClass("powerup_gun"); env.hud.clock.advance(400);
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "living moved spawners leave the native source set immediately");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
+    late.style.position = "25% 50% 0px";
+    late.AddClass("powerup_spawn"); late.AddClass("powerup_gun");
+    env.hud.clock.advance(1300);
+    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "same-count spawns are discovered by the periodic probe");
+    late.DeleteAsync(0); env.hud.clock.advance(400);
+    assert.equal(leftTimer.BHasClass("buff_spawned"), false, "pickup can destroy the marker before the next probe");
     marker(renderer, "25% 50% 0px", ["powerup_movement"]); env.hud.clock.advance(400);
-    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "late current spawners are sampled without retaining native lists");
+    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "late current spawners are sampled after a child count change");
     assert.equal(rightTimer.BHasClass("buff_spawned"), false);
     env.Q.core.FeatureRegistry.disable("ql_minimap_timers"); env.hud.clock.advance(20);
     assert.ok(!env.find("QOLMinimapTimersRoot")); assert.deepEqual(env.hud.clock.errors, []);
+});
+
+test("minimap timer clicks send one current value to native team chat and preserve drafts", () => {
+    const env = fixture(), renderer = addNativeMinimap(env);
+    const host = renderer.GetParent().GetParent().GetParent();
+    const { gameTime } = addTopbar(env, "12:10");
+    const chat = env.add(env.core, "Chat");
+    const controls = env.add(chat, "ChatControls");
+    const input = env.$.CreatePanel("TextEntry", controls, "ChatInput");
+    const target = env.text(controls, "ChatTargetLabel", "#citadel_chat_placeholder");
+    const sent = [], original = env.$.DispatchEvent;
+    env.$.DispatchEvent = (name, ...args) => {
+        if (name === "CitadelConCommand" && args[0] === "say_chat_team") target.text = "#citadel_chat_placeholder_team";
+        if (name === "CitadelChatInputSubmitted") sent.push(args[0].text);
+        return original(name, ...args);
+    };
+    const settings = { ENABLE_MINIMAP_TIMER_CHAT: 1, ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_REJUV_TIMER: 1 };
+    env.config(settings); env.hud.clock.advance(400);
+    const bridge = env.find("QOLMinimapBuffTimer"), midBoss = env.find("QOLMinimapRejuvTimer");
+    assert.equal(bridge.hittest, false);
+    host.AddClass("gScoreboardOpen"); env.hud.clock.advance(400);
+    assert.equal(bridge.hittest, true);
+    assert.equal(env.find("QOLMinimapTimersRoot").hittestchildren, true);
+    gameTime.text = "12:13";
+    env.hud.clock.advance(220);
+    bridge._fire("onmouseactivate"); bridge._fire("onmouseactivate"); env.hud.clock.advance(100);
+    assert.deepEqual(sent, [env.$.Localize("#citadel_chatwheel_label_bridge_buff_here") + " 2:47"]);
+    assert.equal(input.text, "");
+
+    env.hud.clock.advance(1000);
+    input.text = "draft";
+    midBoss._fire("onmouseactivate"); env.hud.clock.advance(100);
+    assert.equal(input.text, "draft");
+    assert.equal(sent.length, 1);
+    input.text = "";
+    midBoss._fire("onmouseactivate"); env.hud.clock.advance(100);
+    assert.equal(sent[1], env.$.Localize("#Objective_MidBoss") + " 0:00");
+
+    env.hud.clock.advance(1000);
+    bridge._fire("onmouseactivate");
+    env.config({ ...settings, ENABLE_MINIMAP_TIMER_CHAT: 0 }); env.hud.clock.advance(100);
+    bridge._fire("onmouseactivate"); env.hud.clock.advance(100);
+    assert.equal(bridge.hittest, false);
+    assert.equal(sent.length, 2, "disabling the option retires the queued click");
+    assert.deepEqual(env.hud.clock.errors, []); assert.deepEqual(env.hud.doc.eventErrors, []);
 });
 
 test("compass samples immediate native marker roots while preserving cone priority and local fallback", () => {

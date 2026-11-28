@@ -8,6 +8,7 @@
     const id = "ql_minimap_timers";
     const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement"];
     const geometryPrefixes = { rejuv: "MINIMAP_MID_BOSS_", buff: "MINIMAP_BUFF_", left: "MINIMAP_BRIDGE_LEFT_", right: "MINIMAP_BRIDGE_RIGHT_" };
+    const timerRoles = Object.keys(geometryPrefixes);
     const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
     function hasClass(panel, className) {
         for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
@@ -26,6 +27,7 @@
                 .map(suffix => ({ key: prefix + suffix, type: "slider" }))),
             { key: "ENABLE_MINIMAP_REJUV_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER", type: "toggle" },
+            { key: "ENABLE_MINIMAP_TIMER_CHAT", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", type: "toggle" },
             { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle" },
             { key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", type: "toggle" },
@@ -41,6 +43,7 @@
             const hostResolver = Q.panelCache.createIdResolver("minimap_persp", { ownerPath });
             const tree = P.createOwnedTree();
             const nativePlacement = P.createNativeStyleOwner();
+            const teamChat = Q.features.createMinimapTimerChat(id);
             const signatures = new Map();
             let active = false, model = null, rootOwner = null;
             let host = null, anchor = null, renderer = null, panels = null;
@@ -48,6 +51,8 @@
             let loop = null, unsubscribeSecond = null, viewRefresh = null;
             let bridgeSize = 400;
             let layoutModel = null, layoutSize = null;
+            let bridgeMarkers = [], bridgeChildCount = -1, nextBridgeScan = 0;
+            let inputOverlay = null;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -67,7 +72,8 @@
                 const bridge = buff && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE");
                 const customized = role => geometry[role].x !== 0 || geometry[role].y !== 0 || geometry[role].scale !== 100;
                 return {
-                    geometry, buff, rejuv, bridge, spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
+                    geometry, buff, rejuv, bridge, share: U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_TIMER_CHAT"),
+                    spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
                     freePlacement: rejuv && customized("rejuv") || buff &&
                         (bridge ? customized("left") || customized("right") : customized("buff")),
                     midboss: rejuv && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS"),
@@ -78,6 +84,8 @@
             }
 
             function releaseOverlay() {
+                teamChat.cancel();
+                syncTimerInput(null);
                 nativePlacement.clear();
                 tree.clear();
                 panels = null;
@@ -92,6 +100,7 @@
                 const nativeContainer = P.findChild(nextAnchor, "HudMinimapContainer");
                 const nextRenderer = P.findChild(nativeContainer, "hud_minimap");
                 if (anchor !== nextAnchor) releaseOverlay();
+                if (renderer !== nextRenderer) resetBridgeMarkers();
                 host = nextHost;
                 anchor = nextAnchor;
                 renderer = nextRenderer;
@@ -150,6 +159,8 @@
             }
 
             function hide() {
+                teamChat.cancel();
+                syncTimerInput(null);
                 nativePlacement.clear();
                 show(panels?.root, false);
                 for (const role of ["buff", "left", "right", "rejuv"]) {
@@ -170,6 +181,32 @@
                 return null;
             }
 
+            function resetBridgeMarkers() {
+                bridgeMarkers = [];
+                bridgeChildCount = -1;
+                nextBridgeScan = 0;
+            }
+
+            function readBridgeMarkers() {
+                if (!P.isAlive(renderer)) return [];
+                const now = U.PerfNowMs();
+                const count = renderer.GetChildCount();
+                const lostMarker = bridgeMarkers.some(panel => !P.hasClassToken(panel, "powerup_spawn") || panel.GetParent() !== renderer);
+                // Recheck when a marker or count changes. A periodic pass also
+                // catches new markers that reuse a slot without changing the count.
+                if (count === bridgeChildCount && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
+                bridgeMarkers = [];
+                bridgeChildCount = count;
+                nextBridgeScan = now + 1000;
+                // Native bridge markers are direct children in the minimap
+                // layout and in the Debugger captures before and after pickup.
+                for (let index = 0; index < count; index++) {
+                    const panel = renderer.GetChild(index);
+                    if (P.hasClassToken(panel, "powerup_spawn")) bridgeMarkers.push(panel);
+                }
+                return bridgeMarkers;
+            }
+
             function observe(root, model) {
                 const second = Q.core.time.readObservedGameTime(root);
                 const remaining = 300 - second % 300;
@@ -177,16 +214,7 @@
                 const spawn = Boolean(rejuvState?.spawnWaiting);
                 const rejuvRemaining = Number(rejuvState?.counter) || 0;
                 const activeBuffs = { left: false, right: false };
-                const spawners = [];
-                if (model.bridge && P.isAlive(renderer)) {
-                    // hud_minimap.xml snippets and the October 3 capture put
-                    // native marker roots directly under the renderer.
-                    const count = renderer.GetChildCount();
-                    for (let index = 0; index < count; index++) {
-                        const panel = renderer.GetChild(index);
-                        if (P.hasClassToken(panel, "powerup_spawn")) spawners.push(panel);
-                    }
-                }
+                const spawners = model.bridge ? readBridgeMarkers() : [];
                 for (const spawner of spawners) {
                     if (!P.isAlive(spawner) || !(powerupClasses.some(cls => spawner.BHasClass(cls)) || spawner.BHasClass("active"))) continue;
                     let side = bridgeSide(spawner);
@@ -198,9 +226,10 @@
                 }
                 // Match minimap runtime's established Alt-before-Tab precedence.
                 const alt = model.alt && (Q.core.hud.isClassActive("gDetailView") || hasClass(host, "gDetailView"));
-                const tab = model.tab && Q.core.hud.isScoreboardOpen(root, host);
+                const scoreboard = (model.tab || model.share) && Q.core.hud.isScoreboardOpen(root, host);
+                const tab = model.tab && scoreboard;
                 const size = model.fixedIcons ? (alt ? model.altSize : tab ? model.tabSize : model.baseSize) : 400;
-                return { remaining, rejuvRemaining, spawn, activeBuffs, size,
+                return { remaining, rejuvRemaining, spawn, activeBuffs, size, scoreboard,
                     buffText: Q.core.time.formatSeconds(remaining), rejuvText: spawn ? "Spawn" : Q.core.time.formatSeconds(rejuvRemaining) };
             }
 
@@ -246,6 +275,65 @@
                 return complete;
             }
 
+            function shareAllowed(root) {
+                return Boolean(model?.share && !root.BHasClass("QOLCustomizeActive") &&
+                    !hasClass(host, "gMinimapTargeting") && !hasClass(host, "gAbilityUpgradeMenu"));
+            }
+
+            function shareTimer(overlay, role) {
+                const root = rootOwner, panel = overlay[role];
+                const parent = role === "buff" || role === "rejuv" ? overlay.docked : overlay.root;
+                function current() {
+                    if (!active || !panelsReady || overlay !== panels || !P.isAlive(root)) return false;
+                    if (P.findHud($.GetContextPanel()) !== root || !shareAllowed(root)) return false;
+                    if (!P.isAlive(panel) || !P.isAlive(parent) || panel.GetParent() !== parent) return false;
+                    if (!P.isAlive(overlay.root) || overlay.root.GetParent() !== anchor) return false;
+                    if (parent !== overlay.root && parent.GetParent() !== overlay.root) return false;
+                    return P.findChild(hostResolver.resolve(root), "minimap_container") === anchor &&
+                        !panel.BHasClass("qol-hidden") && !overlay.root.BHasClass("qol-hidden");
+                }
+                if (inputOverlay !== overlay || !current() || !Q.core.hud.isScoreboardOpen(root, host)) return false;
+                let remaining, objective;
+                if (role === "rejuv") {
+                    const state = Q.state?.rejuvState;
+                    if (!state?.running) return false;
+                    remaining = state.counter;
+                    objective = $.Localize("#Objective_MidBoss");
+                } else {
+                    const second = Q.core.time.readObservedGameTimeSample(root);
+                    if (second === null) return false;
+                    remaining = 300 - second % 300;
+                    objective = $.Localize("#citadel_chatwheel_label_bridge_buff_here");
+                }
+                teamChat.send(root, objective + " " + Q.core.time.formatSeconds(remaining), current);
+                return true;
+            }
+
+            function syncTimerInput(overlay) {
+                if (inputOverlay === overlay) return;
+                if (inputOverlay) {
+                    if (P.isAlive(inputOverlay.root)) inputOverlay.root.hittestchildren = false;
+                    if (P.isAlive(inputOverlay.docked)) inputOverlay.docked.hittestchildren = false;
+                    P.setClass(inputOverlay.root, "QOLMinimapTimerChatActive", false);
+                    for (const role of timerRoles) {
+                        const panel = inputOverlay[role];
+                        if (!P.isAlive(panel)) continue;
+                        panel.hittest = false;
+                        if (typeof panel.ClearPanelEvent === "function") panel.ClearPanelEvent("onmouseactivate");
+                        else panel.SetPanelEvent("onmouseactivate", () => false);
+                    }
+                }
+                inputOverlay = overlay;
+                if (!overlay) return;
+                overlay.root.hittestchildren = true;
+                overlay.docked.hittestchildren = true;
+                P.setClass(overlay.root, "QOLMinimapTimerChatActive", true);
+                for (const role of timerRoles) {
+                    overlay[role].hittest = true;
+                    overlay[role].SetPanelEvent("onmouseactivate", () => shareTimer(overlay, role));
+                }
+            }
+
             function render(model, observed) {
                 const overlay = ensureOverlay();
                 if (!overlay) return;
@@ -253,7 +341,7 @@
                 nativePlacement.retain([host, anchor]);
                 for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
                 if (layoutModel !== model || layoutSize !== observed.size) {
-                    if (!applyLayout(overlay, model, observed.size)) { show(overlay.root, false); return; }
+                    if (!applyLayout(overlay, model, observed.size)) { hide(); return; }
                     layoutModel = model;
                     layoutSize = observed.size;
                     if (!model.bridge) positionBridge(0);
@@ -280,6 +368,7 @@
                     if (overlay[role + "Time"].text !== text) overlay[role + "Time"].text = text;
                 }
                 show(overlay.root, true);
+                syncTimerInput(observed.scoreboard && shareAllowed(rootOwner) ? overlay : null);
             }
 
             function positionBridge(degrees) {
@@ -317,23 +406,26 @@
 
             function resetSources() {
                 host = anchor = renderer = null;
+                resetBridgeMarkers();
                 hostResolver.reset();
             }
 
             function refresh() {
                 model = readModel();
+                if (!model.bridge) resetBridgeMarkers();
+                if (!model.share) teamChat.cancel();
                 hostResolver.reset();
                 update();
             }
 
             function queueViewRefresh() {
-                if (active && model?.fixedIcons && !viewRefresh) viewRefresh = Q.core.Scheduler.scheduleOnce(() => {
+                if (active && !viewRefresh) viewRefresh = Q.core.Scheduler.scheduleOnce(() => {
                     viewRefresh = null;
                     update();
                 }, 0, id);
             }
-            function scoreboardRefresh() { if (model?.tab) queueViewRefresh(); }
-            function detailViewRefresh() { if (model?.alt) queueViewRefresh(); }
+            function scoreboardRefresh() { if (model?.share || model?.fixedIcons && model.tab) queueViewRefresh(); }
+            function detailViewRefresh() { if (model?.fixedIcons && model.alt) queueViewRefresh(); }
 
             function release() {
                 active = false;
