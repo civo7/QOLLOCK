@@ -5,6 +5,7 @@
     const Q = globalThis.QOL;
     const P = Q.core.panel;
     const fixedClass = "QOLFixedMinimapIcons";
+    const hostBottomPadding = 15; // #minimap_persp in native hud.css
     function create() {
         const resolver = Q.panelCache.createIdResolver("minimap_persp", {
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }]
@@ -57,8 +58,12 @@
                         marginTop: marginTop + "px", marginRight: marginRight + "px",
                         marginBottom: marginBottom + "px", marginLeft: marginLeft + "px", opacity: "1"
                     };
-                    // Scale only the square viewport. Magnifying this native
-                    // 440x520 host lets screen-height squishing distort the map.
+                    // Keep the viewport inside the host's layout bounds for
+                    // native pointer handling without scaling the host itself.
+                    if (!diagnosticControls?.releaseViewport) {
+                        styles.minWidth = sizeText;
+                        styles.minHeight = Math.round(size + hostBottomPadding) + "px";
+                    }
                     if (drawOverUi) styles.zIndex = "2147483647";
                 } else if (panelRole !== "renderer" && fixedIcons) {
                     styles = { width: sizeText, height: sizeText };
@@ -70,8 +75,8 @@
                         align: zoomed ? "center center" : "right bottom",
                         margin: "0px", marginTop: "0px", marginRight: "0px", marginBottom: "0px", marginLeft: "0px"
                     });
-                    // Native alpha composition clips to its owner's bounds even
-                    // with noclip. Fade the resized square, not the 440x520 host.
+                    // Fade the square viewport independently of the host's
+                    // native labels and hints.
                     if (!diagnosticControls?.releasePlacement) styles.opacity = hidden ? "0.00" : String(opacity);
                 }
                 if (isHost && diagnosticControls?.releasePlacement) {
@@ -119,7 +124,7 @@
             return complete;
         }
         const inspect = () => ({ targets: Object.fromEntries((diagnosticTargets || panels).map(panel => [role(panel), {
-            ...Q.core.minimapProbe.panelState(panel), code: Object.fromEntries(["width", "height", "uiScale", "overflow", "preTransformScale2d", "transformOrigin", "align", "horizontalAlign", "verticalAlign", "margin", "opacity", "zIndex", "visibility"].map(key => [key, P.isAlive(panel) ? panel.style[key] || "" : ""]))
+            ...Q.core.minimapProbe.panelState(panel), code: Object.fromEntries(["width", "height", "minWidth", "minHeight", "uiScale", "overflow", "preTransformScale2d", "transformOrigin", "align", "horizontalAlign", "verticalAlign", "margin", "opacity", "zIndex", "visibility"].map(key => [key, P.isAlive(panel) ? panel.style[key] || "" : ""]))
         }])),
             plans: diagnosticPlans.map(plan => ({ ...plan, desired: { ...plan.desired }, classes: { ...plan.classes } })) });
         return { resolve, apply, release, inspect, verify: owned.verify, isReleased: owned.isReleased, resetDiscovery: () => resolver.reset() };

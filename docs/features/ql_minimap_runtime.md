@@ -163,21 +163,23 @@ the large zoom surface must not be replaced by a viewport-sized square. Turning
 Fixed Icon Size off releases the viewport width/height overrides and class so
 the native pixel dimensions apply again.
 
-`minimap_persp` is a non-square native host for location text and edge UI. Both
-icon modes keep its native dimensions and unit scale, with `noclip` allowing the
-square viewport to grow beyond it. Magnifying that taller host can let screen
-height constrain one axis before the other. Ordinary mode instead applies
-`ui-scale` to the square viewport; fixed-icon mode changes its dimensions.
+`minimap_persp` hosts the viewport, location text and edge UI. Both icon modes
+keep the host at unit scale and set minimum layout dimensions that cover the
+configured viewport and native bottom padding. This gives the native pointer
+path room for the enlarged map and keeps larger native dimensions in effect.
+Ordinary mode applies `ui-scale` to the square viewport. Fixed-icon mode changes
+its dimensions.
 Both paths neutralize the viewport's native scale and insets, align its bottom
 right corner in Base, and center it in Alt/Tab. Switching icon modes therefore
 keeps the same map size and anchor. The viewport retains native clipping, and
 disable releases the owned geometry without changing saved sizes or offsets.
 Configured Base/Alt/Tab opacity applies to the square viewport, including its map
-overlays. The smaller native host remains opaque: native alpha composition clips
+overlays. The native host remains opaque: native alpha composition clips
 an enlarged viewport to that host's bounds even with `noclip`. Location labels
 and hints outside the viewport retain their native opacity when the map is
 faded. State hiding also suppresses the separate location label and releases
 that override without changing the native district gate. Check translucent
 views as well as fully opaque views after repacking.
-Check markers, click targets, range circles, Alt/Tab switching and reset in the
-repacked client.
+In the repacked client, ping the visible edges and corners of an enlarged map in
+Base, Alt and Tab with each icon mode. Check that the marker lands at the clicked
+point. Also check range circles, Alt/Tab switching and reset.

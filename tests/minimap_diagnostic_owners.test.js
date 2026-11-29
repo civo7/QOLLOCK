@@ -132,9 +132,12 @@ test("fine native/geometry controls release only their declared targets and rest
     assert.equal(host.style.margin || "", "");
     assert.equal(host.FindChild("minimap_container").style.opacity, undefined);
     assert.equal(host.style.uiScale, "100%");
+    assert.equal(host.style.minWidth, "600px");
     lease.apply({ releaseViewport: true });
     assert.equal(renderer.BHasClass("QOLFixedMinimapIcons"), false);
     assert.notEqual(host.style.margin, "");
+    assert.equal(host.style.minWidth, undefined);
+    assert.equal(host.style.minHeight, undefined);
     lease.apply({ releaseGeometryRoles: ["renderer"] });
     assert.equal(renderer.BHasClass("QOLFixedMinimapIcons"), false);
     assert.equal(lease.snapshot().geometry.targets.viewport.present, true);
@@ -142,6 +145,8 @@ test("fine native/geometry controls release only their declared targets and rest
     assert.equal(renderer.BHasClass("QOLFixedMinimapIcons"), true);
     assert.equal(renderer.BHasClass("minimalist_minimap_active"), true);
     assert.equal(host.style.opacity, "1");
+    assert.equal(host.style.minWidth, "600px");
+    assert.equal(host.style.minHeight, "615px");
     assert.notEqual(host.FindChild("minimap_container").style.opacity, undefined);
     assert.deepEqual(hud.clock.errors, []);
 });
