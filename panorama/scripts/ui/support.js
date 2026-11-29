@@ -90,7 +90,6 @@
         { label: "Somarotsaway", role: "Contributor", url: "https://gamebanana.com/members/3961199" },
         { label: "Specty", role: "Contributor", url: "https://github.com/Specter10117" },
         { label: "EmilyVasquez", role: "Contributor", url: "https://gamebanana.com/members/1383839" },
-        { label: "gfkm", role: "Contributor", url: "https://gamebanana.com/members/5349748" },
         { label: "Aminsx", role: "Contributor", url: "https://gamebanana.com/members/4798159" },
         { label: "oGeorge", role: "Contributor", url: "https://gamebanana.com/members/5260464" },
         { label: "Lustie", role: "Contributor", url: "https://gamebanana.com/mods/655927" },
