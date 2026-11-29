@@ -1959,48 +1959,36 @@
 {
 	wash-color: none;
 	border-radius: 50%;
-	brightness: 1.0;
-	img-shadow: 0px 0px 8px rgba(106, 231, 154, 0.18);
 }
 
 #SettingsWindow.SettingsThemeCream #SettingsHeaderMogLogo
 {
 	wash-color: #9d642c;
 	background-color: rgba(157, 100, 44, 0.06);
-	img-shadow: 0px 0px 9px rgba(157, 100, 44, 0.28);
-	brightness: 1.08;
 }
 
 #SettingsWindow.SettingsThemeKitten #SettingsHeaderMogLogo
 {
 	wash-color: #ff71c5;
 	background-color: rgba(255, 154, 214, 0.08);
-	img-shadow: 0px 0px 10px rgba(255, 154, 214, 0.32);
-	brightness: 1.12;
 }
 
 #SettingsWindow.SettingsThemeEmo #SettingsHeaderMogLogo
 {
 	wash-color: #ff3045;
 	background-color: rgba(255, 47, 67, 0.06);
-	img-shadow: 0px 0px 9px rgba(255, 47, 67, 0.30);
-	brightness: 1.08;
 }
 
 #SettingsWindow.SettingsThemeOcean #SettingsHeaderMogLogo
 {
 	wash-color: #72d7ff;
 	background-color: rgba(114, 215, 255, 0.07);
-	img-shadow: 0px 0px 10px rgba(114, 215, 255, 0.30);
-	brightness: 1.14;
 }
 
 #SettingsWindow.SettingsThemePsycho #SettingsHeaderMogLogo
 {
 	wash-color: #008a5a;
 	background-color: rgba(0, 138, 90, 0.05);
-	img-shadow: 0px 0px 6px rgba(0, 138, 90, 0.18);
-	brightness: 1.02;
 }
 
 #SettingsWindow.SettingsThemeCream #SettingsTabBar
@@ -2930,8 +2918,6 @@
 {
 	wash-color: none;
 	background-color: rgba(97, 19, 253, 0.10);
-	img-shadow: 0px 0px 11px rgba(97, 19, 253, 0.46);
-	brightness: 1.12;
 }
 
 #SettingsWindow.SettingsThemeMunfins .SettingsTabRailGroupRule,
