@@ -41,7 +41,7 @@
         if (KNOWN_TOGGLE_KEYS.has(key) && typeof value === "number" && (value === 0 || value === 1)) return !!value;
         if (/_SCALE$|_SIZE$|_OFFSET$|_OPACITY$|_ANGLE$|_INTERVAL$|_VOLUME$|_COUNT$|_DISPLAY_SEC$/.test(key)) return Number(value);
         if (typeof value === "number" && (value === 0 || value === 1)) {
-            const toggleKeys = /^ENABLE_|^DISABLE_|^HUD_|^SHOW_|^SUPPORT_|^MINIMAL_|^DRAG_|^PREVIEWS_|^BHOP_|^ON_DEATH_GAME_|^ITEM_FILTER_/;
+            const toggleKeys = /^ENABLE_|^DISABLE_|^HUD_|^SHOW_|^SUPPORT_|^MINIMAL_|^DRAG_|^PREVIEWS_|^ON_DEATH_GAME_|^ITEM_FILTER_/;
             if (toggleKeys.test(key)) return !!value;
         }
         // Palette keys: ensure number 0-29

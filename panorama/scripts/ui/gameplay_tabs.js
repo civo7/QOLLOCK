@@ -5,7 +5,6 @@
 //              - Crosshair (item cooldowns, active stats, stamina, ammo, damage numbers)
 //              - HUD (top bar, bottom bar, items, souls, shop & notifications)
 //              - Healthbar (player healthbar style, combat indicator, colors, offsets)
-//              - UI (aspect ratio fixes, party lane, centered menus, pause, stats, chat)
 //              - Overlay (zipline boost, ult cooldowns, unsecured timers, keyboard, compass)
 //              - Minimap (minimalist, rotation, timers, addons, alt/tab zoom)
 //              Tab renderers and window manager registrations for gameplay tabs.

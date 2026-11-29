@@ -95,7 +95,6 @@
             case "Minimap": return "s2r://panorama/images/icons/icon_report.vsvg";
             case "Shop": return "s2r://panorama/images/icons/icon_cart.vsvg";
             case "Audio": return "s2r://panorama/images/qollock/audio_nav_icon.vsvg";
-            case "UI": return "s2r://panorama/images/icons/icon_reorder.vsvg";
             case "Overlay": return "s2r://panorama/images/icons/icon_graph.vsvg";
             default: return "";
         }

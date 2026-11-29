@@ -270,7 +270,6 @@ const SETTING_DESCRIPTION_OVERRIDE_BY_CATEGORY_ROW = {
     "Config / Meta Settings|Preview": "Preview realtime changes to settings when modifying them.",
     "Config / Meta Settings|Update Checker": "Check for new QOLLOCK releases when opening settings.",
     "Config / Meta Settings|Language": "The displayed language of the settings menu.",
-    "Config / Meta Settings|Default Hero": "The hero you automatically switch to on launch or after saving..",
     "Config / Meta Settings|Theme": "Retheme the settings menu, modals, loader, and save menus with a shared aesthetic.",
     "Console / General|Hitmarkers": "Toggle the hitmarkers when attacking enemies.",
     "Console / Minimap|Click Radius": "The click hitbox of your pings or clicks, this can help make pings more accurate.",

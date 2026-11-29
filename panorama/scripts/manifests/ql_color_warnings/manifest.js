@@ -112,7 +112,9 @@
                 const desired = new Map();
                 // Tint render leaves, not wrappers whose scaled/rotated children
                 // extend beyond their layout bounds. Group washes flatten them.
-                if (P.isAlive(sources.fill)) desired.set(sources.fill, { washColor: color });
+                // Native .healthMid switches background-color to green (#00994D),
+                // which zeroes red/orange washColor multiplication unless held neutral.
+                if (P.isAlive(sources.fill)) desired.set(sources.fill, { washColor: color, backgroundColor: "#FFEFD7" });
                 if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color });
                 presentation.render(desired);
             },
@@ -121,9 +123,19 @@
     };
     // Native top-bar player XML and the November 27 Debugger show a full-size
     // masked panel. The native clip removes the missing health from the top.
-    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%\s*\)$/;
+    // Panorama C++ often leaves panel.style.clip empty and exposes it only on the style attribute.
+    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%?\s*\)$/i;
+    const readClipText = fill => {
+        let clip = "";
+        try { clip = String(fill.style.clip || ""); } catch (_) {}
+        if (!clip) {
+            const attribute = U.SafeGetAttribute(fill, "style", "");
+            clip = /clip\s*:\s*([^;]+)/i.exec(attribute)?.[1] || "";
+        }
+        return clip.replace(/;+$/, "").trim();
+    };
     const readTopbarPercent = entry => {
-        const clip = entry.fill.style.clip;
+        const clip = readClipText(entry.fill);
         if (entry.clip !== clip) {
             const match = healthClip.exec(clip);
             entry.clip = clip;

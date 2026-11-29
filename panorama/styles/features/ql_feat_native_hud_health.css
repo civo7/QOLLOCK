@@ -585,7 +585,7 @@
 
 .colored_healthbar_active .healthMid #health_bar .ProgressBarLeft
 {
-	background-color: colorLocalHealthbar;
+	background-color: #FFEFD7;
 }
 
 .colored_healthbar_active #health_bar .ProgressBarMiddle

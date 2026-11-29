@@ -80,6 +80,7 @@ test("warning channels keep their existing palette and release only their owned 
     self.currentLabel.style.fontSize = "37px";
     env.feature.onEnable();
     assert.equal(self.fill.style.washColor, "rgb(255, 240, 120)");
+    assert.equal(self.fill.style.backgroundColor, "#FFEFD7");
     assert.equal(self.currentLabel.style.color, "rgb(255, 240, 120)");
     assert.equal(self.bars.style.washColor, undefined, "a container wash would composite and clip rotated/scaled descendants");
     assert.equal(self.bar.style.washColor, undefined, "fill tint must not composite the whole progress owner");
@@ -88,6 +89,7 @@ test("warning channels keep their existing palette and release only their owned 
     assert.equal(ally.fill.style.backgroundColor, "rgb(255, 240, 120)");
     env.feature.onDisable();
     assert.equal(self.fill.style.washColor, undefined);
+    assert.equal(self.fill.style.backgroundColor, undefined);
     assert.equal(self.currentLabel.style.color, undefined);
     assert.equal(enemy.fill.style.backgroundColor, undefined, "return to native CSS rather than hardcoding a color");
     assert.equal(ally.fill.style.backgroundColor, undefined);
@@ -320,6 +322,23 @@ test("top-bar color uses the inclusive clip thresholds and releases unreadable o
     team.RemoveClass("enemy"); env.clock.advance(300);
     assert.equal(fill.style.backgroundColor, "rgb(255, 177, 0)");
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
+});
+
+test("top-bar warnings fall back to the native style attribute when style.clip is empty", () => {
+    const env = setup({ ENABLE_TOPBAR_ALLY_HP_WARNING_65: 1 });
+    const slot = topbarHealth(env, "friend", 1000, 1000);
+    slot.fill.style.clip = "";
+    slot.fill.SetAttributeString("style", "clip: rect( 60.599010%, 100.0%, 100.0%, 0.0% );");
+    env.feature.onEnable();
+    assert.equal(slot.fill.style.backgroundColor, "rgb(255, 177, 0)");
+    slot.fill.SetAttributeString("style", "clip: rect( 30.0%, 100.0%, 100.0%, 0.0% );");
+    env.clock.advance(300);
+    assert.equal(slot.fill.style.backgroundColor, "rgb(255, 255, 255)");
+    slot.fill.SetAttributeString("style", "clip: none;");
+    env.clock.advance(300);
+    assert.equal(slot.fill.style.backgroundColor, undefined);
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
 });
 
 test("ql_color_warnings manifest test() verifies live top-bar roster fill without throwing", () => {

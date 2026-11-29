@@ -39,7 +39,7 @@ retryable. Default presentation never clears unrelated native transforms.
 
 Top-bar ally/enemy warnings resolve each native roster slot under its current team.
 The November 27 Debugger shows that the full-size `HealthBar_Fill` uses a vertical
-percentage `clip` rectangle. Its visible fraction supplies health, and the team
+percentage `clip` rectangle (`style.clip` with fallback to the `style` attribute). Its visible fraction supplies health, and the team
 owner supplies the friend/enemy class. Unknown clips and ambiguous team membership
 release the owned background color until live evidence becomes available.
 
@@ -57,7 +57,7 @@ native `HealthBarContent` owners directly. Number labels come from the immediate
 `HealthRegenAndTotal > .healthContainer` group; retired labels elsewhere cannot
 supply health. Bar/fill colors use `hud_health_bars > .health_bar_line >
 .health_bar_border > health_bar > health_bar_Left`, including the native fill's
-case-sensitive ID. Unreadable number bindings retain the existing native progress
+case-sensitive ID, holding `#FFEFD7` fill background so native `.healthMid` green does not zero out warning `washColor` multiplication. Unreadable number bindings retain the existing native progress
 value/max fallback; unavailable health evidence releases the warning styles.
 At enlarged player-bar scales, the 25% warning pulses the fill color without
 the additional native geometry pulses.

@@ -363,7 +363,6 @@ const SETTINGS_GLOBALS = {
     ResolveAnnouncerEventForVolume: "readonly",
     PlayAnnouncerPreviewSound: "readonly",
     PlayAnnouncerBridgeVariantPreviewSound: "readonly",
-    PublishPaletteColorBridge: "readonly",
     WarnLog: "readonly",
     gSearchCollectMode: "readonly",
     gSearchCollectState: "readonly",
