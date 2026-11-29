@@ -252,6 +252,7 @@
                 globalThis.CreateRow(list, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
                 globalThis.CreateRow(list, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
                 globalThis.CreateRow(list, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
+                globalThis.CreateRow(list, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
             }
             return;
         }

@@ -84,7 +84,7 @@ test("production clipboard export is short and decodes the complete supplied con
     assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code).ok, true);
     assert.equal(g.QOL.persistence.serializeSettings(config).charAt(0), "{", "disk storage remains JSON");
     const frozenPayload = g.QOL.persistence.fromBase64Url(frozenCode.split(":")[1]);
-    const frozenConfig = { ...config, ENABLE_SHOP_RECENT_PURCHASES: 0, ENABLE_SHOP_STATS: 0,
+    const frozenConfig = { ...config, ENABLE_SHOP_RECENT_PURCHASES: 0, ENABLE_SHOP_STATS: 0, ENABLE_STATLOCKER: 0,
         RECENT_PURCHASES_PANEL_X_OFFSET: 0, RECENT_PURCHASES_PANEL_Y_OFFSET: 0 };
     // Timer geometry was appended after this snapshot's dictionary prefix.
     for (const key of ["MINIMAP_MID_BOSS_X_OFFSET", "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_X_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
@@ -184,7 +184,7 @@ test("published branch and JSON codes import, and Copy exports their settings in
     const expectedPreset = { ...installed.candidateConfig };
     // Omitted fields in a built-in preset inherit current defaults. The old
     // clipboard snapshot carries the original dictionary values for them.
-    for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET",
+    for (const key of ["ENABLE_SHOP_RECENT_PURCHASES", "ENABLE_STATLOCKER", "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET",
         "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
         expectedPreset[key] = g.QOL_DEFAULT_CONFIG[key];
     }

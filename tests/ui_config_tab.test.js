@@ -292,6 +292,23 @@ test("ui/config_tab: renderConfigTab creates cards for General, Export, and Impo
     };
     walk(gameCard);
     assert.ok(rowsText.includes("Statlocker"), "Statlocker toggle must be rendered in ConfigCardGameInterface");
+
+    const searchList = doc.create("Panel", { id: "SearchCollectList" });
+    sandbox.globalThis.gSearchCollectMode = true;
+    sandbox.globalThis.gSearchCollectState = {};
+    try {
+        configTab.render(searchList);
+    } finally {
+        sandbox.globalThis.gSearchCollectMode = false;
+        sandbox.globalThis.gSearchCollectState = null;
+    }
+    const collectedText = [];
+    const walkSearch = (p) => {
+        if (p.text) collectedText.push(p.text);
+        if (p.Children) for (const c of p.Children()) walkSearch(c);
+    };
+    walkSearch(searchList);
+    assert.ok(collectedText.includes("Statlocker"), "Statlocker toggle must be indexed in search collect mode");
 });
 
 test("ui/config_tab: valid import resets error color on ConfigImportHeader", () => {

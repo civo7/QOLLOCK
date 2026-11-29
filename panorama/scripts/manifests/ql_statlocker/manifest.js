@@ -3,7 +3,7 @@
     "use strict";
     const setting = "qol_statlocker_rows_enabled";
     QOL.core.FeatureRegistry.register({
-        id: "ql_statlocker", enableKey: "ENABLE_STATLOCKER", enabledByDefault: false,
+        id: "ql_statlocker", enableKey: "ENABLE_STATLOCKER", enabledByDefault: true,
         settings: [{ key: "ENABLE_STATLOCKER", type: "toggle" }],
         create() {
             let doc = null;
