@@ -21,8 +21,9 @@ test("Shop Customize exposes independent stats geometry, history, reset and save
     assert.ok(find("QOLCustomizeSelect_recentPurchases"), "shop section includes purchases");
     assert.ok(find("QOLCustomizeSelect_shopStats"), "shop section includes native stats");
     find("QOLCustomizeSelect_shopStats")._fire("onactivate");
-    assert.equal(find("QOLCustomize_SHOP_STATS_X_OFFSET").text, "65");
-    assert.equal(find("QOLCustomize_SHOP_STATS_Y_OFFSET").text, "-1");
+    find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    assert.equal(find("QOLCustomize_SHOP_STATS_X_OFFSET").text, "0");
+    assert.equal(find("QOLCustomize_SHOP_STATS_Y_OFFSET").text, "0");
     assert.equal(find("QOLCustomizeFrame_shopStats").style.height, "480px", "exclude empty full-height owner space");
     const edit = (suffix, value) => {
         const input = find("QOLCustomize_SHOP_STATS_" + suffix); assert.ok(input, suffix);
@@ -33,14 +34,15 @@ test("Shop Customize exposes independent stats geometry, history, reset and save
     assert.equal(stats.style.x, "83px"); assert.equal(stats.style.y, "42px");
     assert.equal(stats.style.uiScale, "135%"); assert.equal(stats.style.opacity, "0.47");
     assert.equal(main.style.x, undefined);
-    assert.equal(e.global.MOD_CONFIG.SHOP_STATS_X_OFFSET, 65);
+    assert.equal(e.global.MOD_CONFIG.SHOP_STATS_X_OFFSET, 0);
     find("QOLCustomizeReset")._fire("onactivate"); e.clock.advance(1200);
-    assert.equal(stats.style.x, "65px"); assert.equal(stats.style.y, "1px"); assert.equal(stats.style.uiScale, undefined);
+    assert.equal(stats.style.x, undefined); assert.equal(stats.style.y, undefined); assert.equal(stats.style.uiScale, undefined);
     find("QOLCustomizeUndo")._fire("onactivate"); e.clock.advance(1200);
     assert.equal(stats.style.x, "83px");
     find("QOLCustomizeCancel")._fire("onactivate"); e.clock.advance(1200);
-    assert.equal(stats.style.x, "65px"); assert.equal(stats.style.opacity, undefined);
+    assert.equal(stats.style.x, undefined); assert.equal(stats.style.opacity, undefined);
     Q.ui.customize.start(null, { elementId: "shopStats" });
+    find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
     edit("X_OFFSET", 83); edit("SCALE", 135);
     find("QOLCustomizeApply")._fire("onactivate"); e.clock.advance(1200);
     const imported = Q.ui.modal.tryApplyImportStringWithDiagnostics(Q.ui.configTab.getCurrentExportSettingsString());
@@ -87,7 +89,8 @@ test("shop Customize moves and scales each surface without switching the shared 
         const input = find("QOLCustomize_" + key);
         input.text = String(value); input._fire("oninputsubmit");
     };
-    select("recentPurchases");
+    select("shopStats"); find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    select("recentPurchases"); find("QOLCustomize_ENABLE_SHOP_RECENT_PURCHASES")._fire("onactivate");
     assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_X_OFFSET").text, "0");
     assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_Y_OFFSET").text, "0");
     e.clock.advance(1200);
@@ -135,14 +138,15 @@ for (const hideout of [false, true]) test(`Recent Purchases draft reaches the sh
         const input = find("QOLCustomize_" + key); assert.ok(input, key);
         input.text = String(value); input._fire("oninputsubmit");
     };
+    find("QOLCustomize_ENABLE_SHOP_RECENT_PURCHASES")._fire("onactivate");
     edit("RECENT_PURCHASES_PANEL_X_OFFSET", 120);
     edit("RECENT_PURCHASES_PANEL_Y_OFFSET", 80);
     e.clock.advance(1200);
     assert.equal(purchases.style.x, "120px");
     assert.equal(purchases.style.y, "-80px");
     find("QOLCustomizeCancel")._fire("onactivate"); e.clock.advance(1200);
-    assert.equal(purchases.style.x, hideout ? undefined : "45px");
-    assert.equal(purchases.style.y, hideout ? undefined : "81px");
+    assert.equal(purchases.style.x, undefined);
+    assert.equal(purchases.style.y, undefined);
     assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
 });
 
