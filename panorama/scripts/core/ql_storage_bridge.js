@@ -131,7 +131,7 @@
     };
 
     const _refreshDefaultPreset = async (raw, mainSave, saveTarget) => {
-        try { await Q.ui?.presets?.onDefaultSaved(raw, mainSave, saveTarget); }
+        try { await Q.ui?.presets?.onDefaultSaved?.(raw, mainSave, saveTarget); }
         catch (error) {
             _log(`Personal preset save tracking failed: ${error.message || error}`);
             if (mainSave) throw error;

@@ -1355,6 +1355,9 @@
     "Stop requested": "Запрошена остановка",
     "Close the menu within 5 seconds and keep the scene stationary.": "Закрой меню за 5 секунд и не двигай камеру.",
     "Investigation running. Opening Esc stops the scan.": "Идёт проверка. Открытие Esc остановит её.",
-    "Investigation finished. Check console or clipboard.": "Проверка завершена. Отчёт в консоли или буфере обмена."
+    "Investigation finished. Check console or clipboard.": "Проверка завершена. Отчёт в консоли или буфере обмена.",
+    "Previous settings": "Предыдущие настройки",
+    "Saved automatically before your last preset change.": "Сохранены автоматически перед последней сменой пресета.",
+    "Restore previous": "Вернуть предыдущие"
 };
 })();

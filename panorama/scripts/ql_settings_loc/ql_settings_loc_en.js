@@ -1355,6 +1355,9 @@
     "Stop requested": "Stop requested",
     "Close the menu within 5 seconds and keep the scene stationary.": "Close the menu within 5 seconds and keep the scene stationary.",
     "Investigation running. Opening Esc stops the scan.": "Investigation running. Opening Esc stops the scan.",
-    "Investigation finished. Check console or clipboard.": "Investigation finished. Check console or clipboard."
+    "Investigation finished. Check console or clipboard.": "Investigation finished. Check console or clipboard.",
+    "Previous settings": "Previous settings",
+    "Saved automatically before your last preset change.": "Saved automatically before your last preset change.",
+    "Restore previous": "Restore previous"
 };
 })();

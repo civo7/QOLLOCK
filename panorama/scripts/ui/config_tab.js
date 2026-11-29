@@ -412,6 +412,7 @@
                                 const previousLanguage = typeof globalThis.GetSettingsLanguage === "function"
                                     ? globalThis.GetSettingsLanguage()
                                     : "english";
+                                Q.ui?.presets?.capturePreviousSnapshot?.(importResult.candidateConfig);
                                 const appliedDiag = Q.persistence.applyParsedConfigWithDiagnostics(
                                     importResult.parsedConfig,
                                     importResult.schemaVersion || globalThis.QOL_SCHEMA_SEMVER

@@ -104,17 +104,20 @@ test("competing visual tools cannot replace a preset lease; they work again afte
     assert.deepEqual(e.clock.errors, []);
 });
 
-test("personal preset Load exposes the same live preview without writing its saved snapshot", async () => {
+test("Restore previous exposes the same live preview without mutating backup storage", async () => {
     const e = setup(), g = e.global, q = g.QOL;
     const disk = new Map();
     q.core.storageBridge = {
         load: async key => disk.get(key) ?? null,
         save: async (key, value) => { disk.set(key, value); }
     };
-    await q.ui.presets.savePersonalPreset("My HUD", { ...g.MOD_CONFIG, SOULS_X_OFFSET: 180 });
+    g.MOD_CONFIG.SOULS_X_OFFSET = 180;
+    q.ui.presets.applyPresetByName("Default");
+    await require("node:timers/promises").setImmediate();
+    assert.equal(g.MOD_CONFIG.SOULS_X_OFFSET, 0);
     q.ui.presets.renderPresetsTab(e.list);
     await require("node:timers/promises").setImmediate();
-    e.list.FindChildrenWithClassTraverse("PersonalPresetLoad").at(-1).activate();
+    e.list.FindChildTraverse("PreviousPresetRestoreBtn").activate();
     e.clock.advance(20);
     const before = JSON.stringify([...disk]);
     click(e, "ConfigDiffPreviewBtn");

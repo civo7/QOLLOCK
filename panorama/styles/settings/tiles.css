@@ -100,186 +100,68 @@
 	margin-left: 0px;
 }
 
-.PersonalPresetsSection
+.PreviousPresetSection
 {
 	width: 100%;
+	visibility: collapse;
 	flow-children: down;
-	margin-top: 28px;
-	margin-bottom: 20px;
-	padding: 20px 10px 0px;
+	margin-top: 22px;
+	margin-bottom: 12px;
+	padding: 16px 10px 0px;
 	border-top: 1px solid rgba(160, 160, 160, 0.18);
 }
 
-.PersonalPresetsHint
+.PreviousPresetSection.Visible
 {
-	width: 100%;
-	font-size: 13px;
-	color: #a6a6a6;
-	margin-bottom: 12px;
+	visibility: visible;
 }
 
-.PersonalPresetsStatus
-{
-	width: 100%;
-	color: #a6a6a6;
-	margin-bottom: 12px;
-	margin-top: 8px;
-	font-size: 12px;
-}
-
-.PersonalPresetRow
+.PreviousPresetCard
 {
 	width: 100%;
 	flow-children: right;
-	margin-bottom: 6px;
-}
-
-.PersonalPresetName
-{
-	width: fill-parent-flow(1);
-	height: 34px;
-	margin-right: 8px;
-	padding: 5px 8px;
-	font-size: 15px;
-	color: #eeeeee;
-	background-color: rgba(0, 0, 0, 0.25);
-	border: 1px solid rgba(160, 160, 160, 0.35);
+	padding: 8px 10px;
+	background-color: rgba(255, 255, 255, 0.03);
+	border: 1px solid rgba(160, 160, 160, 0.16);
 	border-radius: 3px;
 }
 
-.PersonalPresetName:focus
-{
-	border-color: #a6a6a6;
-}
-
-.PersonalPresetTitle
+.PreviousPresetInfo
 {
 	width: fill-parent-flow(1);
+	flow-children: down;
 	vertical-align: center;
+	margin-right: 10px;
+}
+
+.PreviousPresetTitle
+{
 	font-size: 14px;
-	color: #d4d4d4;
-	text-overflow: ellipsis;
-	margin-right: 8px;
+	font-weight: bold;
+	color: #e2e8e4;
 }
 
-.PersonalPresetCard
+.PreviousPresetHint
 {
-	width: 100%;
-	flow-children: down;
-	margin-bottom: 6px;
-}
-
-.PersonalPresetCard .PersonalPresetRow
-{
-	padding: 5px 6px;
-	margin-bottom: 0px;
-}
-
-.PersonalPresetRow.PresetActive
-{
-	background-color: rgba(90, 210, 150, 0.08);
-	border-left: 2px solid #8adeb0;
-}
-
-.PersonalPresetActiveBadge
-{
-	vertical-align: center;
-	color: #8adeb0;
 	font-size: 12px;
-	margin-right: 8px;
+	color: #9ba59f;
+	margin-top: 2px;
 }
 
-.PersonalPresetStartupBadge
-{
-	vertical-align: center;
-	font-size: 12px;
-	margin-right: 8px;
-	color: #a6a6a6;
-}
-
-.PersonalPresetMenuAnchor
-{
-	width: 34px;
-	height: 34px;
-	margin-left: 4px;
-	flow-children: none;
-}
-
-.PersonalPresetMenuLayer
-{
-	width: 100%;
-	height: 100%;
-	ignore-parent-flow: true;
-	flow-children: none;
-	z-index: 5000;
-}
-
-.PersonalPresetMenuBackdrop
-{
-	width: 100%;
-	height: 100%;
-	background-color: transparent;
-	border: 0px;
-}
-
-.PersonalPresetMenu
-{
-	ignore-parent-flow: true;
-	flow-children: down;
-	horizontal-align: left;
-	vertical-align: top;
-	width: 250px;
-	height: 112px;
-	padding: 4px;
-	margin: 0px;
-	background-color: #20242a;
-	border: 1px solid rgba(160, 160, 160, 0.25);
-	border-radius: 3px;
-}
-
-#SettingsWindow .PersonalPresetMenu .SettingActionBtn
-{
-	width: 240px;
-	height: 34px;
-	margin: 0px;
-}
-
-.PersonalPresetsStatus.FailureState,
-#SettingsWindow .PersonalPresetDelete .SettingActionBtnLabel
-{
-	color: #ff8a8a;
-}
-
-#SettingsWindow .PersonalPresetRow > .SettingActionBtn
+#SettingsWindow .PreviousPresetRestoreBtn
 {
 	width: fit-children;
-	min-width: 70px;
+	min-width: 130px;
 	height: 34px;
-	margin-left: 4px;
-	padding: 4px 10px;
+	vertical-align: center;
+	padding: 4px 14px;
 }
 
-#SettingsWindow .PersonalPresetRow .PersonalPresetMore
-{
-	height: 34px;
-	margin-left: 0px;
-	width: 34px;
-	min-width: 34px;
-	padding: 4px;
-}
-
-#SettingsWindow .PersonalPresetMenu .SettingActionBtnLabel,
-#SettingsWindow .PersonalPresetRow .SettingActionBtnLabel
+#SettingsWindow .PreviousPresetRestoreBtn .SettingActionBtnLabel
 {
 	font-size: 12px;
 }
 
-#SettingsWindow .PersonalPresetRow .SettingActionBtn:disabled
-{
-	opacity: 0.4;
-}
-
-.PersonalPresetsList,
 .SupportThanksPlaqueGrid,
 .SupportThanksPlaqueRow
 {
