@@ -87,9 +87,15 @@
 	opacity: 0;
 }
 
-.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself
+.damage_fountain_active .is_yourself,
+.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself,
+.damage_fountain_active.hide_small_numbers_active .is_yourself,
+.damage_fountain_active.hide_small_numbers_active:not(.cumulative_dmg_disabled) .is_yourself.damage.cumulative,
+.damage_fountain_active.hide_small_numbers_active:not(.cumulative_dmg_disabled) .is_yourself.damage.batched,
+.damage_fountain_active.hide_small_numbers_active:not(.cumulative_dmg_disabled) .is_yourself.damage.cumulative_final
 {
 	visibility: collapse;
+	opacity: 0;
 }
 
 .hide_trooper_damage_active #HudEventIndicatorsPanel .trooper,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorContainer,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorText,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper .HudIndicatorIcon,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorContainer,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorText,.hide_trooper_damage_active #HudEventIndicatorsPanel .trooper.HudIndicatorIcon
