@@ -309,15 +309,19 @@ test("unsecured timer forecasts gains and spending, resets on source replacement
     const state = find("QOLUnsecuredSoulsState");
     assert.equal(overlay.style.marginLeft, "-2519px"); assert.equal(overlay.style.marginBottom, "-1391px");
     assert.equal(overlay.style.x, undefined); assert.equal(overlay.style.y, undefined);
-    assert.equal(state.style.fontSize, "32px"); assert.equal(state.text, "256s");
+    assert.equal(state.style.fontSize, "32px"); assert.equal(state.text, "202–337s");
+    gold.AddClass("death_penalty_gold_danger_level_4");
     source.text = "990"; hud.clock.advance(200);
+    assert.equal(overlay.BHasClass("danger_4"), true, "the native gold component supplies the current danger");
+    gold.RemoveClass("death_penalty_gold_danger_level_4");
     source.text = "980"; hud.clock.advance(200);
-    assert.equal(state.text, "253s", "a rapid balance decrease cannot be extrapolated as the conversion rate");
+    assert.equal(overlay.BHasClass("danger_4"), false);
+    assert.equal(state.text, "200–333s", "a rapid balance decrease cannot be extrapolated as the conversion rate");
     source.text = "1200"; hud.clock.advance(200);
-    assert.equal(state.text, "280s", "a gain starts a longer conversion forecast");
+    assert.equal(state.text, "221–368s", "a gain starts a longer conversion forecast");
     source.DeleteAsync(0); hud.clock.advance(1);
     const replacement = label(container, "hudDeathGoldLabel", "500", ["death_penalty_gold"]); hud.clock.advance(200);
-    assert.equal(state.text, "174s", "the new source cannot inherit the previous deadline");
+    assert.equal(state.text, "137–231s", "the new source supplies the entire balance");
     hud.root.AddClass("InHideout"); hud.clock.advance(200);
     assert.equal(overlay.BHasClass("qol-hidden"), false);
     Q.core.ConfigStore.set("ql_unsecured_souls_timer", "ENABLE_UNSECURED_SOUL_TIMER", false); hud.clock.advance(1);
@@ -340,64 +344,140 @@ function unsecuredTimerFixture(value, clockText = "0:00") {
     return { ...env, source, clockLabel, state: env.find("QOLUnsecuredSoulsState") };
 }
 
-test("unsecured timer forecasts the native conversion rule instead of capping slow decay with a heuristic", () => {
-    // Native convars: fixed 1.6, growth 0.08/min, remaining fraction 0.005,
-    // interval 1s. Literal times include falling remaining-based decay and
-    // flat-rate growth during conversion, rather than souls/currentRate.
-    for (const [souls, clock, expected] of [[50, "0:00", "29s"], [50, "10:00", "17s"],
-        [500, "10:00", "121s"], [1000, "10:00", "192s"], [1000, "20:00", "153s"]]) {
+test("unsecured timer covers the native conversion ticks with and without the maximum comeback bonus", () => {
+    // Reference cases from the build 6883 integer transfer and fractional
+    // carry, including a tick straddling the next whole match minute.
+    for (const [souls, clock, fastTicks, slowTicks] of [[50, "0:00", 22, 39], [50, "0:59", 21, 36],
+        [50, "10:00", 13, 23], [1000, "10:00", 149, 254], [1000, "20:00", 119, 204]]) {
         const env = unsecuredTimerFixture(String(souls), clock);
-        assert.equal(env.state.text, expected, `${souls} souls at ${clock}`);
+        const match = /^(\d+)–(\d+)s$/.exec(env.state.text);
+        assert.ok(match, env.state.text);
+        const earliest = Number(match[1]), latest = Number(match[2]);
+        assert.ok(earliest <= fastTicks && earliest >= fastTicks - 1, `${souls} souls at ${clock}: earliest ${earliest}`);
+        assert.ok(latest >= slowTicks && latest <= slowTicks + 1, `${souls} souls at ${clock}: latest ${latest}`);
         env.clean();
     }
 });
 
-test("small unsecured balances count down to full conversion without a 3s to 2s to 3s restart", () => {
-    const env = unsecuredTimerFixture("50");
-    assert.equal(env.state.text, "29s");
-    env.hud.clock.advance(2000);
-    env.source.text = "45"; env.clockLabel.text = "0:02"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "26s");
-    env.hud.clock.advance(800);
-    env.source.text = "43"; env.clockLabel.text = "0:03"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "25s");
-    env.hud.clock.advance(1000);
-    assert.equal(env.state.text, "24s", "one real second passes even between native label updates");
-    env.source.text = "42"; env.clockLabel.text = "0:04"; env.hud.clock.advance(200);
-    assert.ok(parseInt(env.state.text, 10) <= 24, "integer label rounding cannot add time back while souls decrease");
-    env.source.text = "100"; env.hud.clock.advance(200);
-    assert.ok(parseInt(env.state.text, 10) > 24, "new souls start a new longer forecast");
-    env.source.text = "0"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "");
+test("unsecured timer projects the current personal comeback bonus from the opposing roster", () => {
+    const env = unsecuredTimerFixture("1000");
+    const { $, add, label, find, hud, state } = env;
+    const teams = add(find("TopBar"), "TeamsContainer");
+    const roster = id => add(add(add(teams, id), "PlayerContents"), "PlayersContainer");
+    const card = (parent, id, worth, local = false) => {
+        const player = $.CreatePanel("CitadelHudTopBarPlayer", parent, id);
+        player.SetHasClass("LocalPlayer", local);
+        return label(add(player, "PlayerNameNWContainer"), "HiddenGoldValue", worth, ["hiddenGoldValue"]);
+    };
+    const opponents = roster("TeamFriendly");
+    const allies = roster("TeamEnemy");
+    card(opponents, "OpponentA", "8,000");
+    const opponent = card(opponents, "OpponentB", "12000");
+    card(allies, "Ally", "50000");
+    const own = card(allies, "Local", "9000", true);
+    assert.equal(state.text, "202–337s");
+    hud.clock.advance(600);
+    assert.equal(state.text, "253s", "9000 vs a 10000 average gives a 37.5% bonus even on the second team");
+
+    own.text = "10000"; hud.clock.advance(600);
+    assert.equal(state.text, "337s", "matching the enemy average removes the bonus");
+    own.text = "7000"; hud.clock.advance(600);
+    assert.equal(state.text, "202s", "a larger deficit caps the bonus at 75%");
+
+    const owner = opponent.GetParent();
+    opponent.SetParent(add(find("TopBar"), "RetiredScore"));
+    hud.clock.advance(600);
+    assert.equal(state.text, "202–337s", "an incomplete enemy roster cannot supply an average");
+    own.text = "9000";
+    label(owner, "HiddenGoldValue", '12<span class="demote">k</span>', ["hiddenGoldValue"]);
+    hud.clock.advance(600);
+    const [, earliest, latest] = /^≈(\d+)–(\d+)s$/.exec(state.text) || [];
+    assert.ok(Number(earliest) < 252 && Number(latest) > 253, "compact worth widens the projected range");
+    assert.ok(Number(earliest) > 202 && Number(latest) < 337, "valid compact worth still narrows the full range");
     env.clean();
 });
 
-test("unsecured conversion forecast follows a rounded native balance through the final soul", () => {
-    const env = unsecuredTimerFixture("50");
-    let previous = 0;
-    // Rounded balances from the extracted conversion rule at these seconds.
-    for (const [second, souls, expected] of [[1, 48, "28s"], [2, 46, "27s"], [3, 44, "26s"],
-        [5, 41, "24s"], [10, 32, "19s"], [15, 23, "14s"], [20, 14, "9s"],
-        [25, 6, "4s"], [28, 1, "1s"], [29, 0, ""]]) {
-        env.hud.clock.advance((second - previous) * 1000 - 200);
+test("unsecured timer reads native Testing Tools net worth when the local card is marked Empty", () => {
+    const env = unsecuredTimerFixture("31", "0:31");
+    const { $, add, label, find, hud, state } = env;
+    hud.root.AddClass("connectedToHeroTesting");
+    const teams = add(find("TopBar"), "TeamsContainer");
+    const roster = id => add(add(add(teams, id), "PlayerContents"), "PlayersContainer");
+    const card = (parent, id, worth, classes = []) => {
+        const player = $.CreatePanel("CitadelHudTopBarPlayer", parent, id);
+        for (const className of classes) player.AddClass(className);
+        const hero = add(add(player, "PlayerDetailsContainer"), "HeroContents");
+        return label(add(hero, "", ["SoulsValueContainer"]), "SoulsValue", worth);
+    };
+    const own = card(roster("TeamFriendly"), "Local", "654", ["Empty", "LocalPlayer"]);
+    const enemy = card(roster("TeamEnemy"), "Opponent", "600");
+    hud.clock.advance(600);
+    assert.equal(state.text, "25s", "the narrow range uses its upper bound");
+    own.text = "0"; hud.clock.advance(600);
+    assert.equal(state.text, "14–25s", "a zero placeholder on an Empty local card cannot narrow the range");
+    own.text = "654"; enemy.text = ""; hud.clock.advance(600);
+    assert.equal(state.text, "14–25s", "unreadable opposing data keeps the full range");
+    enemy.text = "600"; hud.clock.advance(600);
+    assert.equal(state.text, "25s");
+    env.clean();
+});
+
+test("the opposing team total can rule out a comeback bonus with an unreadable opponent card", () => {
+    const env = unsecuredTimerFixture("57", "2:50");
+    const { $, add, label, find, hud, state } = env;
+    hud.root.AddClass("connectedToHeroTesting");
+    const top = find("TopBar");
+    const teams = add(top, "TeamsContainer");
+    const roster = (id, side) => add(add(add(teams, id, [side]), "PlayerContents"), "PlayersContainer");
+    const friendly = roster("TeamFriendly", "team1");
+    const enemy = roster("TeamEnemy", "team2");
+    const local = $.CreatePanel("CitadelHudTopBarPlayer", friendly, "Local");
+    local.AddClass("LocalPlayer");
+    local.AddClass("Empty");
+    const hero = add(add(local, "PlayerDetailsContainer"), "HeroContents");
+    label(add(hero, "", ["SoulsValueContainer"]), "SoulsValue", "669");
+    $.CreatePanel("CitadelHudTopBarPlayer", enemy, "Abrams").AddClass("Empty");
+    const netWorth = add(top, "", ["TeamNetworth"]);
+    const friendlyScore = add(netWorth, "TeamScoreFriendly", ["team1"]);
+    label(add(friendlyScore, "", ["ScoreContainer"]), "", "1k", ["ScoreLabel"]);
+    const enemyScore = add(netWorth, "TeamScoreEnemy", ["team2"]);
+    const total = label(add(enemyScore, "", ["ScoreContainer"]), "", "600", ["ScoreLabel"]);
+    assert.equal(state.text, "21–37s");
+    hud.clock.advance(600);
+    assert.equal(state.text, "37s", "600 for the entire enemy team rules out a bonus against 669");
+    total.text = "1k"; hud.clock.advance(600);
+    assert.equal(state.text, "21–37s", "a compact team total cannot prove the bonus is zero");
+    total.text = "0"; hud.clock.advance(600);
+    assert.equal(state.text, "21–37s", "a zero team label with an unreadable opponent may be uninitialized");
+    enemy.Children()[0].SetParent(top); hud.clock.advance(600);
+    assert.equal(state.text, "37s", "a present, empty roster and an explicit zero team score agree");
+    env.clean();
+});
+
+test("unsecured forecast follows small native integer balances through the final soul", () => {
+    const env = unsecuredTimerFixture("4");
+    // At the baseline rate the first three ticks each convert one soul.
+    for (const [second, souls, expected] of [[1, 3, "1–3s"], [2, 2, "2s"], [3, 1, "1s"], [4, 0, ""]]) {
         env.source.text = String(souls); env.clockLabel.text = `0:${String(second).padStart(2, "0")}`;
-        env.hud.clock.advance(200);
+        env.hud.clock.advance(1000);
         assert.equal(env.state.text, expected, `second ${second}: ${souls} souls`);
-        previous = second;
     }
     env.clean();
 });
 
-test("unsecured forecast rebases on late or rewound match time and unreadable amount recovery", () => {
-    const env = unsecuredTimerFixture("50");
+test("unsecured forecast waits for the clock and follows a rewind and unreadable data", () => {
+    const env = unsecuredTimerFixture("50", "");
+    assert.equal(env.state.text, "--", "missing match time cannot stand in for 0:00");
     env.clockLabel.text = "10:00"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "17s");
+    assert.equal(env.state.text, "13–23s");
     env.clockLabel.text = "0:00"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "29s", "a restarted match cannot retain the faster late-match forecast");
+    assert.equal(env.state.text, "22–39s", "a restarted match cannot retain the faster late-match forecast");
     env.source.text = "{i:hud_death_gold_penalty}"; env.hud.clock.advance(200);
     assert.equal(env.state.text, "--");
     env.source.text = "50"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "29s", "unreadable periods cannot retain an old deadline");
+    assert.equal(env.state.text, "22–39s", "unreadable periods cannot retain an old forecast");
+    env.clockLabel.text = ""; env.hud.clock.advance(200);
+    assert.equal(env.state.text, "--", "clock loss retires the forecast");
     env.clean();
 });
 
@@ -418,23 +498,23 @@ test("unsecured timer retains saved margin coordinates and matching drag distanc
     env.clean();
 });
 
-test("unsecured timer parses compact amounts without treating them as single souls", () => {
+test("unsecured forecast allows for hidden digits in compact amounts", () => {
     const env = unsecuredTimerFixture("1.2k");
-    assert.equal(env.state.text, "280s");
+    assert.equal(env.state.text, "212–382s");
     env.source.text = "1,200"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "280s");
+    assert.equal(env.state.text, "221–368s");
     env.clean();
 });
 
-test("unsecured timer counts down between changes without extrapolating the native refresh cadence", () => {
+test("unsecured forecast holds during a pause and updates from the next balance", () => {
     const env = unsecuredTimerFixture("1000");
     env.hud.clock.advance(800);
     env.source.text = "980"; env.hud.clock.advance(200);
-    assert.equal(env.state.text, "253s", "conversion follows the native rule regardless of the amount's refresh interval");
-    env.hud.clock.advance(1000);
-    assert.equal(env.state.text, "252s", "unchanged text must not postpone the deadline");
-    env.source.text = "940"; env.hud.clock.advance(200);
-    assert.ok(parseInt(env.state.text, 10) < 252);
+    assert.equal(env.state.text, "200–333s");
+    env.hud.clock.advance(6000);
+    assert.equal(env.state.text, "200–333s", "wall time cannot consume game time");
+    env.source.text = "940"; env.clockLabel.text = "0:06"; env.hud.clock.advance(200);
+    assert.ok(parseInt(env.state.text, 10) < 200);
     env.source.text = "0"; env.hud.clock.advance(200);
     assert.equal(env.state.text, "");
     env.clean();
@@ -453,14 +533,14 @@ test("unsecured mirrors rebind still-live native sources and reset the timer est
     config({ ENABLE_BETTER_UNSECURED: 1, ENABLE_UNSECURED_SOUL_TIMER: 1 });
     hud.clock.advance(1);
     oldAmount.text = "980"; hud.clock.advance(400);
-    assert.equal(find("QOLUnsecuredSoulsState").text, "253s");
+    assert.equal(find("QOLUnsecuredSoulsState").text, "200–333s");
     const detached = $.CreatePanel("Panel", null, "DetachedUnsecuredSources");
     oldContainer.SetParent(detached);
     const currentContainer = add(body, "", ["hudDeathGoldContainer"]);
     const amount = label(currentContainer, "hudDeathGoldLabel", "500", ["death_penalty_gold"]);
     hud.clock.advance(2200);
     assert.equal(find("QOLBetterUnsecuredMirrorLabel").text, "500");
-    assert.equal(find("QOLUnsecuredSoulsState").text, "172s", "replacement starts a fresh estimate and counts down for two seconds");
+    assert.equal(find("QOLUnsecuredSoulsState").text, "137–231s", "forecast follows the current source");
     assert.equal(oldAmount.text, "980");
     assert.equal(amount.IsValid(), true); assert.equal(oldContainer.IsValid(), true);
     env.clean();
@@ -468,7 +548,8 @@ test("unsecured mirrors rebind still-live native sources and reset the timer est
 
 test("unsecured source discovery follows the native gold owner without full HUD refresh searches", () => {
     const env = fixture();
-    const { hud, Q, core, add, label, config, find } = env;
+    const { hud, Q, $, core, add, label, config, find } = env;
+    gameClock($, add(core, "TopBar")).text = "0:00";
     const stats = add(core, "StatsAndModsContainer");
     const lower = add(stats, "LowerLeft");
     const makeGold = (parent, value) => {
@@ -487,7 +568,7 @@ test("unsecured source discovery follows the native gold owner without full HUD 
     config({ ENABLE_UNSECURED_SOUL_TIMER: 1, ENABLE_BETTER_UNSECURED: 1 });
     hud.clock.advance(6200);
     assert.equal(find("QOLBetterUnsecuredMirrorLabel").text, "1000");
-    assert.equal(find("QOLUnsecuredSoulsState").text, "250s", "six elapsed seconds are not added back on each poll");
+    assert.equal(find("QOLUnsecuredSoulsState").text, "202–337s");
     assert.equal(broadGoldSearches, 0, "verified native owners need no whole-HUD periodic rediscovery");
 
     lower.id = "RetiredLowerLeft";
@@ -496,7 +577,7 @@ test("unsecured source discovery follows the native gold owner without full HUD 
     hud.clock.advance(2200);
     assert.equal(first.IsValid(), true, "retired native source remains alive");
     assert.equal(find("QOLBetterUnsecuredMirrorLabel").text, "500");
-    assert.equal(find("QOLUnsecuredSoulsState").text, "172s");
+    assert.equal(find("QOLUnsecuredSoulsState").text, "137–231s");
     assert.equal(broadGoldSearches, 0);
     for (const id of ["ql_unsecured_souls_timer", "ql_better_unsecured_hud"]) Q.core.FeatureRegistry.disable(id);
     hud.clock.advance(20);
