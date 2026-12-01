@@ -1281,7 +1281,7 @@
     "Legacy": "Legacy",
     "Legacy Alt": "Legacy Alt",
     "Better Silenced/Cursed Abilities": "Better Silenced/Cursed Abilities",
-    "Mark disabled abilities and active items with a red cross. By Specty": "Mark disabled abilities and active items with a red cross. By Specty",
+    "Mark disabled abilities and active items with a red cross.": "Mark disabled abilities and active items with a red cross.",
     "Custom Hit Marker": "Custom Hit Marker",
     "Line Length": "Line Length",
     "Crit Line Length": "Crit Line Length",
