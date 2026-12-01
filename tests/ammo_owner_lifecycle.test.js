@@ -45,6 +45,11 @@ test("ammo font choices activate independently, preserve native colors and retir
     assert.equal(source.current.style.fontFamily, undefined);
     assert.equal(source.current.style.fontWeight, undefined);
     assert.equal(source.current.style.fontSize, "24px", "font release preserves the selected size");
+    env.cfg.AMMO_TOTAL_FONT_STYLE = 4; env.feature.onSettingsChanged();
+    assert.equal(source.maximum.style.fontFamily, "Radiance");
+    assert.equal(source.maximum.style.fontWeight, "bold");
+    assert.equal(source.maximum.style.textShadow, "0px 0px 0px 2.0 #aaaaaa");
+    assert.equal(source.maximum.style.opacity, "0.95");
     env.cfg.AMMO_TOTAL_FONT_STYLE = 2; env.cfg.AMMO_TEXT_COLOR = 0x1112233;
     env.feature.onSettingsChanged();
     assert.equal(source.maximum.style.color, "#112233");

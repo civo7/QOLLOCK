@@ -1280,8 +1280,6 @@
     "Stylized Alt": "Stylized Alt",
     "Legacy": "Legacy",
     "Legacy Alt": "Legacy Alt",
-    "Use a different font for the current ammo number. By Specty": "Use a different font for the current ammo number. By Specty",
-    "Use a different font for the max ammo number. By Specty": "Use a different font for the max ammo number. By Specty",
     "Better Silenced/Cursed Abilities": "Better Silenced/Cursed Abilities",
     "Mark disabled abilities and active items with a red cross. By Specty": "Mark disabled abilities and active items with a red cross. By Specty",
     "Custom Hit Marker": "Custom Hit Marker",
