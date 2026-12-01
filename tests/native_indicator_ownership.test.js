@@ -2,6 +2,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const { readStyleSource } = require("./helpers/style_source");
+
+test("stamina drained tint base follows its owning container, including pips without per-child classes", () => {
+    const css = readStyleSource("panorama/styles/ability_hud_elements/element_charges.css");
+    assert.match(css, /\.ability_element_charges #charges_container\.QOLStaminaTint \.charge_drained\s*\{\s*border:\s*8px solid white;/);
+    assert.doesNotMatch(css, /^\s*\.charge_drained\s*\{/m, "native default drained color must remain untouched");
+});
 
 function setup(id, overrides = {}) {
     const env = createHud({ inHideout: false }); env.assertLoaded();
@@ -46,6 +53,17 @@ function nativeTarget(env, parent = targetScope(env)) {
     return { root, instance, unscaled, hint, scaled, scaledHint, shape };
 }
 
+test("red diamond keeps a fixed native canvas so ui-scale changes its extent, including small and kill states", () => {
+    const css = readStyleSource("panorama/styles/ability_hud_element_unit_target.css");
+    for (const selector of [".red_diamond_active .target_shape", ".red_diamond_active .shiv_can_kill .target_shape",
+        ".red_diamond_active .small_unit_target .target_shape"]) {
+        const rule = css.slice(css.indexOf("\n" + selector + "\n{"));
+        const body = rule.slice(rule.indexOf("{"), rule.indexOf("}"));
+        assert.match(body, /width:\s*300px;/, selector);
+        assert.match(body, /height:\s*300px;/, selector);
+    }
+});
+
 test("target geometry discovers only the customized channel and releases it independently", () => {
     const env = setup("ql_target_shapes", { UNIT_TARGET_SIZE: 200 }), target = nativeTarget(env);
     target.hint.style.uiScale = "73%";
@@ -79,7 +97,9 @@ for (const [id, classes, config] of [
     ["ql_target_shapes", ["target_shape"], { UNIT_TARGET_SIZE: 200, UNIT_TARGET_OPACITY: 0.4 }],
     ["ql_damage_numbers", ["HudIndicatorText"], { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.4 }]
 ]) test(id + " repairs native opacity feedback and finishes rejected cleanup after stop", () => {
-    const env = setup(id, config), panel = env.add(env.sourceRoot, "NativeFeedback", classes);
+    const env = setup(id, config);
+    const owner = id === "ql_damage_numbers" ? env.add(env.core, "HudEventIndicatorsPanel") : env.sourceRoot;
+    const panel = env.add(owner, "NativeFeedback", classes);
     env.feature.onEnable(); assert.equal(panel.style.opacity, "0.40");
     panel.style.opacity = "0.8"; env.clock.advance(600);
     assert.equal(panel.style.opacity, "0.40");
@@ -221,6 +241,11 @@ test("damage styling preserves cumulative typography and native fades while clea
     assert.equal(description.style.fontSize, "28px"); assert.equal(description.style.opacity, "0.40");
     assert.equal(cumulative.style.fontSize, "38px", "cumulative font stays native");
     assert.equal(smallParent.style.opacity, "0", "controller must not revive an unowned native container fade");
+    const parent = small.GetParent.bind(small);
+    let ancestryReads = 0;
+    small.GetParent = () => { ancestryReads++; return parent(); };
+    env.clock.advance(500);
+    assert.equal(ancestryReads, 1, "membership and live font role share one ancestry pass");
     env.feature.onDisable(); env.clock.advance(3000);
     for (const panel of [small, description, cumulative]) assert.equal(panel.style.opacity, undefined);
     assert.equal(small.style.fontSize, undefined); assert.equal(description.style.fontSize, undefined);
@@ -240,6 +265,35 @@ test("damage live class reuse changes hide/font roles and returns to native defa
     env.feature.onSettingsChanged();
     assert.equal(panel.style.fontSize, undefined); assert.equal(panel.style.opacity, undefined);
     env.clock.advance(4000); assert.equal(env.reads(), 2);
+    env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
+});
+
+test("damage labels share one parent-role observation per update and retain independent pooled roles", () => {
+    const env = setup("ql_damage_numbers", { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.4 });
+    const source = env.add(env.core, "HudEventIndicatorsPanel");
+    const event = env.add(source, "Event"), group = env.add(event, "Container");
+    const value = env.add(group, "Value", ["HudIndicatorText"], "Label");
+    const prefix = env.add(group, "GoldPlusPrefix", ["HudIndicatorText", "batched"], "Label");
+    const description = env.add(event, "Desc", ["HudIndicatorText"], "Label");
+    const getParent = group.GetParent.bind(group);
+    const getEventParent = event.GetParent.bind(event);
+    let reads = 0, eventReads = 0;
+    group.GetParent = () => { reads++; return getParent(); };
+    event.GetParent = () => { eventReads++; return getEventParent(); };
+    env.feature.onEnable();
+    assert.equal(reads, 1);
+    assert.equal(eventReads, 1, "different immediate parents share the same event ancestry");
+    assert.equal(value.style.fontSize, "30px");
+    assert.equal(prefix.style.fontSize, undefined);
+    assert.equal(description.style.fontSize, "28px");
+    event.AddClass("cumulative"); env.clock.advance(500);
+    assert.equal(value.style.fontSize, undefined);
+    assert.equal(description.style.fontSize, undefined);
+    event.RemoveClass("cumulative"); prefix.RemoveClass("batched"); env.clock.advance(500);
+    assert.equal(value.style.fontSize, "30px"); assert.equal(prefix.style.fontSize, "30px");
+    group.SetParent(env.root); env.clock.advance(500);
+    assert.equal(value.style.opacity, undefined); assert.equal(prefix.style.opacity, undefined);
+    assert.equal(description.style.fontSize, "28px", "moving one branch keeps the sibling live");
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
@@ -290,15 +344,18 @@ test("damage styling immediately releases a living label moved outside the curre
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 
-test("damage styling binds a new living gameplay scope when the optional event source is absent", () => {
+test("damage styling waits for the native event owner and ignores gameplay decoys", () => {
     const env = setup("ql_damage_numbers", { HUD_INDICATOR_SIZE: 30, DAMAGE_NUMBER_OPACITY: 0.5 });
     const gameplay = env.sourceRoot, label = env.add(gameplay, "Amount", ["HudIndicatorText"], "Label");
-    env.feature.onEnable(); assert.equal(label.style.fontSize, "30px");
-    gameplay.SetParent(env.add(null, "RetiredGameplay"));
-    const next = env.add(env.core, "gameplay_hud"), current = env.add(next, "Amount", ["HudIndicatorText"], "Label");
+    let broad = 0;
+    const find = gameplay.FindChildrenWithClassTraverse.bind(gameplay);
+    gameplay.FindChildrenWithClassTraverse = name => { broad++; return find(name); };
+    env.feature.onEnable(); env.clock.advance(3000);
+    const next = env.add(env.core, "HudEventIndicatorsPanel"), current = env.add(next, "Amount", ["HudIndicatorText"], "Label");
     env.clock.advance(600);
     assert.equal(label.style.fontSize, undefined); assert.equal(label.style.opacity, undefined);
     assert.equal(current.style.fontSize, "30px");
+    assert.equal(broad, 0);
     env.feature.onDisable(); assert.deepEqual(env.clock.errors, []);
 });
 

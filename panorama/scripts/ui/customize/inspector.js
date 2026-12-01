@@ -342,6 +342,7 @@
             error.AddClass("QOLCustomizeFieldError");
             error.visible = false;
             entry.error = error;
+            entry.rangeMessage = error.text;
 
             if (slider) {
                 slider.SetPanelEvent("onvaluechanged", () => {
@@ -357,8 +358,10 @@
                 slider.SetPanelEvent("onmousewheel", wheel);
             }
 
-            input.SetPanelEvent("onmouseover", () => $.DispatchEvent("UIShowTextTooltip", input, error.text));
-            input.SetPanelEvent("onmouseout", () => $.DispatchEvent("UIHideTextTooltip", input));
+            if (!field.axis) {
+                input.SetPanelEvent("onmouseover", () => $.DispatchEvent("UIShowTextTooltip", input, error.text));
+                input.SetPanelEvent("onmouseout", () => $.DispatchEvent("UIHideTextTooltip", input));
+            }
             if (!isColor) input.SetPanelEvent("onmousewheel", wheel);
 
             function wheel(delta) {
@@ -443,7 +446,10 @@
                     (partial && !color && (shown < bounds.min || shown > bounds.max));
                 input.SetHasClass("Invalid", invalid);
                 error.visible = invalid;
-                if (invalid) accepted = false;
+                if (invalid) {
+                    if (field.axis) error.text = Number.isFinite(value) ? entry.rangeMessage : localize("Enter a number.");
+                    accepted = false;
+                }
                 else { values[field.key] = value; pending.push(entry); }
             }
             if ((!partial && !accepted) || (Object.keys(values).length && !session.edit(values, group))) return false;

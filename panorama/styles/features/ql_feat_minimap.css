@@ -112,6 +112,29 @@
     border-radius: 9999px;
 }
 
+/* Keep the native district gate and dialog variables on the host. */
+#minimap_location
+{
+    horizontal-align: right;
+    margin: 0px 24px 22px 0px;
+    max-width: 340px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    background-color: #151310e8;
+}
+
+#minimap_location .location_district
+{
+    opacity: 1;
+}
+
+#minimap_location .location_building
+{
+    color: #dfd3bb;
+    opacity: 0.9;
+    text-transform: none;
+}
+
 /* ── Minimap Timers ── */
 
 /* Timer offsets must not be clipped by the minimap's layout viewport.
@@ -149,6 +172,8 @@
 #tunnel_overlay
 {
     background-image: url("s2r://panorama/images/minimap/base/mm_tunnel_overlay_png_png.vtex");
+    /* The map paths occupy the center; keep the unused credit bands off HUD. */
+    clip: rect(20%, 100%, 80%, 0%);
     background-size: 100% 100%;
     background-repeat: no-repeat;
     background-position: center;
@@ -208,8 +233,9 @@
     margin: 0px 6px;
     padding: 0px 8px;
     background-color: rgba(18, 18, 18, 0.3);
+    border: 1px solid transparent;
     border-radius: 5px;
-    transition-property: width, height, margin, margin-left, margin-top, margin-bottom, padding, border-radius;
+    transition-property: width, height, margin, margin-left, margin-top, margin-bottom, padding, border-radius, pre-transform-scale2d, brightness;
     transition-duration: 0.12s;
     transition-timing-function: ease-out;
 }
@@ -285,9 +311,27 @@
 
 .connectedToHideout #QOLMinimapTimersRoot,
 .gamemode_streetbrawl #QOLMinimapTimersRoot,
-#minimap_persp.gDetailView #QOLMinimapTimersRoot,
-#minimap_persp.gScoreboardOpen #QOLMinimapTimersRoot,
+#minimap_persp.gDetailView #QOLMinimapTimersRoot:not(.QOLMinimapTimerChatActive),
+#minimap_persp.gScoreboardOpen #QOLMinimapTimersRoot:not(.QOLMinimapTimerChatActive),
 #minimap_persp.gAbilityUpgradeMenu #QOLMinimapTimersRoot
 {
     visibility: collapse;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer
+{
+    cursor: hand;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer:hover
+{
+    border: 1px solid #e2d5bd66;
+    pre-transform-scale2d: 1.06;
+    brightness: 1.35;
+}
+
+#QOLMinimapTimersRoot.QOLMinimapTimerChatActive .QOLMinimapTimer:active
+{
+    pre-transform-scale2d: 1.02;
+    brightness: 1.15;
 }

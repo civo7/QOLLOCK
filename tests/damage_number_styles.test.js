@@ -125,16 +125,18 @@ test("big and small visibility collapses complete native events, including the f
     }
 });
 
-test("small and cumulative CSS gates remain independent for every damage type", () => {
+test("small, cumulative and local Fountain visibility gates remain independent", () => {
     // Model only these class selectors and visibility declarations. This checks
     // the source cascade, not native parsing, animation or client rendering.
     const rules = [...read("features/ql_feat_damage_numbers.css").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .flatMap(([, list, body]) => list.split(",").map(selector => ({ selector: selector.trim(), body })))
-        .filter(rule => /^\.(?:hide_small_numbers_active|cumulative_dmg_disabled)\b/.test(rule.selector));
-    const matches = (selector, classes) => {
+        .filter(rule => /^\.(?:hide_small_numbers_active|cumulative_dmg_disabled|damage_fountain_active)\b/.test(rule.selector));
+    const matches = (selector, classes, type) => {
+        const requiredType = /^\w+/.exec(selector)?.[0];
         const excluded = [...selector.matchAll(/:not\(\.([\w-]+)\)/g)].map(match => match[1]);
         const required = [...selector.replace(/:not\([^)]*\)/g, "").matchAll(/\.([\w-]+)/g)].map(match => match[1]);
-        return required.every(name => classes.includes(name)) && excluded.every(name => !classes.includes(name));
+        return (!requiredType || requiredType === type) &&
+            required.every(name => classes.includes(name)) && excluded.every(name => !classes.includes(name));
     };
     const visibility = (roots, events) => {
         let value = "visible", specificity = -1;
@@ -142,7 +144,8 @@ test("small and cumulative CSS gates remain independent for every damage type", 
             const parts = rule.selector.split(/\s+/);
             const declaration = /visibility:\s*(\w+)\s*;/.exec(rule.body);
             const weight = (rule.selector.match(/\./g) || []).length;
-            if (parts.length === 2 && declaration && weight >= specificity && matches(parts[0], roots) && matches(parts[1], events)) {
+            if (parts.length === 2 && declaration && weight >= specificity &&
+                matches(parts[0], roots) && matches(parts[1], events, "CitadelHudDamageEventIndicator")) {
                 value = declaration[1]; specificity = weight;
             }
         }
@@ -162,6 +165,59 @@ test("small and cumulative CSS gates remain independent for every damage type", 
         }
         for (const event of [["healing"], ["gold"], ["deny"]]) assert.equal(visibility(roots, event), "visible");
     }
+    for (const fountain of [false, true]) {
+        for (const hideSmall of [false, true]) {
+            for (const hideBig of [false, true]) {
+                const roots = [
+                    fountain && "damage_fountain_active",
+                    hideSmall && "hide_small_numbers_active",
+                    hideBig && "cumulative_dmg_disabled"
+                ].filter(Boolean);
+                for (const shape of ["individual", "cumulative", "batched", "cumulative_final"]) {
+                    assert.equal(visibility(roots, ["damage", shape, "is_yourself"]), fountain ? "collapse" : (hideBig && shape !== "individual" ? "collapse" : "visible"));
+                    assert.equal(visibility(roots, [shape, "is_yourself"]), fountain ? "collapse" : (hideBig && shape !== "individual" ? "collapse" : "visible"));
+                    assert.equal(visibility(roots, [shape, "is_yourself", "healing"]), fountain ? "collapse" : (hideBig && shape !== "individual" ? "collapse" : "visible"));
+                    assert.equal(visibility(roots, [shape, "healing"]), hideBig && shape !== "individual" ? "collapse" : "visible");
+                    assert.equal(visibility(roots, [shape, "bullet_damage_new"]), hideSmall || (hideBig && shape !== "individual") ? "collapse" : "visible");
+                }
+            }
+        }
+    }
+});
+
+test("Fountain stylesheet keeps local-player indicator opacity at 0 against WindowRoot baseline", () => {
+    const css = read("qol_damage_fountain_full.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .flatMap(([, list, body]) => list.split(",").map(selector => ({ selector: selector.trim(), body })));
+    const opacityFor = (type, classes) => {
+        const specificity = selector => {
+            const parts = selector.split(/\s+/);
+            const count = (part, regex) => (part.match(regex) || []).length;
+            return [
+                parts.reduce((s, p) => s + count(p, /\.[\w-]+/g), 0),
+                parts.reduce((s, p) => s + (/^[A-Za-z][\w]*/.test(p) ? 1 : 0), 0)
+            ];
+        };
+        const matchesPart = (part, targetType, targetClasses) => {
+            const reqType = /^[A-Za-z][\w]*/.exec(part)?.[0];
+            return (!reqType || reqType === targetType) &&
+                [...part.matchAll(/\.([\w-]+)/g)].every(([, name]) => targetClasses.includes(name));
+        };
+        let best = [-1, -1], value = null;
+        for (const rule of rules) {
+            const parts = rule.selector.split(/\s+/);
+            const match = /(?:^|[;\s])opacity:\s*([^;\s]+)\s*;/.exec(rule.body);
+            if (!match || parts.length !== 2) continue;
+            if (!matchesPart(parts[0], "CitadelHud", ["damage_fountain_active"]) || !matchesPart(parts[1], type, classes)) continue;
+            const spec = specificity(rule.selector);
+            if (spec[0] > best[0] || (spec[0] === best[0] && spec[1] >= best[1])) {
+                best = spec; value = match[1];
+            }
+        }
+        return value;
+    };
+    assert.equal(opacityFor("CitadelHudDamageEventIndicator", ["WindowRoot", "damage", "cumulative", "is_yourself"]), "0");
+    assert.equal(opacityFor("CitadelHudDamageEventIndicator", ["WindowRoot", "damage", "individual", "is_yourself"]), "0");
 });
 
 test("disabling Big Numbers leaves incremental damage presentation alone", () => {

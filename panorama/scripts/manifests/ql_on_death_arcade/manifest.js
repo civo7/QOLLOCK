@@ -19,6 +19,12 @@
         return Number.isFinite(seconds) ? seconds : null;
     }
 
+    function findRespawnLabel(P, timer) {
+        const container = P.findChildByClass(timer, "respawn_timer_container");
+        const column = P.findChildByClass(container, "respawn_timer_col_right");
+        return P.findChildByClass(column, "respawn_number");
+    }
+
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
         enableKey: "ENABLE_ON_DEATH_GAMES",
@@ -32,10 +38,9 @@
             const tokenAttr = B.channels.onDeathArcadeToken.attr;
             const escapeAttr = B.channels.onDeathArcadeEscapeOwned.attr;
             const respawnResolver = QOL.panelCache.createIdResolver("respawn_timer", {
-                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud_dead"]
+                ownerPath: [{ className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;
-            let fallbackTimer = null, nextFallbackScan = 0;
             const ownedEscape = new Set();
 
             function clearBridge(target) {
@@ -66,52 +71,36 @@
                 request = null; wasDead = false;
             }
 
-            function discover() {
-                const currentRoot = P.findRoot($.GetContextPanel());
+            function refreshBridge() {
+                const context = $.GetContextPanel();
+                const currentRoot = P.findRoot(context);
                 if (root !== currentRoot) {
                     releasePresentation();
                     root = currentRoot; bridgeTargets = [];
                     respawnResolver.reset();
-                    fallbackTimer = null; nextFallbackScan = 0;
                 }
-                if (!P.isAlive(root)) return [];
-                const hud = P.findHud($.GetContextPanel());
+                if (!P.isAlive(root)) return null;
+                const hud = P.findHud(context);
                 const next = [...new Set([root, hud].filter(P.isAlive))];
                 for (const target of bridgeTargets) if (!next.includes(target)) clearBridge(target);
                 bridgeTargets = next;
+                return hud;
+            }
+
+            function escapeTargets(hud) {
                 const escape = P.findChild(hud, "EscapeMenu");
                 const targets = [...new Set([root, hud, escape, P.isAlive(escape) ? escape.GetParent() : null].filter(P.isAlive))];
                 for (const target of ownedEscape) if (!targets.includes(target)) closeOwnedEscape(target);
                 return targets;
             }
 
-            function belongsToRoot(panel) {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent();
-                }
-                return false;
-            }
-
-            function readLife(force) {
-                const hud = bridgeTargets.find(panel => panel.id === "Hud") || root;
-                const source = respawnResolver.resolve(hud, force);
-                let timer = P.isAlive(source) ? QOL.utils.FindFirstPanelByClass(source, "respawn_number") : null;
-                if (!timer) {
-                    const now = QOL.utils.PerfNowMs();
-                    if (!P.isAlive(fallbackTimer) || !belongsToRoot(fallbackTimer)) {
-                        if (fallbackTimer) nextFallbackScan = 0;
-                        fallbackTimer = null;
-                    }
-                    if (force || now >= nextFallbackScan) {
-                        nextFallbackScan = now + 1000;
-                        fallbackTimer = QOL.utils.FindPanelsByClass(root, "RespawnTimer").find(P.isVisible) || null;
-                    }
-                    timer = fallbackTimer;
-                }
+            function readLife(hud) {
+                if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return "unknown";
+                const source = respawnResolver.resolve(hud);
+                const timer = findRespawnLabel(P, source);
                 if (!P.isAlive(timer)) return "unknown";
                 const hidden = panel => !P.isVisible(panel) || ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
-                if (hidden(timer) || hidden(source || timer)) return "alive";
+                if (hidden(timer) || hidden(source)) return "alive";
                 const seconds = parseSeconds(P.readText(timer));
                 return seconds === null ? "unknown" : seconds > 0 ? "dead" : "alive";
             }
@@ -139,11 +128,11 @@
                 }
             }
 
-            function update(force = false) {
-                const targets = discover();
+            function update() {
+                const hud = refreshBridge();
                 if (!P.isAlive(root)) return;
                 if (!pool.length || QOL.core.hud.isInHideout(root)) { clearSession(); return; }
-                const life = readLife(force);
+                const life = readLife(hud);
                 if (life === "alive") { clearSession(); return; }
                 if (life === "dead" && !wasDead) {
                     const now = QOL.utils.PerfNowMs();
@@ -153,6 +142,8 @@
                     }
                     wasDead = true;
                 }
+                if (!request && !ownedEscape.size) return;
+                const targets = escapeTargets(hud);
                 if (!request) return;
                 let published = false;
                 for (const target of bridgeTargets) published = publish(target) || published;
@@ -162,7 +153,7 @@
             function refreshSettings() {
                 const cfg = ctx.config.view();
                 pool = Number(cfg.ENABLE_ON_DEATH_GAMES) === 1 ? GAMES.filter(([key]) => Number(cfg[key]) === 1).map(([, id]) => id) : [];
-                update(true);
+                update();
             }
 
             return {
@@ -174,15 +165,16 @@
                 onDisable() {
                     if (loop) { loop.stop(); loop = null; }
                     clearSession(); root = null; bridgeTargets = []; pool = []; lastTrigger = null;
-                    fallbackTimer = null; nextFallbackScan = 0;
                     respawnResolver.reset();
                 }
             };
         },
         test() {
-            const root = $.GetContextPanel();
-            const timer = QOL.core.panel.findTraverse(root, "respawn_timer");
-            const escape = QOL.core.panel.findTraverse(root, "EscapeMenu");
+            const P = QOL.core.panel;
+            const hud = P.findHud($.GetContextPanel());
+            const core = P.findChildByClass(hud, "HudCore");
+            const timer = P.findChild(P.findChild(core, "gameplay_hud_dead"), "respawn_timer");
+            const escape = P.findChild(hud, "EscapeMenu");
             return { passed: !!(timer && escape), name: "On-death arcade panels exist",
                 message: [!timer && "respawn_timer not found", !escape && "EscapeMenu not found"].filter(Boolean).join("; "),
                 assertions: [{ passed: !!timer, name: "respawn_timer exists" }, { passed: !!escape, name: "EscapeMenu exists" }] };

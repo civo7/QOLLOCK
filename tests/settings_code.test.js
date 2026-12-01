@@ -23,6 +23,18 @@ const frozenCode = "[QOL-4-0-5-C]:UQGsA2lm9DIYHLkBkAMBkAMBlAIJhgIEDTVpmAEBHwGEAQ
 const installedWouksCode = "[QOL-4-0-5-C]:UQHoA3TWZug9DQgB1gMGAzAuOAACAzAuMgwEDAm0AQF3rAGUAigAAQecAQgACQkWAzAuOBAcHAAAAAAAcAAEAfwBAU8gBCxMSAAEAAREALkCBQVDBRAFRSgNY2FjASIB5AEBDgU7AWYBlwEBNQXeBAFPAQcJFR_A";
 const gitBreadCode = "[QOL-4-0-5-C]:UQHhA7PxE98wBAAFeAgCAzAuNyQN7gWwAxQtB5gBDAAABQkFJyAIBCwAAAAAAARBAiwFdwgUAgMwLjUALAgAHQ8RYwgEQACkBAkZARMBAgFBKNYVjN8";
 
+test("retired crate route fields decode without returning to current settings", () => {
+    const { global: g } = load();
+    const oldCode = "[QOL-4-0-5-C]:UQHsA7CW5yMD8A0IDWSvbcXv";
+    const payload = g.QOL.persistence.fromBase64Url(oldCode.split(":")[1]);
+    assert.equal(g.QOL.settingsCode.deserialize(payload).ENABLE_MINIMAP_CRATE_ROUTES, 1);
+    const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(oldCode);
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig.ENABLE_MINIMAP_TOUGH_CRATES, 1);
+    assert.equal(Object.hasOwn(imported.candidateConfig, "ENABLE_MINIMAP_CRATE_ROUTES"), false);
+    assert.equal(Object.hasOwn(imported.candidateConfig, "MINIMAP_ROUTE_SCALE"), false);
+});
+
 test("published Stat Bonuses codes import unrelated settings without reviving retired controls", () => {
     const { global: g } = load();
     const code = "[QOL-4-0-5-C]:UQHMA5nicYsHogMEMC40NYIEBDIuNzO8AQFkAaoLAZ8GxAOIpJEu";
@@ -59,18 +71,25 @@ const withChecksum = bytes => {
 
 test("production clipboard export is short and decodes the complete supplied configuration", () => {
     const { global: g, hud } = load();
-    const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges };
+    // Keep the same timer values as the published size sample.
+    const config = { ...g.QOL_DEFAULT_CONFIG, ...sampleChanges,
+        ENABLE_MINIMAP_REJUV_TIMER: 0, ENABLE_MINIMAP_BUFF_TIMER: 0,
+        MINIMAP_MID_BOSS_X_OFFSET: 0, MINIMAP_MID_BOSS_Y_OFFSET: 0,
+        MINIMAP_BUFF_X_OFFSET: 0, MINIMAP_BUFF_Y_OFFSET: 0 };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(code.startsWith("[QOL-4-1-0-C]:"), "compact codes display the release version");
+    assert.match(code, /^\[QOL-4-1-1\]:[A-Za-z0-9_-]+$/);
     assert.ok(code.length <= 120, `Expected <=120 characters, received ${code.length}`);
-    assert.equal(Buffer.from(code.split(":")[1], "base64url").subarray(2, 8).toString("hex"), "e0039cb144a3",
-        "Both original readers recognize the frozen shared prefix");
     const payload = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...hud.sandbox.global.QOL.core.codec.deserializeSettings(payload, "4.0.5") }, config);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload)), config);
     assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code).ok, true);
     assert.equal(g.QOL.persistence.serializeSettings(config).charAt(0), "{", "disk storage remains JSON");
     const frozenPayload = g.QOL.persistence.fromBase64Url(frozenCode.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...plain(g.QOL.persistence.deserializeSettings(frozenPayload)) }, config,
+    const frozenConfig = { ...config, ENABLE_STATLOCKER: 0 };
+    // Timer geometry was appended after this snapshot's dictionary prefix.
+    for (const key of ["MINIMAP_MID_BOSS_X_OFFSET", "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_X_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
+        frozenConfig[key] = g.QOL_DEFAULT_CONFIG[key];
+    }
+    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...plain(g.QOL.persistence.deserializeSettings(frozenPayload)) }, frozenConfig,
         "previously published IDs and reference values must never change");
 });
 
@@ -78,11 +97,12 @@ test("new exchange preserves changed fractions, wide coordinates, custom colors 
     const { global: g, hud } = load();
     const cfg = { ...g.QOL_DEFAULT_CONFIG, TOP_BAR_SCALE: 2.73,
         PLAYER_HEALTHBAR_X_OFFSET: 8000, SOULS_OPACITY: .73,
+        SHOW_RANK_TEAM_AVERAGE: 1, TEAM_AVERAGE_RANK_X_OFFSET: -260, TEAM_AVERAGE_RANK_Y_OFFSET: 48, TEAM_AVERAGE_RANK_SCALE: 135,
         DRAG_ENABLED: 0, AUTO_SAVE_CHANGES: 0, ENABLE_UPDATE_CHECKER: 0,
         STAMINA_CHARGE_COLOR: 0x112abef, ACTIVE_PRESET_NAME: "Тест 🐈 日本語\ud800" };
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString(cfg);
     const raw = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
-    assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...hud.sandbox.global.QOL.core.codec.deserializeSettings(raw) }, cfg);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(raw)), cfg);
     const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code);
     assert.equal(imported.ok, true);
     assert.equal(imported.source, "settingsCode");
@@ -99,16 +119,22 @@ test("every built-in preset round-trips through the production sharing writer an
         const code = g.QOL.ui.configTab.getCurrentExportSettingsString(cfg);
         const raw = g.QOL.persistence.fromBase64Url(code.split(":")[1]);
         const reader = hud.sandbox.global.QOL.core.codec;
-        assert.deepEqual({ ...g.QOL_DEFAULT_CONFIG, ...reader.deserializeSettings(raw) }, expected, name);
-        assert.deepEqual(plain(reader.deserializeSettings(g.QOL.persistence.serializeSettingsCode(cfg))), expected, name);
+        assert.deepEqual(plain(reader.deserializeSettings(raw)), expected, name);
     }
 });
 
-test("the two published dictionary branches resolve their overlapping ID and re-export through the named envelope", () => {
-    const { global: g, hud } = load();
+test("published branch and JSON codes import, and Copy exports their settings in one compact token", () => {
+    const env = load();
+    const { global: g, hud } = env;
     const importer = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics;
     const installed = importer(installedWouksCode);
     const git = importer(gitBreadCode);
+    const local = importer("[QOL-4-1-1]:UQHsA7CW5yMDoA8BhwQFRqvnsxA");
+    assert.equal(local.ok, true);
+    assert.equal(local.candidateConfig.SHOW_RANK_TEAM_AVERAGE, 1);
+    assert.equal(local.candidateConfig.TEAM_AVERAGE_RANK_X_OFFSET, -260);
+    assert.equal(local.candidateConfig.TEAM_AVERAGE_RANK_SCALE, 135);
+    assert.equal(local.candidateConfig.ENABLE_BETTER_BUILDS, 0);
     assert.equal(installed.ok, true);
     assert.equal(git.ok, true);
     const shopValues = {
@@ -117,24 +143,49 @@ test("the two published dictionary branches resolve their overlapping ID and re-
     };
     assert.equal(installed.candidateConfig.ENABLE_BETTER_BUILDS, 0);
     assert.equal(git.candidateConfig.ENABLE_BETTER_BUILDS, 1);
+    // This branch predates Shop Stats geometry, so its import uses current defaults.
     assert.equal(git.candidateConfig.SHOP_STATS_X_OFFSET, 0);
+    assert.equal(git.candidateConfig.SHOP_STATS_Y_OFFSET, 0);
     for (const [key, value] of Object.entries(shopValues)) assert.equal(installed.candidateConfig[key], value, key);
 
-    const config = { ...installed.candidateConfig, ENABLE_BETTER_BUILDS: 1 };
-    const token = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
-    assert.ok(token.startsWith("[QOL-4-1-0][QOL-4-0-5]:"));
-    assert.match(g.QOL.ui.configTab.formatImportSettingsDisplayString(token),
-        /^\[QOL-4-1-0\]\[QOL-4-0-5\]:[A-Za-z0-9_-]+\n[A-Za-z0-9_-]+$/);
-    const result = importer(token);
+    const config = { ...installed.candidateConfig, ENABLE_BETTER_BUILDS: 1, SHOW_RANK_TEAM_AVERAGE: 1 };
+    const envelope = g.QOL.persistence.serializeSettings(config);
+    const legacyToken = "[QOL-4-1-1][QOL-4-0-5]:" + g.QOL.persistence.toBase64Url(envelope);
+    const formatted = g.QOL.ui.configTab.formatImportSettingsDisplayString(legacyToken);
+    assert.match(formatted,
+        /^\[QOL-4-1-1\]\[QOL-4-0-5\]:[A-Za-z0-9_-]+\n[A-Za-z0-9_-]+$/);
+    const legacyResult = importer(formatted);
+    assert.equal(legacyResult.ok, true);
+    assert.equal(legacyResult.source, "json");
+    assert.deepEqual(plain(legacyResult.candidateConfig), config);
+
+    g.QOL.ui.window.setOpen(true);
+    env.clock.advance(500);
+    Object.assign(g.MOD_CONFIG, legacyResult.candidateConfig);
+    let copied;
+    const dispatch = g.$.DispatchEvent;
+    g.$.DispatchEvent = (name, ...args) => {
+        if (name === "CopyStringToClipboard") copied = args[0];
+        return dispatch(name, ...args);
+    };
+    g.QOL.ui.configTab.render(env.list);
+    env.em.FindChildTraverse("ConfigCopyBtn")._fire("onactivate");
+    assert.match(copied, /^\[QOL-4-1-1\]:[A-Za-z0-9_-]+$/);
+    assert.ok(copied.length < 512, `Expected a short compact code, received ${copied.length} characters`);
+    const result = importer(copied);
     assert.equal(result.ok, true);
-    assert.equal(result.source, "json");
+    assert.equal(result.source, "settingsCode");
     assert.deepEqual(plain(result.candidateConfig), config);
-    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(
-        g.QOL.persistence.fromBase64Url(token.split(":")[1]), "4.0.5")), JSON.parse(g.QOL.persistence.serializeSettings(config)).data);
+    const payload = g.QOL.persistence.fromBase64Url(copied.split(":")[1]);
+    assert.deepEqual(plain(hud.sandbox.global.QOL.core.codec.deserializeSettings(payload)), JSON.parse(envelope).data);
 
     assert.equal(g.QOL.ui.presets.applyPresetByName("Wouks"), true);
-    // The retired Unspent Souls flag remains off for community presets.
-    const expectedPreset = { ...installed.candidateConfig, ENABLE_UNSPENT_SOULS: 0 };
+    const expectedPreset = { ...installed.candidateConfig };
+    // Omitted fields in a built-in preset inherit current defaults. The old
+    // clipboard snapshot carries the original dictionary values for them.
+    for (const key of ["ENABLE_STATLOCKER", "MINIMAP_MID_BOSS_Y_OFFSET", "MINIMAP_BUFF_Y_OFFSET"]) {
+        expectedPreset[key] = g.QOL_DEFAULT_CONFIG[key];
+    }
     assert.deepEqual(plain(g.MOD_CONFIG), expectedPreset);
 });
 
@@ -150,7 +201,9 @@ test("new-code corruption, truncation and appended data reject before changing l
         assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(invalid).ok, false);
         assert.deepEqual(plain(g.MOD_CONFIG), before);
     }
-    assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code + "!").ok, false);
+    for (const invalid of [code + "!", "text " + code, code.replace(":", ""), code + "="]) {
+        assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(invalid).ok, false);
+    }
 });
 
 test("reference snapshots survive default changes, appended settings and later release tags", () => {

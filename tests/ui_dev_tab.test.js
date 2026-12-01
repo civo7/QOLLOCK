@@ -48,6 +48,7 @@ function createTestEnvironment() {
         $: mockDollar,
         QOL: {
             VERSION: "4.0.0",
+            bridge: { requestDiagnostic: (hud, token) => hud.SetAttributeString("QOL_DiagRequest", token) },
             dumpDiagnostics: () => "=== QOLLOCK Diagnostics Dump ===\nAll systems nominal.\n",
             ui: {
                 window: {
@@ -172,7 +173,6 @@ test("ui/dev_tab: exports public API on QOL.ui.devTab and globalThis", () => {
     assert.strictEqual(typeof devApi.formatTestSuiteReport, "function");
     assert.strictEqual(typeof devApi.runFeatureIsolationTest, "function");
     assert.strictEqual(typeof devApi.runManifestTests, "function");
-    assert.strictEqual(typeof devApi.requestPanelTreeDump, "function");
     assert.strictEqual(typeof devApi.runFullTestSuite, "function");
     assert.strictEqual(typeof devApi.runPresetCycle, "function");
     assert.strictEqual(typeof devApi.copyDiagnosticsToClipboard, "function");
@@ -182,19 +182,6 @@ test("ui/dev_tab: exports public API on QOL.ui.devTab and globalThis", () => {
     assert.ok(env.registeredTabs.has("Dev"), "Dev tab should be registered with window manager");
 });
 
-
-test("ui/dev_tab: requestPanelTreeDump writes force-sync token to HUD bridge", () => {
-    const env = createTestEnvironment();
-    const { requestPanelTreeDump } = env.sandbox.QOL.ui.devTab;
-
-    const statusLabel = env.sandbox.$.CreatePanel("Label", env.rootPanel, "TestStatus");
-    const ok = requestPanelTreeDump(statusLabel);
-
-    assert.strictEqual(ok, true);
-    const attr = env.hudPanel.GetAttributeString("QOL_DiagRequest", "");
-    assert.ok(attr.startsWith("dt_"), "QOL_DiagRequest should start with dt_");
-    assert.strictEqual(statusLabel.text, "Dumped to console log");
-});
 
 test("ui/dev_tab: copyDiagnosticsToClipboard calls dumpDiagnostics and copies to clipboard", () => {
     const env = createTestEnvironment();
@@ -219,7 +206,7 @@ test("ui/dev_tab: render builds all dev sections and action buttons", () => {
     // Verify sections and action buttons
     assert.ok(list.FindChildTraverse("FeatureTestBtn"), "Should render FeatureTestBtn");
     assert.ok(list.FindChildTraverse("ManifestTestBtn"), "Should render ManifestTestBtn");
-    assert.ok(list.FindChildTraverse("TreeDumpBtn"), "Should render TreeDumpBtn");
+    assert.equal(list.FindChildTraverse("DevTreeDumpRow"), null);
     assert.equal(list.FindChildTraverse("BsDumpBtn"), null, "Do not offer the retired storage pipeline as a working test");
     assert.ok(list.FindChildTraverse("FullSuiteBtn"), "Should render FullSuiteBtn");
     assert.ok(list.FindChildTraverse("PresetCycleBtn"), "Should render PresetCycleBtn");
@@ -234,7 +221,7 @@ test("ui/dev_tab: render builds all dev sections and action buttons", () => {
     assert.equal(list.FindChildTraverse("FpsMinimapVisibilityBtn"), null, "replace the narrow modes with one complete entry");
 });
 
-for (const [buttonId, inputId, mode, ids] of [["FpsMinimapBtn", "FpsMinimapConditions", "minimap", "static-crates,layer-routes"],
+for (const [buttonId, inputId, mode, ids] of [["FpsMinimapBtn", "FpsMinimapConditions", "minimap", "static-crates,layer-names"],
     ["FpsConfigBtn", "FpsConfigConditions", "config", "whole-config,benchmark-instrumentation"]]) test(`the ${mode} native action accepts selected IDs without saving settings`, () => {
     const env = createTestEnvironment();
     const list = env.sandbox.$.CreatePanel("Panel", env.rootPanel, "SettingsList");

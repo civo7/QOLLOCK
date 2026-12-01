@@ -63,3 +63,10 @@
 	height: 50px;
 	visibility: visible;
 }
+#AccountID > #QOLProfileCardRank {
+	width: 43px;
+	height: 26px;
+	horizontal-align: right;
+	vertical-align: center;
+	margin-right: 8px;
+}

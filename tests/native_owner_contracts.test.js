@@ -3,6 +3,7 @@
 const test = require("node:test");
 
 const assert = require("node:assert/strict");
+const { matchClock } = require("./native_hud_fixture");
 
 const { createHud } = require("../scripts/simulator");
 
@@ -527,7 +528,7 @@ test("ammo preserves untouched native digit properties and restores owned RGB af
 
 test("audio caption owns a single managed deadline and cancels it immediately when reminders are disabled", () => {
     const env = setup("ql_legacy_audio_passive", { ENABLE_DL4D_REMINDERS: 1, ENABLE_DL4D_CAPTIONS: 1 });
-    const time = env.$.CreatePanel("Label", env.core, "GameTime");
+    const time = matchClock(env.$, env.root);
     time.text = "1:45";
     env.feature.onEnable();
     env.clock.advance(600);

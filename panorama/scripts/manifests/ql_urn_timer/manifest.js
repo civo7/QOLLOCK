@@ -44,23 +44,22 @@
                 overlay = null; label = null; parent = null;
             }
 
-            function readSource(currentRoot) {
-                const core = P.findChildByClass(currentRoot, "HudCore");
+            function readSource(core) {
                 const gameplay = P.findChild(core, "gameplay_hud");
                 const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
                 const minimap = P.findChild(native, "hud_minimap");
                 if (!P.isAlive(minimap)) return { warning: false, active: false };
-                let warning = false, isActive = false;
+                let isActive = false;
                 const count = minimap.GetChildCount();
                 for (let index = 0; index < count; index++) {
                     const button = minimap.GetChild(index);
                     if (!P.hasClassToken(button, "capture_point") || !button.BHasClass("map_button")) continue;
                     // A warning button wins over an unrelated active capture point.
-                    if (button.BHasClass("koth_warning")) warning = true;
-                    else if (button.BHasClass("active")) isActive = true;
+                    if (button.BHasClass("koth_warning")) return { warning: true, active: false };
+                    if (button.BHasClass("active")) isActive = true;
                 }
-                return { warning, active: isActive && !warning };
+                return { warning: false, active: isActive };
             }
 
             function deriveModel(gameSec, source) {
@@ -94,11 +93,10 @@
                 return { mode: state.mode, text };
             }
 
-            function ensureOverlay(currentRoot) {
+            function ensureOverlay(core) {
                 tree.sweep();
-                const core = P.findChildByClass(currentRoot, "HudCore");
-                const top = P.findChild(core, "TopBar") || P.findChild(core, "CitadelHudTopBar");
-                const currentParent = P.findChildByClass(top, "TeamNetworth") || top;
+                const top = P.findChild(core, "TopBar");
+                const currentParent = P.findChildByClass(top, "TeamNetworth");
                 if (parent !== currentParent || (overlay && (!P.isAlive(overlay) || overlay.GetParent() !== currentParent))) {
                     retireOverlay(); overlay = null; label = null; parent = currentParent;
                 }
@@ -130,8 +128,9 @@
                 }
                 const gameSec = time.readObservedGameTime(root);
                 if (gameSec <= 0) { tree.sweep(); hideOverlay(); return; }
-                const model = deriveModel(gameSec, readSource(root));
-                if (ensureOverlay(root)) render(model);
+                const core = P.findChildByClass(root, "HudCore");
+                const model = deriveModel(gameSec, readSource(core));
+                if (ensureOverlay(core)) render(model);
                 else hideOverlay();
             }
 

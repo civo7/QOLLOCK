@@ -158,7 +158,10 @@ test("CSS scaffold owns the context class and cleans it on disable", () => {
 
 test("polling scaffold reads the live slice and leaves unexpected failures observable", () => {
     const env = setup(options("polling"), source => source.replace("// TODO: update content;", 'if (cfg.OFFSET < 0) throw Error("fixture failure");\n                panel.text = String(cfg.OFFSET);\n                // TODO: update content;'));
-    const source = env.sandbox.global.$.CreatePanel("Panel", env.root, "SourceFixture");
+    const $ = env.sandbox.global.$;
+    const core = $.CreatePanel("Panel", env.root, "");
+    core.AddClass("CoreFixture");
+    const source = $.CreatePanel("Panel", core, "SourceFixture");
     env.feature.onEnable();
     assert.equal(source.text, "3");
     env.cfg.OFFSET = 9;

@@ -62,19 +62,15 @@
 		<include src="s2r://panorama/scripts/ql_recent_purchases_data.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_minimap_loot_data.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_loot/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/tools/qol_dump_tree.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_cast_failed_hint/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_mouse_cursor/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_statlocker/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_nicknames/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ult_cooldowns/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_unspent/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ability_icons/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_damage_report/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_passive_cooldown/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_chat_geometry/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_chat_images/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_chat_translate/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_lane_with_party/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ui_controls/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_unsecured_souls_timer/manifest.vjs_c" />
@@ -94,8 +90,6 @@
 		<include src="s2r://panorama/scripts/manifests/ql_damage_impact/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_sigflash/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_zipboost/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_spm/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_combat_status/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_combat_indicator/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_heroshop/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_keyboard/diagnostics.vjs_c" />
@@ -107,6 +101,7 @@
 		<include src="s2r://panorama/scripts/manifests/ql_color_warnings/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_showrank/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_rejuv_hud/manifest.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_minimap_timers/team_chat.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_timers/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_legacy_audio_passive/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_ammo/manifest.vjs_c" />
@@ -196,6 +191,9 @@
 		<!-- END QOLLOCK CUSTOM                                            -->
 		<!-- ============================================================= -->
 		<Panel class="HudCore" hittest="false" disallowedstyleflags="hover,descendantfocus">
+			<!-- ==== QOLLOCK: native combat state ==== -->
+			<GlobalClassListener id="QOLCombatStateListener" classes="gInCombat" hittest="false" />
+			<!-- ==== END QOLLOCK: native combat state ==== -->
 			<CitadelPingIndicator id="PingIndicator" hittest="false" />
 			<CitadelHudEventIndicatorsPanel id="HudEventIndicatorsPanel" />
 			<CitadelModifierMessage id="ModifierMessages" />
@@ -357,7 +355,9 @@
 				<Panel class="clamp_width" hittest="false">
 					<CitadelHudDamageSummary id="hud_damage_summary" />
 					<GlobalClassListener id="minimap_persp" hittest="false" classes="gDetailView gScoreboardOpen gMinimapTargeting">
-						<Panel id="minimap_hints">
+						<!-- ==== QOLLOCK: Display-only minimap hints ==== -->
+						<Panel id="minimap_hints" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap hint input ==== -->
 							<Label id="MinimapTip1" html="true" text="#Minimap_HintControls_MinimapPing" />
 							<Label id="MinimapTip2" html="true" text="#Minimap_HintControls_MinimapRadialMenu" />
 							<Label id="MinimapTip3" html="true" text="#Minimap_HintControls_MinimapDrawing" />
@@ -369,14 +369,19 @@
 								<HudMinimap id="hud_minimap" acceptsinput="false" acceptsfocus="false" />
 							</Panel>
 						</Panel>
-						<Panel id="minimap_location">
+						<!-- ==== QOLLOCK: Display-only minimap location ==== -->
+						<Panel id="minimap_location" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap location input ==== -->
 							<Label class="location_district" text="{s:district_name}" />
 							<Label class="location_building" text="{s:building_name}" />
 						</Panel>
-						<Panel id="MinimapRevealNotif">
+						<!-- ==== QOLLOCK: Display-only minimap reveal notification ==== -->
+						<Panel id="MinimapRevealNotif" hittest="false" hittestchildren="false">
+							<!-- ==== END QOLLOCK: Minimap reveal input ==== -->
 							<Label text="revealed!" />
 						</Panel>
 					</GlobalClassListener>
+					<CitadelZiplineBoostIcon id="ZiplineBoostIcon" hittest="false" hittestchildren="false" />
 					<CitadelHudModifiers id="hud_aura_modifiers" display_location="left" />
 				</Panel>
 			</Panel>
@@ -448,7 +453,9 @@
 			<Panel id="StatsAndModsContainer" class="clamp_width" hittest="false">
 				<GlobalClassListener id="DamageReportGlobalClassListener" classes="gEditingBuilds gShopOpen gScoreboardOpen" />
 				<Panel id="LowerLeft" hittest="false">
-					<CitadelHudPlayerStats id="hudPlayerStats" />
+					<!-- ==== QOLLOCK: Pass input through the legacy stats wrapper ==== -->
+					<CitadelHudPlayerStats id="hudPlayerStats" hittest="false" />
+					<!-- ==== END QOLLOCK: Legacy stats wrapper input ==== -->
 					<CitadelStatusEffect id="StatusEffects" display_location="bottom_left" />
 					<CitadelHudSoulAPContainer id="gold_and_ap_container" />
 					<Panel id="ModsContainer" class="ModsContainer" hittest="false">
@@ -477,7 +484,9 @@
 						<Label html="true" text="#Citadel_HUD_AbilityUpgradeAvailable" />
 					</Panel>
 				</Panel>
-				<Panel id="APContainer">
+				<!-- ==== QOLLOCK: Display-only ability-point currency ==== -->
+				<Panel id="APContainer" hittest="false" hittestchildren="false">
+					<!-- ==== END QOLLOCK: Ability-point input ==== -->
 					<Panel class="APValues">
 						<Panel class="APCurrencyIcon" />
 						<Label class="APCurrencyAmount" text="{d:current_ap}" />

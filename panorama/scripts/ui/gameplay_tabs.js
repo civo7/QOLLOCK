@@ -5,7 +5,6 @@
 //              - Crosshair (item cooldowns, active stats, stamina, ammo, damage numbers)
 //              - HUD (top bar, bottom bar, items, souls, shop & notifications)
 //              - Healthbar (player healthbar style, combat indicator, colors, offsets)
-//              - UI (aspect ratio fixes, party lane, centered menus, pause, stats, chat)
 //              - Overlay (zipline boost, ult cooldowns, unsecured timers, keyboard, compass)
 //              - Minimap (minimalist, rotation, timers, addons, alt/tab zoom)
 //              Tab renderers and window manager registrations for gameplay tabs.
@@ -51,11 +50,6 @@
     const RECENT_PURCHASE_REPOSITION_OPTIONS = [
         { label: "Rejuvenator", key: "RECENT_PURCHASES_QUICK_REJUV" },
         { label: "Scoreboard", key: "RECENT_PURCHASES_QUICK_SCOREBOARD" }
-    ];
-
-    const STATS_POSITION_SIDE_OPTIONS = [
-        { label: "Left", value: 0 },
-        { label: "Right", value: 1 }
     ];
 
     // =========================================================================
@@ -271,6 +265,8 @@
                     createSecondaryCheckboxRow(sectionParent, "Show Player Ranks", "SHOW_RANK", "Top Bar", "SHOW_RANK_TOPBAR", "Show rank badges on the top bar and escape menu player list.", "Show rank badges on top bar player panels (requires Show Player Ranks).");
                 }
                 if (createRow) {
+                    createRow(sectionParent, "Team Average Rank", "SHOW_RANK_TEAM_AVERAGE", "toggle", null, null, null, null,
+                        "Show each team's average rank on the scoreboard (requires Show Player Ranks).");
                     createRow(sectionParent, "Enemy HP Warning", "ENABLE_TOPBAR_ENEMY_HP_WARNING", "multitoggle", null, null, null, TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS, "Enemy HP Warning");
                     createRow(sectionParent, "Ally HP Warning", "ENABLE_TOPBAR_ALLY_HP_WARNING", "multitoggle", null, null, null, TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS, "Ally HP Warning");
                 }
@@ -366,6 +362,7 @@
         if (createRow) {
             createRow(list, "Click to Notify", "ENABLE_QUICKBUY_CLICK_TO_NOTIFY", "toggle", null, null, null, null);
         }
+        createTitle(list, "Quick Buy in Shop", null, "shopQuickbuy");
 
         createSep(list);
 
@@ -387,6 +384,13 @@
 
         createSep(list);
         createTitle(list, "Shop Display", null, "shop");
+        if (createRow) {
+            createRow(list, "Hero", "ENABLE_HERO_SCENE_PANEL", "toggle", null, null, null, null);
+            createRow(list, "Minimalist", "ENABLE_SIMPLIFY_SHOP", "toggle", null, null, null, null);
+            createRow(list, "Blur", "DISABLE_SHOP_BLUE", "toggle", null, null, null, [{ invert: true }]);
+        }
+        createSep(list);
+        createTitle(list, "Shop Stats", null, "shopStats");
         if (createSecondaryCheckboxRow) {
             createSecondaryCheckboxRow(
                 list,
@@ -397,11 +401,6 @@
                 "",
                 "Only simplifies the shop stats display."
             );
-        }
-        if (createRow) {
-            createRow(list, "Hero", "ENABLE_HERO_SCENE_PANEL", "toggle", null, null, null, null);
-            createRow(list, "Minimalist", "ENABLE_SIMPLIFY_SHOP", "toggle", null, null, null, null);
-            createRow(list, "Blur", "DISABLE_SHOP_BLUE", "toggle", null, null, null, [{ invert: true }]);
         }
         if (createAnimatedToggle) {
             createSep(list);
@@ -435,49 +434,6 @@
         }
         if (createRow) {
             createRow(list, "Accent Color", "PLAYER_HEALTHBAR_ACCENT_COLOR", "palette", null, null, null, palette, "Choose a preset accent color for the player healthbar frame.");
-        }
-    }
-
-    function renderUiTab(list) {
-        const createRow = getCreateRow();
-        const createTitle = getCreateSectionTitle();
-        const createSep = getCreateSeparator();
-        const createAnimatedToggle = getCreateAnimatedToggle();
-
-        createTitle(list, "UI Controls");
-        if (createRow) {
-            createRow(list, "16:10 Support", "SUPPORT_16_10", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "4:3 Support", "SUPPORT_4_3", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "21:9 Stream Fix", "ENABLE_HUD_SHIFT", "toggle", null, null, null, null, "Hud Shift");
-            createRow(list, "Lane with Party", "ENABLE_LANE_WITH_PARTY", "toggle", null, null, null, null, "Automatically selects 'With Party' in lane preference. Requires the party screen to be open.");
-            createRow(list, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
-            createRow(list, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
-            createRow(list, "Legacy Durations", "ENABLE_LEGACY_COOLDOWNS", "toggle", null, null, null, null, "");
-            createRow(list, "Show Testing Tools", "ENABLE_FORCE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Shown");
-            createRow(list, "Hide Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Hidden");
-            createRow(list, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
-        }
-        createSep(list);
-
-        if (createAnimatedToggle) {
-            createAnimatedToggle(list, "Show Build ID", "ENABLE_SHOW_BUILD_ID", "Shows your build information always for content creators", (sectionParent) => {
-                if (createRow) {
-                    createRow(sectionParent, "Show Title", "ENABLE_SHOW_BUILD_ID_TITLE", "toggle", null, null, null, null, "");
-                }
-            });
-            createSep(list);
-            createAnimatedToggle(list, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "Use the compact minimalistic pause screen instead of the default large one.", null);
-            createSep(list);
-            createAnimatedToggle(list, "Damage Report", "DISABLE_DAMAGE_REPORT", "", null, { invert: true });
-        }
-
-        createSep(list);
-        if (createAnimatedToggle) {
-            createAnimatedToggle(list, "Chat", "ENABLE_CHAT", "", (sectionParent) => {
-                if (createRow) {
-                    createRow(sectionParent, "Images in Chat", "ENABLE_IMAGES_IN_CHAT", "toggle", null, null, null, null, "");
-                }
-            });
         }
     }
 
@@ -544,7 +500,11 @@
 
         createSep(list);
         createTitle(list, "Minimap Location Text", null, "minimapLocation");
-        if (createRow) createRow(list, "Minimap Location Text", "ENABLE_MINIMAP_LOCATION", "toggle", null, null, null, null, "");
+        if (createRow) {
+            createRow(list, "Minimap Location Text", "ENABLE_MINIMAP_LOCATION", "toggle", null, null, null, null, "");
+            const angle = Q.settings.get("MINIMAP_LOCATION_ANGLE");
+            createRow(list, "Rotation", angle.key, "angle_slider", angle.min, angle.max, angle.step, null, "");
+        }
         createSep(list);
         createTitle(list, "Addons");
         if (createRow) {
@@ -578,7 +538,6 @@
             createRow(list, "Tough Crates", "ENABLE_MINIMAP_TOUGH_CRATES", "toggle", null, null, null, null, "Static Midtown locations; markers do not track remaining loot.");
             createRow(list, "Healing Snacks", "ENABLE_MINIMAP_HEALING_SNACKS", "toggle", null, null, null, null, "Static Midtown locations; markers do not track remaining loot.");
             createRow(list, "Statues", "ENABLE_MINIMAP_STATUES", "toggle", null, null, null, null, "Static Midtown locations; markers do not track remaining loot.");
-            createRow(list, "Crate Routes", "ENABLE_MINIMAP_CRATE_ROUTES", "toggle", null, null, null, null, "Numbered reference routes for collecting crates on Midtown.");
             createRow(list, "Rem Tunnels", "ENABLE_MINIMAP_REM_TUNNELS", "toggle", null, null, null, null, "Show an overlay of the underground tunnels.");
         }
 
@@ -617,9 +576,6 @@
             case "Shop":
                 renderShopTab(list);
                 return true;
-            case "UI":
-                renderUiTab(list);
-                return true;
             case "Overlay":
                 renderOverlayTab(list);
                 return true;
@@ -635,7 +591,6 @@
         Q.ui.window.registerTabRenderer("Healthbar", renderHealthbarTab);
         Q.ui.window.registerTabRenderer("Minimap", renderMinimapTab);
         Q.ui.window.registerTabRenderer("Shop", renderShopTab);
-        Q.ui.window.registerTabRenderer("UI", renderUiTab);
         Q.ui.window.registerTabRenderer("Overlay", renderOverlayTab);
     }
 
@@ -649,12 +604,10 @@
         TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS,
         TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS,
         RECENT_PURCHASE_REPOSITION_OPTIONS,
-        STATS_POSITION_SIDE_OPTIONS,
         renderCrosshairTab,
         renderHudTab,
         renderHealthbarTab,
         renderShopTab,
-        renderUiTab,
         renderOverlayTab,
         renderMinimapTab,
         render: renderTabByName,
@@ -668,6 +621,5 @@
         globalThis.TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS = TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS;
         globalThis.TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS = TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS;
         globalThis.RECENT_PURCHASE_REPOSITION_OPTIONS = RECENT_PURCHASE_REPOSITION_OPTIONS;
-        globalThis.STATS_POSITION_SIDE_OPTIONS = STATS_POSITION_SIDE_OPTIONS;
     }
 })();

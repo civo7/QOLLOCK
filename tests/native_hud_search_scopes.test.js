@@ -13,7 +13,7 @@ test("active native HUD owners never start recurring ID discovery at the whole H
     const result = collectTrace(hud, { seconds: 6 });
     assert.deepEqual(result.validity.issues, []);
     const owners = new Set(["mf:ql_minimap_runtime", "mf:ql_reload_cooldown", "mf:ql_urn_timer",
-        "mf:ql_chat_translate", "mf:ql_on_death_arcade", "mf:ql_damage_numbers", "mf:ql_lane_with_party"]);
+        "mf:ql_on_death_arcade", "mf:ql_damage_numbers", "mf:ql_lane_with_party"]);
     const broad = result.events.filter(event => event.hudRootSearch && owners.has(event.feature));
     assert.deepEqual(broad.map(({ feature, target }) => ({ feature, target })), [],
         "verified owners must replace full-HUD ID searches, including periodic refreshes");

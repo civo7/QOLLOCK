@@ -79,14 +79,15 @@
         return P.isAlive(hud) && (hud.id === "Hud" || hud.paneltype === "CitadelHud") ? hud : null;
     }
     function createReader() {
-        // Paths are native hud.xml ownership, with bounded discovery fallback
-        // for older/conditional trees. Only handles are cached, never hero classes.
+        // Native HUD and pregame owners. Only handles are cached, never hero classes.
         const cache = QOL.panelCache;
         const crosshairSource = cache.createIdResolver("crosshair", {
             ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive"]
         });
         const pregameSource = cache.createIdResolver("Pregame", { ownerPath: [{ className: "HudTakeovers" }] });
-        const abilitiesSource = cache.createIdResolver("HeroAbilities");
+        const abilitiesSource = cache.createIdResolver("HeroAbilities", {
+            ownerPath: ["PregameSimple", { className: "HeroDetails" }, { className: "HeroInfo" }]
+        });
         const topBarSource = cache.createIdResolver("TopBar", { ownerPath: [{ className: "HudCore" }] });
         let dashRoot = null, dashSources = [], dashChildCount = -1, nextDashSearchMs = 0;
         function reset() {

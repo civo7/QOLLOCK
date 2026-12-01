@@ -5,27 +5,39 @@
 		<include src="s2r://panorama/styles/citadel_base_styles.vcss" />
 		<include src="s2r://panorama/styles/hud_gold_and_ap_container.vcss" />
 	</styles>
-	<CitadelHudSoulAPContainer>
+	<!-- ==== QOLLOCK: Pass input through the empty souls placement area ==== -->
+	<CitadelHudSoulAPContainer hittest="false">
+		<!-- ==== END QOLLOCK: Souls placement input ==== -->
 		<GlobalClassListener classes="gShopOpen gStreetBrawl gPVE gHighUnspentSouls" />
-		<Panel id="PlayerLevelContainer">
-			<Panel id="ToNextPanel">
+		<!-- ==== QOLLOCK: Keep level tooltips inside their native content ==== -->
+		<Panel id="PlayerLevelContainer" hittest="false">
+			<!-- ==== END QOLLOCK: Level wrapper input ==== -->
+			<!-- ==== QOLLOCK: Display-only next-level text ==== -->
+			<Panel id="ToNextPanel" hittest="false" hittestchildren="false">
+				<!-- ==== END QOLLOCK: Next-level text input ==== -->
 				<Label class="toNext" text="#Citadel_Player_Level_ToNext" />
 			</Panel>
 			<CitadelPlayerLevel id="PlayerLevel" />
 		</Panel>
-		<Panel id="hudGoldContainer">
+		<!-- ==== QOLLOCK: Preserve currency tooltip without a wrapper hit area ==== -->
+		<Panel id="hudGoldContainer" hittest="false">
+			<!-- ==== END QOLLOCK: Currency wrapper input ==== -->
 			<Panel id="CurrentGoldAmount" onmouseover="UIShowTextTooltip( #Citadel_Hero_Stats_Tooltip_Shards )" onmouseout="UIHideTextTooltip()">
 				<Panel id="hudCurGoldIcon" />
 				<Image id="hudGoldInfinite" src="s2r://panorama/images/upgrades/infinity_psd.vtex" />
 				<Label id="hudCurGoldLabel" class="CurrencyLabel" text="{i:hud_cur_gold}" />
 				<Label id="hudGoldLabel" class="CurrencyLabel" text="#Citadel_Hero_Stats_Souls" />
 			</Panel>
-			<Panel class="hudItemGoldContainer">
+			<!-- ==== QOLLOCK: Display-only item value ==== -->
+			<Panel class="hudItemGoldContainer" hittest="false" hittestchildren="false">
+				<!-- ==== END QOLLOCK: Item value input ==== -->
 				<Panel id="hudCurGoldIcon" />
 				<Label id="hudCurGoldLabel" class="CurrencyLabel" text="{i:hud_item_gold}" />
 				<Label id="hudGoldLabel" class="CurrencyLabel" text="#Citadel_Hero_Stats_ItemValue" />
 			</Panel>
-			<Panel class="hudDeathGoldContainer">
+			<!-- ==== QOLLOCK: Display-only unsecured value ==== -->
+			<Panel class="hudDeathGoldContainer" hittest="false" hittestchildren="false">
+				<!-- ==== END QOLLOCK: Unsecured value input ==== -->
 				<Image id="hudDeathGoldIcon" src="s2r://panorama/images/hud/icons/icon_unsecured_png.vtex" />
 				<Label id="hudDeathGoldLabel" class="death_penalty_gold" text="{i:hud_death_gold_penalty}" />
 				<Label id="hudUnsecuredLabel" class="UnsecuredLabel" text="#Citadel_Hero_Stats_Unsecured" />
@@ -34,7 +46,7 @@
 		<!-- ============================================================= -->
 		<!-- QOLLOCK CUSTOM: Hero image inside Level Amount             -->
 		<!-- ============================================================= -->
-		<Panel id="LevelAmount" class="ScalingStatImage">
+		<Panel id="LevelAmount" class="ScalingStatImage" hittest="false" hittestchildren="false">
 			<CitadelHeroImage id="HeroImage" />
 		</Panel>
 		<!-- ============================================================= -->

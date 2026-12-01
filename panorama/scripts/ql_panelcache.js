@@ -68,11 +68,10 @@
         createIdResolver(id, options = {}) {
             const refreshMs = options.refreshMs === undefined ? 5000 : Math.max(0, Number(options.refreshMs) || 0);
             const retryMs = options.retryMs === undefined ? 1000 : Math.max(0, Number(options.retryMs) || 0);
-            const ownerPath = options.ownerPath || [];
+            const ownerPath = options.ownerPath;
             let root = null, parent = null, panel = null, nextSearchMs = 0, nextRetryMs = 0;
             function reset() { root = parent = panel = null; nextSearchMs = nextRetryMs = 0; }
             function preferred(searchRoot) {
-                if (!ownerPath.length) return null;
                 try {
                     let owner = searchRoot;
                     for (const step of ownerPath) {
@@ -81,7 +80,8 @@
                         let child = null;
                         if (stepId) child = owner.FindChild(stepId);
                         else if (step.className) {
-                            for (let i = 0; i < owner.GetChildCount(); i++) {
+                            const count = owner.GetChildCount();
+                            for (let i = 0; i < count; i++) {
                                 const candidate = owner.GetChild(i);
                                 if (valid(candidate) && candidate.BHasClass(step.className)) { child = candidate; break; }
                             }
@@ -96,16 +96,14 @@
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                const now = Date.now(), current = preferred(root);
-                if (current) {
-                    panel = current;
-                    try { parent = panel.GetParent(); } catch (_) { parent = null; }
-                    nextSearchMs = now + refreshMs; nextRetryMs = 0; return panel;
-                }
+                // Breadcrumbs also detect a new owner while the old one lives.
+                // Native source discovery never broadens this declared scope.
+                if (ownerPath) return preferred(root);
+                const now = Date.now();
+                if (!force && !panel && now < nextRetryMs) return null;
                 if (!force && panel && now < nextSearchMs && within(parent, root)) {
                     try { const child = parent.FindChild(id); if (valid(child)) { panel = child; return panel; } } catch (_) {}
                 }
-                if (!force && !panel && now < nextRetryMs) return null;
                 try { panel = root.FindChildTraverse(id); if (!valid(panel)) panel = null; parent = panel ? panel.GetParent() : null; }
                 catch (_) { panel = parent = null; }
                 nextSearchMs = now + refreshMs; nextRetryMs = panel ? 0 : now + retryMs; return panel;

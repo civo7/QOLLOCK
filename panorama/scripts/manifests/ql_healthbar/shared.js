@@ -63,6 +63,7 @@
             finalOffsetX: x + mx, finalOffsetY: -y - my,
             finalScale: scale / 100, scaleText: Number((baseline * scale / 100).toFixed(2)) + "%",
             hidden, playerOpacity: opacity, opacityText: opacity.toFixed(2),
+            scaledColorWarning: scale > 100 && QOL.utils.IsCfgEnabled(cfg, "ENABLE_COLOR_WARNING_25"),
             scaleActive: scale !== 100, opacityActive: opacity !== 1,
             scaleOpacityActive: scale !== 100 || opacity !== 1 || hidden
         };
@@ -75,8 +76,8 @@
             if (!record) {
                 record = {
                     offsets: P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true }),
-                    appearance: P.createNativeStyleOwner(),
-                    canvas: P.createNativeStyleOwner(),
+                    appearance: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
+                    canvas: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
                     moved: false, styled: false
                 };
                 owners.set(panel, record);
@@ -109,26 +110,33 @@
                 if (model.finalOffsetX !== 0) offsets.x = model.finalOffsetX + "px";
                 if (model.finalOffsetY !== 0) offsets.y = model.finalOffsetY + "px";
             }
-            if (model.opacityActive) appearance.opacity = model.opacityText;
-            if (model.hidden) appearance.visibility = "collapse";
+            if (model.hidden) appearance.opacity = "0.00";
 
             // Default scale releases geometry overrides without layout reads.
-            const target = model.scaleActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;
+            const target = model.scaleActive || model.opacityActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;
             const retired = record.canvas.retain(target ? [target] : []);
             if (target) {
-                const geo = geometry || H.playerScaleGeometry(panel);
-                if (geo.width > 0 && geo.height > 0) {
-                    canvas.width = geo.width + "px";
-                    canvas.height = geo.height + "px";
-                    canvas.uiScale = Math.round(model.finalScale * 100) + "%";
+                // Alpha composition belongs to the scaled surface itself.
+                // The native outer bounds do not grow with this child canvas.
+                if (model.opacityActive) canvas.opacity = model.opacityText;
+                if (model.scaleActive) {
+                    const geo = geometry || H.playerScaleGeometry(panel);
+                    if (geo.width > 0 && geo.height > 0) {
+                        canvas.width = geo.width + "px";
+                        canvas.height = geo.height + "px";
+                        canvas.uiScale = Math.round(model.finalScale * 100) + "%";
+                    }
                 }
-            } else if (model.scaleActive) appearance.uiScale = model.scaleText;
+            } else {
+                if (model.scaleActive) appearance.uiScale = model.scaleText;
+                if (model.opacityActive && !model.hidden) appearance.opacity = model.opacityText;
+            }
             record.moved = Object.keys(offsets).length > 0;
-            record.styled = Object.keys(appearance).length > 0 || Object.keys(canvas).length > 0;
+            record.styled = model.scaledColorWarning || Object.keys(appearance).length > 0 || Object.keys(canvas).length > 0;
             // Run all owners even after a rejected write so unrelated retirement
             // can finish; each shared owner retains its own cleanup-only retry.
             const positioned = record.offsets.apply(panel, offsets);
-            const styled = record.appearance.apply(panel, appearance);
+            const styled = record.appearance.apply(panel, appearance, model.scaledColorWarning ? { "qol-scaled-health-warning": true } : {});
             const scaled = target ? record.canvas.apply(target, canvas) : true;
             return positioned && styled && scaled && retired;
         }

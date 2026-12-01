@@ -13,6 +13,14 @@ function configure(hud, patch = {}) {
         ...Object.fromEntries(games.map(game => ["ON_DEATH_GAME_" + game, 0])), ON_DEATH_GAME_MINESWEEPER: 1, ...patch });
 }
 
+function addTimerLabel($, owner, seconds) {
+    const container = $.CreatePanel("Panel", owner, ""); container.AddClass("respawn_timer_container");
+    const caption = $.CreatePanel("Panel", container, ""); caption.AddClass("respawn_timer_col_left");
+    const column = $.CreatePanel("Panel", container, ""); column.AddClass("respawn_timer_col_right");
+    const label = $.CreatePanel("Label", column, ""); label.AddClass("respawn_number"); label.text = seconds;
+    return { column, label };
+}
+
 function fixture(config = {}) {
     const env = createHud({ inHideout: false }); env.assertLoaded();
     env.sandbox.global.QOL.core.App.shutdown();
@@ -27,8 +35,7 @@ function fixture(config = {}) {
         let dead = core.FindChild("gameplay_hud_dead");
         if (!dead) dead = $.CreatePanel("Panel", core, "gameplay_hud_dead");
         const owner = $.CreatePanel("Panel", dead, "respawn_timer");
-        const label = $.CreatePanel("Label", owner, ""); label.AddClass("respawn_number"); label.text = seconds;
-        return { owner, label };
+        return { owner, ...addTimerLabel($, owner, seconds) };
     };
     const read = (channel, panel = root) => panel.GetAttributeString(Q.bridge.channels[channel].attr, "");
     const escape = $.CreatePanel("Panel", env.root, "EscapeMenu");
@@ -101,10 +108,17 @@ test("on-death retains a request through missing or unreadable native timer gene
 test("on-death follows a living native label replacement and late respawn creation", () => {
     const env = fixture(); const feature = env.create(); feature.onEnable();
     assert.equal(env.read("onDeathArcadeActive"), "");
+    const find = env.root.FindChild.bind(env.root);
+    let escapeLookups = 0;
+    env.root.FindChild = id => { if (id === "EscapeMenu") escapeLookups++; return find(id); };
+    env.clock.advance(1000);
+    assert.equal(escapeLookups, 0, "idle respawn observation does not discover the menu");
     const timer = env.addTimer(); env.clock.advance(1200);
     assert.equal(env.read("onDeathArcadeActive"), "1");
+    assert.equal(env.escape.BHasClass("ShowEscapeMenu"), true);
     timer.label.SetParent(env.retired);
-    const replacement = env.$.CreatePanel("Label", timer.owner, ""); replacement.AddClass("respawn_number"); replacement.text = "0";
+    const unrelated = env.$.CreatePanel("Label", timer.owner, ""); unrelated.AddClass("respawn_number"); unrelated.text = "30";
+    const replacement = env.$.CreatePanel("Label", timer.column, ""); replacement.AddClass("respawn_number"); replacement.text = "0";
     env.clock.advance(200);
     assert.equal(env.read("onDeathArcadeActive"), "");
     assert.equal(env.escape.BHasClass("ShowEscapeMenu"), false);
@@ -168,8 +182,10 @@ test("settings arcade closes owned Escape targets through the same named bridge"
     env.settings.eval("MOD_CONFIG.ENABLE_ON_DEATH_GAMES = 1; MOD_CONFIG.ON_DEATH_GAME_MINESWEEPER = 1;");
     env.settings.eval("QOL.arcade.updateBridgePollerState();");
     const $ = hud.sandbox.global.$;
-    const source = $.CreatePanel("Panel", hud.root, "respawn_timer");
-    const label = $.CreatePanel("Label", source, ""); label.AddClass("respawn_number"); label.text = "20";
+    const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
+    const dead = $.CreatePanel("Panel", core, "gameplay_hud_dead");
+    const source = $.CreatePanel("Panel", dead, "respawn_timer");
+    const { label } = addTimerLabel($, source, "20");
     env.em.AddClass("ShowEscapeMenu");
     const feature = Q.core.FeatureRegistry.getManifest("ql_on_death_arcade").create({ events: Q.core.EventBus, id: "ql_on_death_arcade", config: { view: () => Q.core.ConfigStore.view("ql_on_death_arcade") } });
     feature.onEnable(); env.clock.advance(600);

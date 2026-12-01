@@ -41,7 +41,7 @@
         if (KNOWN_TOGGLE_KEYS.has(key) && typeof value === "number" && (value === 0 || value === 1)) return !!value;
         if (/_SCALE$|_SIZE$|_OFFSET$|_OPACITY$|_ANGLE$|_INTERVAL$|_VOLUME$|_COUNT$|_DISPLAY_SEC$/.test(key)) return Number(value);
         if (typeof value === "number" && (value === 0 || value === 1)) {
-            const toggleKeys = /^ENABLE_|^DISABLE_|^HUD_|^SHOW_|^SUPPORT_|^MINIMAL_|^DRAG_|^PREVIEWS_|^BHOP_|^ON_DEATH_GAME_|^ITEM_FILTER_/;
+            const toggleKeys = /^ENABLE_|^DISABLE_|^HUD_|^SHOW_|^SUPPORT_|^MINIMAL_|^DRAG_|^PREVIEWS_|^ON_DEATH_GAME_|^ITEM_FILTER_/;
             if (toggleKeys.test(key)) return !!value;
         }
         // Palette keys: ensure number 0-29
@@ -51,11 +51,10 @@
         return value;
     };
 
-    const mergeManifestKeys = (map) => {
+    const mergeManifestKeys = (map, ids) => {
         const FR = Q.core.FeatureRegistry;
         if (!FR) return;
         try {
-            const ids = FR.getRegisteredIds();
             for (let i = 0; i < ids.length; i++) {
                 const m = FR.getManifest(ids[i]);
                 if (!m) continue;
@@ -93,14 +92,23 @@
                     }
                 }
             }
+            return true;
         } catch (e) {
             $.Msg(`[QOLLock][WARN][ConfigAdapter] manifest key scan failed: ${e?.message || e}`);
         }
     };
 
-    const buildKeyToFeatureMap = () => {
+    let manifestKeyMap = null, mappedCount = -1;
+    const getKeyToFeatureMap = () => {
+        // Registration only appends unique IDs. Settings can load before the
+        // HUD registry exists, and late registrations must still be picked up.
+        const ids = Q.core.FeatureRegistry?.getRegisteredIds() || [];
+        if (manifestKeyMap && ids.length === mappedCount) return manifestKeyMap;
         const map = {};
-        mergeManifestKeys(map);
+        if (mergeManifestKeys(map, ids)) {
+            manifestKeyMap = map;
+            mappedCount = ids.length;
+        }
         return map;
     };
 
@@ -116,18 +124,16 @@
     const loadFromFlat = (flatConfig, enableKeyMap) => {
         if (!flatConfig || typeof flatConfig !== "object") return;
 
-        flatConfig = { ...flatConfig, ENABLE_MIN_SOULS: 0, ENABLE_UNSPENT_SOULS: 0 };
+        flatConfig = { ...flatConfig };
         delete flatConfig.DEFAULT_HERO;
 
-        const keyMap = buildKeyToFeatureMap();
+        const keyMap = getKeyToFeatureMap();
         const processed = {};
-        let totalKeys = 0;
 
         for (const key in flatConfig) {
             if (!Object.prototype.hasOwnProperty.call(flatConfig, key)) continue;
             const rawValue = flatConfig[key];
             const coerced = coerceType(key, rawValue);
-            totalKeys++;
 
             const featureIds = keyMap[key];
             if (!featureIds || featureIds.length === 0) {
@@ -166,22 +172,11 @@
             }
         }
 
-        if (processed["ql_spm"]) {
-            processed["ql_spm"]["enabled"] = false;
-            processed["ql_spm"]["ENABLE_MIN_SOULS"] = false;
-        }
-        if (processed["ql_unspent"]) {
-            processed["ql_unspent"]["enabled"] = false;
-            processed["ql_unspent"]["ENABLE_UNSPENT_SOULS"] = false;
-        }
         if (processed["_legacy"]) {
             delete processed["_legacy"]["DEFAULT_HERO"];
         }
 
         ConfigStore.load(processed);
-        const bucketCount = Object.keys(processed).length;
-
-        $.Msg(`[QOLLock] ConfigAdapter: loaded ${totalKeys} keys into ${bucketCount} feature buckets`);
     };
 
     const exportToFlat = () => {
@@ -193,7 +188,7 @@
                 }
             }
         }
-        const keyMap = buildKeyToFeatureMap();
+        const keyMap = getKeyToFeatureMap();
         for (const flatKey in keyMap) {
             if (!Object.prototype.hasOwnProperty.call(keyMap, flatKey)) continue;
             const fids = keyMap[flatKey];

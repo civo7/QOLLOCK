@@ -11,6 +11,7 @@
         isEnabled(cfg) {
             if (!cfg) return false;
             if (QOL.presentation.hasStateHiding("ammo", cfg)) return true;
+            if (cfg.AMMO_HUD_OPACITY != null && Number(cfg.AMMO_HUD_OPACITY) !== 1) return true;
             const isTrue = value => value === true || value === 1 || String(value) === "true";
             if (isTrue(cfg.ENABLE_AMMO_STATUS) || isTrue(cfg.ENABLE_HIDE_MAGAZINE) || isTrue(cfg.ENABLE_HIDE_AMMO_ALL)) return true;
             for (const key of ["AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE", "AMMO_PANEL_SCALE", "AMMO_HUD_SCALE"]) {
@@ -30,6 +31,7 @@
             ...["AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE"].map(key => ({ key, type: "dropdown", options: QOL.settings.get(key).options.map(([value]) => value) })),
             { key: "AMMO_PANEL_SCALE", type: "slider" },
             { key: "AMMO_HUD_SCALE", type: "slider" },
+            { key: "AMMO_HUD_OPACITY", type: "slider" },
             { key: "AMMO_CURRENT_SCALE", type: "slider" },
             { key: "AMMO_TOTAL_SCALE", type: "slider" },
             { key: "AMMO_PANEL_X_OFFSET", type: "slider" },
@@ -94,6 +96,8 @@
                     totalStyles.marginLeft = Math.max(0, Math.round(2 * total / 100)) + "px";
                 }
                 const groupScale = number("AMMO_HUD_SCALE");
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.AMMO_HUD_OPACITY ?? 1, 1);
+                const opacityStyles = opacity !== 1 ? { opacity: opacity.toFixed(2) } : {};
                 const xOffset = number("AMMO_PANEL_X_OFFSET");
                 const yOffset = number("AMMO_PANEL_Y_OFFSET");
                 const textPosition = prefix => {
@@ -124,11 +128,13 @@
                 })]));
                 return { visualEnabled: Number(cfg.ENABLE_AMMO_STATUS) === 1, angle: number("AMMO_CLIP_ANGLE"), textPlans,
                     clipStyles: {
+                        ...opacityStyles,
                         ...(groupScale !== 100 ? { uiScale: groupScale + "%" } : {}),
                         ...(xOffset ? { x: xOffset + "px" } : {}),
                         ...(yOffset ? { y: -yOffset + "px" } : {})
                     },
                     panelStyles: {
+                        ...opacityStyles,
                         ...(xOffset ? { marginLeft: xOffset + "px", marginRight: -xOffset + "px" } : {}),
                         ...(yOffset ? { marginTop: -yOffset + "px", marginBottom: yOffset + "px" } : {}),
                         ...(groupScale !== 100 ? { uiScale: groupScale + "%" } : {})

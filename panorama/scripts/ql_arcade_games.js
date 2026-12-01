@@ -7,14 +7,14 @@
     const Utils = QOL.utils;
 
     // Dependencies injected by ql_settings.js at init time
-    var _Localize, _PrepareModal, _WarnLog, _FindRoot;
+    let _Localize, _PrepareModal, _WarnLog, _FindRoot;
     
     QOL.arcade = {
         init: function(deps) {
-            _Localize = deps.localize || function(t) { return t; };
-            _PrepareModal = deps.prepareModal || function() {};
-            _WarnLog = deps.warnLog || function() {};
-            _FindRoot = deps.findRoot || function() { return null; };
+            _Localize = deps.localize;
+            _PrepareModal = deps.prepareModal;
+            _WarnLog = deps.warnLog;
+            _FindRoot = deps.findRoot;
         },
         updateBridgePollerState: UpdateOnDeathArcadeBridgePollerState,
         isAnyModalOpen: IsAnyArcadeModalOpen,
@@ -34,8 +34,6 @@ const ON_DEATH_ARCADE_REQUEST_TOKEN_ATTR = QOL.bridge.channels.onDeathArcadeToke
 const ON_DEATH_ARCADE_ACTIVE_ATTR = QOL.bridge.channels.onDeathArcadeActive.attr;
 const ON_DEATH_ARCADE_ESCAPE_OWNED_ATTR = QOL.bridge.channels.onDeathArcadeEscapeOwned.attr;
 
-var currentTab = "Support";
-
 var gMinesweeperState = null;
 var gMinesweeperTimerToken = 0;
 var gFlappyState = null;
@@ -52,196 +50,6 @@ var gOnDeathArcadeBridgePollToken = 0;
 var gOnDeathArcadeBridgePollRunning = false;
 var gOnDeathArcadeLastRequestToken = "";
 var gOnDeathArcadeSessionActive = false;
-
-const SETTINGS_LANGUAGE_ENGLISH = 0;
-const SETTINGS_LANGUAGE_RUSSIAN = 1;
-const SETTINGS_LANGUAGE_UKRAINIAN = 2;
-const SETTINGS_LANGUAGE_POLISH = 3;
-const SETTINGS_LANGUAGE_BULGARIAN = 4;
-const SETTINGS_LANGUAGE_JAPANESE = 5;
-const SETTINGS_LANGUAGE_CHINESE = 6;
-const SETTINGS_LANGUAGE_FRENCH = 7;
-const SETTINGS_LANGUAGE_PORTUGUESE = 8;
-const SETTINGS_LANGUAGE_BRAZILIAN_PORTUGUESE = 9;
-const SETTINGS_LANGUAGE_SPANISH = 10;
-const SETTINGS_LANGUAGE_BELARUSIAN = 11;
-const SETTINGS_LANGUAGE_KOREAN = 12;
-const SETTINGS_LANGUAGE_ITALIAN = 13;
-const SETTINGS_LANGUAGE_TURKISH = 14;
-
-const SETTINGS_THEME_DEFAULT = 0;
-const SETTINGS_THEME_CREAM = 1;
-const SETTINGS_THEME_KITTEN = 2;
-const SETTINGS_THEME_EMO = 3;
-const SETTINGS_THEME_OCEAN = 4;
-const SETTINGS_THEME_PSYCHO = 5;
-const SETTINGS_THEME_MUNFINS = 6;
-const SETTINGS_THEME_CLASS_NAMES = [
-    "SettingsThemeDefault",
-    "SettingsThemeCream",
-    "SettingsThemeKitten",
-    "SettingsThemeEmo",
-    "SettingsThemeOcean",
-    "SettingsThemePsycho",
-    "SettingsThemeMunfins"
-];
-const SETTINGS_THEME_ROOT_CLASS_NAMES = [
-    "QOLThemeDefault",
-    "QOLThemeCream",
-    "QOLThemeKitten",
-    "QOLThemeEmo",
-    "QOLThemeOcean",
-    "QOLThemePsycho",
-    "QOLThemeMunfins"
-];
-
-const SETTINGS_HEADER_MOG_LOGO_DEFAULT_SRC = "s2r://panorama/images/qollock/mog_site_logo2_png.vtex";
-const SETTINGS_HEADER_MOG_LOGO_THEME_SRC = "s2r://panorama/images/qollock/mog_site_logo2_white_png.vtex";
-const SETTINGS_HEADER_MUNFINS_LOGO_SRC = "s2r://panorama/images/qollock/munfins_logo_png.vtex";
-
-function GetSettingsLanguage() {
-    var raw = Math.round(Number(MOD_CONFIG && MOD_CONFIG.LANGUAGE));
-    if (raw === SETTINGS_LANGUAGE_RUSSIAN) return SETTINGS_LANGUAGE_RUSSIAN;
-    if (raw === SETTINGS_LANGUAGE_UKRAINIAN) return SETTINGS_LANGUAGE_UKRAINIAN;
-    if (raw === SETTINGS_LANGUAGE_POLISH) return SETTINGS_LANGUAGE_POLISH;
-    if (raw === SETTINGS_LANGUAGE_BULGARIAN) return SETTINGS_LANGUAGE_BULGARIAN;
-    if (raw === SETTINGS_LANGUAGE_BELARUSIAN) return SETTINGS_LANGUAGE_BELARUSIAN;
-    if (raw === SETTINGS_LANGUAGE_JAPANESE) return SETTINGS_LANGUAGE_JAPANESE;
-    if (raw === SETTINGS_LANGUAGE_CHINESE) return SETTINGS_LANGUAGE_CHINESE;
-    if (raw === SETTINGS_LANGUAGE_FRENCH) return SETTINGS_LANGUAGE_FRENCH;
-    if (raw === SETTINGS_LANGUAGE_PORTUGUESE) return SETTINGS_LANGUAGE_PORTUGUESE;
-    if (raw === SETTINGS_LANGUAGE_BRAZILIAN_PORTUGUESE) return SETTINGS_LANGUAGE_BRAZILIAN_PORTUGUESE;
-    if (raw === SETTINGS_LANGUAGE_SPANISH) return SETTINGS_LANGUAGE_SPANISH;
-    if (raw === SETTINGS_LANGUAGE_KOREAN) return SETTINGS_LANGUAGE_KOREAN;
-    if (raw === SETTINGS_LANGUAGE_ITALIAN) return SETTINGS_LANGUAGE_ITALIAN;
-    if (raw === SETTINGS_LANGUAGE_TURKISH) return SETTINGS_LANGUAGE_TURKISH;
-    return SETTINGS_LANGUAGE_ENGLISH;
-}
-
-function GetSettingsLanguageKey() {
-    var lang = GetSettingsLanguage();
-    if (lang === SETTINGS_LANGUAGE_RUSSIAN) return "ru";
-    if (lang === SETTINGS_LANGUAGE_UKRAINIAN) return "uk";
-    if (lang === SETTINGS_LANGUAGE_POLISH) return "pl";
-    if (lang === SETTINGS_LANGUAGE_BULGARIAN) return "bg";
-    if (lang === SETTINGS_LANGUAGE_BELARUSIAN) return "by";
-    if (lang === SETTINGS_LANGUAGE_JAPANESE) return "ja";
-    if (lang === SETTINGS_LANGUAGE_CHINESE) return "zh";
-    if (lang === SETTINGS_LANGUAGE_FRENCH) return "fr";
-    if (lang === SETTINGS_LANGUAGE_PORTUGUESE) return "pt";
-    if (lang === SETTINGS_LANGUAGE_BRAZILIAN_PORTUGUESE) return "pt-br";
-    if (lang === SETTINGS_LANGUAGE_SPANISH) return "es";
-    if (lang === SETTINGS_LANGUAGE_KOREAN) return "ko";
-    if (lang === SETTINGS_LANGUAGE_ITALIAN) return "it";
-    if (lang === SETTINGS_LANGUAGE_TURKISH) return "tr";
-    return "en";
-}
-
-function GetSettingsTheme() {
-    var raw = Math.round(Number(MOD_CONFIG && MOD_CONFIG.SETTINGS_THEME));
-    if (raw === SETTINGS_THEME_CREAM) return SETTINGS_THEME_CREAM;
-    if (raw === SETTINGS_THEME_KITTEN) return SETTINGS_THEME_KITTEN;
-    if (raw === SETTINGS_THEME_EMO) return SETTINGS_THEME_EMO;
-    if (raw === SETTINGS_THEME_OCEAN) return SETTINGS_THEME_OCEAN;
-    if (raw === SETTINGS_THEME_PSYCHO) return SETTINGS_THEME_PSYCHO;
-    if (raw === SETTINGS_THEME_MUNFINS) return SETTINGS_THEME_MUNFINS;
-    return SETTINGS_THEME_DEFAULT;
-}
-
-function ApplySettingsHeaderLogoTheme(theme) {
-    var root = _FindRoot();
-    var context = $.GetContextPanel ? $.GetContextPanel() : null;
-    var logo = null;
-    if (context && context.FindChildTraverse) logo = context.FindChildTraverse("SettingsHeaderMogLogo");
-    if (!logo && root && root.FindChildTraverse) logo = root.FindChildTraverse("SettingsHeaderMogLogo");
-    var src = theme === SETTINGS_THEME_MUNFINS
-        ? SETTINGS_HEADER_MUNFINS_LOGO_SRC
-        : (theme === SETTINGS_THEME_DEFAULT ? SETTINGS_HEADER_MOG_LOGO_DEFAULT_SRC : SETTINGS_HEADER_MOG_LOGO_THEME_SRC);
-    if (logo && logo.SetImage) {
-        try { logo.SetImage(src); } catch(eLogoTheme) { _WarnLog("settings", "op failed: " + (eLogoTheme && eLogoTheme.message ? eLogoTheme.message : String(eLogoTheme || ""))); }
-    }
-
-    var header = null;
-    if (context && context.FindChildTraverse) header = context.FindChildTraverse("SettingsHeader");
-    if (!header && root && root.FindChildTraverse) header = root.FindChildTraverse("SettingsHeader");
-    if (!header || !header.FindChildTraverse) return;
-
-    var title = header.FindChildTraverse("SettingsTitle");
-    var titleAccent = header.FindChildTraverse("SettingsTitleAccent");
-    if (title) title.text = _Localize("LOCK", true);
-    if (titleAccent) titleAccent.text = theme === SETTINGS_THEME_MUNFINS ? "Munfins" : _Localize("QOL", true);
-}
-
-function ApplySettingsThemeClasses(settingsWindow) {
-    var root = _FindRoot();
-    var context = $.GetContextPanel ? $.GetContextPanel() : null;
-    var theme = GetSettingsTheme();
-    var panels = [];
-    if (!settingsWindow && context && context.FindChildTraverse) {
-        settingsWindow = context.FindChildTraverse("SettingsWindow");
-    }
-    if (settingsWindow) panels.push(settingsWindow);
-    if (context && context !== settingsWindow) panels.push(context);
-    if (root && root !== settingsWindow) panels.push(root);
-    for (var p = 0; p < panels.length; p++) {
-        var panel = panels[p];
-        if (!panel || !panel.SetHasClass) continue;
-        for (var i = 0; i < SETTINGS_THEME_CLASS_NAMES.length; i++) {
-            panel.SetHasClass(SETTINGS_THEME_CLASS_NAMES[i], i === theme);
-            panel.SetHasClass(SETTINGS_THEME_ROOT_CLASS_NAMES[i], i === theme);
-        }
-    }
-    ApplySettingsHeaderLogoTheme(theme);
-}
-
-function NormalizeLatinSettingsText(text) {
-    var raw = String(text || "");
-    return raw
-        .replace(/[\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5]/g, "a")
-        .replace(/[\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5]/g, "A")
-        .replace(/[\u00e7]/g, "c")
-        .replace(/[\u00c7]/g, "C")
-        .replace(/[\u00e8\u00e9\u00ea\u00eb]/g, "e")
-        .replace(/[\u00c8\u00c9\u00ca\u00cb]/g, "E")
-        .replace(/[\u00ec\u00ed\u00ee\u00ef]/g, "i")
-        .replace(/[\u00cc\u00cd\u00ce\u00cf]/g, "I")
-        .replace(/[\u00f1]/g, "n")
-        .replace(/[\u00d1]/g, "N")
-        .replace(/[\u00f2\u00f3\u00f4\u00f5\u00f6]/g, "o")
-        .replace(/[\u00d2\u00d3\u00d4\u00d5\u00d6]/g, "O")
-        .replace(/[\u00f9\u00fa\u00fb\u00fc]/g, "u")
-        .replace(/[\u00d9\u00da\u00db\u00dc]/g, "U")
-        .replace(/[\u00fd\u00ff]/g, "y")
-        .replace(/[\u00dd\u0178]/g, "Y")
-        .replace(/[\u0153]/g, "oe")
-        .replace(/[\u0152]/g, "OE")
-        .replace(/[\u00e6]/g, "ae")
-        .replace(/[\u00c6]/g, "AE")
-        // Turkish-specific letters (o/O and u/U with diaeresis and c/C with cedilla are
-        // already covered above): dotless/dotted i, g-breve, s-cedilla.
-        .replace(/[\u0131]/g, "i")
-        .replace(/[\u0130]/g, "I")
-        .replace(/[\u011f]/g, "g")
-        .replace(/[\u011e]/g, "G")
-        .replace(/[\u015f]/g, "s")
-        .replace(/[\u015e]/g, "S")
-        .replace(/[\u2019\u2018]/g, "'")
-        .replace(/[\u201c\u201d]/g, '"')
-        .replace(/[\u2013\u2014]/g, "-")
-        .replace(/\u2026/g, "...")
-        .replace(/[^\x20-\x7E]/g, "");
-}
-
-function ShouldLocalizeTabContent() {
-
-    return currentTab !== "Presets";
-}
-
-function _Localize(text, force) {
-    return QOL.ui?.theme?.LocalizeSettingsText
-        ? QOL.ui.theme.LocalizeSettingsText(text, force)
-        : String(text === undefined || text === null ? "" : text);
-}
 
 const MINESWEEPER_ROWS = 9;
 const MINESWEEPER_COLS = 9;
@@ -433,20 +241,6 @@ function ApplyAimTrainerTargetImage(state) {
     } catch (eSetImage) {
         try { state.targetImage.SetAttributeString("src", nextPath); } catch(eAttr) { _WarnLog("settings", "op failed: " + (eAttr && eAttr.message ? eAttr.message : String(eAttr || ""))); }
     }
-}
-
-function _FindRoot() {
-    var root = $.GetContextPanel();
-    while (root && root.GetParent && root.GetParent()) {
-        root = root.GetParent();
-    }
-    return root;
-}
-
-function _PrepareModal() {
-    try {
-        ApplySettingsThemeClasses(null);
-    } catch(eModalTheme) { _WarnLog("settings", "op failed: " + (eModalTheme && eModalTheme.message ? eModalTheme.message : String(eModalTheme || ""))); }
 }
 
 function CloseModal(overlay) {
@@ -868,7 +662,7 @@ function CloseMinesweeperModal(overlay) {
 function CloseMinesweeperModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeMinesweeperOverlay");
+    var overlay = root.FindChild("ArcadeMinesweeperOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseMinesweeperModal(overlay);
     } else {
@@ -1211,7 +1005,7 @@ function CloseFlappyModal(overlay) {
 function CloseFlappyModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeFlappyOverlay");
+    var overlay = root.FindChild("ArcadeFlappyOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseFlappyModal(overlay);
     } else {
@@ -1525,7 +1319,7 @@ function CloseAimTrainerModal(overlay) {
 function CloseAimTrainerModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeAimTrainerOverlay");
+    var overlay = root.FindChild("ArcadeAimTrainerOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseAimTrainerModal(overlay);
     } else {
@@ -1936,7 +1730,7 @@ function CloseTrainTrackingModal(overlay) {
 function CloseTrainTrackingModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeTrainTrackingOverlay");
+    var overlay = root.FindChild("ArcadeTrainTrackingOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseTrainTrackingModal(overlay);
     } else {
@@ -2498,7 +2292,7 @@ function CloseWhackRemModal(overlay) {
 function CloseWhackRemModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeWhackRemOverlay");
+    var overlay = root.FindChild("ArcadeWhackRemOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseWhackRemModal(overlay);
     } else {
@@ -2985,7 +2779,7 @@ function CloseBlackjackModal(overlay) {
 function CloseBlackjackModalIfOpen() {
     var root = $.GetContextPanel();
     if (!root) return;
-    var overlay = root.FindChildTraverse("ArcadeBlackjackOverlay");
+    var overlay = root.FindChild("ArcadeBlackjackOverlay");
     if (overlay && overlay.IsValid && overlay.IsValid()) {
         CloseBlackjackModal(overlay);
     } else if (gBlackjackState) {
@@ -3129,12 +2923,12 @@ function IsAnyArcadeModalOpen() {
     var root = $.GetContextPanel();
     if (!root) return false;
     return !!(
-        root.FindChildTraverse("ArcadeMinesweeperOverlay") ||
-        root.FindChildTraverse("ArcadeFlappyOverlay") ||
-        root.FindChildTraverse("ArcadeAimTrainerOverlay") ||
-        root.FindChildTraverse("ArcadeTrainTrackingOverlay") ||
-        root.FindChildTraverse("ArcadeWhackRemOverlay") ||
-        root.FindChildTraverse("ArcadeBlackjackOverlay")
+        root.FindChild("ArcadeMinesweeperOverlay") ||
+        root.FindChild("ArcadeFlappyOverlay") ||
+        root.FindChild("ArcadeAimTrainerOverlay") ||
+        root.FindChild("ArcadeTrainTrackingOverlay") ||
+        root.FindChild("ArcadeWhackRemOverlay") ||
+        root.FindChild("ArcadeBlackjackOverlay")
     );
 }
 

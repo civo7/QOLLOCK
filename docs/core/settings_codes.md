@@ -13,13 +13,11 @@ browser compression API or new dependency.
   `QOL.persistence.serializeSettingsCode` produce binary clipboard payloads.
 - `QOL_CODEC.DeserializeSettings` and both adapters read JSON envelopes, settings
   codes and historical binary payloads.
-- The Config tab shares compact codes as `[QOL-<release-with-dashes>-C]:<Base64Url>`
-  when the shared dictionary can represent the configuration. For settings
-  outside that shared prefix, it uses the existing JSON exchange token without
-  `-C`. When the release differs from the JSON schema, the release label precedes
-  the schema token, as in `[QOL-4-1-0][QOL-4-0-5]:<Base64Url>`. Original readers
-  find the schema token and apply the named settings they support. Historical
-  binary tokens without `-C` continue through their existing reader.
+- The Config tab always exports `[QOL-<release-with-dashes>]:<Base64Url>` using
+  the current compact dictionary. The decoded payload identifies its format.
+- Import also accepts compact codes with the old `-C` suffix, historical binary
+  tokens, and JSON tokens with or without a leading release label, such as
+  `[QOL-4-1-0][QOL-4-0-5]:<Base64Url>`.
 
 ## Permanent dictionary
 
@@ -42,15 +40,11 @@ Newer readers retain older prefixes; fields introduced after the sender's prefix
 use the existing default-based import application policy. Retired fields are
 decoded but filtered by the current known-key parser.
 
-The installed Shop customization build and the Better Builds branch published
-different extensions of the same prefix. The binary writer keeps the Git IDs
-and appends the recovered Shop fields. The reader accepts the installed layout
-by its own prefix signatures, so the overlapping ID resolves to the correct
-setting. For direct clipboard sharing, the Config tab writes the common compact
-prefix when all fields outside it use their reference defaults. Otherwise the
-existing JSON exchange carries the full named snapshot across both branches.
-An already-exported binary code from one branch can be imported and re-exported
-in the updated build to share it with the other branch.
+The Shop customization and Better Builds branches extended the same prefix.
+The binary writer preserves the Shop and team-rank IDs and appends Better
+Builds. The reader also recognizes the earlier Better Builds prefix signatures,
+which map the overlapping IDs to their original settings. Earlier builds may
+require an update to read codes exported with the current dictionary.
 
 ## Binary layout
 

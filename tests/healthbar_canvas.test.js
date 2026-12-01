@@ -68,7 +68,8 @@ test("health canvas follows native baseline and variant dimensions without repla
     const update = () => q.healthbar.minimalist.update(env.hud.root, cfg, false);
     update();
     assert.equal(canvas.style.uiScale, "151%");
-    assert.equal(health.style.opacity, "0.63");
+    assert.equal(health.style.opacity, undefined, "native outer bounds must not composite a larger scaled canvas");
+    assert.equal(canvas.style.opacity, "0.63");
     assert.equal(health.style.uiScale, undefined);
     // A different native baseline still yields the same logical canvas.
     Object.assign(health, { actuallayoutwidth: 260, actuallayoutheight: 395.2, actualuiscale_x: 1.04, actualuiscale_y: 1.04 });
@@ -89,6 +90,36 @@ test("health canvas follows native baseline and variant dimensions without repla
     q.healthbar.resetPlayerStyle(health);
     for (const key of ["width", "height", "uiScale"]) assert.equal(canvas.style[key], undefined);
     assert.equal(numbers.style.preTransformScale2d, "1.03");
+});
+
+test("healthbar opacity follows the scaled canvas through replacement and releases independently of offsets", () => {
+    const { env, health, canvas, add, q } = fixture();
+    const cfg = { PLAYER_HEALTHBAR_SCALE: 235, PLAYER_HEALTHBAR_OPACITY: 0.42, PLAYER_HEALTHBAR_X_OFFSET: 70 };
+    const update = () => q.healthbar.minimalist.update(env.hud.root, cfg, false);
+    update();
+    assert.equal(health.style.opacity, undefined);
+    assert.equal(canvas.style.opacity, "0.42"); assert.equal(canvas.style.uiScale, "235%");
+    canvas.SetParent(env.hud.root); const replacement = add(health, "QOLHealthbarGeometry");
+    update();
+    assert.equal(canvas.style.opacity, undefined); assert.equal(replacement.style.opacity, "0.42");
+    cfg.PLAYER_HEALTHBAR_OPACITY = 1; update();
+    assert.equal(replacement.style.opacity, undefined); assert.equal(replacement.style.uiScale, "235%");
+    assert.equal(health.style.x, "70px");
+    q.healthbar.resetPlayerStyle(health); assert.equal(health.style.x, undefined);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("scaled health warning color pulse does not stack with native geometry pulses", () => {
+    const { env, health, q } = fixture();
+    const cfg = { PLAYER_HEALTHBAR_SCALE: 150, ENABLE_COLOR_WARNING_25: 1 };
+    const update = () => q.healthbar.minimalist.update(env.hud.root, cfg, false);
+    update();
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), true);
+    cfg.PLAYER_HEALTHBAR_SCALE = 100; update();
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), false);
+    cfg.PLAYER_HEALTHBAR_SCALE = 150; update();
+    q.healthbar.resetPlayerStyle(health);
+    assert.equal(health.BHasClass("qol-scaled-health-warning"), false);
 });
 
 test("replaced or not-yet-laid-out health canvas retries unchanged configuration and cleans up", () => {

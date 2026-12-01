@@ -199,7 +199,7 @@ test("ui/tooltips: mouseout triggers deferred hide and cancelHide aborts pending
     assert.strictEqual(tooltip.isVisible(), true);
 
     // Mouseout initiates deferred hide with 60ms grace period
-    tooltip.hideTooltipDeferred("row_mouseout");
+    tooltip.hideTooltipDeferred(row);
     assert.strictEqual(tooltip.isVisible(), true, "Tooltip remains visible during grace period");
 
     // Advance 30ms (within grace period) and cancel
@@ -209,7 +209,7 @@ test("ui/tooltips: mouseout triggers deferred hide and cancelHide aborts pending
     assert.strictEqual(tooltip.isVisible(), true, "Tooltip remains visible when cancelHide is called");
 
     // Deferred hide completes when not cancelled
-    tooltip.hideTooltipDeferred("row_mouseout");
+    tooltip.hideTooltipDeferred(row);
     clock.advance(80);
     assert.strictEqual(tooltip.isVisible(), false, "Tooltip hides after deferred duration");
 });
@@ -327,12 +327,67 @@ test("ui/tooltips: scroll motion while visible automatically hides tooltip and s
     clock.advance(150);
     assert.strictEqual(tooltip.isVisible(), false, "Tooltip must not open while scroll-suppressed");
 
-    // After suppression expires (250ms), tooltip can open again
+    // After suppression expires, the same hover resumes without another mouseover.
     clock.advance(260);
     assert.strictEqual(tooltip.isSuppressed(), false, "Suppression must expire");
-    tooltip.showRowTooltip(row, "", "Description", "none", "Author");
-    clock.advance(150);
     assert.strictEqual(tooltip.isVisible(), true, "Tooltip can open after suppression expires");
+});
+
+test("ui/tooltips: continuous scrolling during cold hover delays display until the list settles", () => {
+    const { ctx, doc, clock, list } = createTestEnvironment();
+    const row = doc.create("Panel", { id: "MovingRow" });
+    row.actuallayoutheight = 60;
+    row.actualyoffset = 210;
+    list.addChild(row);
+    const tooltip = ctx.QOL.tooltip;
+    tooltip.showRowTooltip(row, "", "Description", "low", "");
+
+    for (let i = 1; i <= 5; i++) {
+        list.actualscrolloffset_y = i * 10;
+        clock.advance(60);
+        assert.equal(tooltip.isVisible(), false);
+    }
+    clock.advance(250);
+    assert.equal(tooltip.isVisible(), true);
+});
+
+test("ui/tooltips: a late mouseout from a different control leaves the current hover intact", () => {
+    const { ctx, doc, clock, list, rootPanel } = createTestEnvironment();
+    ctx.GameUI = { GetCursorPosition: () => [800, 900] };
+    const row = doc.create("Panel", { id: "Row" });
+    row.actuallayoutheight = 40;
+    row.actualyoffset = 80;
+    const first = doc.create("Panel", { id: "FirstOption" });
+    const second = doc.create("Panel", { id: "SecondOption" });
+    list.addChild(row);
+    rootPanel.addChild(first);
+    rootPanel.addChild(second);
+    const tooltip = ctx.QOL.tooltip;
+    tooltip.showRowTooltip(row, "", "First", "none", "", { trigger: first });
+    tooltip.showRowTooltip(row, "", "Second", "none", "", { trigger: second });
+    tooltip.hideTooltipDeferred(first);
+    clock.advance(150);
+    assert.equal(tooltip.isVisible(), true);
+    assert.equal(rootPanel.FindChild("QOLSettingsRowFloatingTooltip").FindChild("QOLSettingsRowFloatingTooltipText").text, "Second");
+    tooltip.hideTooltipDeferred(second);
+    clock.advance(70);
+    assert.equal(tooltip.isVisible(), false);
+});
+
+test("ui/tooltips: a scrolled-away row stays closed when the cursor no longer intersects it", () => {
+    const { ctx, doc, clock, list } = createTestEnvironment();
+    ctx.GameUI = { GetCursorPosition: () => [800, 410] };
+    const row = doc.create("Panel", { id: "MovingRow" });
+    row.actuallayoutheight = 40;
+    row.actualyoffset = 140;
+    list.addChild(row);
+    const tooltip = ctx.QOL.tooltip;
+    tooltip.showRowTooltip(row, "", "Description", "none", "");
+    clock.advance(150);
+    assert.equal(tooltip.isVisible(), true);
+    list.actualscrolloffset_y = 80;
+    clock.advance(350);
+    assert.equal(tooltip.isVisible(), false);
 });
 
 test("ui/tooltips: hovering a row after scrolling opens tooltip reliably without being dropped", () => {

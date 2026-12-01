@@ -3,22 +3,32 @@
     "use strict";
     const Q = QOL;
     const P = Q.core.panel;
+    const STATS_ID = "StatsAndModsContainer";
+    const STATS_ORDER_CHECK_MS = 500;
+    let statsOwner = null, nextStatsCheck = 0;
+
+    function findStationaryListener(core) {
+        const now = Date.now();
+        if (now >= nextStatsCheck || !P.isAlive(statsOwner) || statsOwner.GetParent() !== core || statsOwner.id !== STATS_ID) {
+            statsOwner = P.findChild(core, STATS_ID);
+            nextStatsCheck = now + STATS_ORDER_CHECK_MS;
+        }
+        return P.findChild(statsOwner, "DamageReportGlobalClassListener");
+    }
     // Read persistent native class state; an engine toggle notification is only
     // a reason to refresh it. Prefer the stationary GlobalClassListener because
     // minimap_persp can be reparented by Tab zoom's Draw Over UI option.
     const isScoreboardOpen = (root, anchor) => {
         const hud = P.findHud(root);
-        if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return false;
+        if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) { statsOwner = null; return false; }
         const has = panel => QOL_UTILS.HasClassInHierarchy(panel, "gScoreboardOpen");
         if (has(hud)) return true;
-        const stableListener = Q.panelCache
-            ? Q.panelCache.resolve(hud, "hud.stableScoreboardListener", "DamageReportGlobalClassListener")
-            : P.findTraverse(hud, "DamageReportGlobalClassListener");
+        const core = P.findChildByClass(hud, "HudCore");
+        const stableListener = findStationaryListener(core);
         if (P.isAlive(stableListener)) return has(stableListener);
         if (P.isAlive(anchor) && has(anchor)) return true;
-        const listener = Q.panelCache
-            ? Q.panelCache.resolve(hud, "hud.scoreboardListener", "minimap_persp")
-            : P.findTraverse(hud, "minimap_persp");
+        const gameplay = P.findChild(core, "gameplay_hud");
+        const listener = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
         return has(listener);
     };
 

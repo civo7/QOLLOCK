@@ -38,6 +38,41 @@ test("shop layout exposes the current catalog surfaces and navigation tabs", () 
     }
 });
 
+test("shop placement uses fixed docking and clipping even at default geometry", () => {
+    const shop = read("panorama/styles/citadel_hud_hero_shop.css");
+    const base = read("panorama/styles/base/citadel_hud_hero_shop.css");
+    const root = "CitadelHudHeroShop > #Shop", nav = root + " > #NavPanel";
+    for (const owner of [root, nav]) assert.match(ruleBody(shop, owner), /overflow:\s*noclip;/);
+    const main = ruleBody(shop, root + " > #MainPanel");
+    assert.match(main, /ignore-parent-flow:\s*true;/);
+    assert.match(main, /horizontal-align:\s*right;/);
+    const stats = ruleBody(shop, nav + " > #TestPanel");
+    assert.match(stats, /ignore-parent-flow:\s*true;/);
+    assert.match(stats, /horizontal-align:\s*left;/);
+    assert.match(stats, /\bx:\s*65px;/);
+    assert.match(stats, /\by:\s*1px;/);
+    const purchases = ruleBody(shop, "CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel");
+    assert.match(purchases, /\bx:\s*45px;/);
+    assert.match(purchases, /\by:\s*81px;/);
+    assert.match(ruleBody(base, "#RecentPurchasesPanel"), /ignore-parent-flow:\s*true;/);
+    assert.match(ruleBody(shop, ".AspectRatio16x10 #NavPanel"), /width:\s*650px;/);
+    assert.match(ruleBody(base, ".AspectRatio21x9 #Shop"), /max-width:\s*1700px;/);
+    assert.ok(cssRules(shop).every(rule => rule.selectors.every(selector =>
+        !selector.includes("shop_recent_purchases_active") || !selector.endsWith("#NavPanel"))),
+    "showing purchases must not resize the navigation parent");
+    assert.match(ruleBody(base, "#RecentPurchasesContainer"), /overflow:\s*squish scroll;/);
+});
+
+test("recent purchase icons explicitly remain visible beside the native collapsed mod_icon rules", () => {
+    const shop = read("panorama/styles/citadel_hud_hero_shop.css");
+    for (const file of ["citadel_shop_mod_icon.css", "citadel_shop_mod_view.css"]) {
+        assert.match(ruleBody(read("panorama/styles/base/" + file), ".mod_icon"), /visibility:\s*collapse;/);
+    }
+    const icon = ruleBody(shop, "CitadelHudHeroShop.shop_recent_purchases_active .recentPurchase .mod_icon");
+    assert.match(icon, /visibility:\s*visible;/);
+    assert.doesNotMatch(icon, /!important/);
+});
+
 test("minimalist catalog removes parchment while preserving refreshed controls", () => {
     const shop = read("panorama/styles/citadel_hud_hero_shop.css");
     const filtered = read("panorama/styles/citadel_shop_mods_filtered.css");

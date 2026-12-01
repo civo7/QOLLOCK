@@ -13,6 +13,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_zipboost"),
             { key: "ENABLE_ZIP_BOOST", type: "toggle" },
+            { key: "ZIP_BOOST_OPACITY", type: "slider" },
             { key: "ZIP_BOOST_SCALE", type: "slider" },
             { key: "ZIP_BOOST_X_OFFSET", type: "slider" },
             { key: "ZIP_BOOST_Y_OFFSET", type: "slider" }
@@ -25,39 +26,20 @@
             });
             const tree = P.createOwnedTree();
             const presentation = P.createNativeStyleOwner();
-            const hintResolvers = ["citadel_ability_zipline_boost_", "citadel_ability_zipline_boost"].map(id =>
-                QOL.panelCache.createIdResolver(id, { retryMs: SEARCH_MS }));
+            // Native button hints can move between directional buckets.
+            const hint = QOL.panelCache.createIdResolver("citadel_ability_zipline_boost_", { retryMs: SEARCH_MS });
             let running = false, rootOwner = null, loop = null, model = null, overlay = null, titleLabel = null, stateLabel = null;
-            let sourceScope = null, fallbackSource = null, nextSourceSearchMs = 0;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.ZIP_BOOST_OPACITY ?? 1, 1);
                 return { enabled: Number(cfg.ENABLE_ZIP_BOOST) === 1, styles: {
+                    ...(opacity !== 1 ? { opacity: opacity.toFixed(2) } : {}),
                     x: (Math.round(Number(cfg.ZIP_BOOST_X_OFFSET)) || 0) + "px",
                     y: -(Math.round(Number(cfg.ZIP_BOOST_Y_OFFSET)) || 0) + "px",
                     uiScale: Math.round(Number(cfg.ZIP_BOOST_SCALE) || 100) + "%"
                 } };
-            }
-
-            function findSource(scope, now) {
-                if (scope !== sourceScope) { sourceScope = scope; fallbackSource = null; nextSourceSearchMs = 0; }
-                for (const resolver of hintResolvers) {
-                    const current = resolver.resolve(scope);
-                    if (current) return current;
-                }
-                if (fallbackSource) {
-                    let owner = fallbackSource;
-                    for (let depth = 0; depth < 64 && P.isAlive(owner) && owner !== scope; depth++) owner = owner.GetParent();
-                    if (owner !== scope || !P.hasClassToken(fallbackSource, "citadel_ability_zipline_boost")) {
-                        fallbackSource = null; nextSourceSearchMs = 0;
-                    }
-                }
-                if (now >= nextSourceSearchMs) {
-                    fallbackSource = QOL.utils.FindFirstPanelByClass(scope, "citadel_ability_zipline_boost");
-                    nextSourceSearchMs = now + SEARCH_MS;
-                }
-                return P.isAlive(fallbackSource) ? fallbackSource : null;
             }
 
             function findNumericText(panel) {
@@ -95,9 +77,9 @@
                 tree.clear();
                 overlay = null; titleLabel = null; stateLabel = null;
                 if (resetTracking) {
-                    rootOwner = null; sourceScope = null; fallbackSource = null; nextSourceSearchMs = 0;
+                    rootOwner = null;
                     gameplayResolver.reset();
-                    for (const resolver of hintResolvers) resolver.reset();
+                    hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
                 }
             }
@@ -137,7 +119,7 @@
                 // the alive HUD. Hint placement within its buckets is dynamic.
                 const alive = P.findChild(gameplay, "gameplay_hud_alive");
                 const hints = P.findChild(P.findChild(alive, "crosshair"), "button_hints_container");
-                const source = findSource(hints, now);
+                const source = hint.resolve(hints);
                 const statusEffects = P.findChild(alive, "StatusEffects");
                 const buff = P.findTraverse(statusEffects, "status_citadel_ability_zipline_boost");
                 const buttonReady = P.isAlive(source) && source.BHasClass("active");

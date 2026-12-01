@@ -49,20 +49,20 @@ function fixture(config = {}) {
     return { ...e, $, Q, add, native, retired, layout, images, geometry, message, requests, createdImages, set, start, stop, imageFor };
 }
 
-test("image embedding handles both top teams and native .Text/direct-label layouts without replacing native text", () => {
+test("image embedding replaces the URL visually in both top teams and native .Text/direct-label layouts", () => {
     const e = fixture();
-    const rows = [e.message(e.native.messages[0], "https://example.com/a.png"),
-        e.message(e.native.messages[1], "http://example.com/b.GIF?x=1"),
-        e.message(e.native.bottom, "https://example.com/c.webp", true),
-        e.message(e.native.bottom, "https://example.com/d.jpeg", true, true)];
+    const rows = [e.message(e.native.messages[0], "https://i.postimg.cc/fWfmvvBN/predi.png"),
+        e.message(e.native.messages[1], "https://i.postimg.cc/Ab0cDef1/clip-01.GIF"),
+        e.message(e.native.bottom, "https://i.postimg.cc/Ab0cDef1/a%20b.webp", true),
+        e.message(e.native.bottom, "https://i.postimg.cc/Ab0cDef1/photo_2.jpeg", true, true)];
     e.start(); assert.equal(e.requests.length, 4);
-    for (const [index, row] of rows.entries()) {
+    for (const row of rows) {
         const image = e.imageFor(row); assert.ok(image);
         assert.equal(image.style.maxWidth, "150px"); assert.equal(image.style.maxHeight, "150px");
-        assert.equal(image.style.margin, index >= 2 ? "4px 4px 4px 4px" : "8px 8px 8px 8px");
-        assert.equal(image.requestedUrl, "https://wsrv.nl/?url=" + encodeURIComponent(row.label.text) + "&w=150&h=150&fit=inside");
-        assert.equal(row.label.style.visibility, undefined); assert.equal(row.host.style.maxWidth, undefined);
-        assert.equal(row.panel.BHasClass("imageProcessed"), false);
+        assert.equal(image.visible, true);
+        assert.equal(image.requestedUrl, row.label.text);
+        assert.equal(row.label.style.visibility, "collapse");
+        assert.equal(row.host.style.flowChildren, undefined);
     }
     assert.equal(e.native.input.text, "draft");
     assert.equal(e.Q.findChatMessageLabel, undefined); assert.equal(e.Q.state.imagesInChatTopMessageCache, undefined);
@@ -72,53 +72,73 @@ test("image embedding handles both top teams and native .Text/direct-label layou
 
 test("image matching retains whole-message URL rules and retries a late native text binding", () => {
     const e = fixture();
-    for (const value of ["look https://example.com/a.png", "https://example.com/a.svg", "javascript:a.png", "https://example.com/a.png#fragment", "https://example.com/\uD800.png"]) e.message(e.native.bottom, value, true);
+    const rejected = [
+        "look https://i.postimg.cc/fWfmvvBN/a.png", "https://i.postimg.cc/fWfmvvBN/a.svg", "javascript:a.png", "https://i.postimg.cc/fWfmvvBN/a.png#fragment",
+        "https://i.postimg.cc/fWfmvvBN/\uD800.png", "https://i.postimg.cc/fWfmvvBN/" + "x".repeat(1024) + ".png",
+        "https://example.com/a.png", "https://i.imgur.com/a.png", "http://i.postimg.cc/fWfmvvBN/a.png", "https://postimg.cc/fWfmvvBN",
+        "https://i.postimg.cc.example.com/fWfmvvBN/a.png", "https://i.postimg.cc@example.com/fWfmvvBN/a.png",
+        "https://user@i.postimg.cc/fWfmvvBN/a.png", "https://i.postimg.cc:443/fWfmvvBN/a.png",
+        "https://i.postimg.cc/fWfmvvBN/a.png?url=https://example.com/a.png", "https://i.postimg.cc/fWfmvvBN/%2Fa.png",
+        "https://i.postimg.cc/a.png", "https://i.postimg.cc/fWfmvvBN/album/a.png", "https://i.postimg.cc\\@example.com/a.png"
+    ].map(value => e.message(e.native.bottom, value, true));
     const late = e.add(e.native.messages[0], "", ["ChatMessage"]); e.start(); assert.equal(e.requests.length, 0);
+    for (const row of rejected) {
+        assert.equal(e.imageFor(row), undefined);
+        assert.equal(row.label.style.visibility, undefined);
+    }
     const contents = e.add(late, "MessageContents"), host = e.add(contents, "", ["MessageWrapper"]);
-    const label = e.add(host, "MessageText", [], "Label"); label.text = "https://example.com/late.jpg";
+    const label = e.add(host, "MessageText", [], "Label"); label.text = "https://i.postimg.cc/fWfmvvBN/late.jpg";
     e.clock.advance(2700); assert.equal(e.requests.length, 1);
     e.stop(); assert.deepEqual(e.clock.errors, []);
 });
 
 test("image disable and message retirement preserve current chat geometry and native presentation", () => {
-    const e = fixture(), row = e.message(e.native.messages[0], "https://example.com/a.png");
+    const e = fixture(), row = e.message(e.native.messages[0], "https://i.postimg.cc/fWfmvvBN/a.png");
     row.label.style.opacity = "0.6"; row.contents.style.opacity = "0.4"; row.host.style.maxWidth = "210px";
+    row.label.style.visibility = "visible";
+    row.host.style.flowChildren = "right";
     e.start(); const image = e.imageFor(row);
     e.images.onDisable(); e.clock.advance(0);
     assert.equal(image.IsValid(), false); assert.equal(e.native.chat.style.x, "30px");
     assert.equal(e.native.chat.style.y, "-20px"); assert.equal(e.native.chat.style.uiScale, "120%");
     assert.equal(row.label.style.opacity, "0.6"); assert.equal(row.contents.style.opacity, "0.4");
-    assert.equal(row.host.style.maxWidth, "210px"); assert.equal(row.label.style.visibility, undefined);
+    assert.equal(row.host.style.maxWidth, "210px"); assert.equal(row.label.style.visibility, "visible");
+    assert.equal(row.host.style.flowChildren, "right");
     e.images.onEnable(); e.clock.advance(0); assert.ok(e.imageFor(row));
     e.set("ql_chat_geometry", { ENABLE_CHAT: 0 }); assert.equal(e.native.chat.style.visibility, "collapse");
     e.set("ql_chat_images", { ENABLE_IMAGES_IN_CHAT: 0 });
     assert.equal(e.imageFor(row), undefined); assert.equal(e.native.chat.style.visibility, "collapse");
+    assert.equal(row.label.style.visibility, "visible");
     e.stop(); assert.deepEqual(e.clock.errors, []);
 });
 
 test("image owner retires living containers, messages, labels and moved image children", () => {
-    const e = fixture(); const first = e.message(e.native.messages[0], "https://example.com/a.png"); e.start();
+    const e = fixture(); const first = e.message(e.native.messages[0], "https://i.postimg.cc/fWfmvvBN/a.png"); e.start();
     const oldImage = e.imageFor(first); e.native.messages[0].SetParent(e.retired);
     const container = e.add(e.native.team1, "Messages"), row = e.message(container, first.label.text); e.clock.advance(220);
     assert.equal(oldImage.IsValid(), false); assert.ok(e.imageFor(row)); assert.equal(first.panel.IsValid(), true);
     const moved = e.imageFor(row); moved.SetParent(e.retired); e.clock.advance(220);
     assert.equal(moved.IsValid(), false); assert.ok(e.imageFor(row));
-    const prior = e.imageFor(row); row.label.SetParent(e.retired);
-    row.label = e.add(row.host, "MessageText", [], "Label"); row.label.text = "https://example.com/new.png";
+    const prior = e.imageFor(row), oldLabel = row.label; oldLabel.SetParent(e.retired);
+    row.label = e.add(row.host, "MessageText", [], "Label"); row.label.text = "https://i.postimg.cc/fWfmvvBN/new.png";
     e.clock.advance(220); assert.equal(prior.IsValid(), false);
-    assert.ok(e.imageFor(row).requestedUrl.includes(encodeURIComponent(row.label.text)));
+    assert.equal(oldLabel.style.visibility, undefined);
+    assert.equal(row.label.style.visibility, "collapse");
+    assert.equal(e.imageFor(row).requestedUrl, row.label.text);
     const final = e.imageFor(row); row.panel.SetParent(e.retired); e.clock.advance(220);
     assert.equal(final.IsValid(), false); assert.equal(row.panel.IsValid(), true);
+    assert.equal(row.label.style.visibility, undefined);
     e.stop(); assert.deepEqual(e.clock.errors, []);
 });
 
 test("image owner updates recycled messages and bounds cleanup to current records", () => {
-    const e = fixture(), row = e.message(e.native.bottom, "https://example.com/a.png", true); e.start();
-    const first = e.imageFor(row); row.label.text = "https://example.com/b.png"; e.clock.advance(700);
+    const e = fixture(), row = e.message(e.native.bottom, "https://i.postimg.cc/fWfmvvBN/a.png", true); e.start();
+    const first = e.imageFor(row); row.label.text = "https://i.postimg.cc/fWfmvvBN/b.png"; e.clock.advance(700);
     assert.equal(first.IsValid(), false); assert.ok(e.imageFor(row).requestedUrl.includes("b.png"));
     const second = e.imageFor(row); row.label.text = "ordinary text"; e.clock.advance(1200);
     assert.equal(second.IsValid(), false);
-    for (let i = 0; i < 100; i++) e.message(e.native.bottom, "https://example.com/" + i + ".png", true);
+    assert.equal(row.label.style.visibility, undefined);
+    for (let i = 0; i < 100; i++) e.message(e.native.bottom, "https://i.postimg.cc/fWfmvvBN/" + i + ".png", true);
     e.clock.advance(2700);
     assert.equal(e.createdImages.filter(image => image.IsValid()).length, 80);
     e.images.onDisable(); e.clock.advance(0);
@@ -126,8 +146,8 @@ test("image owner updates recycled messages and bounds cleanup to current record
     e.stop(); assert.deepEqual(e.clock.errors, []);
 });
 
-test("image owner retries failed creation, partial styles and image requests while native URL remains readable", () => {
-    const e = fixture(), row = e.message(e.native.bottom, "https://example.com/a.png", true);
+test("native URL stays visible until the image request successfully dispatches", () => {
+    const e = fixture(), row = e.message(e.native.bottom, "https://i.postimg.cc/fWfmvvBN/a.png", true);
     const create = e.$.CreatePanel; let failure = "create";
     e.$.CreatePanel = (type, parent, id, ...args) => {
         if (type === "Image" && id.startsWith("InjectedChatImage_") && failure === "create") {
@@ -140,6 +160,7 @@ test("image owner retries failed creation, partial styles and image requests whi
                 target[key] = value; return true;
             } });
             panel.SetImage = url => {
+                assert.equal(row.label.style.visibility, undefined);
                 if (failure === "image") { failure = null; throw new Error("native image dispatch rejected"); }
                 panel.requestedUrl = url; e.requests.push({ panel, url });
             };
@@ -148,15 +169,15 @@ test("image owner retries failed creation, partial styles and image requests whi
     };
     e.start(); e.clock.advance(1200);
     assert.equal(e.requests.length, 1); assert.ok(e.imageFor(row));
-    assert.equal(row.label.style.visibility, undefined); assert.equal(row.host.style.maxWidth, undefined);
+    assert.equal(row.label.style.visibility, "collapse");
     e.stop(); assert.deepEqual(e.clock.errors, []);
 });
 
 test("independent chat owners follow a new living HUD with the current accepted settings", () => {
-    const e = fixture(), old = e.message(e.native.messages[0], "https://example.com/a.png"); e.start();
+    const e = fixture(), old = e.message(e.native.messages[0], "https://i.postimg.cc/fWfmvvBN/a.png"); e.start();
     const image = e.imageFor(old), hud = e.add(null, "Hud", [], "CitadelHud"), next = e.layout(hud);
     e.$.GetContextPanel = () => hud;
-    const current = e.message(next.bottom, "https://example.com/b.png", true); e.clock.advance(550);
+    const current = e.message(next.bottom, "https://i.postimg.cc/fWfmvvBN/b.png", true); e.clock.advance(550);
     assert.equal(image.IsValid(), false); assert.ok(e.imageFor(current));
     assert.equal(next.chat.style.x, "30px"); assert.equal(next.chat.style.uiScale, "120%");
     assert.equal(e.native.chat.style.x, undefined); assert.equal(e.native.chat.IsValid(), true);
@@ -233,14 +254,14 @@ test("chat owners ignore retired branches and unrelated duplicate IDs while nati
     const unrelated = e.add(e.root, "UnrelatedComponent");
     const chat = e.add(unrelated, "Chat");
     const messages = e.add(unrelated, "Messages");
-    const decoy = e.message(messages, "https://example.com/decoy.png");
+    const decoy = e.message(messages, "https://i.postimg.cc/fWfmvvBN/decoy.png");
     e.start(); e.clock.advance(3000);
     assert.equal(chat.style.x, undefined);
     assert.equal(e.imageFor(decoy), undefined);
     assert.equal(e.requests.length, 0);
     e.native.chat.SetParent(e.native.core);
     const current = e.add(e.native.team1, "Messages");
-    const late = e.message(current, "https://example.com/late.png");
+    const late = e.message(current, "https://i.postimg.cc/fWfmvvBN/late.png");
     e.clock.advance(600);
     assert.equal(e.native.chat.style.x, "30px");
     assert.ok(e.imageFor(late));
@@ -249,11 +270,11 @@ test("chat owners ignore retired branches and unrelated duplicate IDs while nati
 
 test("image observation detects a middle label replacement with unchanged count and tail", () => {
     const e = fixture();
-    const rows = Array.from({ length: 6 }, (_, i) => e.message(e.native.bottom, "https://example.com/" + i + ".png", true));
+    const rows = Array.from({ length: 6 }, (_, i) => e.message(e.native.bottom, "https://i.postimg.cc/fWfmvvBN/" + i + ".png", true));
     e.start(); e.clock.advance(6000);
     const row = rows[1], oldImage = e.imageFor(row);
     row.label.SetParent(e.retired);
-    row.label = e.add(row.host, "", [], "Label"); row.label.text = "https://example.com/middle.png";
+    row.label = e.add(row.host, "", [], "Label"); row.label.text = "https://i.postimg.cc/fWfmvvBN/middle.png";
     e.clock.advance(2700);
     assert.equal(oldImage.IsValid(), false);
     assert.ok(e.imageFor(row).requestedUrl.includes("middle.png"));

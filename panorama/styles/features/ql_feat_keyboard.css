@@ -3,6 +3,7 @@
 
 #QOLKeyboardOverlayRoot
 {
+    ignore-parent-flow: true;
     width: 100%;
     height: 100%;
     horizontal-align: left;
@@ -17,26 +18,10 @@
 .keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox
 {
     ignore-parent-flow: true;
-    width: fit-children;
     vertical-align: bottom;
     horizontal-align: left;
     margin-left: 150px;
     margin-bottom: 300px;
-    visibility: visible;
-}
-
-.keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox .KeyboardLayoutFull
-{
-    visibility: collapse;
-}
-
-.keyboard_overlay_active.keyboard_overlay_full_active #QOLKeyboardOverlayRoot #AllBindingsBox .KeyboardLayoutBase
-{
-    visibility: collapse;
-}
-
-.keyboard_overlay_active.keyboard_overlay_full_active #QOLKeyboardOverlayRoot #AllBindingsBox .KeyboardLayoutFull
-{
     visibility: visible;
 }
 
@@ -45,28 +30,9 @@
     margin-left: 70px;
 }
 
-.keyboard_overlay_active #QOLKeyboardOverlayRoot #AllBindingsBox .h4
-{
-    font-size: 20px;
-    font-weight: bold;
-    color: #ffffff;
-    margin-bottom: 16px;
-    text-align: center;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
 .keyboard_overlay_active #QOLKeyboardOverlayRoot .KeyboardLayout
 {
-    width: fit-children;
-    flow-children: down;
-    horizontal-align: center;
-}
-
-.keyboard_overlay_active #QOLKeyboardOverlayRoot .KeyboardRow
-{
-    width: fit-children;
-    flow-children: right;
-    horizontal-align: center;
+    flow-children: none;
 }
 
 @import url("s2r://panorama/styles/features/ql_feat_native_keyboard_overlay.vcss_c");

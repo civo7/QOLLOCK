@@ -4173,7 +4173,7 @@
     color: rgb(255, 150, 150);
 }
 
-.damage_fountain_active .is_yourself
+.damage_fountain_active CitadelHudDamageEventIndicator.is_yourself
 {
     width: 100px;
     horizontal-align: center;

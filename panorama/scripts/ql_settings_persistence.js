@@ -105,45 +105,54 @@ function BuildSchemaFieldMap(version) {
     return Object.fromEntries(fields.filter(field => field?.key).map(field => [field.key, field]));
 }
 
-function ApplyParsedConfigWithDiagnostics(parsed, schemaVersion) {
-    var diagnostics = {
+function PreserveUiOnlySettings(targetConfig) {
+    if (!targetConfig || typeof targetConfig !== "object") return targetConfig;
+    for (const key of ["DRAG_ENABLED", "AUTO_SAVE_CHANGES", "ENABLE_UPDATE_CHECKER"]) {
+        if (Object.prototype.hasOwnProperty.call(MOD_CONFIG, key)) targetConfig[key] = MOD_CONFIG[key];
+    }
+    return targetConfig;
+}
+
+function BuildImportCandidate(parsed, schemaVersion, baseConfig = GetDefaultConfig()) {
+    const diagnostics = {
         appliedKeys: 0,
         unknownKeys: 0,
         clampedKeys: 0
     };
-    if (!parsed || typeof parsed !== "object") return diagnostics;
+    const candidateConfig = { ...baseConfig };
+    if (!parsed || typeof parsed !== "object") return { candidateConfig, diagnostics };
 
-    var preservedDragEnabled = MOD_CONFIG.DRAG_ENABLED;
-    var preservedAutoSaveChanges = MOD_CONFIG.AUTO_SAVE_CHANGES;
-    var preservedUpdateCheckerEnabled = MOD_CONFIG.ENABLE_UPDATE_CHECKER;
-    var fieldMap = BuildSchemaFieldMap(schemaVersion);
-    var defConfig = GetDefaultConfig();
-    for (var defaultKey in defConfig) {
-        MOD_CONFIG[defaultKey] = defConfig[defaultKey];
-    }
-    for (var key in parsed) {
-        if (!MOD_CONFIG.hasOwnProperty(key)) {
+    const fieldMap = BuildSchemaFieldMap(schemaVersion);
+    for (const key of Object.keys(parsed)) {
+        if (key === "ACTIVE_PRESET_NAME" || key === "QOLLOCK_DEV_CORE_ROOT_TEST_MODE") continue;
+        if (!Object.prototype.hasOwnProperty.call(candidateConfig, key)) {
             diagnostics.unknownKeys++;
             continue;
         }
-        var nextValue = parsed[key];
-        var field = fieldMap[key] || null;
+        let nextValue = parsed[key];
+        const field = fieldMap[key];
         if (field && typeof nextValue === "number") {
-            var clampResult = ClampToSchemaField(nextValue, field);
+            const clampResult = ClampToSchemaField(nextValue, field);
             nextValue = clampResult.value;
             if (clampResult.changed) diagnostics.clampedKeys++;
         }
-        MOD_CONFIG[key] = nextValue;
+        candidateConfig[key] = nextValue;
         diagnostics.appliedKeys++;
     }
-    QOL.normalizeConfigFields(MOD_CONFIG, parsed);
-    NormalizeCompassSpeedSchemaMigration(MOD_CONFIG, parsed, schemaVersion || QOL_SCHEMA_SEMVER);
-    NormalizeLanguageSchemaMigration(MOD_CONFIG, parsed, schemaVersion || QOL_SCHEMA_SEMVER);
-    MOD_CONFIG.DRAG_ENABLED = preservedDragEnabled;
-    MOD_CONFIG.AUTO_SAVE_CHANGES = preservedAutoSaveChanges;
-    if (preservedUpdateCheckerEnabled !== undefined) {
-        MOD_CONFIG.ENABLE_UPDATE_CHECKER = preservedUpdateCheckerEnabled;
-    }
+    const version = schemaVersion || QOL_SCHEMA_SEMVER;
+    QOL.normalizeConfigFields(candidateConfig, { ...parsed });
+    NormalizeCompassSpeedSchemaMigration(candidateConfig, parsed, version);
+    NormalizeLanguageSchemaMigration(candidateConfig, parsed, version);
+    PreserveUiOnlySettings(candidateConfig);
+    QOL.ui?.presets?.refreshActivePresetConfigMarkerBeforeSave(candidateConfig);
+    return { candidateConfig, diagnostics };
+}
+
+function ApplyParsedConfigWithDiagnostics(parsed, schemaVersion) {
+    const { candidateConfig, diagnostics } = BuildImportCandidate(parsed, schemaVersion);
+    if (!parsed || typeof parsed !== "object") return diagnostics;
+    Object.assign(MOD_CONFIG, candidateConfig);
+    delete MOD_CONFIG.DEFAULT_HERO;
     SetRuntimePresetName("");
     return diagnostics;
 }
@@ -163,6 +172,8 @@ function ApplyParsedConfigWithDiagnostics(parsed, schemaVersion) {
         deserializeSettings: DeserializeSettings,
         applyParsedConfig: ApplyParsedConfig,
         applyParsedConfigWithDiagnostics: ApplyParsedConfigWithDiagnostics,
+        buildImportCandidate: BuildImportCandidate,
+        preserveUiOnlySettings: PreserveUiOnlySettings,
         buildSchemaFieldMap: BuildSchemaFieldMap,
         clampToSchemaField: ClampToSchemaField
     };

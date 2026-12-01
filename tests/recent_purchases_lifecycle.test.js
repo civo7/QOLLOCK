@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore, rosterPlayer } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function setup(overrides = {}) {
@@ -15,14 +16,13 @@ function setup(overrides = {}) {
     const feature = Q.core.FeatureRegistry.getManifest("ql_recent_purchases").create({
         config: { view: () => cfg }, events: Q.core.EventBus
     });
-    const shop = $.CreatePanel("Panel", env.root, "RecentPurchasesPanel");
+    const core = hudCore($, env.root);
+    const shopRoot = $.CreatePanel("Panel", core, "CitadelHudHeroShop");
+    const nav = $.CreatePanel("Panel", $.CreatePanel("Panel", shopRoot, "Shop"), "NavPanel");
+    const shop = $.CreatePanel("Panel", nav, "RecentPurchasesPanel");
     const container = $.CreatePanel("Panel", shop, "RecentPurchasesContainer");
-    const topbar = $.CreatePanel("Panel", env.root, "TopBar");
-    const player = $.CreatePanel("Panel", topbar, "PlayerFixture");
-    $.CreatePanel("Panel", player, "HeroBadge").heroid = 1;
-    const heroName = $.CreatePanel("Label", player, "");
-    heroName.AddClass("HeroNameHidden");
-    heroName.text = "BEBOP";
+    const topbar = $.CreatePanel("Panel", core, "TopBar");
+    rosterPlayer($, topbar, "BEBOP", 1);
     return { ...env, Q, $, feature, cfg, shop, container };
 }
 
@@ -99,7 +99,7 @@ test("enabling and polling recent purchases never trims the native history", () 
 });
 
 test("disable cancels pending hero mapping and reenable remains functional", () => {
-    const env = setup();
+    const env = setup({ ENABLE_SHOP_RECENT_PURCHASES: 0 });
     const pendingBefore = env.clock.pendingCount();
     env.feature.onEnable();
     env.clock.advance(100);
@@ -149,8 +149,9 @@ test("shop filter controls do not duplicate across feature disable and reenable"
     clean(env);
 });
 
-test("missing native purchase panel backs off full-HUD searches and shop-open retries immediately", () => {
+test("missing native purchase panel never searches the full HUD and shop-open retries immediately", () => {
     const env = setup({ ENABLE_SHOP_RECENT_PURCHASES: 1, ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 });
+    const nav = env.shop.GetParent();
     env.shop.DeleteAsync(0);
     env.clock.advance(1);
     let searches = 0;
@@ -162,13 +163,13 @@ test("missing native purchase panel backs off full-HUD searches and shop-open re
 
     env.feature.onEnable();
     env.clock.advance(1200);
-    assert.equal(searches, 1, "missing shop panel should not trigger a full HUD walk every poll");
+    assert.equal(searches, 0, "missing shop panel never triggers a full HUD walk");
 
-    const replacement = env.$.CreatePanel("Panel", env.root, "RecentPurchasesPanel");
+    const replacement = env.$.CreatePanel("Panel", nav, "RecentPurchasesPanel");
     env.$.CreatePanel("Panel", replacement, "RecentPurchasesContainer");
     env.Q.core.EventBus.emit("engine:shop_opened");
     env.clock.advance(250);
-    assert.equal(searches, 2, "shop-open event should bypass the miss backoff");
+    assert.equal(searches, 0, "shop-open event still uses the shop owner");
     assert.equal(replacement.FindChild("PurchaseFiltersContainer")?.IsValid(), true);
     env.feature.onDisable();
     clean(env);

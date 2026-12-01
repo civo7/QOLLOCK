@@ -485,7 +485,6 @@
         ["QUICKBUY_Y_OFFSET",0],
         ["MINIMAP_LOCATION_SCALE",100],
         ["QUICKBUY_SCALE",100],
-        ["ENABLE_BETTER_BUILDS",0],
         ["SHOP_STATS_X_OFFSET",0],
         ["SHOP_STATS_Y_OFFSET",0],
         ["SHOP_STATS_SCALE",100],
@@ -512,12 +511,23 @@
         ["MUTE_DL4D_RUNE_FAST_TROOPERS",0],
         ["MUTE_DL4D_RUNE_GOLD_BUFFS",0],
         ["MUTE_DL4D_RUNE_TROOPERS20_HP",0]
+        ["SHOW_RANK_TEAM_AVERAGE",0],
+        ["TEAM_AVERAGE_RANK_X_OFFSET",0],
+        ["TEAM_AVERAGE_RANK_Y_OFFSET",0],
+        ["TEAM_AVERAGE_RANK_SCALE",100],
+        ["ENABLE_BETTER_BUILDS",0],
+        ["MINIMAP_LOCATION_ANGLE",-30],
+        ["ENABLE_MINIMAP_TIMER_CHAT",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both
     // extended the same prefix. Preserve both published layouts for imports.
     const sharedPrefixLength = 480;
-    const installedDictionary = Object.freeze(dictionary.slice(0, sharedPrefixLength).concat(dictionary.slice(481, 489)));
+    const shopSettingsEnd = sharedPrefixLength + 8;
+    const betterBuildsEntry = dictionary.find(([key]) => key === "ENABLE_BETTER_BUILDS");
+    const betterBuildsDictionary = Object.freeze([
+        ...dictionary.slice(0, sharedPrefixLength), betterBuildsEntry, ...dictionary.slice(sharedPrefixLength, shopSettingsEnd)
+    ]);
     const keys = new Set(dictionary.map(entry => entry[0]));
     const MAX_BYTES = 700000;
     const unsupported = () => {
@@ -546,7 +556,7 @@
         });
     };
     const signatures = prefixSignatures(dictionary);
-    const installedSignatures = prefixSignatures(installedDictionary);
+    const betterBuildsSignatures = prefixSignatures(betterBuildsDictionary);
     const writeUint32 = (bytes, value) => {
         for (let shift = 0; shift < 32; shift += 8) bytes.push((value >>> shift) & 255);
     };
@@ -566,12 +576,14 @@
         for (let i = 0; i < value.length; i++) writeVarint(bytes, value.charCodeAt(i));
     };
     const isPayload = raw => String(raw).charAt(0) === "Q";
-    const encode = (canonical, count) => {
-        const changes = dictionary.slice(0, count).flatMap(([key, reference], id) =>
+    const serialize = config => {
+        for (const key of Object.keys(QOL_DEFAULT_CONFIG)) if (!keys.has(key)) unsupported();
+        const canonical = JSON.parse(QOL_CODEC.SerializeSettings(config)).data;
+        const changes = dictionary.flatMap(([key, reference], id) =>
             Object.prototype.hasOwnProperty.call(canonical, key) && canonical[key] !== reference ? [id] : []);
         const bytes = [81, 1]; // Separate from every historical compact wire byte.
-        writeVarint(bytes, count);
-        writeUint32(bytes, signatures[count - 1]);
+        writeVarint(bytes, dictionary.length);
+        writeUint32(bytes, signatures[dictionary.length - 1]);
         writeVarint(bytes, changes.length);
         let previous = -1;
         for (const id of changes) {
@@ -591,22 +603,6 @@
         }
         writeUint32(bytes, checksum(bytes));
         return bytes.map(byte => String.fromCharCode(byte)).join("");
-    };
-    const serializeEnvelope = config => {
-        for (const key of Object.keys(QOL_DEFAULT_CONFIG)) if (!keys.has(key)) unsupported();
-        return QOL_CODEC.SerializeSettings(config);
-    };
-    const serialize = config => encode(JSON.parse(serializeEnvelope(config)).data, dictionary.length);
-    const branchEntries = dictionary.slice(sharedPrefixLength);
-    const serializeForSharing = config => {
-        const envelope = serializeEnvelope(config);
-        const canonical = JSON.parse(envelope).data;
-        // Named envelope fields allow older clients to apply the settings they
-        // support. Compact codes using the common prefix are accepted by both.
-        const needsBranchSettings = branchEntries.some(([key, reference]) =>
-            Object.prototype.hasOwnProperty.call(canonical, key) &&
-            (canonical[key] !== reference || QOL_DEFAULT_CONFIG[key] !== reference));
-        return needsBranchSettings ? envelope : encode(canonical, sharedPrefixLength);
     };
     const deserialize = raw => {
         if (typeof raw !== "string" || raw.length < 12 || raw.length > MAX_BYTES) invalid();
@@ -653,8 +649,8 @@
         const signature = uint32At(position);
         let entries = dictionary;
         if (signature !== signatures[count - 1]) {
-            if (signature !== installedSignatures[count - 1]) unsupported();
-            entries = installedDictionary;
+            if (signature !== betterBuildsSignatures[count - 1]) unsupported();
+            entries = betterBuildsDictionary;
         }
         position += 4;
         const changes = readVarint();
@@ -688,7 +684,7 @@
         if (position !== end) invalid();
         return config;
     };
-    Q.settingsCode = Object.freeze({ serialize, serializeForSharing, deserialize, isPayload });
+    Q.settingsCode = Object.freeze({ serialize, deserialize, isPayload });
     QOL_CODEC.SerializeSettingsCode = serialize;
     const readSettings = QOL_CODEC.DeserializeSettings;
     QOL_CODEC.DeserializeSettings = (raw, version) => isPayload(raw)

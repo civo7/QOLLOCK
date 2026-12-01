@@ -11,6 +11,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_better_unsecured_hud"),
             { key: "ENABLE_BETTER_UNSECURED", type: "toggle" },
+            { key: "UNSECURED_SOULS_HUD_OPACITY", type: "slider" },
             { key: "UNSECURED_SOULS_HUD_SCALE", type: "slider" },
             { key: "UNSECURED_SOULS_HUD_X_OFFSET", type: "slider" },
             { key: "UNSECURED_SOULS_HUD_Y_OFFSET", type: "slider" },
@@ -31,12 +32,14 @@
                 const x = Number(cfg.UNSECURED_SOULS_HUD_X_OFFSET);
                 const y = Number(cfg.UNSECURED_SOULS_HUD_Y_OFFSET);
                 const both = Number(cfg.ENABLE_BETTER_UNSECURED_SHOW_ICON_TEXT) === 1;
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.UNSECURED_SOULS_HUD_OPACITY ?? 1, 1);
                 return {
                     enabled: Number(cfg.ENABLE_BETTER_UNSECURED) === 1,
                     showIcon: both || Number(cfg.ENABLE_BETTER_UNSECURED_SHOW_ICON) === 1,
                     showText: both || Number(cfg.ENABLE_BETTER_UNSECURED_SHOW_TEXT) === 1,
                     fontSize: Math.max(1, Math.round(14 * scale / 100)) + "px",
                     styles: {
+                        ...(opacity !== 1 ? { opacity: opacity.toFixed(2) } : {}),
                         marginLeft: "115px", marginBottom: "130px",
                         x: Math.round(x - QOL_DEFAULT_CONFIG.UNSECURED_SOULS_HUD_X_OFFSET) + "px",
                         y: Math.round(y - QOL_DEFAULT_CONFIG.UNSECURED_SOULS_HUD_Y_OFFSET) + "px"
@@ -90,7 +93,7 @@
                 const container = P.findChildByClass(body, "hudDeathGoldContainer");
                 if (!container && !preview) { release(false); return; }
                 const source = P.findChild(container, "hudDeathGoldLabel");
-                if (!ensureOverlay(stats || P.findChild(core, "gameplay_hud"))) return;
+                if (!ensureOverlay(stats)) return;
                 const sourceText = P.hasClassToken(source, "death_penalty_gold") && typeof source.text === "string" ? source.text : "";
                 const hasAmount = parseSouls(sourceText) > 0;
                 const shown = hasAmount || preview;

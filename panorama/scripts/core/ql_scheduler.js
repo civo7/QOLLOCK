@@ -394,12 +394,20 @@
     // Native searches execute inside the engine. Observe calls only. The native
     // client probe established own function properties on individual panels;
     // a shared prototype patch does not intercept those bindings.
+    const lookupMethods = ["FindChild", "FindChildTraverse", "FindChildrenWithClassTraverse", "Children", "GetChild", "GetChildCount"];
     const startLookupObservation = panelRoot => {
         const result = { status: "unavailable", panelsScanned: 0, panelsCovered: 0, scanErrors: 0,
             prototypesHooked: 0, bindingsHooked: 0, restoreErrors: 0, displacedBindings: 0,
-            totalCalls: 0, pollCalls: 0, outsidePollCalls: 0, byFeature: {},
+            totalCalls: 0, pollCalls: 0, outsidePollCalls: 0, byFeature: {}, byMethod: {},
             scope: "starting-tree-instance-bindings", fullModCoverage: false,
             cachedReferencesObserved: false, newPanelsObserved: false, initialTreeComplete: false };
+        for (const method of lookupMethods) {
+            result.byMethod[method] = { totalCalls: 0, pollCalls: 0, bindingsHooked: 0 };
+            if (method === "Children" || method === "GetChild") {
+                result.byMethod[method].returnedReferences = 0;
+                result.byMethod[method].pollReturnedReferences = 0;
+            }
+        }
         const restorers = [];
         const featureStack = [];
         let stopped = false;
@@ -429,48 +437,63 @@
             seen.add(panel);
             try { if (panel.IsValid && !panel.IsValid()) continue; } catch (_) { result.scanErrors++; continue; }
             result.panelsScanned++;
-            try {
-                const descriptor = Object.getOwnPropertyDescriptor(panel, "FindChildTraverse");
-                // Accessor bindings are not replaced with a different descriptor kind.
-                const original = descriptor && !("value" in descriptor) ? null : panel.FindChildTraverse;
-                if (typeof original === "function") {
-                    const wrapped = function(...args) {
-                        if (!stopped) {
-                            result.totalCalls++;
+            const previousBindings = result.bindingsHooked;
+            for (const method of lookupMethods) {
+                const counts = result.byMethod[method];
+                try {
+                    const descriptor = Object.getOwnPropertyDescriptor(panel, method);
+                    // Accessor bindings are not replaced with a different descriptor kind.
+                    const original = descriptor && !("value" in descriptor) ? null : panel[method];
+                    if (typeof original === "function") {
+                        const wrapped = function(...args) {
+                            // Do not count the setup census or retained aliases
+                            // from a stopped or replaced observation.
+                            if (stopped || lookupObservation !== session) return original.apply(this, args);
+                            result.totalCalls++; counts.totalCalls++;
                             const currentFeature = featureStack[featureStack.length - 1];
                             if (currentFeature) {
-                                result.pollCalls++;
+                                result.pollCalls++; counts.pollCalls++;
                                 const key = Object.prototype.hasOwnProperty.call(result.byFeature, currentFeature) || Object.keys(result.byFeature).length < 127 ? currentFeature : "<other>";
                                 result.byFeature[key] = (result.byFeature[key] || 0) + 1;
                             } else result.outsidePollCalls++;
-                        }
-                        return original.apply(this, args);
-                    };
-                    try {
-                        Object.defineProperty(panel, "FindChildTraverse", descriptor ? { ...descriptor, value: wrapped } :
-                            { value: wrapped, writable: true, configurable: true, enumerable: true });
-                        if (panel.FindChildTraverse === wrapped) {
-                            result.bindingsHooked++;
-                            result.panelsCovered++;
-                            restorers.push(() => {
-                                try {
-                                    if (panel.IsValid && !panel.IsValid()) return;
-                                    if (panel.FindChildTraverse !== wrapped) { result.displacedBindings++; return; }
-                                    if (descriptor) Object.defineProperty(panel, "FindChildTraverse", descriptor);
-                                    else delete panel.FindChildTraverse;
-                                    const restored = Object.getOwnPropertyDescriptor(panel, "FindChildTraverse");
-                                    if (descriptor ? !restored || restored.value !== descriptor.value || restored.writable !== descriptor.writable ||
-                                        restored.configurable !== descriptor.configurable || restored.enumerable !== descriptor.enumerable : restored !== undefined) result.restoreErrors++;
-                                } catch (_) { result.restoreErrors++; }
-                            });
-                        }
-                    } catch (_) { /* read-only instance binding remains unobserved */ }
-                }
+                            const returned = original.apply(this, args);
+                            if (counts.returnedReferences !== undefined && !stopped) {
+                                const references = method === "Children" && Array.isArray(returned) ? returned.length :
+                                    Number(method === "GetChild" && Boolean(returned));
+                                counts.returnedReferences += references;
+                                if (currentFeature) counts.pollReturnedReferences += references;
+                            }
+                            return returned;
+                        };
+                        try {
+                            Object.defineProperty(panel, method, descriptor ? { ...descriptor, value: wrapped } :
+                                { value: wrapped, writable: true, configurable: true, enumerable: true });
+                            if (panel[method] === wrapped) {
+                                result.bindingsHooked++;
+                                counts.bindingsHooked++;
+                                restorers.push(() => {
+                                    try {
+                                        if (panel.IsValid && !panel.IsValid()) return;
+                                        if (panel[method] !== wrapped) { result.displacedBindings++; return; }
+                                        if (descriptor) Object.defineProperty(panel, method, descriptor);
+                                        else delete panel[method];
+                                        const restored = Object.getOwnPropertyDescriptor(panel, method);
+                                        if (descriptor ? !restored || restored.value !== descriptor.value || restored.writable !== descriptor.writable ||
+                                            restored.configurable !== descriptor.configurable || restored.enumerable !== descriptor.enumerable : restored !== undefined) result.restoreErrors++;
+                                    } catch (_) { result.restoreErrors++; }
+                                });
+                            }
+                        } catch (_) { /* read-only instance binding remains unobserved */ }
+                    }
+                } catch (_) { result.scanErrors++; }
+            }
+            if (result.bindingsHooked > previousBindings) result.panelsCovered++;
+            try {
                 const count = panel.GetChildCount();
                 for (let i = count - 1; i >= 0; i--) stack.push(panel.GetChild(i));
             } catch (_) { result.scanErrors++; }
         }
-        result.initialTreeComplete = !stack.length && result.scanErrors === 0 && result.panelsCovered === result.panelsScanned;
+        result.initialTreeComplete = !stack.length && result.scanErrors === 0 && lookupMethods.every(method => result.byMethod[method].bindingsHooked === result.panelsScanned);
         // Even a complete starting census misses earlier aliases, later native
         // panels and other JS realms. It cannot claim full-mod call coverage.
         result.status = result.bindingsHooked > 0 ? "partial-tree" : "unavailable";
@@ -506,8 +529,14 @@
         const lookups = bm.lookupStats;
         const lookupLines = lookups ? [
             `Panel lookup hook: ${lookups.status}; ${lookups.panelsCovered}/${lookups.panelsScanned} panels covered at start`,
-            `FindChildTraverse calls: ${lookups.totalCalls} (${lookups.pollCalls} in timed polls, ${lookups.outsidePollCalls} outside)`,
-            "These are native lookup calls, not engine-internal panel visits. Other search APIs are excluded."
+            ...lookupMethods.map(method => {
+                const counts = lookups.byMethod[method];
+                if (!counts) return `${method} coverage unavailable`;
+                const refs = counts.returnedReferences === undefined ? "" :
+                    ` | Returned child references: ${counts.returnedReferences} (${counts.pollReturnedReferences} in timed polls)`;
+                return `${method} calls: ${counts.totalCalls} (${counts.pollCalls} in timed polls, ${counts.totalCalls - counts.pollCalls} outside), starting bindings: ${counts.bindingsHooked}/${lookups.panelsScanned}${refs}`;
+            }),
+            "These are native calls, not engine-internal panel visits. Other APIs are excluded."
         ] : [];
 
         const lines = [
@@ -565,7 +594,7 @@
         }
 
         if (bm.lookupStats && bm.lookupStats.status !== "unavailable") {
-            lines.push("", "FINDCHILDTRAVERSE CALLS IN SCHEDULER POLLS:");
+            lines.push("", "OBSERVED PANEL LOOKUP AND ENUMERATION CALLS IN SCHEDULER POLLS:");
             const lookupRows = Object.keys(bm.lookupStats.byFeature)
                 .sort((a, b) => bm.lookupStats.byFeature[b] - bm.lookupStats.byFeature[a]);
             if (!lookupRows.length) lines.push("  No instrumented lookups in timed polls.");

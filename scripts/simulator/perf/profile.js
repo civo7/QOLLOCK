@@ -62,7 +62,7 @@ const modelFingerprint = (() => {
         }
     }
     include(root);
-    hash.update(fs.readFileSync(path.join(root,"../capture_tree.js"),"utf8"));
+    for (const relative of ["../capture_tree.js", "../profile_hud.js"]) hash.update(fs.readFileSync(path.join(root, relative), "utf8"));
     return hash.digest("hex");
 })();
 
@@ -90,6 +90,9 @@ function makeMaximalConfig(sandbox, overrides = {}, enableAll = true) {
             if (key.indexOf("DISABLE_") === 0) continue;
             cfg[key] = 1;
         }
+    }
+    for (const key of Object.keys(overrides)) {
+        if (!Object.hasOwn(defaults, key)) throw new Error("Unknown settings key: " + key);
     }
     Object.assign(cfg, overrides);
     return cfg;
@@ -206,7 +209,7 @@ function createProfiledHud({
     }
     const treeFingerprint = treeHash.digest("hex");
 
-    wrapScheduledLoops(sandbox);
+    const wrappedLoops = wrapScheduledLoops(sandbox);
 
     const scripts = runtimeSources || layout.hudScripts();
     if (scripts.missing.length > 0) {
@@ -251,14 +254,13 @@ function createProfiledHud({
     let configBytes = 0;
     const inputConfig = configInput ? { ...configInput } : makeMaximalConfig(sandbox, configOverrides, enableAll);
     silently(() => {
-        if (!configInput && !enableAll && Object.keys(configOverrides).length === 0) return;
         const cfg = inputConfig;
         if (!cfg) return;
         const schema = sandbox.eval(
             `(function(){ try { return String(QOL_SCHEMA_VERSION || QOL_CONFIG_SCHEMA_VERSION || ""); } catch(e) { return ""; } })()`
         );
         const raw = JSON.stringify({ schema: schema || "3.1.9", data: cfg });
-        configBytes = raw.length;
+        configBytes = Buffer.byteLength(raw);
         doc.root.SetAttributeString(STORAGE_KEY, raw);
         doc.root.SetAttributeString(USER_EDIT_REV_ATTR, "1");
         const hud = doc.absRoot.FindChildTraverse("Hud");
@@ -266,11 +268,11 @@ function createProfiledHud({
             hud.SetAttributeString(STORAGE_KEY, raw);
             hud.SetAttributeString(USER_EDIT_REV_ATTR, "1");
         }
+        sandbox.global.QOL.bridge?.notifyHud?.("config");
         configApplied = true;
     });
 
     const wrappedScheduler = wrapPollLoops(sandbox);
-    const wrappedLoops = wrapScheduledLoops(sandbox);
 
     // Warm up with counting OFF: boot, first-run panel discovery and one-shot
     // work are not what we are profiling, and they would swamp the steady state.
@@ -291,7 +293,7 @@ function createProfiledHud({
             sourceCoverage: { scripts: loadedScripts, fingerprint: sourceHash.digest("hex") },
             readCoverage: READ_COVERAGE,
             enumerationCoverage: ENUMERATION_COVERAGE,
-            callbackCoverage: "calls counts managed poll and named scheduled wrapper entries; anonymous/raw callbacks are not owner-attributed",
+            callbackCoverage: "calls counts managed poll and named scheduled wrapper entries. Unwrapped callbacks and synchronous settings/lifecycle work inherit the current wrapper label, if any, otherwise remain unattributed. Setup and warm-up operations are excluded.",
             configApplied, configBytes,
             configMode: enableAll ? "expanded" : "defaults",
             configOverrides: { ...configOverrides },

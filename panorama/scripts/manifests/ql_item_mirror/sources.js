@@ -6,17 +6,10 @@
     const _nowMs = QOL.utils.PerfNowMs, _isAlive = QOL.utils.IsPanelValid;
     N.createSources = readState => {
         const ITEM_MIRROR_EXPRESS_DEBUG = false, ITEM_MIRROR_EXCEPTION_DEBUG = false;
-        let inventoryResolvers = null;
-        function inventoryRoots(hud) {
-        // hud.xml verifies the first two owners. Purchased lists are generated
-        // natively beneath them; their scoped resolver records observed ancestry.
-            if (!inventoryResolvers) inventoryResolvers = [
-                QOL.panelCache.createIdResolver("StatsAndModsContainer", { ownerPath: [{ className: "HudCore" }] }),
-                QOL.panelCache.createIdResolver("LowerLeft", { ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer"] }),
-                QOL.panelCache.createIdResolver("ModPurchasedPanelUniversal"),
-                QOL.panelCache.createIdResolver("ModPurchasedPanelUniversalLocked")
-            ];
-            return inventoryResolvers.map(resolver => resolver.resolve(hud));
+        const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { ownerPath: [{ className: "HudCore" }] });
+        function inventoryOwner(hud) {
+            const left = QOL.core.panel.findChild(stats.resolve(hud), "LowerLeft");
+            return QOL.core.panel.findChild(left, "ModsContainer");
         }
         function belongsTo(panel, root) {
             if (!_isAlive(root)) return false;
@@ -31,8 +24,8 @@
             const parent = panel.GetParent();
             return !panel.id || (_isAlive(parent) && parent.FindChild(panel.id) === panel);
         }
-        function sourceIsCurrent(source, roots) {
-            if (!source || !roots.some(root => belongsTo(source.ownerIcon, root))) return false;
+        function sourceIsCurrent(source, inventory) {
+            if (!source || !belongsTo(source.ownerIcon, inventory)) return false;
             return currentIdChild(source.ownerIcon, source.ownerIcon.GetParent()) &&
             currentIdChild(source.iconContainer, source.ownerIcon);
         }
@@ -46,7 +39,7 @@
             source.cooldownMask = nativeChild(source.ownerIcon, "CooldownMask", source.cooldownMask);
         }
         function reset() {
-            for (const resolver of inventoryResolvers || []) resolver.reset();
+            stats.reset();
         }
         function _findFirstExcludedModClassHit(iconContainer, ownerIcon, excludedModClasses) {
             if (!excludedModClasses || !excludedModClasses.length) return "";
@@ -167,7 +160,7 @@
             const classCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
             const idCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
             const byClass = {};
-            const byId = {};
+            const byId = Object.create(null);
             let chosen = "";
             let chosenSource = "";
 
@@ -428,108 +421,46 @@
             return Number(cfg[key]) === 1;
         }
 
-        function _collectItemMirrorModsContainers(root) {
-            const out = [];
-            if (!root || !root.FindChildTraverse || !root.FindChildrenWithClassTraverse) {
-                return out;
-            }
-
-            function PushUnique(panel) {
-                if (!_isAlive(panel)) return;
-                for (let i = 0; i < out.length; i++) {
-                    if (out[i] === panel) return;
-                }
-                out.push(panel);
-            }
-
-            function CollectFromSubtree(parent) {
-                if (!_isAlive(parent) || !parent.FindChildrenWithClassTraverse) return;
-                const found = parent.FindChildrenWithClassTraverse("ModsContainer") || [];
-                for (let i = 0; i < found.length; i++) {
-                    PushUnique(found[i]);
-                }
-            }
-
-            const focusedRoots = [
-                "StatsAndModsContainer",
-                "LowerLeft",
-                "ModPurchasedPanelUniversal",
-                "ModPurchasedPanelUniversalLocked"
-            ];
-            for (let fr = 0; fr < focusedRoots.length; fr++) {
-                const subtree = root.FindChildTraverse(focusedRoots[fr]);
-                if (!_isAlive(subtree)) continue;
-                CollectFromSubtree(subtree);
-            }
-
-            // Do not perform exhaustive full-DOM scan when focused mod roots are absent/collapsed
-            return out;
-        }
-
-        function _buildItemMirrorSourceIndex(root) {
-            const modsContainers = _collectItemMirrorModsContainers(root);
+        function _buildItemMirrorSourceIndex(inventory) {
+            // Both purchase lists are children of the same native inventory.
+            const icons = QOL.utils.FindPanelsByClass(inventory, "mod_icon_single_container");
             const entries = [];
             let scannedCount = 0;
-            const seenOwnerIcons = [];
-            for (let mc = 0; mc < modsContainers.length; mc++) {
-                const modsContainer = modsContainers[mc];
-                if (!modsContainer) continue;
-                const nestedIcons = modsContainer.FindChildrenWithClassTraverse("mod_icon_single_container") || [];
-                for (let ni = 0; ni < nestedIcons.length; ni++) {
-                    const nested = nestedIcons[ni];
-                    if (!nested || nested.id !== "modIconContainer") continue;
-                    scannedCount++;
+            const seenOwnerIcons = new Set();
+            for (const nested of icons) {
+                if (!nested || nested.id !== "modIconContainer") continue;
+                scannedCount++;
 
-                    const ownerIcon = _findItemOwnerFromContainer(nested);
-                    if (!ownerIcon || !ownerIcon.BHasClass || !ownerIcon.BHasClass("hasAbility")) continue;
-
-                    const ownerId = ownerIcon.id ? ownerIcon.id : "unknown";
-
-                    // Focused roots overlap; deduplicate the same panel.
-                    // IDs such as ModIcon0 are local to each native list
-                    // and cannot identify an item across different owners.
-                    let isDuplicateOwner = false;
-                    for (let si = 0; si < seenOwnerIcons.length; si++) {
-                        if (seenOwnerIcons[si] === ownerIcon) { isDuplicateOwner = true; break; }
-                    }
-                    if (isDuplicateOwner) continue;
-                    seenOwnerIcons.push(ownerIcon);
-                    const cooldownState = ownerIcon.BHasClass("OffCooldown") ? "off" : "on";
-                    let sourceImage = nested.FindChildTraverse ? nested.FindChildTraverse("ModIconImage") : null;
-                    if (!sourceImage && ownerIcon.FindChildTraverse) sourceImage = ownerIcon.FindChildTraverse("ModIconImage");
-                    const cooldownMask = ownerIcon.FindChildTraverse ? ownerIcon.FindChildTraverse("CooldownMask") : null;
-                    const iconSrc = _getImageSrc(sourceImage) || _findFirstImageSrcInTree(nested) || _findFirstImageSrcInTree(ownerIcon);
-                    if (ITEM_MIRROR_EXPRESS_DEBUG &&
+                const ownerIcon = _findItemOwnerFromContainer(nested);
+                if (!ownerIcon?.BHasClass("hasAbility") || seenOwnerIcons.has(ownerIcon)) continue;
+                // IDs such as ModIcon0 are local to each list.
+                seenOwnerIcons.add(ownerIcon);
+                const ownerId = ownerIcon.id || "unknown";
+                const cooldownState = ownerIcon.BHasClass("OffCooldown") ? "off" : "on";
+                const sourceImage = nested.FindChildTraverse?.("ModIconImage") || ownerIcon.FindChildTraverse?.("ModIconImage");
+                const cooldownMask = ownerIcon.FindChildTraverse?.("CooldownMask");
+                const iconSrc = _getImageSrc(sourceImage) || _findFirstImageSrcInTree(nested) || _findFirstImageSrcInTree(ownerIcon);
+                if (ITEM_MIRROR_EXPRESS_DEBUG &&
                     ownerIcon.BHasClass("isWeapon") &&
                     ownerIcon.BHasClass("isPassiveItem") &&
                     _ownerMatchesTier(ownerIcon, 3)) {
-                        const rawSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("src", "") : "";
-                        const rawDefaultSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("defaultsrc", "") : "";
-                        const exclusionHit = _findFirstExcludedModClassHit(nested, ownerIcon, EXPRESS_SHOT_EXCLUDED_MOD_CLASSES);
-                        _expressShotLog(
-                            "candidate ownerId=" + ownerId +
+                    const rawSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("src", "") : "";
+                    const rawDefaultSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("defaultsrc", "") : "";
+                    const exclusionHit = _findFirstExcludedModClassHit(nested, ownerIcon, EXPRESS_SHOT_EXCLUDED_MOD_CLASSES);
+                    _expressShotLog(
+                        "candidate ownerId=" + ownerId +
                         " state=" + cooldownState +
                         " hasAbility=" + (ownerIcon.BHasClass("hasAbility") ? "1" : "0") +
                         " src=" + iconSrc +
                         " rawSrc=" + rawSrc +
                         " rawDefaultSrc=" + rawDefaultSrc +
                         " exclusionHit=" + (exclusionHit.length > 0 ? exclusionHit : "none")
-                        );
-                    }
-
-                    entries.push({
-                        ownerIcon: ownerIcon,
-                        iconContainer: nested,
-                        ownerId: ownerId,
-                        cooldownState: cooldownState,
-                        iconSrc: iconSrc,
-                        sourceImage: sourceImage,
-                        cooldownMask: cooldownMask
-                    });
+                    );
                 }
+                entries.push({ ownerIcon, iconContainer: nested, ownerId, cooldownState, iconSrc, sourceImage, cooldownMask });
             }
             return {
-                modsContainersCount: modsContainers.length,
+                modsContainersCount: _isAlive(inventory) ? 1 : 0,
                 scannedCount: scannedCount,
                 entries: entries
             };
@@ -626,22 +557,10 @@
         function _getStableRuntimePanelId(panel) {
             const _mirror = readState();
             if (!panel) return 0;
-            const pool = _mirror.runtimePanelIds || [];
-            // Prune dead panel references on each lookup to prevent unbounded
-            // growth across shop open/close cycles during a long match.
-            const cleaned = [];
-            let found = 0;
-            for (let i = 0; i < pool.length; i++) {
-                const rec = pool[i];
-                if (!rec || !_isAlive(rec.panel)) continue;
-                cleaned.push(rec);
-                if (rec.panel === panel) found = Number(rec.id) || 0;
-            }
-            _mirror.runtimePanelIds = cleaned;
+            const found = _mirror.runtimePanelIds.get(panel);
             if (found) return found;
             const nextId = Number(_mirror.nextRuntimePanelId) || 1;
-            cleaned.push({ panel: panel, id: nextId });
-            _mirror.runtimePanelIds = cleaned;
+            _mirror.runtimePanelIds.set(panel, nextId);
             _mirror.nextRuntimePanelId = nextId + 1;
             return nextId;
         }
@@ -799,9 +718,9 @@
             return out;
         }
 
-        function _buildItemMirrorSourcesMulti(root, cfg) {
+        function _buildItemMirrorSourcesMulti(inventory, cfg) {
             const outMatches = [];
-            const sourceIndex = _buildItemMirrorSourceIndex(root);
+            const sourceIndex = _buildItemMirrorSourceIndex(inventory);
             const entries = sourceIndex.entries || [];
             const usedEntryIndices = {};
             const normalTargets = [];
@@ -920,8 +839,8 @@
             const previous = _mirror.sources || [];
             const usedPrev = {};
             const next = [];
-            const semanticBuckets = {};
-            const classBuckets = {};
+            const semanticBuckets = Object.create(null);
+            const classBuckets = Object.create(null);
 
             for (let pb = 0; pb < previous.length; pb++) {
                 const prevSource = previous[pb];
@@ -1020,8 +939,7 @@
 
             _mirror.sources = next;
             const activePanels = new Set(next.flatMap(source => [source.ownerIcon, source.iconContainer]));
-            _mirror.runtimePanelIds = (_mirror.runtimePanelIds || []).filter(record => activePanels.has(record.panel));
-            const activeIds = new Set(_mirror.runtimePanelIds.map(record => String(record.id)));
+            const activeIds = new Set([...activePanels].map(panel => String(_mirror.runtimePanelIds.get(panel) || 0)));
             for (const key of Object.keys(_mirror.exceptionGroupAssignments || {})) {
                 if (!activeIds.has(key.slice(key.lastIndexOf("|p") + 2))) delete _mirror.exceptionGroupAssignments[key];
             }
@@ -1041,6 +959,6 @@
 
         return { _buildItemMirrorSourcesMulti, _reconcileItemMirrorSourcesMulti, _ownerMatchesMirrorCategory,
             _getStableRuntimePanelId, _getInlineStyleProperty, _probeCooldownTextFromSourceIcon,
-            inventoryRoots, sourceIsCurrent, refreshNativeChildren, reset };
+            inventoryOwner, sourceIsCurrent, refreshNativeChildren, reset };
     };
 })();

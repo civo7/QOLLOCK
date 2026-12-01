@@ -58,6 +58,7 @@ test("applying a preset updates ConfigStore values, State.lastConfig, and fires 
 
     const raw = JSON.stringify({ schema: "3.1.9", data: newConfig });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
 
     // Advance clock so poll() ticks
     hud.clock.advance(1000);
@@ -98,6 +99,7 @@ test("applying a preset updates native visibility and feature enablement", () =>
 
     const raw = JSON.stringify({ schema: "3.1.9", data: newConfig });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
 
     // Advance clock so poll() ticks
     hud.clock.advance(1000);
@@ -131,6 +133,7 @@ test("enabling perf debug, detailed console, and overlay activates ql_perf manif
 
     const raw = JSON.stringify({ schema: "3.1.9", data: perfConfig });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
 
     // Advance clock so poll() ticks
     hud.clock.advance(1000);
@@ -153,6 +156,7 @@ test("enabling perf debug, detailed console, and overlay activates ql_perf manif
         ENABLE_PERF_OVERLAY: 0
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: disabledPerfConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
 
     assert.strictEqual(FR.isEnabled("ql_perf"), false, "ql_perf should be disabled after toggles turned off");
@@ -186,6 +190,7 @@ test("enabling ENABLE_SHOW_BUILD_ID activates ql_show_build_id and updates HUD b
         ENABLE_SHOW_BUILD_ID_TITLE: 1
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: buildConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1500);
 
     // Assert feature is enabled and ConfigStore holds values
@@ -208,6 +213,7 @@ test("enabling ENABLE_SHOW_BUILD_ID activates ql_show_build_id and updates HUD b
         ENABLE_SHOW_BUILD_ID_TITLE: 0
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: disabledConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1500);
 
     assert.strictEqual(FR.isEnabled("ql_show_build_id"), false, "ql_show_build_id should be disabled");
@@ -230,6 +236,7 @@ test("multi-surface config propagation: updating root panel with revision propag
 
     hud.doc.absRoot.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
     hud.doc.absRoot.SetAttributeString("QOL_USER_EDIT_REV", "15");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
 
     // Advance clock to trigger poll
     hud.clock.advance(1000);
@@ -291,6 +298,7 @@ test("enabling ENABLE_PERF_DEBUG_DETAIL alone activates ql_perf manifest and ena
         ENABLE_PERF_DEBUG_DETAIL: 1
     });
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({ schema: "3.1.9", data: perfConfig }));
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(1000);
 
     assert.strictEqual(FR.isEnabled("ql_perf"), true, "ql_perf should be enabled by ENABLE_PERF_DEBUG_DETAIL alone");

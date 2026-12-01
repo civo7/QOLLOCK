@@ -1,5 +1,4 @@
-// Native-relative stamina rotation and ready/drained pip border color.
-// Preserve main's native baseline and feedback contract (11e0434).
+// Native-relative stamina rotation and a persistent wash over native charges.
 // Source: element_charges.xml; captured crosshair > dash > charges_container.
 (() => {
     "use strict";
@@ -7,15 +6,7 @@
     const P = Q.core.panel;
     const element = Q.presentation.elements.find(item => item.id === "stamina");
     function findCharges(root) {
-        const direct = Q.presentation.resolve(element, root);
-        if (direct) return direct;
-        // Compatibility with a native stamina wrapper outside the named path;
-        // active-ability/roll charge containers have no drained stamina pips.
-        for (const wrapper of QOL_UTILS.FindPanelsByClass(root, "ability_element_charges")) {
-            const candidate = P.findTraverse(wrapper, "charges_container");
-            if (QOL_UTILS.FindPanelsByClass(candidate, "charge_drained").length) return candidate;
-        }
-        return null;
+        return P.findChild(Q.presentation.resolve(element, root), "charges_container");
     }
     Q.core.FeatureRegistry.register({
         id: "ql_stamina", enabledByDefault: true,
@@ -25,29 +16,13 @@
         ],
         create(ctx) {
             const colored = P.createNativeStyleOwner();
-            const rotations = P.createNativeStyleOwner({ preserveStyles: ["transform"] });
+            const rotations = P.createNativeStyleOwner({ resetValues: { transform: "none" }, preserveStyles: ["transform"] });
             let panel = null, root = null, model = null, loop = null, active = false;
             let nextSearchMs = 0;
             function release() {
                 colored.clear(); rotations.clear();
                 panel = null;
                 nextSearchMs = 0;
-            }
-            function renderColor() {
-                const targets = new Set();
-                if (model.color) {
-                    for (const target of QOL_UTILS.FindPanelsByClass(panel, "charge_fg")) {
-                        const charge = target.GetParent();
-                        if (P.hasClassToken(charge, "has_charge") &&
-                            !P.hasClassToken(charge, "charging") && !P.hasClassToken(charge, "draining") &&
-                            !P.hasClassToken(charge, "disabled") && !P.hasClassToken(charge, "drained")) targets.add(target);
-                    }
-                    for (const target of QOL_UTILS.FindPanelsByClass(panel, "charge_drained")) targets.add(target);
-                }
-                colored.retain(targets);
-                for (const target of targets) {
-                    colored.apply(target, model.colorStyles);
-                }
             }
             function update() {
                 if (!active) return;
@@ -63,13 +38,16 @@
                 }
                 if (!current) nextSearchMs = now + 1500;
                 rotations.retain(model.rotation && P.isAlive(panel) ? [panel] : []);
+                colored.retain(model.color && P.isAlive(panel) ? [panel] : []);
                 if (!P.isAlive(panel)) return;
                 if (model.rotation) {
                     const native = rotations.baseline(panel, "transform");
                     const transform = (native ? native + " " : "") + "rotateZ(" + model.rotation + "deg)";
                     rotations.apply(panel, { transform });
                 }
-                renderColor();
+                // Native pips and their animations inherit one wash immediately,
+                // including children created between discovery passes.
+                if (model.color) colored.apply(panel, model.colorStyles, { QOLStaminaTint: true });
             }
             function refreshSettings() {
                 if (!active) return;
@@ -78,7 +56,9 @@
                 const stored = Number.isFinite(raw) ? raw : QOL_DEFAULT_CONFIG.STAMINA_CHARGE_ANGLE;
                 const rotation = QOL_UTILS.ShortestDegreesDelta(0, Q.presentation.toDisplayValue("STAMINA_CHARGE_ANGLE", stored));
                 const color = P.resolvePaletteColor(cfg.STAMINA_CHARGE_COLOR);
-                model = { active: !!rotation || !!color, color, rotation, colorStyles: color ? { borderColor: color } : {} };
+                // Keep border dimensions in native CSS. The drained red border
+                // gets a white stylesheet base while tinted, just like ready pips.
+                model = { active: !!rotation || !!color, color, rotation, colorStyles: color ? { washColor: color } : {} };
                 nextSearchMs = 0;
                 update();
                 if (model.active && !loop) loop = Q.core.Scheduler.createPollLoop(update, 0.5, ctx.id);

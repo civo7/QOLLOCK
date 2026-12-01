@@ -31,7 +31,6 @@ function fixture(id) {
             targets[0].style.visibility = "collapse";
         } else {
             Object.assign(owner, { actuallayoutwidth: 180, actuallayoutheight: 24, actualxoffset: 1500, actualyoffset: 950 });
-            owner.style.transform = "rotateZ(-30deg)";
         }
         return { owner, targets, shop };
     };
@@ -52,6 +51,38 @@ function recordShopCommands(env) {
     };
     return commands;
 }
+
+test("shop Quick Buy previews and saves separate geometry for the summary and queue", () => {
+    const e = fixture("quickbuy");
+    const { owner, targets, shop: queue } = e.make();
+    const summary = owner.FindChildrenWithClassTraverse("QuickbuyShopSummaryContainer")[0];
+    const queueContents = e.add(queue, "", ["QuickbuyQueueOuter"]);
+    for (const panel of [queue, summary]) Object.assign(panel, { actuallayoutwidth: 160, actuallayoutheight: 60 });
+    Object.assign(queueContents, { actuallayoutwidth: 200, actuallayoutheight: 200, actualyoffset: 60 });
+    const commands = recordShopCommands(e);
+    e.Q.ui.window.setActiveTabAndRefresh("Shop"); e.clock.advance(300);
+    e.activate("QOLCustomizeEntry_shopQuickbuy");
+    assert.deepEqual(commands, ["citadel_open_hero_sheet"]);
+    const frame = e.find("QOLCustomizeFrame_shopQuickbuy");
+    assert.equal(frame.style.height, "60px", "a closed queue has no edit frame");
+    owner.AddClass("gQuickbuyShopShowQueue"); e.clock.advance(300);
+    assert.equal(frame.style.height, "260px", "opening the queue extends the shared frame to the visible contents");
+    for (const [suffix, value] of [["X_OFFSET", 75], ["Y_OFFSET", 40], ["SCALE", 135], ["OPACITY", 47]]) e.edit("SHOP_QUICKBUY_" + suffix, value);
+    e.clock.advance(1200);
+    const presentation = panel => [panel.style.x, panel.style.y, panel.style.uiScale, panel.style.opacity];
+    for (const panel of [queue, summary]) assert.deepEqual(presentation(panel), ["75px", "-40px", "135%", "0.47"]);
+    for (const panel of [owner, ...targets]) assert.deepEqual(presentation(panel), [undefined, undefined, undefined, undefined]);
+    e.activate("QOLCustomizeApply"); e.clock.advance(1200);
+    assert.equal(e.g.MOD_CONFIG.SHOP_QUICKBUY_X_OFFSET, 75);
+    assert.equal(e.g.MOD_CONFIG.QUICKBUY_X_OFFSET, 0);
+    const imported = e.Q.ui.modal.tryApplyImportStringWithDiagnostics(e.Q.ui.configTab.getCurrentExportSettingsString());
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig.SHOP_QUICKBUY_OPACITY, 0.47);
+    assert.equal(e.hud.root.BHasClass("gShopOpen"), false);
+    for (const panel of [queue, summary]) assert.deepEqual(presentation(panel), [undefined, undefined, undefined, undefined]);
+    e.hud.root.AddClass("gShopOpen"); e.clock.advance(600);
+    assert.deepEqual(presentation(queue), ["75px", "-40px", "135%", "0.47"]);
+});
 
 for (const entry of ["section", "shortcut", "catalog", "frame", "drag", "resize"]) {
     test(`Quick Buy ${entry} keeps the shop closed while selecting and moving compact HUD content`, () => {
@@ -183,7 +214,6 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         e.activate("QOLCustomizeCancel"); clock.advance(1200);
         for (const target of geometryTargets) assert.equal(target.style.x, undefined);
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), false, "Cancel releases draft overflow");
-        if (id === "minimapLocation") assert.equal(owner.style.transform, "rotateZ(-30deg)");
         assert.equal(g.MOD_CONFIG[prefix + "X_OFFSET"], 0);
         Q.ui.customize.start(null, { elementId: id });
         e.edit(prefix + "X_OFFSET", 83); e.edit(prefix + "Y_OFFSET", -42); e.edit(prefix + "SCALE", 125);
@@ -202,11 +232,13 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         g.MOD_CONFIG[prefix + "X_OFFSET"] = 76;
         g.MOD_CONFIG[prefix + "Y_OFFSET"] = 28;
         g.MOD_CONFIG[prefix + "SCALE"] = 125;
+        if (id === "minimapLocation") g.MOD_CONFIG.MINIMAP_LOCATION_ANGLE = 15;
         g.SaveAndSync(); clock.advance(1500);
         assert.equal(decoy.style.x, undefined, "missing native owner cannot adopt a same-ID panel elsewhere in the HUD");
         const old = e.make(); clock.advance(2500);
         const oldGeometry = id === "quickbuy" ? [old.owner] : old.targets;
         for (const target of oldGeometry) { assert.equal(target.style.x, "76px"); assert.equal(target.style.y, "-28px"); }
+        if (id === "minimapLocation") assert.equal(old.owner.style.transform, "rotateZ(15deg)");
         old.owner.SetParent(e.add(e.hud.root, "RetiredOwner"));
         const next = e.make(); clock.advance(3000);
         const nextGeometry = id === "quickbuy" ? [next.owner] : next.targets;
@@ -214,6 +246,10 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
             assert.equal(target.style.x, undefined, "living retired content releases code position"); assert.equal(target.style.uiScale, undefined);
         }
         for (const target of nextGeometry) { assert.equal(target.style.x, "76px"); assert.equal(target.style.uiScale, "125%"); }
+        if (id === "minimapLocation") {
+            assert.equal(old.owner.style.transform, undefined);
+            assert.equal(next.owner.style.transform, "rotateZ(15deg)");
+        }
         assert.equal(old.owner.IsValid(), true);
         if (id === "quickbuy") {
             const previous = next.targets[3];
@@ -226,14 +262,53 @@ for (const [id, prefix, feature] of [["minimapLocation", "MINIMAP_LOCATION_", "q
         const registry = e.hud.sandbox.global.QOL.core.FeatureRegistry;
         registry.disable(feature);
         for (const target of nextGeometry) { assert.equal(target.style.x, undefined); assert.equal(target.style.uiScale, undefined); }
+        if (id === "minimapLocation") assert.equal(next.owner.style.transform, undefined);
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), false);
         registry.enable(feature); clock.advance(1200);
         assert.equal(nextGeometry.at(-1).style.x, "76px");
         assert.equal(nextGeometry.at(-1).style.uiScale, "125%");
+        if (id === "minimapLocation") assert.equal(next.owner.style.transform, "rotateZ(15deg)");
         if (id === "quickbuy") assert.equal(e.hud.root.BHasClass("qol_free_quickbuy_placement"), true);
         assert.deepEqual(clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
     });
 }
+
+test("minimap location rotation uses the native default and persists an absolute angle", () => {
+    const e = fixture("minimapLocation"), { Q, g, clock } = e;
+    const { owner } = e.make();
+    const key = "MINIMAP_LOCATION_ANGLE";
+    Q.ui.window.setActiveTabAndRefresh("Minimap"); clock.advance(300);
+    const row = e.list.FindChildrenWithClassTraverse("SettingRow_" + key)[0];
+    const ordinaryInput = row.FindChildrenWithClassTraverse("ValueInput")[0];
+    assert.equal(ordinaryInput.text, "-30°");
+    assert.equal(owner.style.transform, undefined);
+
+    ordinaryInput.text = "0°";
+    ordinaryInput._fire("oninputsubmit"); clock.advance(1200);
+    assert.equal(g.MOD_CONFIG[key], 0);
+    assert.equal(owner.style.transform, "rotateZ(0deg)");
+
+    assert.equal(Q.ui.customize.start(null, { elementId: "minimapLocation" }), true);
+    e.edit(key, -60); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    e.edit(key, 181); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    e.activate("QOLCustomizeReset"); clock.advance(1200);
+    assert.equal(e.find("QOLCustomize_" + key).text, "-30");
+    assert.equal(owner.style.transform, undefined);
+    e.activate("QOLCustomizeCancel"); clock.advance(1200);
+    assert.equal(owner.style.transform, "rotateZ(0deg)");
+
+    Q.ui.customize.start(null, { elementId: "minimapLocation" });
+    e.edit(key, -60);
+    e.activate("QOLCustomizeApply"); clock.advance(1200);
+    const code = Q.ui.configTab.getCurrentExportSettingsString();
+    const result = Q.ui.modal.tryApplyImportStringWithDiagnostics(code);
+    assert.equal(result.ok, true);
+    assert.equal(result.candidateConfig[key], -60);
+    assert.equal(owner.style.transform, "rotateZ(-60deg)");
+    assert.deepEqual(clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
 
 test("minimap location visibility is reactive, reachable in Minimap, localized, and preserved by reset", () => {
     const e = fixture("minimapLocation"), { Q, g, clock } = e;

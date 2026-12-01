@@ -8,6 +8,16 @@ const activate = (env, id) => { const p = env.em.FindChildTraverse(id); assert.o
 const input = (env, key, value) => { const p = env.em.FindChildTraverse("QOLCustomize_" + key); assert.ok(p, key); p.text = String(value); p._fire("oninputsubmit"); return p; };
 const add = (env, parent, id, classes = []) => parent.addChild(env.doc.create("Panel", { id, classes }));
 
+test("editable position and resize settings belong to one Customize selection", () => {
+    const { global: { QOL: Q } } = load();
+    const owners = new Map();
+    for (const element of Q.presentation.elements) for (const field of element.fields) {
+        if (field.hidden || (!field.axis && !field.resize)) continue;
+        assert.equal(owners.get(field.key), undefined, `${element.id} reuses ${field.key} from another geometry inspector`);
+        owners.set(field.key, element.id);
+    }
+});
+
 test("retired Stat Bonuses cannot be activated by old config or exposed in Customize", () => {
     const env = setup(), g = env.global;
     const Q = env.hud.sandbox.global.QOL;
@@ -49,7 +59,7 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         // These masters are derived by the existing threshold normalizers.
         "ENABLE_COLORED_HEALTHBAR", "ENABLE_ENEMY_COLORED_HEALTHBAR", "ENABLE_ALLY_COLORED_HEALTHBAR",
         // Retained for saved-config compatibility; placement now uses Customize offsets.
-        "STATS_POSITION_SIDE", "MINIMALIST_HEALTHBAR_X_OFFSET", "MINIMALIST_HEALTHBAR_Y_OFFSET",
+        "MINIMALIST_HEALTHBAR_X_OFFSET", "MINIMALIST_HEALTHBAR_Y_OFFSET",
         // Split Alt/Tab fields own current map sizing; this is a legacy alias.
         "MINIMAP_LARGE_SIZE", "ENABLE_PERF_DEBUG", "ENABLE_PERF_DEBUG_DETAIL", "ENABLE_UPDATE_CHECKER",
         // Minimap gameplay addons and overlays remain in the Minimap settings tab
@@ -58,7 +68,9 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         "MINIMAP_FLIP", "MINIMAP_ROTATE_WITH_PLAYER", "ENABLE_MINIMAP_ELEVATION_MARKERS",
         "ENABLE_MINIMAP_CRATE_OVERLAY", "ENABLE_MINIMAP_REM_TUNNELS", "MINIMAP_REM_TUNNELS_OPACITY",
         "ENABLE_ALT_ZOOM_REM_TUNNELS", "ALT_ZOOM_REM_TUNNELS_OPACITY",
-        "ENABLE_TAB_ZOOM_REM_TUNNELS", "TAB_ZOOM_REM_TUNNELS_OPACITY"
+        "ENABLE_TAB_ZOOM_REM_TUNNELS", "TAB_ZOOM_REM_TUNNELS_OPACITY",
+        // Saved bridge geometry still applies to the native overlay, outside the editor.
+        ...["LEFT", "RIGHT"].flatMap(side => ["X_OFFSET", "Y_OFFSET", "SCALE", "OPACITY"].map(key => `MINIMAP_BRIDGE_${side}_${key}`))
     ]);
     // World damage controls live in their own tab instead of a screen canvas.
     // Keep checking every manifest key is reachable through the real renderer.
@@ -79,8 +91,10 @@ test("catalog covers current visual manifest controls, with explicit compatibili
             assert.ok(catalog.fieldMap.has(setting.key), `${id}: missing visual setting ${setting.key}`);
         }
     }
-    assert.ok(catalog.elements.some(item => item.id === "profileScreens" && item.context && !item.fields.length));
-    assert.ok(catalog.elements.some(item => item.id === "mainMenu" && item.context && !item.fields.length));
+    assert.equal(catalog.elements.some(item => item.group === "Other Screens"), false);
+    env.global.QOL.ui.window.setActiveTabAndRefresh("Config"); env.clock.advance(300);
+    assert.equal(env.list.FindChildrenWithClassTraverse("SettingRow_ENABLE_STATLOCKER").length, 1);
+    assert.equal(catalog.fieldMap.has("ENABLE_STATLOCKER"), false);
     for (const element of catalog.elements) {
         env.global.QOL.ui.customize.start(null, { elementId: element.id });
         for (const field of element.fields) {

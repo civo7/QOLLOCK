@@ -18,18 +18,17 @@ function setup() {
     return { ...hud, Q, $, core, legacy, active, block, registry };
 }
 
-test("obsolete Side round-trips while native stats docking and child layout remain untouched", () => {
+test("native stats docking and child layout remain untouched", () => {
     const env = setup();
     const panel = env.active;
     Object.assign(panel.style, { horizontalAlign: "left", marginLeft: "11px", opacity: "0.8" });
     env.block.style.transform = "rotateZ(12deg)";
-    env.Q.core.ConfigAdapter.loadFromFlat({ ENABLE_STATS_POSITION: 1, STATS_POSITION_SIDE: 1 });
+    env.Q.core.ConfigAdapter.loadFromFlat({ ENABLE_STATS_POSITION: 1 });
     env.registry.enable("ql_stats_position");
     assert.equal(panel.BHasClass("QolStatsRight"), false);
     assert.equal(panel.style.x, undefined); assert.equal(panel.style.y, undefined);
     assert.equal(panel.style.horizontalAlign, "left"); assert.equal(panel.style.marginLeft, "11px");
     assert.equal(panel.style.opacity, "0.8"); assert.equal(env.block.style.transform, "rotateZ(12deg)");
-    assert.equal(env.Q.core.ConfigAdapter.exportToFlat().STATS_POSITION_SIDE, 1);
     env.registry.disable("ql_stats_position");
     assert.equal(panel.style.opacity, "0.8", "unowned native code properties survive disable");
     assert.deepEqual(env.clock.errors, []);

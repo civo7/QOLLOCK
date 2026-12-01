@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 const { readStyleSource } = require("./helpers/style_source");
 
@@ -21,8 +22,9 @@ function fixture({ boot = true } = {}) {
         const frame = add(viewport, "minimap_frame");
         const inner = add(viewport, "HudMinimapContainer");
         const renderer = add(inner, "hud_minimap");
-        const canvas = add(renderer, "canvas");
-        const render = add(renderer, "map_render");
+        const background = add(renderer, "MinimapBackgroundTest");
+        const canvas = add(background, "canvas");
+        const render = add(background, "map_render");
         return { host, viewport, frame, inner, renderer, canvas, render };
     };
     const initial = map();
@@ -49,6 +51,13 @@ function onceFailStyle(panel, property) {
     return () => failures;
 }
 
+test("tunnel overlay clips the unused credit bands while retaining the central map artwork", () => {
+    const sheet = readStyleSource("panorama/styles/features/ql_feat_minimap.css");
+    const rule = sheet.match(/#tunnel_overlay\s*\{([^}]+)\}/)?.[1] || "";
+    assert.match(rule, /clip:\s*rect\(20%,\s*100%,\s*80%,\s*0%\)/);
+    assert.match(rule, /background-size:\s*100% 100%/);
+});
+
 test("minimap reconciles its host once per update while retaining native overwrite recovery", () => {
     const e = fixture();
     e.configure({ ENABLE_ALT_ZOOM: 1, MINIMAP_SMALL_SIZE: 600 });
@@ -61,9 +70,26 @@ test("minimap reconciles its host once per update while retaining native overwri
     e.Q.core.FeatureRegistry.getInstance("ql_minimap_runtime").onSettingsChanged();
     assert.equal(reads, 1, "one update must not validate the same host style twice");
     style.overflow = "clip";
-    e.clock.advance(100);
+    e.clock.advance(500);
     assert.equal(style.overflow, "noclip", "native feedback still reasserts the owned geometry");
     e.clean();
+});
+
+test("minimap state hiding suppresses its separate district label and releases it on disable", () => {
+    const e = fixture();
+    const label = e.add(e.host, "minimap_location");
+    label.style.visibility = "visible";
+    e.configure({ MINIMAP_HIDE_NORMAL: 1 });
+    assert.equal(e.viewport.style.opacity, "0.00");
+    assert.equal(label.style.opacity, "0.00");
+    e.configure({ MINIMAP_HIDE_NORMAL: 0, MINIMAP_HIDE_SCOREBOARD: 1 });
+    assert.equal(label.style.opacity, undefined);
+    e.root.AddClass("gScoreboardOpen");
+    e.Q.core.EventBus.emit("engine:scoreboard_toggle"); e.clock.advance(100);
+    assert.equal(label.style.opacity, "0.00");
+    e.clean();
+    assert.equal(label.style.opacity, undefined);
+    assert.equal(label.style.visibility, "visible", "the native district gate stays independent");
 });
 
 test("minimap decoration rebinds canvas and map_render without a viewport change", () => {
@@ -75,7 +101,8 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     assert.equal(e.canvas.style.washColor, color);
     assert.equal(e.render.style.opacity, "0.25");
     e.canvas.SetParent(e.orphan); e.render.SetParent(e.orphan);
-    const canvas = e.add(e.renderer, "canvas"), render = e.add(e.renderer, "map_render");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
+    const canvas = e.add(background, "canvas"), render = e.add(background, "map_render");
     e.clock.advance(1200);
     assert.equal(canvas.style.washColor, color);
     assert.equal(render.style.opacity, "0.25");
@@ -91,10 +118,51 @@ test("minimap decoration rebinds canvas and map_render without a viewport change
     e.clean();
 });
 
+test("legacy map render is discovered in every zoom while Minimalist is enabled", () => {
+    const e = fixture();
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
+    const decoy = e.add(e.renderer, "map_render");
+    e.render.SetParent(e.orphan);
+    let searches = 0, traversals = 0;
+    const traverse = e.renderer.FindChildTraverse.bind(e.renderer);
+    e.renderer.FindChildTraverse = id => {
+        if (id === "map_render") traversals++;
+        return traverse(id);
+    };
+    const find = background.FindChild.bind(background);
+    background.FindChild = id => {
+        if (id === "map_render") searches++;
+        return find(id);
+    };
+    e.configure({ ENABLE_ALT_ZOOM: 1, MINIMAL_MINIMAP: 0 });
+    e.clock.advance(1200);
+    assert.equal(searches, 0);
+    e.configure({ MINIMAL_MINIMAP: 1, MINIMAL_MINIMAP_OPACITY: 0.25 });
+    assert.ok(searches > 0);
+    assert.equal(decoy.style.opacity, undefined);
+    e.render.SetParent(background);
+    e.clock.advance(600);
+    assert.equal(e.render.style.opacity, "0.25");
+    e.host.AddClass("gDetailView");
+    e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
+    assert.equal(e.render.style.opacity, "0.25");
+    e.configure({ MINIMAL_MINIMAP: 0 });
+    assert.equal(e.render.style.opacity, undefined);
+    const beforeIdle = searches;
+    e.clock.advance(1200);
+    assert.equal(searches, beforeIdle);
+    e.configure({ MINIMAL_MINIMAP: 1 });
+    e.host.RemoveClass("gDetailView");
+    e.Q.core.EventBus.emit("engine:detail_view_changed"); e.clock.advance(1);
+    assert.equal(e.render.style.opacity, "0.25");
+    assert.equal(traversals, 0);
+    e.clean();
+});
+
 test("minimap follows the native background canvas without descendant discovery", () => {
     const e = fixture();
     e.canvas.SetParent(e.orphan);
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     let scans = 0;
     const traverse = e.renderer.FindChildTraverse;
     e.renderer.FindChildTraverse = function (id) {
@@ -106,7 +174,7 @@ test("minimap follows the native background canvas without descendant discovery"
     const color = e.Q.core.panel.resolvePaletteColor(13);
     assert.equal(first.style.washColor, color);
     first.SetParent(e.orphan);
-    const next = e.add(background, "canvas"); e.clock.advance(100);
+    const next = e.add(background, "canvas"); e.clock.advance(550);
     assert.equal(first.style.washColor, undefined);
     assert.equal(next.style.washColor, color);
     assert.equal(scans, 0, "the verified background owner must resolve each current canvas directly");
@@ -127,10 +195,10 @@ test("compass selects the renderer player instead of a viewport decoration", () 
     feature.onDisable(); e.clean();
 });
 
-test("minimalist opacity follows native background images without fading their canvas sibling", () => {
+test("minimalist styling follows native background images in Base, Alt and Tab without fading the canvas", () => {
     const e = fixture();
     e.render.DeleteAsync(0); e.clock.advance(1);
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     e.canvas.SetParent(background);
     const images = [1, 2, 3].map(index => {
         const image = e.add(background, "", "Image");
@@ -155,13 +223,25 @@ test("minimalist opacity follows native background images without fading their c
     assert.equal(replacement.style.opacity, "0.25");
     e.configure({ MINIMAL_MINIMAP_OPACITY: 0 });
     assert.equal(replacement.style.opacity, "0");
-    e.configure({ ENABLE_TAB_ZOOM: 1 }); e.host.AddClass("gScoreboardOpen"); e.clock.advance(700);
-    assert.equal(replacement.style.opacity, undefined);
-    e.host.RemoveClass("gScoreboardOpen"); e.clock.advance(700);
+    e.configure({ ENABLE_ALT_ZOOM: 1, ENABLE_TAB_ZOOM: 1, MINIMAP_LARGE_SIZE_ALT: 750, MINIMAP_LARGE_SIZE_TAB: 900 });
+    e.host.AddClass("gDetailView"); e.clock.advance(700);
+    assert.equal(e.viewport.style.uiScale, "187.5%");
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), true);
     assert.equal(replacement.style.opacity, "0");
+    e.configure({ MINIMAL_MINIMAP_OPACITY: 0.45 });
+    assert.equal(replacement.style.opacity, "0.45");
+    e.host.AddClass("gScoreboardOpen");
+    e.host.RemoveClass("gDetailView"); e.clock.advance(700);
+    assert.equal(e.viewport.style.uiScale, "225%");
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), true);
+    assert.equal(replacement.style.opacity, "0.45");
+    assert.equal(e.canvas.style.opacity, undefined);
     e.configure({ MINIMAL_MINIMAP: 0 });
+    assert.equal(e.renderer.BHasClass("minimalist_minimap_active"), false);
     assert.equal(replacement.style.opacity, undefined);
     e.configure({ MINIMAL_MINIMAP: 1, MINIMAL_MINIMAP_OPACITY: 0.6 });
+    assert.equal(replacement.style.opacity, "0.6");
+    e.host.RemoveClass("gScoreboardOpen"); e.clock.advance(700);
     assert.equal(replacement.style.opacity, "0.6");
     e.clean();
     assert.equal(replacement.style.opacity, undefined);
@@ -169,7 +249,7 @@ test("minimalist opacity follows native background images without fading their c
 
 test("minimalist backgrounds preserve native map-layer classes on an ancestor", () => {
     const e = fixture();
-    const background = e.add(e.renderer, "MinimapBackgroundTest");
+    const background = e.renderer.FindChild("MinimapBackgroundTest");
     const images = [1, 2, 3].map(index => {
         const image = e.add(background, "", "Image");
         image.AddClass("backgroundImage" + index);
@@ -256,7 +336,7 @@ test("minimap releases range styling on default size, native renderer replacemen
     e.configure({ MINIMAP_SMALL_SIZE: 600 });
     e.renderer.SetParent(e.orphan);
     const renderer = e.add(e.inner, "hud_minimap");
-    e.clock.advance(150);
+    e.clock.advance(500);
     assert.equal(e.renderer.BHasClass("QOLScaledMinimapRanges"), false, "old living maps release their CSS gate");
     assert.equal(renderer.BHasClass("QOLScaledMinimapRanges"), true);
     e.Q.core.FeatureRegistry.disable("ql_minimap_runtime");
@@ -324,9 +404,9 @@ test("stable crate markers are enumerated only by the ownership sweep and moved 
     let enumerations = 0;
     markers.Children = function () { enumerations++; return children.call(this); };
     e.clock.advance(500);
-    assert.ok(enumerations > 0 && enumerations <= 11, `stable markers were enumerated ${enumerations} times in ten ticks`);
+    assert.ok(enumerations > 0 && enumerations <= 2, "steady Base runs at most one reconciliation per half second");
     const old = markers.GetChild(0); old.SetParent(e.orphan);
-    e.clock.advance(150);
+    e.clock.advance(550);
     assert.equal(old.IsValid(), false);
     assert.equal(markers.GetChildCount(), 1);
     assert.match(markers.FindChild("QOLMinimapCrateImage").style.backgroundImage, /minimap_references_crates\.vsvg/);
@@ -373,9 +453,9 @@ test("minimap hides partial crate and tunnel trees until construction and styles
     const crates = e.renderer.FindChild("minimap_overlay_root"), tunnel = e.viewport.FindChild("tunnel_overlay");
     assert.equal(crates.BHasClass("qol-hidden"), true); assert.equal(tunnel.BHasClass("qol-hidden"), true);
     assert.equal(tunnel.BHasClass("tunnel_locked_on"), false);
-    rejectCreation = false; e.clock.advance(150);
+    rejectCreation = false; e.clock.advance(550);
     assert.equal(crates.BHasClass("qol-hidden"), true, "a created image with rejected styling remains hidden");
-    rejectStyle = false; e.clock.advance(150);
+    rejectStyle = false; e.clock.advance(550);
     assert.equal(crates.BHasClass("qol-hidden"), false); assert.equal(tunnel.BHasClass("qol-hidden"), false);
     assert.equal(crates.FindChild("minimap_markers").GetChildCount(), 1);
     assert.match(crates.FindChild("minimap_markers").GetChild(0).style.backgroundImage, /minimap_references_crates\.vsvg/);
@@ -410,26 +490,26 @@ test("minimap rapid replacement waits for queued previous trees and leaves one c
 test("minimap releases a still living old HUD while waiting for the current native scene", () => {
     const e = fixture(), { feature } = directMinimap(e); e.host.style.transform = "native host transform"; feature.onEnable();
     const old = e.renderer.FindChild("minimap_overlay_root"), moved = old.FindChildTraverse("QOLMinimapCrateImage"); moved.SetParent(e.orphan);
-    e.doc.root = e.add(null, "LoadingRoot"); e.clock.advance(150);
+    e.doc.root = e.add(null, "LoadingRoot"); e.clock.advance(550);
     assert.equal(old.IsValid(), false); assert.equal(moved.IsValid(), false); assert.equal(e.root.IsValid(), true);
     assert.equal(e.host.style.uiScale, undefined); assert.equal(e.host.style.transform, "native host transform");
     assert.equal(e.doc.root.GetChildCount(), 0);
     const root = e.add(null, "Hud", "CitadelHud"), core = e.add(root, ""); core.AddClass("HudCore");
     const gameplay = e.add(core, "gameplay_hud"), clamp = e.add(gameplay, ""); clamp.AddClass("clamp_width");
     const host = e.add(clamp, "minimap_persp"), viewport = e.add(host, "minimap_container"), inner = e.add(viewport, "HudMinimapContainer");
-    e.add(inner, "hud_minimap"); e.doc.root = root; e.clock.advance(150);
+    e.add(inner, "hud_minimap"); e.doc.root = root; e.clock.advance(550);
     assert.equal(host.style.uiScale, "100%"); assert.equal(viewport.style.uiScale, "150%");
     assert.ok(viewport.FindChildTraverse("minimap_overlay_root"));
     assert.equal(e.renderer.FindChild("minimap_overlay_root"), null); feature.onDisable(); e.clock.advance(20); e.clean();
 });
 
-test("fixed-icon objective bridge positions share Base/Alt/Tab size and Alt precedence", () => {
+test("native zoom notifications update the map and fixed-icon objective bridge before the next poll", () => {
     const e = fixture();
     e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1,
         MINIMAP_FIXED_ICON_SIZE: 1, MINIMAP_SMALL_SIZE: 650, MINIMAP_LARGE_SIZE_ALT: 800, MINIMAP_LARGE_SIZE_TAB: 1000,
         ENABLE_ALT_ZOOM: 1, ENABLE_TAB_ZOOM: 1 });
     const check = size => {
-        e.clock.advance(450);
+        e.clock.advance(0);
         const root = e.viewport.FindChild("QOLMinimapTimersRoot");
         assert.equal(root.style.width, size + "px");
         assert.equal(root.FindChild("QOLMinimapBuffBridgeLeftTimer").style.marginLeft, -144 * size / 400 + "px");
@@ -437,9 +517,19 @@ test("fixed-icon objective bridge positions share Base/Alt/Tab size and Alt prec
         assert.equal(root.FindChild("QOLMinimapBuffBridgeRightTimer").style.width, "48px", "timer plate keeps its physical size");
     };
     check(650);
-    e.root.AddClass("gDetailView"); check(800);
-    e.root.AddClass("gScoreboardOpen"); check(800);
-    e.root.RemoveClass("gDetailView"); check(1000);
+    e.host.AddClass("gDetailView");
+    e.sandbox.dispatch("GlobalClassChanged", ["gInCombat", true]);
+    check(650);
+    e.sandbox.dispatch("GlobalClassChanged", ["gDetailView", true]);
+    check(800);
+    assert.equal(e.viewport.style.width, "800px");
+    e.root.AddClass("gScoreboardOpen");
+    e.sandbox.dispatch("CitadelScoreboardToggle");
+    check(800);
+    e.sandbox.dispatch("GlobalClassChanged", ["gDetailView", false]);
+    e.host.RemoveClass("gDetailView");
+    check(1000);
+    assert.equal(e.viewport.style.width, "1000px");
     e.configure({ MINIMAP_FIXED_ICON_SIZE: 0 }); check(400);
     assert.equal(e.host.style.uiScale, "100%"); assert.equal(e.viewport.style.uiScale, "250%");
     e.clean();
@@ -481,6 +571,7 @@ test("objective timers rebind individual living labels and native anchors, and d
 
 function directTimer(e) {
     e.Q.core.App.shutdown();
+    e.clock.advance(1);
     e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1 });
     const config = { view: () => e.Q.core.ConfigStore.view("ql_minimap_timers") };
     const create = () => e.Q.core.FeatureRegistry.getManifest("ql_minimap_timers").create({ events: e.Q.core.EventBus, id: "ql_minimap_timers", config });
@@ -545,7 +636,7 @@ test("objective timers release a living HUD and loading roots before rebinding c
     assert.equal(fake.FindChild("QOLMinimapTimersRoot"), null); assert.equal(e.root.IsValid(), true);
     e.doc.root = e.add(null, "Hud", "CitadelHud");
     const core = e.add(e.doc.root, ""); core.AddClass("HudCore");
-    const top = e.add(core, "TopBar"); e.add(top, "GameTime", "Label").text = "12:00";
+    const top = e.add(core, "TopBar"); gameClock(e.$, top).text = "12:00";
     const gameplay = e.add(core, "gameplay_hud"), clamp = e.add(gameplay, ""); clamp.AddClass("clamp_width");
     const host = e.add(clamp, "minimap_persp"), viewport = e.add(host, "minimap_container");
     const inner = e.add(viewport, "HudMinimapContainer"); e.add(inner, "hud_minimap");
@@ -570,14 +661,47 @@ function directCompass(e, settings = {}) {
     return { feature: create(), create, reads: () => reads };
 }
 
+test("bridge timers follow accepted Spinny rotations between objective polls and ignore retired renderers", () => {
+    const e = fixture(), source = localPlayer(e, e.renderer, 40);
+    e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
+    e.clock.advance(700);
+    const left = e.viewport.FindChildTraverse("QOLMinimapBuffBridgeLeftTimer");
+    const check = (plate, renderer) => {
+        const angle = Number.parseFloat(renderer.style.preTransformRotate2d) * Math.PI / 180;
+        assert.ok(Math.abs(Number.parseFloat(plate.style.marginLeft) + 144 * Math.cos(angle)) < 0.01);
+        assert.ok(Math.abs(Number.parseFloat(plate.style.marginTop) + 144 * Math.sin(angle)) < 0.01);
+        assert.equal(plate.style.preTransformRotate2d, undefined, "labels stay upright");
+    };
+    check(left, e.renderer);
+    source.image.style.preTransformRotate2d = "120deg"; e.clock.advance(50);
+    check(left, e.renderer);
+    e.host.SetParent(e.orphan); const next = e.map(); localPlayer(e, next.renderer, 10); e.clock.advance(900);
+    const current = next.viewport.FindChildTraverse("QOLMinimapBuffBridgeLeftTimer");
+    check(current, next.renderer);
+    const before = current.style.marginTop;
+    e.Q.core.EventBus.emit("ql_compass:minimap_rotation_changed", { panel: e.renderer, degrees: 0 });
+    assert.equal(current.style.marginTop, before);
+    e.Q.core.FeatureRegistry.disable("ql_minimap_timers"); e.clock.advance(20);
+    source.image.style.preTransformRotate2d = "70deg"; e.clock.advance(100);
+    assert.equal(current.IsValid(), false);
+    e.clean();
+});
+
 test("compass translates one tape between graduations and retains heading geometry through wrap and resize", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40);
     const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 0 });
     feature.onEnable();
     const root = e.gameplay.FindChild("QOLCompassRoot"), tape = root.FindChildTraverse("QOLCompassTicks");
-    let tickWrites = 0, translations = 0, lookups = 0;
+    let geometryWrites = 0, edgeWrites = 0, classWrites = 0, translations = 0, lookups = 0;
     for (const tick of tape.Children()) {
-        tick.style = new Proxy(tick.style, { set(target, key, value) { tickWrites++; target[key] = value; return true; } });
+        tick.style = new Proxy(tick.style, { set(target, key, value) {
+            if (key === "opacity") edgeWrites++;
+            else geometryWrites++;
+            target[key] = value;
+            return true;
+        } });
+        const setClass = tick.SetHasClass;
+        tick.SetHasClass = function (name, active) { classWrites++; return setClass.call(this, name, active); };
     }
     tape.style = new Proxy(tape.style, { set(target, key, value) {
         if (key === "transform") translations++;
@@ -588,7 +712,8 @@ test("compass translates one tape between graduations and retains heading geomet
         panel.FindChild = function (id) { if (id.startsWith("QOLCompass")) lookups++; return find.call(this, id); };
     }
     source.image.style.preTransformRotate2d = "41deg"; e.clock.advance(150);
-    assert.equal(tickWrites, 0, "fractional heading movement must not update 17 tick layouts");
+    assert.equal(geometryWrites, 0, "fractional heading movement must not update tick geometry");
+    assert.equal(edgeWrites, 0, "fractional heading movement keeps the same window");
     assert.equal(translations, 1, "one tape transform moves every tick");
     assert.equal(lookups, 0, "the ownership sweep already validated the complete tree");
     const checkGeometry = (heading, stretchX = 100, stretchY = 100) => {
@@ -596,7 +721,11 @@ test("compass translates one tape between graduations and retains heading geomet
         const shift = /^translateX\(([-\d.]+)px\)$/.exec(tape.style.transform);
         assert.ok(shift, "the tape owns the common fractional shift");
         const unit = heading / 22.5, base = Math.floor(unit), fraction = unit - base;
-        tape.Children().forEach((tick, i) => {
+        const ticks = tape.Children(), shown = ticks.filter(tick => tick.style.opacity === "1.00");
+        assert.equal(ticks.length, 20);
+        assert.equal(shown.length, 17);
+        assert.equal(ticks.filter(tick => tick.style.opacity === "0.00").length, 3);
+        shown.forEach((tick, i) => {
             const step = ((base + i - 8) % 16 + 16) % 16, cardinal = step % 4 === 0, major = step % 2 === 0;
             const expected = Math.round(200 * stretchX / 100) / 2 - (cardinal ? 3 : 2) / 2 + (i - 8 - fraction) * 12.5 * stretchX / 100;
             assert.ok(Math.abs(parseFloat(tick.style.x) + Number(shift[1]) - expected) < 0.006, `tick ${i} at ${heading}°`);
@@ -604,7 +733,11 @@ test("compass translates one tape between graduations and retains heading geomet
             assert.equal(tick.style.height, Math.max(4, Math.round((cardinal ? 34 : major ? 24 : 16) * stretchY / 100)) + "px");
         });
     };
-    for (const heading of [44, 45, 90, 359, 0, 1, 22.5]) checkGeometry(heading);
+    checkGeometry(44); checkGeometry(45);
+    assert.equal(edgeWrites, 2, "crossing one graduation switches only the entering and leaving ticks");
+    for (const heading of [90, 359, 0, 1, 22.5, 0, 359]) checkGeometry(heading);
+    assert.equal(geometryWrites, 0, "crossing graduations keeps fixed heights and positions");
+    assert.equal(classWrites, 0, "crossing graduations keeps fixed tick classes");
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_STRETCH_X", 133);
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_STRETCH_Y", 175);
     feature.onSettingsChanged(); checkGeometry(22.5, 133, 175);
@@ -624,18 +757,34 @@ test("compass retries a rejected tape transform before caching the heading", () 
     feature.onDisable(); e.clean();
 });
 
-test("compass rebuilds partially changed graduations when heading returns to its last successful value", () => {
+test("compass restores the tick window if a rejected translation is followed by its previous heading", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40), { feature } = directCompass(e);
     feature.onEnable();
     const tape = e.gameplay.FindChild("QOLCompassRoot").FindChildTraverse("QOLCompassTicks");
-    const center = tape.FindChild("QOLCompassTick8"), failed = onceFailStyle(tape, "transform");
-    assert.equal(center.BHasClass("Major"), false);
+    const first = tape.FindChild("QOLCompassTick1"), entering = tape.FindChild("QOLCompassTick18");
+    const previousShift = tape.style.transform, failed = onceFailStyle(tape, "transform");
+    assert.equal(first.style.opacity, "1.00"); assert.equal(entering.style.opacity, "0.00");
     source.image.style.preTransformRotate2d = "46deg"; e.clock.advance(50);
-    assert.equal(failed(), 1); assert.equal(center.BHasClass("Major"), true);
+    assert.equal(failed(), 1);
+    assert.equal(first.style.opacity, "0.00"); assert.equal(entering.style.opacity, "1.00");
     source.image.style.preTransformRotate2d = "40deg"; e.clock.advance(50);
-    assert.equal(center.BHasClass("Major"), false, "failed movement cannot leave new graduations under the previous heading");
-    const shift = /^translateX\(([-\d.]+)px\)$/.exec(tape.style.transform);
-    assert.ok(Math.abs(parseFloat(center.style.x) + Number(shift[1]) - (99 - (40 / 22.5 - 1) * 12.5)) < 0.006);
+    assert.equal(first.style.opacity, "1.00"); assert.equal(entering.style.opacity, "0.00");
+    assert.equal(tape.style.transform, previousShift);
+    feature.onDisable(); e.clean();
+});
+
+test("compass retries an incomplete edge update at the same heading", () => {
+    const e = fixture(), source = localPlayer(e, e.renderer, 40), { feature } = directCompass(e);
+    feature.onEnable();
+    const tape = e.gameplay.FindChild("QOLCompassRoot").FindChildTraverse("QOLCompassTicks");
+    const entering = tape.FindChild("QOLCompassTick18"), failed = onceFailStyle(entering, "opacity");
+    source.image.style.preTransformRotate2d = "46deg"; e.clock.advance(50);
+    assert.equal(failed(), 1);
+    assert.equal(entering.style.opacity, "0.00");
+    e.clock.advance(50);
+    assert.equal(failed(), 2);
+    assert.equal(entering.style.opacity, "1.00");
+    assert.equal(tape.Children().filter(tick => tick.style.opacity === "1.00").length, 17);
     feature.onDisable(); e.clean();
 });
 
@@ -663,7 +812,7 @@ test("compass owns every moved tick/readout child and contains inactive settings
     feature.onSettingsChanged(); assert.equal(e.gameplay.FindChild("QOLCompassRoot"), null);
     feature.onEnable();
     const compass = e.gameplay.FindChild("QOLCompassRoot"), speed = e.gameplay.FindChild("QOLSpeedRoot");
-    const children = [...createdTimerChildren(compass), ...createdTimerChildren(speed)]; assert.equal(children.length, 25);
+    const children = [...createdTimerChildren(compass), ...createdTimerChildren(speed)]; assert.equal(children.length, 28);
     for (const panel of children) panel.SetParent(e.orphan);
     e.clock.advance(150); for (const panel of children) assert.equal(panel.IsValid(), false, panel.id);
     assert.equal(compass.FindChildTraverse("QOLCompassDegree").text, "40°");
@@ -692,7 +841,8 @@ test("compass reconciles its tick siblings in one snapshot and repairs a moved t
     assert.notEqual(replacement, old);
     assert.equal(old.IsValid(), false);
     assert.equal(replacement.BHasClass("QOLCompassTick"), true);
-    assert.notEqual(replacement.style.x, oldX, "replacement receives current heading geometry");
+    assert.equal(replacement.style.x, oldX, "replacement receives the same fixed geometry");
+    assert.equal(replacement.style.opacity, "1.00", "replacement enters the current window");
     assert.equal(compass.FindChildTraverse("QOLCompassDegree").text, "90°");
     assert.equal(siblingSearches, 0, "tick reconciliation must not scan the same sibling list once per tick");
     feature.onDisable(); e.clock.advance(150); e.clean();
@@ -895,6 +1045,7 @@ test("compass layout and tick writes retry and follow a replaced overlay parent"
 
 test("map modules bound absent native discovery and recover when sources mount", () => {
     const e = fixture({ boot: false });
+    e.configure({ ENABLE_MINIMAP_BUFF_TIMER: 0, ENABLE_MINIMAP_REJUV_TIMER: 0 });
     for (const id of e.Q.core.FeatureRegistry.getEnabledIds()) if (id !== "ql_minimap_runtime") e.Q.core.FeatureRegistry.disable(id);
     e.host.DeleteAsync(0); e.clock.advance(1);
     const original = e.root.FindChildTraverse;
@@ -946,7 +1097,7 @@ test("compass resumes the same heading after its image is unavailable", () => {
 for (const property of ["preTransformRotate2d", "transform"]) test(`compass reads native ${property} once per heading observation`, () => {
     const e = fixture();
     const source = localPlayer(e, e.renderer, 40);
-    const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 0, MINIMAP_ROTATE_WITH_PLAYER: 1 });
+    const { feature } = directCompass(e, { ENABLE_COMPASS_SPEED: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
     let degrees = 40, reads = 0;
     Object.defineProperty(source.image.style, "preTransformRotate2d", {
         configurable: true,
@@ -955,7 +1106,12 @@ for (const property of ["preTransformRotate2d", "transform"]) test(`compass read
     feature.onEnable();
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "40°");
     assert.equal(e.renderer.style.preTransformRotate2d, "-130.00deg");
-    assert.equal(reads, 2, "compass and rotation each observe the native value once");
+    assert.equal(reads, 1, "compass and rotation share one native heading observation");
+    const hasClass = source.player.BHasClass.bind(source.player);
+    let playerChecks = 0;
+    source.player.BHasClass = name => { if (name === "player") playerChecks++; return hasClass(name); };
+    e.clock.advance(100);
+    assert.equal(playerChecks, reads - 1, "speed uses the same marker selection as the heading");
     degrees = 75;
     e.clock.advance(1200);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");
@@ -963,24 +1119,30 @@ for (const property of ["preTransformRotate2d", "transform"]) test(`compass read
     feature.onDisable(); e.clean();
 });
 
-test("compass reuses derived layout maps while live heading and settings keep updating", () => {
+test("compass keeps settled layout out of live heading ticks", () => {
     const e = fixture(), source = localPlayer(e, e.renderer, 40);
     const { feature } = directCompass(e);
-    feature.onEnable();
     const ids = new Set(["QOLCompassRoot", "QOLCompassBox", "QOLCompassReadout", "QOLCompassDegree", "QOLSpeedRoot", "QOLSpeedLabel"]);
-    const maps = new Set(), sync = e.Q.core.panel.syncStyles;
+    const sync = e.Q.core.panel.syncStyles;
+    let layoutCalls = 0;
     e.Q.core.panel.syncStyles = (panel, styles, signature) => {
-        if (ids.has(panel?.id)) maps.add(styles);
+        if (ids.has(panel?.id)) layoutCalls++;
         return sync(panel, styles, signature);
     };
+    feature.onEnable();
+    assert.equal(layoutCalls, 6);
+    const gameplayChildren = e.gameplay.Children.bind(e.gameplay);
+    let snapshots = 0;
+    e.gameplay.Children = () => { snapshots++; return gameplayChildren(); };
     e.clock.advance(500);
     source.image.style.preTransformRotate2d = "75deg";
     e.clock.advance(500);
     assert.equal(e.root.FindChildTraverse("QOLCompassDegree").text, "75°");
-    assert.equal(maps.size, 6, "live ticks reuse the six settings-derived layout maps");
+    assert.equal(layoutCalls, 6, "live ticks don't reconcile settled layout styles");
+    assert.ok(snapshots <= 3, "live ticks only enumerate siblings on full ownership checks");
     e.Q.core.ConfigStore.set("ql_compass", "COMPASS_SCALE", 125);
     feature.onSettingsChanged(); e.clock.advance(150);
     assert.equal(e.root.FindChildTraverse("QOLCompassRoot").style.uiScale, "125%");
-    assert.equal(maps.size, 12, "settings replace the derived model once");
+    assert.equal(layoutCalls, 12, "settings reconcile the new layout once");
     feature.onDisable(); e.clean();
 });

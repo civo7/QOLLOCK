@@ -3,6 +3,129 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
 const { readStyleSource } = require("./helpers/style_source");
+const { engine } = require("./helpers/settings_style_model");
+
+// Only selector/declaration precedence is modeled here, never native layout.
+function keyboardCss(...entries) {
+    const rules = entries.flatMap(entry => {
+        const css = readStyleSource("panorama/styles/" + entry)
+            .replace(/\/\*[\s\S]*?\*\//g, "").replace(/@import[^;]+;/g, "");
+        return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selectors]) => selectors.includes("#QOLKeyboardOverlayRoot"))
+            .map(([, selectors, body]) => ({ selectors: selectors.trim().split(/\s*,\s*/),
+                ds: [...body.matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, property, value]) => ({ property, value })) }));
+    });
+    const resolve = engine(rules);
+    return panel => Object.fromEntries(JSON.parse(resolve(panel, new Set())).map(([key, value]) => [key, value.slice(key.length + 1)]));
+}
+
+test("keyboard primary binding fills every native owner and secondary bindings cannot offset its legend", () => {
+    const env = setup(); env.root.AddClass("keyboard_overlay_active"); env.feature.onEnable();
+    const key = env.box().FindChildrenWithClassTraverse("Key").find(panel => env.bindingActions.get(panel) === "Mantle");
+    const contents = env.add(key, "Contents", ["Contents"]);
+    const component = env.add(contents, "KeyboardBindingComponent", ["BindingGlyphPanel"], "CitadelKeyboardBinding");
+    const main = env.add(component, "MainBind", ["KeyboardGlyph", "light"], "CitadelKeyboardGlyph");
+    const glyph = env.add(main, "MainGlyph", ["MainGlyphContainer"]);
+    const payload = env.add(glyph, "KeyboardKey", ["KeyboardKeyGlyphContainer"]);
+    const letter = env.add(payload, "KeyboardLetter", [], "Label"); letter.text = "SPACE";
+    const secondary = env.add(component, "SecondaryBind", ["KeyboardGlyph"], "CitadelKeyboardGlyph");
+    const separator = env.add(component, "SecondaryBindSeparator", ["MultiBindSeparator"], "Label");
+    assert.ok(require("node:fs").existsSync(require("node:path").join(__dirname, "../panorama/styles/citadel_ui_keyboard_binding.css")),
+        "the independently created keyboard-binding context needs its own stylesheet extension");
+    const foreign = env.add(null, "ForeignGlyph", ["KeyboardGlyph"], "CitadelKeyboardGlyph");
+    for (const entry of ["citadel_ui_binding.css", "citadel_ui_keyboard_binding.css", "citadel_ui_keyboard_glyph.css"]) {
+        const css = keyboardCss(entry);
+        for (const panel of [contents, component, main, glyph, payload]) {
+            assert.equal(css(panel).width, "100%", entry + ": " + panel.id + " must inherit the finite outer key width");
+            assert.equal(css(panel).height, "100%", entry + ": " + panel.id + " must inherit the finite outer key height");
+        }
+        for (const panel of [secondary, separator]) assert.equal(css(panel).visibility, "collapse");
+        assert.equal(css(letter)["font-size"], "15px");
+        assert.equal(css(letter)["text-align"], "center");
+        assert.deepEqual(css(foreign), {}, "the component extension must remain overlay-scoped");
+    }
+    env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
+});
+
+test("keyboard mouse sizing and pressed effects match the original without native double shrinking", () => {
+    const env = setup(); env.root.AddClass("keyboard_overlay_active"); env.feature.onEnable();
+    const key = env.box().FindChildrenWithClassTraverse("Key").find(panel => env.bindingActions.get(panel) === "Attack");
+    const mouse = env.add(key, "MouseButtonImage", ["MouseButtonGlyph", "MouseWheelUp"]);
+    const css = keyboardCss("citadel_ui_binding.css", "citadel_ui_keyboard_glyph.css");
+    assert.equal(css(mouse).width, "22px"); assert.equal(css(mouse).height, "22px");
+    key.AddClass("HasUpAction"); key.AddClass("HasDownAction"); key.AddClass("IsPressed"); key.AddClass("DownActivated");
+    assert.equal(css(key)["pre-transform-scale2d"], "1");
+    assert.equal(css(key)["animation-name"], "none", "native input pulses must not override theme colors");
+    env.cfg.KEYBOARD_OVERLAY_THEME = 5; env.feature.onSettingsChanged();
+    assert.equal(css(key).transform, "translateY(2px) scale3d(0.95, 0.95, 1)");
+    env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
+});
+
+test("Full uses the original stagger, key bounds and native action set at every scale", () => {
+    const env = setup(); env.feature.onEnable();
+    const geometry = () => Object.fromEntries(env.box().FindChildrenWithClassTraverse("Key")
+        .filter(panel => panel.paneltype === "CitadelBinding")
+        .map(panel => [env.bindingActions.get(panel), [panel.style.x, panel.style.y, panel.style.width, panel.style.height]]));
+    assert.deepEqual(geometry(), {
+        AbilityMelee: ["72px", "2px", "36px", "36px"], MoveForward: ["112px", "2px", "36px", "36px"],
+        Attack: ["152px", "2px", "36px", "36px"], ADS: ["192px", "2px", "36px", "36px"],
+        MoveLeft: ["72px", "42px", "36px", "36px"], MoveBackwards: ["112px", "42px", "36px", "36px"],
+        MoveRight: ["152px", "42px", "36px", "36px"], HeldItem: ["192px", "42px", "36px", "36px"],
+        Roll: ["2px", "42px", "66px", "36px"], Crouch: ["2px", "82px", "56px", "36px"],
+        Mantle: ["62px", "82px", "166px", "36px"]
+    });
+    const original = geometry(); env.cfg.KEYBOARD_OVERLAY_SCALE = 150; env.feature.onSettingsChanged();
+    assert.deepEqual(geometry(), original, "scale belongs to the complete layout, not a second geometry transform");
+    env.cfg.ENABLE_FULL_KEYBOARD_LAYOUT = true; env.feature.onSettingsChanged(); env.clock.advance(350);
+    const full = geometry();
+    assert.equal(Object.keys(full).length, 20);
+    assert.deepEqual(full.Ability1, ["42px", "2px", "36px", "36px"]);
+    assert.deepEqual(full.Reload, ["152px", "42px", "36px", "36px"]);
+    assert.deepEqual(full.Attack, ["192px", "42px", "36px", "36px"]);
+    assert.deepEqual(full.Roll, ["2px", "122px", "86px", "36px"]);
+    assert.deepEqual(full.Item4, ["212px", "122px", "36px", "36px"]);
+    assert.deepEqual(full.Mantle, ["62px", "162px", "186px", "36px"]);
+    env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
+});
+
+test("keyboard themes retain original mouse legends, opacity and Minimal press feedback", () => {
+    const env = setup(); env.root.AddClass("keyboard_overlay_active"); env.feature.onEnable();
+    const mouseKeys = env.box().FindChildrenWithClassTraverse("MouseKey");
+    const labels = mouseKeys.map(key => key.FindChildrenWithClassTraverse("QOLKeyboardMouseText")[0]);
+    assert.ok(labels.every(Boolean), "text-mouse themes need owned legends as in the original");
+    assert.deepEqual(labels.map(label => label.text), ["LMB", "RMB"]);
+    const css = keyboardCss("citadel_ui_binding.css", "citadel_ui_keyboard_binding.css", "citadel_ui_keyboard_glyph.css");
+    const backgrounds = ["#00000080", "#2e2c27bf", "#00000080", "#000000e6", "#000000bf", "#ffffffe6", "#00000000", "#00000000"];
+    for (let theme = 0; theme < 8; theme++) {
+        env.cfg.KEYBOARD_OVERLAY_THEME = theme; env.feature.onSettingsChanged();
+        assert.equal(css(mouseKeys[0])["background-color"], backgrounds[theme]);
+        const textMouse = [2, 3, 4, 7].includes(theme);
+        for (const label of labels) assert.equal(css(label).visibility, textMouse ? "visible" : "collapse");
+    }
+    mouseKeys[0].AddClass("IsPressed");
+    assert.equal(css(labels[0]).transform, "scale3d(1.1, 1.1, 1)");
+    mouseKeys[0].RemoveClass("IsPressed"); assert.equal(css(labels[0]).transform, undefined);
+    env.feature.onDisable(); env.clock.advance(20);
+    assert.equal(labels[0].IsValid(), false); assert.equal(labels[1].IsValid(), false);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("owned mouse legends cannot change the native glyph workload when payloads arrive or return later", () => {
+    const env = setup(); env.feature.onEnable();
+    const key = env.box().FindChildrenWithClassTraverse("MouseKey")[0];
+    const legend = key.FindChildrenWithClassTraverse("QOLKeyboardMouseText")[0];
+    const glyph = env.add(key, "MouseButtonImage", ["MouseButtonGlyph"]);
+    const initial = env.feature.diagnostics.inspect();
+    legend.SetParent(env.gameplay); legend.SetParent(key);
+    const reordered = env.feature.diagnostics.inspect();
+    assert.equal(reordered.glyphWorkload, initial.glyphWorkload, "owned text order is not native glyph work");
+    assert.equal(reordered.glyphEpoch, initial.glyphEpoch, "the native handle did not change");
+    glyph.DeleteAsync(0); env.clock.advance(20); env.add(key, "MouseButtonImage", ["MouseButtonGlyph"]);
+    const replaced = env.feature.diagnostics.inspect();
+    assert.equal(replaced.glyphWorkload, initial.glyphWorkload);
+    assert.notEqual(replaced.glyphEpoch, initial.glyphEpoch);
+    env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
+});
 
 test("native keyboard components receive scaled glyph presentation without recurring glyph access", () => {
     const env = setup({ KEYBOARD_OVERLAY_SCALE: 150 }); env.feature.onEnable();
@@ -25,9 +148,20 @@ test("native keyboard components receive scaled glyph presentation without recur
     for (const entry of ["citadel_ui_binding.css", "citadel_ui_keyboard_glyph.css"]) {
         const css = readStyleSource("panorama/styles/" + entry);
         assert.match(css, /QOLKeyboardTheme5 CitadelBinding\.Key\.IsPressed Label/, entry + " receives the active theme cascade");
-        assert.match(css, /CitadelKeyboardGlyph Label\s*\{[^}]*font-size:\s*16px;[^}]*line-height:\s*0px;/, entry);
+        assert.match(css, /\.Key Label\s*\{[^}]*font-size:\s*15px;[^}]*line-height:\s*normal;/, entry);
+        assert.doesNotMatch(css, /line-height:\s*0px;/, entry + " must not collapse native key labels");
     }
     env.feature.onDisable(); env.clock.advance(350); assert.deepEqual(env.clock.errors, []);
+});
+
+test("native component presentation never overrides owned outer-key dimensions", () => {
+    const env = setup(); env.root.AddClass("keyboard_overlay_active"); env.feature.onEnable();
+    const key = env.box().FindChildrenWithClassTraverse("Key")[0];
+    const css = keyboardCss("citadel_ui_binding.css", "citadel_ui_keyboard_binding.css", "citadel_ui_keyboard_glyph.css");
+    assert.equal(css(key).width, undefined);
+    assert.equal(css(key).height, undefined);
+    assert.equal(key.style.width, "36px");
+    env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
 });
 
 test("keyboard themes release their key, label and mouse colors even when DownActivated remains", () => {
@@ -120,7 +254,7 @@ function setup(overrides = {}) {
 
 test("keyboard owns only the selected native action set and retires it when Full Keys changes", () => {
     const env = setup(); env.feature.onEnable();
-    for (const [full, count] of [[false, 11], [true, 23], [false, 11]]) {
+    for (const [full, count] of [[false, 11], [true, 20], [false, 11]]) {
         const previous = env.box().FindChildrenWithClassTraverse("Key").filter(panel => panel.paneltype === "CitadelBinding");
         env.cfg.ENABLE_FULL_KEYBOARD_LAYOUT = full;
         env.feature.onSettingsChanged(); env.clock.advance(350);
@@ -347,8 +481,8 @@ test("keyboard preserves each selected action list and reacts to geometry/palett
     env.feature.onEnable();
     const box = env.box(), base = box.FindChildrenWithClassTraverse("KeyboardLayoutBase")[0];
     const actions = layout => layout.FindChildrenWithClassTraverse("Key").filter(panel => panel.paneltype === "CitadelBinding").map(panel => env.bindingActions.get(panel));
-    assert.deepEqual(actions(base), ["AbilityMelee", "MoveForward", "Attack", "ADS", "Roll", "MoveLeft", "MoveBackwards", "MoveRight", "HeldItem", "Crouch", "Mantle"]);
-    assert.equal(base.Children().length, 3);
+    assert.deepEqual(actions(base), ["AbilityMelee", "MoveForward", "Attack", "ADS", "MoveLeft", "MoveBackwards", "MoveRight", "HeldItem", "Roll", "Crouch", "Mantle"]);
+    assert.equal(base.FindChildrenWithClassTraverse("Key").length, 11);
     assert.equal(box.style.marginLeft, "150px"); assert.equal(box.style.x, "-1999px"); assert.equal(box.style.y, "1999px");
     assert.equal(base.style.uiScale, "150%");
     assert.equal(env.overlay().style.washColor, "#ff3b47");
@@ -356,27 +490,33 @@ test("keyboard preserves each selected action list and reacts to geometry/palett
     env.feature.onSettingsChanged(); env.clock.advance(350);
     const full = env.box().FindChildrenWithClassTraverse("KeyboardLayoutFull")[0];
     assert.equal(base.IsValid(), false);
-    assert.deepEqual(actions(full), ["Ability1", "Ability2", "Ability3", "Ability4", "Attack", "ADS", "Scoreboard", "AbilityMelee", "MoveForward", "Cosmetic1", "Reload", "MoveLeft", "MoveBackwards", "MoveRight", "HeldItem", "Roll", "Item1", "Item2", "Item3", "Item4", "Crouch", "ExtraInfo", "Mantle"]);
-    assert.equal(full.Children().length, 5);
+    assert.deepEqual(actions(full), ["Ability1", "Ability2", "Ability3", "Ability4", "AbilityMelee", "MoveForward", "Reload", "Attack", "ADS", "MoveLeft", "MoveBackwards", "MoveRight", "HeldItem", "Roll", "Item1", "Item2", "Item3", "Item4", "Crouch", "Mantle"]);
+    assert.equal(full.FindChildrenWithClassTraverse("Key").length, 20);
     assert.equal(env.box().style.marginLeft, "70px"); assert.equal(full.style.uiScale, "70%");
     assert.equal(env.overlay().style.washColor, "#010203");
+    let drawnWash = env.overlay().style.washColor;
+    env.overlay().style = new Proxy(env.overlay().style, { set(target, property, value) {
+        if (property === "washColor") drawnWash = value;
+        target[property] = value; return true;
+    } });
     env.cfg.KEYBOARD_OVERLAY_WASH_COLOR = 0; env.feature.onSettingsChanged();
+    assert.equal(drawnWash, "#ffffff", "reset submits a neutral tint before releasing the compositor property");
     assert.equal(env.overlay().style.washColor, undefined);
     env.clock.advance(2000); assert.equal(env.reads(), 3);
     env.feature.onDisable(); env.clock.advance(20); assert.equal(env.overlay(), null); assert.deepEqual(env.clock.errors, []);
 });
 
-test("keyboard leaves key geometry to CSS and scales only the owned layout on settings", () => {
+test("keyboard retains original key geometry while scaling only the owned layout on settings", () => {
     const env = setup(); env.feature.onEnable();
-    const key = env.box().FindChildrenWithClassTraverse("SpaceKey")[0];
+    const key = env.box().FindChildrenWithClassTraverse("Key").find(panel => env.bindingActions.get(panel) === "Mantle");
     const layout = env.box().FindChildrenWithClassTraverse("KeyboardLayoutBase")[0];
-    assert.equal(key.style.width, undefined);
+    assert.equal(key.style.width, "166px");
     const updates = env.feature.diagnostics.inspect().updates;
     env.clock.advance(2000);
     assert.equal(env.feature.diagnostics.inspect().updates, updates);
     assert.equal(env.Q.core.Scheduler.getWorkSnapshot().some(owner => owner.id === "ql_keyboard"), false);
     env.cfg.KEYBOARD_OVERLAY_SCALE = 150; env.feature.onSettingsChanged();
-    assert.equal(key.style.width, undefined); assert.equal(layout.style.uiScale, "150%");
+    assert.equal(key.style.width, "166px"); assert.equal(layout.style.uiScale, "150%");
     env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
 });
 
@@ -423,12 +563,12 @@ test("keyboard diagnostic retirement waits for actual native deletion rather tha
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("keyboard leaves private rows idle and retires moved created keys on disable", () => {
+test("keyboard leaves private layout children idle and retires moved created keys on disable", () => {
     const env = setup(); env.feature.onEnable();
-    const row = env.box().FindChildrenWithClassTraverse("KeyboardRow")[0];
-    assert.equal(row.hittest, false); assert.equal(row.hittestchildren, false);
-    const children = row.Children.bind(row); let enumerations = 0;
-    row.Children = () => { enumerations++; return children(); };
+    const layout = env.box().FindChildrenWithClassTraverse("KeyboardLayout")[0];
+    assert.equal(layout.hittest, false); assert.equal(layout.hittestchildren, false);
+    const children = layout.Children.bind(layout); let enumerations = 0;
+    layout.Children = () => { enumerations++; return children(); };
     env.clock.advance(2000); assert.equal(enumerations, 0);
     const key = children()[0]; key.SetParent(env.add(null, "DetachedKeys"));
     env.feature.onDisable(); env.clock.advance(350);
@@ -438,9 +578,13 @@ test("keyboard leaves private rows idle and retires moved created keys on disabl
 test("keyboard themes update in place and alternate layouts retain native actions and generation cleanup", () => {
     const env = setup(); env.feature.onEnable();
     const original = env.overlay();
+    const box = env.box();
+    assert.equal(box.style.width, "230px");
+    assert.equal(box.style.height, "120px");
     for (let theme = 0; theme < 8; theme++) {
         env.cfg.KEYBOARD_OVERLAY_THEME = theme; env.feature.onSettingsChanged();
         assert.equal(env.overlay(), original, "theme selection does not recreate native bindings");
+        assert.deepEqual([box.style.width, box.style.height], ["230px", "120px"]);
         for (let other = 0; other < 8; other++) assert.equal(env.box().BHasClass("QOLKeyboardTheme" + other), other === theme);
     }
     env.cfg.KEYBOARD_OVERLAY_LAYOUT = 1; env.feature.onSettingsChanged(); env.clock.advance(250);
@@ -539,7 +683,7 @@ test("keyboard keeps a failed wash reset hidden until native clearing succeeds",
     const overlay = env.overlay(), clear = overlay.ClearPropertyFromCode.bind(overlay); let reject = true;
     overlay.ClearPropertyFromCode = property => property === "wash-color" && reject ? false : clear(property);
     env.cfg.KEYBOARD_OVERLAY_WASH_COLOR = 0; env.feature.onSettingsChanged();
-    assert.equal(overlay.style.washColor, "#ff3b47"); assert.equal(overlay.visible, false);
+    assert.equal(overlay.style.washColor, "#ffffff"); assert.equal(overlay.visible, false);
     reject = false; env.clock.advance(350); assert.equal(overlay.style.washColor, undefined); assert.equal(overlay.visible, true);
     env.feature.onDisable(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
 });
@@ -569,9 +713,9 @@ test("keyboard follows a still-living replacement gameplay owner and then a new 
 
 test("keyboard settings retire an invalid owned layout and disable cleans every moved panel", () => {
     const env = setup(); env.feature.onEnable();
-    const old = env.overlay(), row = env.box().FindChildrenWithClassTraverse("KeyboardRow")[0];
-    const retired = env.add(null, "RetiredOwnPanels"); row.SetParent(retired); env.feature.onSettingsChanged(); env.clock.advance(500);
-    assert.equal(old.IsValid(), false); assert.equal(row.IsValid(), false);
+    const old = env.overlay(), layout = env.box().FindChildrenWithClassTraverse("KeyboardLayout")[0];
+    const retired = env.add(null, "RetiredOwnPanels"); layout.SetParent(retired); env.feature.onSettingsChanged(); env.clock.advance(500);
+    assert.equal(old.IsValid(), false); assert.equal(layout.IsValid(), false);
     const current = env.overlay(); assert.ok(current); assert.notEqual(current, old);
     const key = env.box().FindChildrenWithClassTraverse("Key")[0]; key.SetParent(retired);
     env.feature.onDisable(); env.clock.advance(20); assert.equal(key.IsValid(), false); assert.equal(current.IsValid(), false);

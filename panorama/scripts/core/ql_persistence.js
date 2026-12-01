@@ -222,6 +222,7 @@
             $.Msg(`[QOLLock][DIAG][storage] WriteStorageConfig: len=${nextRaw.length} rev=${nextRevision} hud=${hud?.SetAttributeString ? "yes" : "no"}`);
         }
 
+        if (acceptedCount > 0) Q.bridge?.notifyHud("config");
         return {
             raw: nextRaw,
             revision: nextRevision,

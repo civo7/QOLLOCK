@@ -26,11 +26,10 @@ function setup() {
     $.CreatePanel("CitadelHudPassiveAbilities", abilities, "hud_passive_items");
     const stats = $.CreatePanel("Panel", core, "StatsAndModsContainer");
     const left = $.CreatePanel("Panel", stats, "LowerLeft");
-    const lists = ["Universal", "Locked"].map(id => {
-        const list = $.CreatePanel("Panel", left, "ModsContainer" + id);
-        list.AddClass("ModsContainer");
-        return list;
-    });
+    const inventory = $.CreatePanel("Panel", left, "ModsContainer");
+    inventory.AddClass("ModsContainer");
+    const lists = ["ModPurchasedPanelUniversal", "ModPurchasedPanelUniversalLocked"].map(id =>
+        $.CreatePanel("CitadelModsPurchasedPanel", $.CreatePanel("Panel", inventory, ""), id));
     const config = { ...env.sandbox.evalJson("QOL.buildDefaultConfig()"), ENABLE_PASSIVE_COOLDOWN: 1,
         ENABLE_OLD_ITEM_COOLDOWNS: 0, ITEM_FILTER_DEF_PASSIVE: 1, ITEM_FILTER_OFF_PASSIVE: 1,
         ITEM_FILTER_DEF_ACTIVE: 1, ITEM_FILTER_OFF_ACTIVE: 1 };
@@ -158,8 +157,10 @@ test("Advanced mirrors survive category filters, same local IDs in different lis
     assert.equal(env.slots().length, 1, "sale removes only the sold sources");
     env.apply({ ENABLE_OLD_ITEM_COOLDOWNS: 1 });
     env.clock.advance(1);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_item_mirror"), false, "Basic mode disables the Advanced item mirror owner");
     assert.equal(env.overlay(), null, "Basic mode releases the Advanced overlay");
     env.apply({ ENABLE_OLD_ITEM_COOLDOWNS: 0 });
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_item_mirror"), true);
     assert.equal(env.slots().length, 1);
     env.apply({ ENABLE_PASSIVE_COOLDOWN: 0 });
     env.clock.advance(1);

@@ -407,7 +407,7 @@
                 versionText.AddClass("FooterVersionLabelText");
                 versionText.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
                     ? MOD_DISPLAY_VERSION
-                    : (Q.VERSION || "4.1.0");
+                    : (Q.VERSION || "4.1.1");
             }
 
             versionBtn.SetPanelEvent("onactivate", () => {
@@ -804,6 +804,10 @@
                 ? targetContainer
                 : (findShell() && isAlive(_contentList) ? _contentList : null);
             if (!container || !isAlive(container)) return;
+
+            try {
+                Q.ui.renderer?.clearDependentsForContainer?.(container);
+            } catch (_) {}
 
             try {
                 container.RemoveAndDeleteChildren();
@@ -1469,7 +1473,7 @@
                     footerVersionText.AddClass("FooterVersionLabelText");
                     footerVersionText.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
                         ? MOD_DISPLAY_VERSION
-                        : (Q.VERSION || "4.1.0");
+                        : (Q.VERSION || "4.1.1");
                 }
                 footerVersionLabel.SetPanelEvent("onactivate", () => {
                     setActiveTabAndRefresh("Dev");

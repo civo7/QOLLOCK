@@ -11,6 +11,7 @@ title behavior. When that binding has no usable title, the current native
 `SelectedBuildOuter` descendant with the `SelectedBuildName` class provides the fallback. Unresolved native
 localization tokens are not displayed as titles. Missing/invalid metadata hides
 the readout until the source becomes available again.
+The readout renders titles as plain text.
 
 Settings hooks derive the enable/title choices. Polling observes changing native
 metadata through direct-child breadcrumbs rooted at `HudCore`: the build-editor

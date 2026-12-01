@@ -2,13 +2,35 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const loadSettingsEnvironment = require("./load_settings_environment");
 
-function publish(env, panel, patch, revision) {
+test("Esc publication reaches the HUD on the next tick without idle config or request reads", () => {
+    const { hud, global: settings } = loadSettingsEnvironment();
+    const app = hud.sandbox.global.QOL.core;
+    const raw = settings.WrapConfigForStorage({ ...settings.MOD_CONFIG, HEALTHBAR_TYPE: 5 });
+    const publication = settings.QOL.core.persistence.writeStorageConfigRawToUi(hud.doc.absRoot, raw);
+    assert.ok(publication.acceptedCount);
+    hud.clock.advance(1);
+    assert.equal(app.ConfigAdapter.exportToFlat().HEALTHBAR_TYPE, 5);
+
+    const read = hud.root.GetAttributeString.bind(hud.root);
+    const reads = [];
+    hud.root.GetAttributeString = (key, fallback) => {
+        if (key === "Deadlock_Mod_Settings_v1" || key === "QOL_DiagRequest") reads.push(key);
+        return read(key, fallback);
+    };
+    settings.$.DispatchEvent("ClientUI_FireOutput", '{"umm":1,"t":"hello"}');
+    hud.clock.advance(2000);
+    assert.deepEqual(reads, []);
+});
+
+function publish(env, panel, patch, revision, notify = true) {
     const Q = env.sandbox.global.QOL;
     const config = { ...Q.core.ConfigAdapter.exportToFlat(), ...patch };
     const raw = env.sandbox.global.WrapConfigForStorage(config);
     panel.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
     panel.SetAttributeString("QOL_USER_EDIT_REV", String(revision));
+    if (notify) Q.bridge.notifyHud("config");
     return raw;
 }
 
@@ -34,7 +56,7 @@ test("App publishes requested diagnostics without serializing periodic idle snap
     };
     env.clock.advance(11000);
     assert.equal(snapshots, 0);
-    env.root.SetAttributeString("QOL_DiagRequest", "review_snapshot");
+    env.sandbox.global.QOL.bridge.requestDiagnostic(env.root, "review_snapshot");
     env.clock.advance(300);
     assert.equal(snapshots, 1);
     env.clock.advance(6000);
@@ -111,16 +133,16 @@ test("a deliberate off/on setting transition and a new App session can retry an 
 });
 
 for (const rejectCancellation of [false, true]) {
-    test(`App reboot owns one config poll with a zero native handle and cancellation rejected=${rejectCancellation}`, () => {
+    test(`App reboot owns one presentation refresh with a zero native handle and cancellation rejected=${rejectCancellation}`, () => {
         const env = createHud({ inHideout: false, boot: false }), g = env.sandbox.global;
         const appScript = env.scripts.scripts.find(script => script.absPath.endsWith("ql_app.js"));
         for (const script of env.scripts.scripts) if (script !== appScript) env.sandbox.load(script.absPath);
         const schedule = g.$.Schedule, cancel = g.$.CancelScheduled;
-        let zeroHandle, pollCalls = 0, zeroCancels = 0;
+        let zeroHandle, refreshCalls = 0, zeroCancels = 0;
         g.$.Schedule = (delay, callback) => {
-            const isAppPoll = callback.name === "poll";
-            const handle = schedule(delay, () => { if (isAppPoll) pollCalls++; callback(); });
-            if (isAppPoll && zeroHandle === undefined) { zeroHandle = handle; return 0; }
+            const isPresentationRefresh = callback.name === "refresh";
+            const handle = schedule(delay, () => { if (isPresentationRefresh) refreshCalls++; callback(); });
+            if (isPresentationRefresh && zeroHandle === undefined) { zeroHandle = handle; return 0; }
             return handle;
         };
         g.$.CancelScheduled = handle => {
@@ -134,11 +156,213 @@ for (const rejectCancellation of [false, true]) {
         env.sandbox.load(appScript.absPath); env.assertLoaded();
         g.QOL.core.App.shutdown(); g.QOL.core.App.boot();
         env.clock.advance(1000);
-        assert.equal(pollCalls, rejectCancellation ? 5 : 4, "a retired callback may be delivered once but cannot reschedule itself");
-        const before = pollCalls;
+        assert.equal(refreshCalls, rejectCancellation ? 2 : 1, "a retired callback may be delivered once but cannot reschedule itself");
+        const before = refreshCalls;
         env.clock.advance(1000);
-        assert.equal(pollCalls - before, 4, "only one ongoing App poll remains");
+        assert.equal(refreshCalls - before, 1, "only one ongoing presentation refresh remains");
         assert.ok(zeroCancels > 0);
         assert.deepEqual(env.clock.errors, []);
     });
 }
+
+test("App engine event lifecycle: shutdown unregisters every native event registered on boot", () => {
+    const env = createHud({ inHideout: false, boot: false });
+    const g = env.sandbox.global;
+    const registered = [];
+    const unregistered = [];
+    let nextHandle = 100;
+
+    g.$.RegisterForUnhandledEvent = (name, handler) => {
+        const handle = ++nextHandle;
+        registered.push({ name, handle, handler });
+        return handle;
+    };
+    // Native binding arity is not the API contract: always pass name and handle.
+    g.$.UnregisterForUnhandledEvent = (name, ...args) => {
+        unregistered.push({ name, handle: args[0] });
+    };
+
+    for (const script of env.scripts.scripts) {
+        env.sandbox.load(script.absPath);
+    }
+    env.assertLoaded();
+
+    const expectedEvents = [
+        "ClientUI_FireOutput",
+        "CitadelGameStateChanged",
+        "CitadelUserMsg_ForceShopClosed",
+        "CitadelOpenUpgradeShop",
+        "CitadelExitUpgradeShop",
+        "CitadelScoreboardToggle",
+        "GlobalClassChanged",
+        "CitadelToggleEscapeMenu",
+    ];
+
+    assert.deepEqual(registered.map(r => r.name), expectedEvents);
+    assert.equal(unregistered.length, 0, "no events unregistered while booted");
+
+    g.QOL.core.App.shutdown();
+
+    assert.deepEqual(unregistered, registered.map(({ name, handle }) => ({ name, handle })),
+        "shutdown passes each event name with its registered handle regardless of function.length");
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("App engine event lifecycle: boot -> shutdown -> boot cycle cleanly re-registers fresh handles", () => {
+    const env = createHud({ inHideout: false, boot: false });
+    const g = env.sandbox.global;
+    const registered = [];
+    const unregistered = [];
+    let nextHandle = 200;
+
+    g.$.RegisterForUnhandledEvent = (name, handler) => {
+        const handle = ++nextHandle;
+        registered.push({ name, handle, handler });
+        return handle;
+    };
+    g.$.UnregisterForUnhandledEvent = (nameOrHandle, maybeHandle) => {
+        unregistered.push({ nameOrHandle, maybeHandle });
+    };
+
+    for (const script of env.scripts.scripts) {
+        env.sandbox.load(script.absPath);
+    }
+    env.assertLoaded();
+
+    const firstBoot = registered.length;
+    assert.ok(firstBoot > 0);
+    assert.equal(unregistered.length, 0);
+
+    g.QOL.core.App.shutdown();
+    assert.equal(unregistered.length, firstBoot);
+
+    // Second boot
+    const booted = g.QOL.core.App.boot();
+    assert.equal(booted, true);
+    assert.equal(registered.length, 2 * firstBoot, "second boot registered fresh listeners");
+    assert.equal(unregistered.length, firstBoot, "no additional unregistrations during second boot");
+
+    // Second shutdown
+    g.QOL.core.App.shutdown();
+    assert.equal(unregistered.length, 2 * firstBoot, "second shutdown unregisters all listeners");
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("App engine event lifecycle: failed boot (HUD not found) leaves zero registered listeners", () => {
+    const env = createHud({ inHideout: false, boot: false });
+    const g = env.sandbox.global;
+    const appScript = env.scripts.scripts.find(s => s.absPath.endsWith("ql_app.js"));
+    for (const script of env.scripts.scripts) {
+        if (script !== appScript) env.sandbox.load(script.absPath);
+    }
+
+    const registered = [];
+    const unregistered = [];
+    g.$.RegisterForUnhandledEvent = (name, handler) => {
+        const handle = registered.length + 1;
+        registered.push({ name, handle, handler });
+        return handle;
+    };
+    g.$.UnregisterForUnhandledEvent = (nameOrHandle, maybeHandle) => {
+        unregistered.push({ nameOrHandle, maybeHandle });
+    };
+
+    g.$.GetContextPanel = () => null;
+    if (g.QOL.ui?.PanelHelpers) g.QOL.ui.PanelHelpers.findHud = () => null;
+    if (g.QOL.core?.panel) g.QOL.core.panel.findHud = () => null;
+
+    env.sandbox.load(appScript.absPath);
+    assert.equal(g.QOL.core.App.isBooted(), false);
+    const activeCount = registered.length - unregistered.length;
+    assert.equal(activeCount, 0, "failed boot must leave zero active engine event listeners");
+
+    g.QOL.core.App.shutdown();
+    const postShutdownActive = registered.length - unregistered.length;
+    assert.equal(postShutdownActive, 0);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("App engine event lifecycle: idempotent re-boot without shutdown does not double-register", () => {
+    const env = createHud({ inHideout: false, boot: false });
+    const g = env.sandbox.global;
+    const registered = [];
+    const unregistered = [];
+    g.$.RegisterForUnhandledEvent = (name, handler) => {
+        const handle = registered.length + 1;
+        registered.push({ name, handle, handler });
+        return handle;
+    };
+    g.$.UnregisterForUnhandledEvent = (nameOrHandle, maybeHandle) => {
+        unregistered.push({ nameOrHandle, maybeHandle });
+    };
+
+    for (const script of env.scripts.scripts) {
+        env.sandbox.load(script.absPath);
+    }
+    env.assertLoaded();
+    const firstBoot = registered.length;
+    assert.ok(firstBoot > 0);
+
+    const secondBoot = g.QOL.core.App.boot();
+    assert.equal(secondBoot, true);
+    assert.equal(registered.length, firstBoot, "re-boot without shutdown must not double-register");
+    assert.equal(unregistered.length, 0);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("App engine event lifecycle: retired session callbacks no-op after shutdown or failed unregister", () => {
+    const env = createHud({ inHideout: false, boot: false });
+    const g = env.sandbox.global;
+    const capturedHandlers = new Map();
+    let unregisterThrows = false;
+
+    g.$.RegisterForUnhandledEvent = (name, handler) => {
+        capturedHandlers.set(name, handler);
+        return capturedHandlers.size;
+    };
+    g.$.UnregisterForUnhandledEvent = (name) => {
+        if (unregisterThrows) {
+            throw new Error("Simulated unregister failure in engine");
+        }
+    };
+
+    for (const script of env.scripts.scripts) {
+        env.sandbox.load(script.absPath);
+    }
+    env.assertLoaded();
+
+    const emittedEvents = [];
+    g.QOL.core.EventBus.on("engine:shop_opened", () => emittedEvents.push("shop_opened"));
+    g.QOL.core.EventBus.on("engine:scoreboard_toggle", () => emittedEvents.push("scoreboard_toggle"));
+
+    const shopHandler = capturedHandlers.get("CitadelOpenUpgradeShop");
+    assert.ok(shopHandler, "handler registered for CitadelOpenUpgradeShop");
+    shopHandler();
+    assert.deepEqual(emittedEvents, ["shop_opened"], "event fired while booted");
+
+    unregisterThrows = true;
+    assert.doesNotThrow(() => g.QOL.core.App.shutdown());
+    assert.equal(g.QOL.core.App.isBooted(), false);
+
+    shopHandler();
+    assert.deepEqual(emittedEvents, ["shop_opened"], "stale handler from retired session must no-op");
+
+    const scoreboardHandler = capturedHandlers.get("CitadelScoreboardToggle");
+    assert.ok(scoreboardHandler);
+    scoreboardHandler();
+    assert.deepEqual(emittedEvents, ["shop_opened"], "stale scoreboard handler must no-op");
+
+    unregisterThrows = false;
+    g.QOL.core.App.boot();
+    assert.equal(g.QOL.core.App.isBooted(), true);
+
+    shopHandler();
+    assert.deepEqual(emittedEvents, ["shop_opened"], "stale session 1 handler still no-ops in session 2");
+
+    const newShopHandler = capturedHandlers.get("CitadelOpenUpgradeShop");
+    newShopHandler();
+    assert.deepEqual(emittedEvents, ["shop_opened", "shop_opened"], "active session 2 handler executes");
+
+    assert.deepEqual(env.clock.errors, []);
+});
+

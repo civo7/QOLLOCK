@@ -51,52 +51,36 @@
         }
     };
 
-    // -- Hud resolution --
-    let _cachedHud = null;
-    let _cachedHudContext = null;
-
-    const findHud = (preferredRoot) => {
-        const MAX_DEPTH = 64;
+    const isWithin = (panel, owner, maxDepth = 64) => {
+        if (!isPanelAlive(owner)) return false;
         try {
-            const ctx = preferredRoot || $.GetContextPanel();
-            if (!isPanelAlive(ctx)) return null;
-            if (!preferredRoot && ctx === _cachedHudContext && isPanelAlive(_cachedHud)) return _cachedHud;
-            if (!preferredRoot) { _cachedHud = null; _cachedHudContext = ctx; }
-            if (ctx.id === "Hud" || ctx.paneltype === "CitadelHud") {
-                if (!preferredRoot) _cachedHud = ctx;
-                return ctx;
+            for (let depth = 0; depth < maxDepth && isPanelAlive(panel); depth++) {
+                if (panel === owner) return true;
+                panel = panel.GetParent?.();
             }
-            let hud = ctx.FindChild ? ctx.FindChild("Hud") : null;
-            if (!isPanelAlive(hud)) hud = ctx.FindChildTraverse ? ctx.FindChildTraverse("Hud") : null;
-            if (isPanelAlive(hud)) {
-                if (!preferredRoot) _cachedHud = hud;
-                return hud;
+        } catch (_) {}
+        return false;
+    };
+
+    // -- Hud resolution --
+    const findHud = preferredRoot => {
+        try {
+            const context = preferredRoot || $.GetContextPanel();
+            let panel = context;
+            for (let depth = 0; depth < 64 && isPanelAlive(panel); depth++) {
+                if (panel.id === "Hud" || panel.paneltype === "CitadelHud") return panel;
+                const parent = panel.GetParent?.();
+                // The Debugger capture puts Hud directly under CitadelHudRoot.
+                // Some consumers also pass that document owner explicitly.
+                if (panel.id === "CitadelHudRoot" || !isPanelAlive(parent)) {
+                    const hud = findChild(panel, "Hud");
+                    if (isPanelAlive(hud)) return hud;
+                    return context.BHasClass?.("WindowRoot") ? context : panel;
+                }
+                panel = parent;
             }
-            let absRoot = ctx;
-            let depth = 0;
-            while (depth < MAX_DEPTH) {
-                const parent = absRoot.GetParent ? absRoot.GetParent() : null;
-                if (!parent || !isPanelAlive(parent)) break;
-                absRoot = parent;
-                depth++;
-            }
-            if (absRoot && (absRoot.id === "Hud" || absRoot.paneltype === "CitadelHud")) {
-                if (!preferredRoot) _cachedHud = absRoot;
-                return absRoot;
-            }
-            hud = (absRoot && absRoot.FindChildTraverse) ? absRoot.FindChildTraverse("Hud") : null;
-            if (isPanelAlive(hud)) {
-                if (!preferredRoot) _cachedHud = hud;
-                return hud;
-            }
-            if (ctx.id === "Hud" || ctx.paneltype === "CitadelHud" || (ctx.BHasClass && ctx.BHasClass("WindowRoot"))) {
-                return ctx;
-            }
-            // A temporary menu/loading root must not mask a HUD created later.
-            return absRoot || ctx;
-        } catch (_) {
-            return null;
-        }
+        } catch (_) {}
+        return null;
     };
 
     // -- Class helpers --
@@ -455,6 +439,7 @@
             return complete;
         };
         const retain = (panels) => {
+            if (!records.size) { cancelCleanup(); return true; }
             const current = new Set(panels);
             let complete = true;
             for (const panel of records.keys()) if (!current.has(panel) && !release(panel)) complete = false;
@@ -509,7 +494,8 @@
     const isVisible = (panel) => {
         if (!isPanelAlive(panel)) return false;
         try {
-            if (panel.visible === false || panel.visible === "false") return false;
+            const visible = panel.visible;
+            if (visible === false || visible === "false") return false;
             if (panel.BHasClass && (panel.BHasClass("hidden") || panel.BHasClass("Hidden") || panel.BHasClass("Collapsed"))) {
                 return false;
             }
@@ -522,7 +508,8 @@
     const readText = (panel) => {
         if (!isPanelAlive(panel)) return "";
         try {
-            if (typeof panel.text === "string") return panel.text;
+            const text = panel.text;
+            if (typeof text === "string") return text;
             if (panel.GetAttributeString) {
                 const attr = panel.GetAttributeString("text", "");
                 if (attr) return attr;
@@ -598,14 +585,27 @@
     const createOwnedTree = () => {
         const nodes = new Map(), retired = new Set();
         let pendingDeletion = null;
+        let deletionDelay = 0.25;
+        let deletionAttempts = 0;
+        const backoffAfter = 8;
         const retryDeletion = () => {
-            if (!retired.size || pendingDeletion !== null || typeof $.Schedule !== "function") return;
-            pendingDeletion = $.Schedule(0.25, () => {
+            if (!retired.size) {
+                deletionDelay = 0.25;
+                deletionAttempts = 0;
+                return;
+            }
+            if (pendingDeletion !== null || typeof $.Schedule !== "function") return;
+            pendingDeletion = $.Schedule(deletionDelay, () => {
                 pendingDeletion = null;
                 for (const panel of retired) {
                     if (!isPanelAlive(panel)) retired.delete(panel);
                     else safeDeletePanel(panel);
                 }
+                deletionAttempts++;
+                if (retired.size && deletionAttempts === backoffAfter) {
+                    $.Msg("[QOLLock][WARN][PanelHelpers] Owned panel deletion is still pending; retrying with backoff.");
+                }
+                if (deletionAttempts >= backoffAfter) deletionDelay = Math.min(4, deletionDelay * 2);
                 retryDeletion();
             });
         };
@@ -638,23 +638,36 @@
             }
             retire(record.panel);
         };
-        const sweep = () => {
+        const sweep = (checkOrder = true) => {
             const previousSize = nodes.size;
-            const parents = new Map();
-            for (const [id, record] of [...nodes]) {
-                if (record.handle) {
+            const parents = checkOrder ? new Map() : null;
+            let lastParent, lastParentAlive;
+            for (const [id, record] of nodes) {
+                if (record.handle || !checkOrder) {
                     let attached = false;
-                    try { attached = isPanelAlive(record.panel) && isPanelAlive(record.parent) && record.panel.GetParent() === record.parent; } catch (_) {}
-                    if (!attached) discard(id);
+                    try {
+                        if (isPanelAlive(record.panel)) {
+                            if (record.parent !== lastParent) {
+                                lastParent = record.parent;
+                                lastParentAlive = isPanelAlive(lastParent);
+                            }
+                            attached = lastParentAlive && record.panel.GetParent() === record.parent &&
+                                (record.handle || record.panel.id === id);
+                        }
+                    } catch (_) {}
+                    if (!attached) { discard(id); lastParent = undefined; }
                     continue;
                 }
                 if (!parents.has(record.parent)) parents.set(record.parent, indexChildren(record.parent));
                 if (!isPanelAlive(record.panel) || !isPanelAlive(record.parent) ||
-                    parents.get(record.parent).get(id) !== record.panel) discard(id);
+                    parents.get(record.parent).get(id) !== record.panel) {
+                    discard(id);
+                    lastParent = undefined;
+                }
             }
             for (const panel of retired) {
                 if (!isPanelAlive(panel)) retired.delete(panel);
-                else safeDeletePanel(panel);
+                else if (checkOrder && deletionAttempts < backoffAfter) safeDeletePanel(panel);
             }
             return nodes.size === previousSize;
         };
@@ -752,6 +765,7 @@
         clearStyleProperty,
         activate,
         isVisible,
+        isWithin,
         readText,
         readTextDeep,
         readId,

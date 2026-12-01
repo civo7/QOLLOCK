@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
+const { rosterPlayer } = require("./native_hud_fixture");
 const ID = "ql_recent_purchases";
 
 function fixture(config = {}) {
@@ -45,12 +46,7 @@ function fixture(config = {}) {
         const icon = add(row, "", ["mod_icon"]);
         return { row, labels, icon };
     };
-    const card = (owner = top, name = "BEBOP", id = 1) => {
-        const panel = add(owner, "");
-        const badge = add(panel, "HeroBadge"); badge.heroid = id;
-        const label = add(panel, "", ["HeroNameHidden"], "Label"); label.text = name;
-        return { panel, badge, label };
-    };
+    const card = (owner = top, name = "BEBOP", id = 1) => rosterPlayer($, owner, name, id);
     const feed = (owner = top) => owner.FindChild("QuickPurchasesPanel");
     const entries = (owner = env.root) => owner.FindChildrenWithClassTraverse("quickPurchase");
     const start = () => { feature.onEnable(); env.clock.advance(1200); };
@@ -111,6 +107,63 @@ for (const hero of [false, true]) test(`selected purchase sample remains stable 
     assert.equal(host.BHasClass("QOLCustomizePurchasePreview"), false);
     assert.deepEqual(env.Q.core.ConfigAdapter.exportToFlat(), canonical);
     env.stop(); env.clean();
+});
+
+test("shop preview in hideout applies presentation without notification delivery and releases on withdrawal", () => {
+    const env = fixture();
+    env.root.AddClass("connectedToHideout"); env.purchase(); env.start();
+    const preview = env.Q.presentation.preview;
+    const canonical = env.Q.core.ConfigAdapter.exportToFlat();
+    env.root.AddClass("QOLCustomizeActive");
+    preview.write(env.root, {}, "shop-preview", env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot()), "recentPurchases");
+    preview.commit(preview.consume(env.root, canonical));
+    env.set({ RECENT_PURCHASES_PANEL_X_OFFSET: 120 }); env.clock.advance(600);
+    assert.equal(env.shop.panel.style.x, "120px");
+    env.purchase(env.shop.list, { time: "01:01" }); env.clock.advance(600);
+    assert.equal(env.feed(), null); assert.equal(env.entries().length, 0);
+    preview.clear(env.root, "shop-preview"); env.clock.advance(600);
+    assert.equal(env.shop.panel.style.x, undefined);
+    assert.equal(!!env.shop.panel.FindChild("PurchaseFiltersContainer"), false, "preview controls retire with the lease");
+    assert.equal(env.shop.panel.FindChild("RecentPurchasesContainer"), env.shop.list);
+    env.stop(); env.clean();
+});
+
+test("Recent Purchases has an owned sample without a purchase and never adds preview rows to native history", () => {
+    const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 }); env.start();
+    const preview = env.Q.presentation.preview, canonical = env.Q.core.ConfigAdapter.exportToFlat();
+    const select = id => {
+        env.root.AddClass("QOLCustomizeActive");
+        preview.write(env.root, {}, "shop-sample", env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot()), id);
+        preview.commit(preview.consume(env.root, canonical)); env.clock.advance(600);
+    };
+    select("recentPurchases");
+    const sample = env.shop.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    assert.ok(sample, "empty native history must still have a visible editing footprint");
+    assert.equal(sample.GetChildCount(), 3);
+    assert.equal(env.shop.list.GetChildCount(), 0);
+    for (const row of sample.Children()) {
+        const icon = row.FindChildrenWithClassTraverse("mod_icon")[0]; assert.ok(icon);
+        assert.match(icon.style.backgroundImage, /^url\("s2r:\/\/panorama\/images\/items\//);
+    }
+    env.purchase(); env.clock.advance(600);
+    assert.equal(env.shop.list.GetChildCount(), 1);
+    assert.equal(sample.IsValid(), true, "live history cannot replace the stable sample");
+    select("shop"); assert.equal(sample.IsValid(), true);
+    select("souls");
+    assert.equal(sample.IsValid(), false); assert.equal(env.shop.list.GetChildCount(), 1);
+    assert.equal(env.shop.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    select("recentPurchases");
+    const retiredSample = env.shop.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    env.shop.panel.SetParent(env.retired);
+    const replacement = env.createShop(); env.set({}); env.clock.advance(1);
+    const replacementSample = replacement.panel.FindChild("QOLCustomizeRecentPurchasesSample");
+    assert.ok(replacementSample); assert.equal(retiredSample.IsValid(), false);
+    assert.equal(env.shop.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    assert.equal(env.shop.list.GetChildCount(), 1);
+    env.stop();
+    assert.equal(replacementSample.IsValid(), false);
+    assert.equal(replacement.panel.BHasClass("QOLCustomizeRecentPurchasesPreview"), false);
+    env.clean();
 });
 
 test("purchase sample needs no native history and retires when its lease expires", () => {
@@ -378,6 +431,31 @@ test("native shop styling is released when only notifications remain enabled", (
     env.stop(); env.clean();
 });
 
+test("shop observes the player's team only for live rows affected by a relative team filter", () => {
+    const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 });
+    const hasClass = env.shop.list.BHasClass.bind(env.shop.list);
+    let teamReads = 0;
+    env.shop.list.BHasClass = name => {
+        if (name === "Team1" || name === "Team2") teamReads++;
+        return hasClass(name);
+    };
+    env.root.AddClass("Team2");
+    env.start();
+    const toggle = env.shop.panel.FindChildTraverse("MyTeamToggle");
+    toggle.activate();
+    assert.equal(teamReads, 0);
+    toggle.activate();
+    const item = env.purchase(env.shop.list, { classes: ["isTeam2Purchase"] });
+    env.clock.advance(250);
+    assert.equal(teamReads, 0);
+    toggle.activate();
+    assert.ok(teamReads > 0);
+    assert.equal(item.row.BHasClass("filterHidden"), true);
+    env.root.RemoveClass("Team2"); env.root.AddClass("Team1"); env.clock.advance(250);
+    assert.equal(item.row.BHasClass("filterHidden"), false);
+    env.stop(); env.clean();
+});
+
 test("filter choices belong to an instance and spectator/team controls remain reactive", () => {
     const env = fixture({ ENABLE_SHOP_ITEM_NOTIFICATIONS: 0 });
     env.root.AddClass("Team1");
@@ -432,6 +510,22 @@ test("central feed rebinds a still-live top bar and seeds its existing history",
     env.stop(); env.clean();
 });
 
+test("central feed reads new purchases without rediscovering its attached HUD owners every tick", () => {
+    const env = fixture();
+    env.start();
+    const find = env.core.FindChild;
+    const lookups = { CitadelHudHeroShop: 0, TopBar: 0 };
+    env.core.FindChild = function (id) {
+        if (Object.hasOwn(lookups, id)) lookups[id]++;
+        return find.call(this, id);
+    };
+    env.purchase(env.shop.list, { name: "Mystic Burst", time: "02:00" });
+    env.clock.advance(1000);
+    assert.equal(env.entries().length, 1);
+    assert.ok(Object.values(lookups).every(count => count > 0 && count <= 2), JSON.stringify(lookups));
+    env.stop(); env.clean();
+});
+
 test("hero popups follow living card replacement and native hero identity changes", () => {
     const env = fixture({ ENABLE_HERO_PURCHASE_POPUPS: 1 });
     const first = env.card(); env.start(); env.purchase(); env.clock.advance(250);
@@ -455,16 +549,7 @@ test("hero popups follow living card replacement and native hero identity change
 
 test("hero popup roster uses native direct owners without recurring topbar or card subtree walks", () => {
     const env = fixture({ ENABLE_HERO_PURCHASE_POPUPS: 1 });
-    const teams = env.add(env.top, "TeamsContainer"), team = env.add(teams, "TeamFriendly");
-    const contents = env.add(team, "PlayerContents"), players = env.add(contents, "PlayersContainer");
-    const makeCard = () => {
-        const card = env.card(players);
-        const details = env.add(card.panel, "PlayerDetailsContainer"), hero = env.add(details, "HeroContents");
-        const image = env.add(hero, "HeroImageArea"), icon = env.add(image, "", ["HeroIconContainer"]);
-        card.badge.SetParent(icon);
-        return card;
-    };
-    const first = makeCard();
+    const first = env.card();
     let broad = 0;
     const find = env.top.FindChildrenWithClassTraverse.bind(env.top);
     env.top.FindChildrenWithClassTraverse = name => { if (name === "HeroNameHidden") broad++; return find(name); };
@@ -475,7 +560,11 @@ test("hero popup roster uses native direct owners without recurring topbar or ca
     assert.equal(env.entries(first.panel).length, 1);
     assert.equal(broad, 0, "roster refresh must not traverse item/glyph descendants");
     first.panel.SetParent(env.retired);
-    const next = makeCard(); env.clock.advance(800);
+    const oldRoster = env.top.FindChild("TeamsContainer");
+    oldRoster.SetParent(env.retired);
+    env.clock.advance(250);
+    assert.equal(broad, 0, "a missing roster cannot trigger a wider scan");
+    const next = env.card(); env.clock.advance(800);
     assert.equal(env.entries(first.panel).length, 0);
     env.purchase(env.shop.list, { time: "01:01" }); env.clock.advance(250);
     assert.equal(env.entries(next.panel).length, 1);
@@ -575,7 +664,7 @@ test("central geometry observes canonical objective/urn changes and live timer r
     const charges = env.add(env.top, "RejuvenatorCharges");
     const timer = env.add(charges, "RejuvenatorTimer", ["has_rejuv"]);
     const objectives = env.add(env.top, "ObjectivesMap"); objectives.actualyoffset = 30; objectives.actuallayoutheight = 200;
-    const urn = env.add(env.top, "UrnTracker"); urn.actualyoffset = 30; urn.actuallayoutheight = 260;
+    const urn = env.add(env.add(env.top, "", ["TeamNetworth"]), "UrnTracker"); urn.actualyoffset = 30; urn.actuallayoutheight = 260;
     env.Q.core.FeatureRegistry.boot();
     for (const id of env.Q.core.FeatureRegistry.getEnabledIds()) if (id !== ID) env.Q.core.FeatureRegistry.disable(id);
     const feed = env.feed(); assert.equal(feed.style.marginTop, "153px");

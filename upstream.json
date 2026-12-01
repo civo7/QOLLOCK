@@ -1,6 +1,6 @@
 {
   "repository": "SteamTracking/GameTracking-Deadlock",
-  "commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca",
+  "commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd",
   "files": {
     "layout/ability_hud_elements/element_progress_bar_text.xml": {
       "blob": "50a5460022136433f1701043d9430aac11798f4b",
@@ -52,14 +52,12 @@
       "local_sha256": "271ad23984ebec92139fdfe0d390c135803f1433dbc53eda785445d75a0ffbdc"
     },
     "layout/citadel_hud_top_bar.xml": {
-      "blob": "f441faed14c8b81b492ee33cd18d5e3067524d8b",
+      "blob": "1636200f6216dc6259d44f11b8842f873664dffa",
       "destination": "panorama/layout/citadel_hud_top_bar.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "a1a55e808bceb1c72ea4c647c08db79ca646473b6ebf97dbe184c3c263544a42",
-      "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b",
-      "pending_blob": "85b4bd0f6bada8406178924aa748fb110bfc9f3a",
-      "pending_local_sha256": "a1a55e808bceb1c72ea4c647c08db79ca646473b6ebf97dbe184c3c263544a42"
+      "local_sha256": "84bb126d5cf0ff00e7acb0af63b10903ae2bf834459d2092f7d62f9262d8a89b",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "layout/citadel_hud_top_bar_player.xml": {
       "blob": "e0b0f1154be7b503aa9ef63190e3dce6963b47ca",
@@ -76,12 +74,12 @@
       "local_sha256": "40b3812628bc821d3bcc89c6768def06501c7d22e30c1a55dcbc43a480c6e24d"
     },
     "layout/hud.xml": {
-      "blob": "fbbcfe1df0a65b1a66c4369b2e3ca0a74fa905e6",
+      "blob": "d667e283293b6f1d7d054638bd5b97936f81540b",
       "destination": "panorama/layout/hud.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "edc37ce81b5beb68cc8da906315a53493fce137dffd195772caadd5127250dbc",
-      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+      "local_sha256": "88fe015f5ff8c5c7e7518855dc1ee7a9382279bd18889e1e9642c59b24e2978a",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "layout/hud_escape_menu.xml": {
       "blob": "504b76d61d2ea5329be2b1c6d0b1c74fc59fad9d",
@@ -114,11 +112,12 @@
       "local_sha256": "39f659cf72400d386432243848e8ec2001b4a5ba7673d0940ae5446d34adee25"
     },
     "layout/hud_hero_testing.xml": {
-      "blob": "67d04279d975c45c683241fb95cd082e8078eb81",
+      "blob": "cdddc39767824346b825abf02ae1db67f71a8a73",
       "destination": "panorama/layout/hud_hero_testing.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "531d5d00dc18ad35a8273846e0c32b8952c5679fe11664cbb94e17f14827356f"
+      "local_sha256": "6447e3d1b1663a640f5137dd2cc16a9d5a5331a02f8e24ffed57fffc3db4a50c",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "layout/hud_paused.xml": {
       "blob": "fcfbf11eed544b621017d29e1b5ff6f330601670",
@@ -165,11 +164,12 @@
       "local_sha256": "f8a39ef0384a451e92c9489c1eabdd3f0af69200128c6471424fa6d3463d6238"
     },
     "styles/ability_hud_element_unit_target.css": {
-      "blob": "744fc8cd69fc00090e65af4d09f80cbfd43e9fd0",
+      "blob": "8fc24c976f932e49a35ffc46d31248285e0ce0b5",
       "destination": "panorama/styles/base/ability_hud_element_unit_target.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "febf15ae7c97a979d0a9f7b1794628474696dbcf870b4b84a3d8f5b2f8b3896b"
+      "local_sha256": "f61298d6540f68ca709a1089d5185efe67a5e22711065e93b0feba756e9019f9",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/ability_hud_elements/element_button_hint.css": {
       "blob": "a95feee9ff4f16e5e973c313ac41da5b9c4243ec",
@@ -178,13 +178,21 @@
       "auto_sync": true,
       "local_sha256": "bbc73d428c4bcb476dae320ed964d959b31f84e5071d78fbcc55f2cdf9ec7fda"
     },
+    "styles/ability_hud_elements/element_charges.css": {
+      "blob": "6141e846962ceac70943b63784c413fa66166f40",
+      "destination": "panorama/styles/base/ability_hud_elements/element_charges.css",
+      "kind": "css",
+      "auto_sync": true,
+      "local_sha256": "c50686cb582eb004b72d2146c8d52fb8ded1b4b62e5cf98869575b1290c8898a",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
+    },
     "styles/ability_hud_elements/element_gun.css": {
-      "blob": "7c88b2886103142f20f8d6ac55d2cdc8e65b5925",
+      "blob": "90e5f02c9a370270c46545fc8a3dfe94e8651bc8",
       "destination": "panorama/styles/base/ability_hud_elements/element_gun.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "dafbdc73060cc452748915e35c7274a3e31e8328249cbdcabe2683f0d5c8efe6",
-      "base_commit": "17462b250a0ca80e7f80102f2c83cc3eecff5f12"
+      "local_sha256": "4960052a6bdaaa4f31c962094368a435ee2d998dd7a9b1c07bdd85101f544e51",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/ability_hud_elements/element_progress_bar.css": {
       "blob": "b608fb56108f670bdfc55cf61634fb6fcae8849d",
@@ -273,11 +281,12 @@
       "local_sha256": "33095d406eff5618632caf5db33c5dee4f80b331ab5b350bcee6f828ac0ec633"
     },
     "styles/citadel_hero_stats_weapon_panel.css": {
-      "blob": "37ae983f1bbbfa49e1c3d167d9d7d7af86e98b5e",
+      "blob": "c3b5c337668491056b177409784912b6f85037b4",
       "destination": "panorama/styles/base/citadel_hero_stats_weapon_panel.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "f80fafadc4a4da6fb6790710a7beff1a7219da0071ffdac98179711970168992"
+      "local_sha256": "aac9dc08de5b3072c10eb90e411c08412585e609b691295a47b79539991c5779",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/citadel_hud_ability_button_hint.css": {
       "blob": "7666e12970ca14d1fde4fccaf3d065cb705cfbdf",
@@ -345,12 +354,12 @@
       "local_sha256": "c79239711d0d87880439fe5ba18a82332d26404beb7d144920b7bf2446674584"
     },
     "styles/citadel_hud_top_bar.css": {
-      "blob": "d14a19019016513971994e3fee6ad28b3fcad14f",
+      "blob": "ec91e133e18b1625fef5de2fcc5b16a42af248de",
       "destination": "panorama/styles/base/citadel_hud_top_bar.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "b3413b7f8f9eb58e09d53f4d9ee9b1e83eea8556270bbedff6cfdca611cf1d4c",
-      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+      "local_sha256": "6bc18464c8d1e05e84e7c0f7e89835acf6637f1699df830febda42d065f6358d",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/citadel_hud_top_bar_chat.css": {
       "blob": "5f78381074b00c1408771111ae7b0d2fa07d4134",
@@ -462,6 +471,14 @@
       "auto_sync": true,
       "local_sha256": "793d945c1ecfa7a9dad2c904b75c394e04e2ab3e1086eb30055e348b9f2e1dd1"
     },
+    "styles/citadel_ui_keyboard_binding.css": {
+      "blob": "4d7b3b34a21c15327aea6fae51e6e7f8daa81183",
+      "destination": "panorama/styles/base/citadel_ui_keyboard_binding.css",
+      "kind": "css",
+      "auto_sync": true,
+      "local_sha256": "9e9d6a1a3f4627710b33efe140ac0609d101e23b2a16f4915e33ebcc81778e27",
+      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+    },
     "styles/citadel_ui_keyboard_glyph.css": {
       "blob": "62001d30cab7fb41b795d2a8d4f776f165046f0a",
       "destination": "panorama/styles/base/citadel_ui_keyboard_glyph.css",
@@ -499,20 +516,20 @@
       "local_sha256": "46613a154595bfc6ca4276b5856eff52409d08cd5573a2354e75b99267ba845b"
     },
     "styles/hero_testing_menu.css": {
-      "blob": "37ba61d2fe5e4aa61552fa367915f2cb47b9fa86",
+      "blob": "b10af9889eb05debe2bc3853520772e5f43225de",
       "destination": "panorama/styles/base/hero_testing_menu.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "1abda06be70d5096aa635b1511ed20f2205acec567f438055bbd97224be5c8ca",
-      "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b"
+      "local_sha256": "6bab6af277d8ea985d7bf51fa10ddee0648cbeedbab0070c3fdb8a53076ce97b",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/hud.css": {
-      "blob": "51efbe00541b162d2f7b67dd1fd0a7d0fec91efa",
+      "blob": "cfbd5ffdf1b36a71e90ad98ff230328c4a48c5d7",
       "destination": "panorama/styles/base/hud.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "2fdeb3765ff47a53209b4082934f45fa9ac6358c0eba0a2f5eb09a23147d9aea",
-      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+      "local_sha256": "4bf2727f24b42ec3373f272ae6b584c3b38b3bf1804161eb4abbada5a9a64f6d",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/hud_abilities.css": {
       "blob": "a0a5551225eb0cbd204a0bddee008e942af4b5d3",
@@ -560,11 +577,12 @@
       "local_sha256": "697d360d93d42a8138fb43aa6ff63a81ce1b68ecb6fd6a3c96d45e9531ef91d9"
     },
     "styles/hud_damage_report.css": {
-      "blob": "5d2866932a1829bbc1ddfc6fff428828133fb326",
+      "blob": "f58c73e05dc4a289c6ed3e2f008244f99dc05ba4",
       "destination": "panorama/styles/base/hud_damage_report.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "9b1b9f09920682e21e441c0a6113745101a59ea5a37f1e45d0a8c49c00c5fe98"
+      "local_sha256": "6fa0950a38f27460052c0c05ea31ca795e0b0acf3d6028c64a70c250e9bcd48d",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/hud_escape_menu.css": {
       "blob": "5961116837f548832ede8a21062ce1228ff72adb",
@@ -604,12 +622,12 @@
       "local_sha256": "23e01a2f857205e89dbf1de1ed46e43d6c2ff08df10b79b12e83f97d3d299036"
     },
     "styles/hud_minimap.css": {
-      "blob": "463686d9c187efb9833b8c68cc7440601c5df798",
+      "blob": "879403f1db986aeb379e53f37057e00613096eb4",
       "destination": "panorama/styles/base/hud_minimap.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "75f1f8feeb7cc2ff9068f2e8ec9317a86de9087f3de253d09cc32ac43897f823",
-      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+      "local_sha256": "8ac56db8fb01032de37c5708f3ac28a794816b983700761c05b33454a94f14bf",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/hud_modifiers.css": {
       "blob": "2eb94f53a78f107b941c6fff78d918333fdb4337",
@@ -672,21 +690,21 @@
       "local_sha256": "d23ecea92d6583696fe817f490ee271d9d1875951c3d9ffc80707df0c712b0ec"
     },
     "styles/unit_status_icons.css": {
-      "blob": "24c2b35c8da541aee916fd759ffe2adb23d481bc",
+      "blob": "601327e3c21fee76e13bae64efbbffe0707f6c54",
       "destination": "panorama/styles/base/unit_status_icons.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "5c95849d3c7df40a1d9ba889b254c19dc6e6888dff890338756295d7748724d1",
-      "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
+      "local_sha256": "c62a757a43acde18f6a9ccb1bdb0a488e222835d0c94d32c2ac14f29ab4cd033",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     },
     "styles/unit_status_v2.css": {
-      "blob": "94cf9a44c68c58e0150f0a039d3f776ba605ac0e",
+      "blob": "abf0117dcd69611abfba71c90caae212925253d8",
       "destination": "panorama/styles/base/unit_status_v2.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "6834337faa78af451da697709916cb82d49681bfc68db24e6e71e0f47799ddd7",
-      "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b"
+      "local_sha256": "e2340184718203521ae8cbc5b4b7f9745ff2be64e5133b8388013d855fc74152",
+      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "e3cf622f8a04acca74e566cb489431961c08fa183f4a3c359e267600f523f6aa"
+  "fingerprint": "f809c490121a1f3bca1f2d8157d0f213f916bb08c9a6c5203f7f8541b4cbf1f3"
 }

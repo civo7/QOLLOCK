@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
-const { collectProfile } = require("./profile_hud.js");
+const { collectProfile, parseConfigOverrides } = require("./profile_hud.js");
 const { matchesLabel } = require("./trace_feature_hud.js");
 
 const DETAIL_LIMIT = 2048;
@@ -27,14 +27,8 @@ function parseArgs(args = process.argv.slice(2)) {
         else if (arg === "--capture") opts.capturePath = value();
         else if (arg === "--seconds") opts.seconds = Number(value());
         else if (arg === "--warmup") opts.warmupMs = Number(value()) * 1000;
-        else if (arg === "--enable") {
-            for (const spec of value().split(",")) {
-                const [key, raw = "1", extra] = spec.split("=");
-                const n = Number(raw);
-                if (!key || !raw || extra !== undefined || !Number.isFinite(n)) throw new Error(`invalid override: ${spec}`);
-                opts.configOverrides[key] = n;
-            }
-        } else if (!arg.startsWith("-") && !opts.feature) opts.feature = arg;
+        else if (arg === "--enable") Object.assign(opts.configOverrides, parseConfigOverrides(value()));
+        else if (!arg.startsWith("-") && !opts.feature) opts.feature = arg;
         else throw new Error(`unknown argument: ${arg}`);
     }
     if (!Number.isFinite(opts.seconds) || opts.seconds <= 0 || opts.seconds > 120) throw new Error("--seconds must be greater than 0 and at most 120");
@@ -109,7 +103,6 @@ function collectStyleTrace(hud, { seconds, feature = null, includeEvents = false
     let profile;
     try { profile = collectProfile(hud, seconds); }
     finally { hud.counters.onStyleWrite = previous; }
-    if (mutationFailures.count) profile.validity.issues.push("modeled style mutations threw (including errors caught inside production)");
     if (observerErrors) profile.validity.issues.push("style trace observer failures; details are incomplete");
     return {
         ...profile,

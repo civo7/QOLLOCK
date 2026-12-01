@@ -14,8 +14,13 @@ function fixture() {
     const tasks = new Map(), canceled = [];
     api.Schedule = (delay, cb) => { const id = serial++; tasks.set(id, { delay, cb }); return id; };
     api.CancelScheduled = id => { canceled.push(id); };
+    const runNext = () => {
+        const task = [...tasks.values()].at(-1);
+        e.clock.advance(task.delay * 1000);
+        task.cb();
+    };
     const show = (anchor = row, options) => tooltip.showRowTooltip(anchor, "", "Tooltip body", "low", "Author", options);
-    return { ...e, api, tooltip, add, row, other, tasks, canceled, show };
+    return { ...e, api, tooltip, add, row, other, tasks, canceled, show, runNext };
 }
 
 test("tooltip show deadlines cancel zero and rejected native cancellation cannot revive another row", () => {
@@ -24,8 +29,8 @@ test("tooltip show deadlines cancel zero and rejected native cancellation cannot
     e.show(); const old = e.tasks.get(0).cb;
     e.show(e.other); assert.ok(e.canceled.includes(0));
     old(); assert.equal(e.tooltip.isVisible(), false);
-    e.tasks.get(1).cb(); assert.equal(e.tooltip.isVisible(), true);
-    e.tooltip.hideTooltipDeferred(); const hide = [...e.tasks.values()].at(-1).cb;
+    e.runNext(); e.runNext(); e.runNext(); assert.equal(e.tooltip.isVisible(), true);
+    e.tooltip.hideTooltipDeferred(e.other); const hide = [...e.tasks.values()].at(-1).cb;
     e.show(e.other, { immediate: true });
     hide(); assert.equal(e.tooltip.isVisible(), true, "old mouseout cannot hide renewed hover");
     const pending = [...e.tasks.values()]; e.tooltip.hideRowTooltip();
@@ -42,7 +47,7 @@ test("tooltip context or living SettingsWindow replacement prevents delayed hove
     delayed(); assert.equal(e.tooltip.isVisible(), false);
     e.show(nextRow, { immediate: true });
     const panel = nextContext.FindChild(ROOT_ID); assert.ok(panel); assert.equal(e.tooltip.isVisible(), true);
-    const track = [...e.tasks.values()].find(task => task.delay === 0.03).cb;
+    const track = [...e.tasks.values()].at(-1).cb;
     nextWin.SetParent(e.add(null, "RetiredWindow"));
     const replacement = e.add(nextContext, "SettingsWindow");
     track(); assert.equal(e.tooltip.isVisible(), false);

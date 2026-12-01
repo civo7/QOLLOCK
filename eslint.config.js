@@ -363,7 +363,6 @@ const SETTINGS_GLOBALS = {
     ResolveAnnouncerEventForVolume: "readonly",
     PlayAnnouncerPreviewSound: "readonly",
     PlayAnnouncerBridgeVariantPreviewSound: "readonly",
-    PublishPaletteColorBridge: "readonly",
     WarnLog: "readonly",
     gSearchCollectMode: "readonly",
     gSearchCollectState: "readonly",
@@ -438,6 +437,7 @@ const BUG_RULES = {
     "no-dupe-keys": "error",
     "no-dupe-args": "error",
     "no-duplicate-case": "error",
+    "no-redeclare": ["error", { builtinGlobals: false }],
     "no-func-assign": "error",
     "no-cond-assign": ["error", "except-parens"],
     "no-constant-condition": ["error", { checkLoops: false }],
@@ -500,7 +500,7 @@ module.exports = [
     // Shipped Panorama scripts (core, manifests, features, infrastructure)
     {
         files: ["panorama/scripts/**/*.js"],
-        ignores: ["panorama/scripts/tools/qollock_smoke_test.js"],
+        ignores: ["panorama/scripts/tools/**"],
         languageOptions: {
             ecmaVersion: 2021,
             sourceType: "script",
@@ -539,8 +539,10 @@ module.exports = [
     {
         files: [
             "tests/**/*.js",
+            "tests/panorama/**/*.cjs",
             "scripts/**/*.js",
             "scripts/**/*.cjs",
+            "tools/panorama/**/*.cjs",
             "panorama/scripts/tools/qollock_smoke_test.js",
             "panorama/scripts/tools/scaffold.js",
             "panorama/scripts/tools/presets/**/*.js",
@@ -549,7 +551,7 @@ module.exports = [
         languageOptions: {
             ecmaVersion: 2021,
             sourceType: "commonjs",
-            globals: Object.assign({}, SHARED_GLOBALS, NODE_GLOBALS, PANORAMA_GLOBALS, QOLLOCK_GLOBALS),
+            globals: Object.assign({}, SHARED_GLOBALS, NODE_GLOBALS),
         },
         rules: { ...BUG_RULES, ...MODERN_DECLARATION_RULES },
     },

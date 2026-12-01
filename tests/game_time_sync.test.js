@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore, gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 test("buff, minimap and Rift countdowns update on the same observed game second", () => {
@@ -9,20 +10,25 @@ test("buff, minimap and Rift countdowns update on the same observed game second"
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
     const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
     const top = $.CreatePanel("Panel", core, "TopBar");
-    const clockLabel = $.CreatePanel("Label", top, "GameTime");
+    $.CreatePanel("Panel", top, "").AddClass("TeamNetworth");
+    const clockLabel = gameClock($, top);
     clockLabel.text = "12:00";
     const buffLabel = $.CreatePanel("Label", $.CreatePanel("Panel", top, "Buff"), "BuffTime");
     const gameplay = $.CreatePanel("Panel", core, "gameplay_hud");
     const clamp = $.CreatePanel("Panel", gameplay, ""); clamp.AddClass("clamp_width");
     const persp = $.CreatePanel("Panel", clamp, "minimap_persp");
     const container = $.CreatePanel("Panel", persp, "minimap_container");
-    $.CreatePanel("Panel", container, "hud_minimap");
+    $.CreatePanel("Panel", $.CreatePanel("Panel", container, "HudMinimapContainer"), "hud_minimap");
 
     const registry = Q.core.FeatureRegistry;
     const rejuv = registry.getManifest("ql_rejuv_hud").create({ config: { view: () => ({ ENABLE_BUFF_HUD: 1 }) } });
-    const minimap = registry.getManifest("ql_minimap_timers").create({ config: { view: () => ({ ENABLE_MINIMAP_BUFF_TIMER: 1 }) } });
+    const minimap = registry.getManifest("ql_minimap_timers").create({
+        config: { view: () => ({ ENABLE_MINIMAP_BUFF_TIMER: 1 }) },
+        events: Q.core.EventBus
+    });
     const rift = registry.getManifest("ql_urn_timer").create({ config: { view: () => ({ ENABLE_URN_TIMER: 1 }) } });
     rejuv.onEnable();
     minimap.onEnable();
@@ -62,8 +68,8 @@ test("game clock cache avoids repeated full-HUD TopBar searches and follows repl
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
-    const first = $.CreatePanel("Panel", hud.root, "TopBar");
-    $.CreatePanel("Label", first, "GameTime").text = "7:42";
+    const first = $.CreatePanel("Panel", hudCore($, hud.root), "TopBar");
+    gameClock($, first).text = "7:42";
     const find = hud.root.FindChildTraverse.bind(hud.root);
     let searches = 0;
     hud.root.FindChildTraverse = id => {
@@ -74,22 +80,22 @@ test("game clock cache avoids repeated full-HUD TopBar searches and follows repl
         assert.equal(Q.core.time.readGameTime(hud.root), 462);
         assert.equal(Q.core.time.readGameTime(), 462);
     }
-    assert.ok(searches <= 2, `repeated clock reads searched the HUD ${searches} times`);
+    assert.equal(searches, 0, `repeated clock reads searched the HUD ${searches} times`);
 
     first.DeleteAsync(0);
     hud.clock.advance(1);
-    const replacement = $.CreatePanel("Panel", hud.root, "TopBar");
-    $.CreatePanel("Label", replacement, "GameTime").text = "7:43";
+    const replacement = $.CreatePanel("Panel", hudCore($, hud.root), "TopBar");
+    gameClock($, replacement).text = "7:43";
     assert.equal(Q.core.time.readGameTime(), 463);
     assert.deepEqual(hud.clock.errors, []);
 });
 
-test("missing game clock backs off full-HUD searches and recovers when the label appears", () => {
+test("missing game clock never searches the full HUD and recovers when the label appears", () => {
     const hud = createHud({ inHideout: false });
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
-    const top = $.CreatePanel("Panel", hud.root, "TopBar");
+    const top = $.CreatePanel("Panel", hudCore($, hud.root), "TopBar");
     const find = hud.root.FindChildTraverse.bind(hud.root);
     let misses = 0;
     hud.root.FindChildTraverse = id => {
@@ -97,9 +103,9 @@ test("missing game clock backs off full-HUD searches and recovers when the label
         return find(id);
     };
     for (let i = 0; i < 20; i++) assert.equal(Q.core.time.readGameTime(), 0);
-    assert.equal(misses, 1, "missing label should not trigger a full-HUD walk on every sample");
+    assert.equal(misses, 0, "missing label never triggers a full-HUD walk");
     hud.clock.advance(1100);
-    $.CreatePanel("Label", top, "GameTime").text = "1:02";
+    gameClock($, top).text = "1:02";
     assert.equal(Q.core.time.readGameTime(), 62);
     assert.deepEqual(hud.clock.errors, []);
 });
@@ -156,10 +162,10 @@ test("clock observations reuse parsed text while reading live values and followi
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("native clock upgrades a construction fallback when the preferred clock arrives", () => {
+test("native clock ignores an off-path label and follows late native construction", () => {
     const env = createHud({ inHideout: false }); env.assertLoaded(); const Q = env.sandbox.global.QOL, $ = env.sandbox.global.$;
     Q.core.App.shutdown(); const fallback = $.CreatePanel("Label", env.root, "GameTime"); fallback.text = "1:00";
-    assert.equal(Q.core.time.readGameTime(), 60); nativeClock(env, env.root, "2:00");
+    assert.equal(Q.core.time.readGameTime(), 0); nativeClock(env, env.root, "2:00");
     assert.equal(Q.core.time.readGameTime(), 120); assert.equal(fallback.text, "1:00"); assert.deepEqual(env.clock.errors, []);
 });
 

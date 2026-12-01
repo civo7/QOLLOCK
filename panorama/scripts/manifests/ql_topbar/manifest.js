@@ -57,7 +57,7 @@
             const resolver = QOL.panelCache.createIdResolver("TopBar", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
-            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
+            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             let model = null;
             let loop = null;
             let active = false;
@@ -82,7 +82,7 @@
                 } else {
                     styles.visibility = "collapse";
                 }
-                return { enabled, styles };
+                return { enabled, styles, needsVisibilityCheck: enabled && Object.keys(styles).length > 0 };
             }
 
             function update() {
@@ -91,8 +91,8 @@
                 const panel = panelAPI.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
                 styles.retain([panel]);
                 if (!panel) return;
-                const visible = QOL.isHudVisibleForTopBarRuntime(root, panel);
-                styles.apply(panel, QOL.presentation.visibilityStyles("topBar", QOL.presentation.visibilityConfig(ctx), root, visible || !model.enabled ? model.styles : {}), { "qol-hidden": !model.enabled });
+                const suppressGeometry = model.needsVisibilityCheck && !QOL.isHudVisibleForTopBarRuntime(root, panel);
+                styles.apply(panel, QOL.presentation.visibilityStyles("topBar", QOL.presentation.visibilityConfig(ctx), root, suppressGeometry ? {} : model.styles), { "qol-hidden": !model.enabled });
             }
 
             function refreshSettings() {

@@ -68,11 +68,11 @@
                 const top = topResolver.resolve(root);
                 if (!P.isAlive(top)) { clearOverlay(); return; }
                 const networth = P.findChildByClass(top, "TeamNetworth");
-                const nextParent = networth || top;
+                if (!P.isAlive(networth)) { clearOverlay(); return; }
                 const source = readSource(top, networth);
                 const total = values => values.reduce((sum, panel) => sum + model.parse(panel.text), 0);
                 const result = model.derive(total(source.friendly), total(source.enemy), QOL.core.time.readGameTime(top));
-                if (ensure(nextParent)) render(result);
+                if (ensure(networth)) render(result);
                 else hideOverlay();
             }
             function refresh() {

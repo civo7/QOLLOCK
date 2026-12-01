@@ -90,19 +90,6 @@
             const IsStreetBrawlModeActive = function(r) { return QOL.isStreetBrawlModeActive ? QOL.isStreetBrawlModeActive(r) : false; };
             const IsColorWarningEnabled = function(cfg) { return QOL.isColorWarningEnabled ? QOL.isColorWarningEnabled(cfg) : false; };
 
-            const clockResolvers = [
-                QOL.panelCache.createIdResolver("GameTime", {
-                    ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "TopBar", { className: "GameClock" }]
-                }),
-                QOL.panelCache.createIdResolver("HudGameTime")
-            ];
-            function EnsureGameTimePanelCache(root) {
-                for (const resolver of clockResolvers) {
-                    const panel = resolver.resolve(root);
-                    if (panel) return panel;
-                }
-                return null;
-            }
             const NormalizeVoiceTypeValue = function(v) { return QOL.normalizeVoiceTypeValue ? QOL.normalizeVoiceTypeValue(v) : v; };
             const NormalizeVoiceVolumeValue = function(v) { return QOL.normalizeVoiceVolumeValue ? QOL.normalizeVoiceVolumeValue(v) : v; };
             const GetSharedSchemaUtils = function() { return QOL.getSharedSchemaUtils ? QOL.getSharedSchemaUtils() : null; };
@@ -311,7 +298,6 @@
                     if (_captionPanel) Panel.delete(_captionPanel);
                     _captionPanel = null;
 
-                    for (const resolver of clockResolvers) resolver.reset();
                     _root = root;
                     resetHistory();
                 }
@@ -344,12 +330,8 @@
                 // still-valid game clock retained across the hideout transition.
                 if (hideoutConnected || (!reminderTypesEnabled && !dl4dReminderEnabled)) return;
 
-                const clock = EnsureGameTimePanelCache(root);
-                if (!(clock && clock.text && clock.text.indexOf(":") > -1)) return;
-
-                const parts = clock.text.split(':');
-                const currentTime = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
-                if (!Number.isFinite(currentTime) || currentTime < 0) return;
+                const currentTime = QOL.core.time.readObservedGameTimeSample(root);
+                if (currentTime === null) return;
                 if (currentTime < history.lastTime) {
                     history.lastIntervalAlert = 0;
                     history.lastMinimapAlert = 0;
@@ -443,7 +425,6 @@
                     history.dl4dLastTime = -1; history.dl4dTriggeredTimes = {};
                     if (_captionPanel) Panel.delete(_captionPanel);
                     _captionPanel = null;
-                    for (const resolver of clockResolvers) resolver.reset();
 
                     _root = null;
                     _config = null;
@@ -457,13 +438,13 @@
         test() {
             try {
                 const root = $.GetContextPanel();
-                const gameTime = root ? root.FindChildTraverse("GameTime") : null;
+                const hasClock = QOL.core.time.readObservedGameTimeSample(root) !== null;
                 return {
-                    passed: !!gameTime,
+                    passed: hasClock,
                     name: "Audio reminder clock exists",
-                    message: gameTime ? "" : "GameTime not found",
+                    message: hasClock ? "" : "GameTime not found",
                     assertions: [
-                        { passed: !!gameTime, name: "GameTime exists (DL4D triggers)" }
+                        { passed: hasClock, name: "GameTime exists (DL4D triggers)" }
                     ]
                 };
             } catch(e) { return { passed: false, name: "Audio passive panel check", message: (e && e.message ? e.message : String(e)) }; }

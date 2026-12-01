@@ -13,7 +13,7 @@ function capture({ shamEffect = 0, noPolling = false } = {}) {
         { id: "minimap_persp" }, { id: "minimap_container" }, { id: "HudMinimapContainer" },
         { id: "hud_minimap", classes: ["HudMinimap", "dl_midtown"] }]) parent = parent.addChild(hud.doc.create("Panel", props));
     const baseline = { ...Q.core.ConfigAdapter.exportToFlat(), ENABLE_MINIMAP_CRATE_OVERLAY: 1, ENABLE_MINIMAP_TOUGH_CRATES: 1,
-        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1, ENABLE_MINIMAP_CRATE_ROUTES: 1, MINIMAP_CAMP_NAMES: 1, ENABLE_MINIMAP_REM_TUNNELS: 1 };
+        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1, MINIMAP_CAMP_NAMES: 1, ENABLE_MINIMAP_REM_TUNNELS: 1 };
     Q.core.ConfigAdapter.loadFromFlat(baseline); hud.clock.advance(1200);
     if (noPolling) for (const id of ["ql_minimap_runtime", "ql_minimap_loot"]) Q.core.Scheduler.cancelAllForFeature(id);
     const session = "minimap_test", packets = [], windows = [];

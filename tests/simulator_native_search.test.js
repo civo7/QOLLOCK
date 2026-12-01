@@ -60,7 +60,8 @@ test("native API shape does not expose an invented class getter or selector resu
 });
 
 test("saved profile comparisons reject old/different simulator semantics and caught unsupported calls", () => {
-    const run={meta:{modelFingerprint:"model-a",treeSource:"captured",treeFingerprint:"tree",captureFidelity:{fingerprint:"capture"},configMode:"defaults",configFingerprint:"config",warmupMs:1000},enabledEnd:[]};
+    const run={meta:{modelFingerprint:"model-a",treeSource:"captured",treeFingerprint:"tree",captureFidelity:{fingerprint:"capture"},configMode:"defaults",configFingerprint:"config",warmupMs:1000},
+        effectiveConfig:{startFingerprint:"effective",endFingerprint:"effective"},enabledEnd:[]};
     assert.deepEqual(comparisonIssues(run,run),[]);
     const retired={...run,meta:{...run.meta,treeSource:"modelled"}};delete retired.meta.captureFidelity;
     assert.ok(comparisonIssues(retired,retired).some(issue=>issue.includes("captured hierarchy")));

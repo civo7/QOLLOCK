@@ -13,8 +13,6 @@
             // Compatibility gate for dormant old placement; explicit position
             // edits activate it through their owning settings controls.
             { key: "ENABLE_STATS_POSITION", type: "toggle" },
-            // Compatibility-only field: retain old configs without changing native docking.
-            { key: "STATS_POSITION_SIDE", type: "buttongroup" },
             { key: "STATS_POSITION_X_OFFSET", type: "slider" },
             { key: "STATS_POSITION_Y_OFFSET", type: "slider" },
             { key: "STATS_POSITION_HIDE_NORMAL", type: "toggle" },

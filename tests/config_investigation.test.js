@@ -11,7 +11,8 @@ function modelKeyboardGlyphs(hud, cacheDelay = 0, releaseHiddenGlyphs = false) {
             let visible = panel.visible;
             Object.defineProperty(panel, "visible", { get: () => visible, set: value => {
                 visible = value;
-                for (const binding of bindings.filter(binding => binding.IsValid() && binding.GetParent().GetParent().GetParent().GetParent() === panel)) {
+                // Created binding -> layout -> bounded box -> overlay.
+                for (const binding of bindings.filter(binding => binding.IsValid() && binding.GetParent().GetParent().GetParent() === panel)) {
                     const glyph = binding.FindChild("KeyboardLetter");
                     if (!value) glyph?.DeleteAsync(0);
                     else if (!glyph) create("Label", binding, "KeyboardLetter");
@@ -22,7 +23,7 @@ function modelKeyboardGlyphs(hud, cacheDelay = 0, releaseHiddenGlyphs = false) {
         if (type === "CitadelBinding") {
             bindings.push(panel);
             const attach = () => { if (panel.IsValid()) create("Label", panel, "KeyboardLetter"); };
-            if (cached.has(parent.GetParent().GetParent()) && cacheDelay) $.Schedule(cacheDelay, attach);
+            if (cached.has(parent.GetParent()) && cacheDelay) $.Schedule(cacheDelay, attach);
             else attach();
         }
         return panel;
@@ -125,7 +126,7 @@ test("keyboard mechanism probes retain live generations, verify paused updates a
     const canonical = Q.core.ConfigAdapter.exportToFlat();
     const core = hud.root.addChild(hud.doc.create("Panel", { classes: ["HudCore"] }));
     core.addChild(hud.doc.create("Panel", { id: "gameplay_hud" }));
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_108_keyboard");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_108_keyboard");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(210000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     assert.equal(diag.benchmark.stats.reason, "complete");
@@ -159,7 +160,7 @@ test("keyboard composition waits for delayed native glyph workload before pausin
     modelKeyboardGlyphs(hud, 1.2);
     const core = hud.root.addChild(hud.doc.create("Panel", { classes: ["HudCore"] }));
     core.addChild(hud.doc.create("Panel", { id: "gameplay_hud" }));
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_109_keyboard-composition");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_109_keyboard-composition");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(110000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     assert.equal(diag.benchmark.stats.reason, "complete");
@@ -168,7 +169,7 @@ test("keyboard composition waits for delayed native glyph workload before pausin
     for (const window of markers.filter(row => row.type === "window" && row.conditionId === "keyboard-composition")) {
         const before = packets.get(window.beforeProof).keyboard.observed, after = packets.get(window.afterProof).keyboard.observed;
         assert.equal(before.glyphsReady, true);
-        assert.equal(before.census.selected.payloads, 23);
+        assert.equal(before.census.selected.payloads, 20);
         assert.equal(before.glyphEpoch, after.glyphEpoch);
         assert.equal(before.glyphWorkload, after.glyphWorkload);
     }
@@ -181,7 +182,7 @@ test("keyboard visibility permits native payload retirement while preserving hid
     modelKeyboardGlyphs(hud, 0, true);
     const core = hud.root.addChild(hud.doc.create("Panel", { classes: ["HudCore"] }));
     core.addChild(hud.doc.create("Panel", { id: "gameplay_hud" }));
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_110_keyboard-visibility");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_110_keyboard-visibility");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(110000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     assert.equal(diag.benchmark.stats.reason, "complete");
@@ -190,7 +191,7 @@ test("keyboard visibility permits native payload retirement while preserving hid
     for (const window of markers.filter(row => row.type === "window" && row.conditionId === "keyboard-visibility" && row.side === "B")) {
         const observed = packets.get(window.beforeProof).keyboard.observed;
         assert.equal(observed.rootPresent, true);
-        assert.equal(observed.census.selected.bindings, 23);
+        assert.equal(observed.census.selected.bindings, 20);
         assert.equal(observed.census.selected.payloads, 0);
         assert.equal(observed.stylesReady, true);
     }
@@ -201,7 +202,7 @@ for (const selected of ["benchmark-instrumentation", "whole-config"]) test(`conf
     const { QOL: Q, $ } = hud.sandbox.global;
     const baseline = Q.core.ConfigAdapter.exportToFlat();
     $.FrameTime = () => 1;
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_100_" + selected);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_100_" + selected);
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now());
     assert.equal(Q.core.ConfigInvestigation?.getStatus()?.running, true);
     hud.clock.advanceBy(100000, 1000);
@@ -233,7 +234,7 @@ test("combined contrasts apply each entire partition through App and restore the
         observation.pausePolling = ids => { pauses.push(Array.from(ids)); return pause(ids); };
         return observation;
     };
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_111_whole-config,revert-minimap-keyboard,revert-other-settings");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_111_whole-config,revert-minimap-keyboard,revert-other-settings");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now());
     hud.clock.advanceBy(160000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
@@ -286,7 +287,7 @@ test("Expanded setup hook failure refuses the baseline before any measured windo
     const canonical = Q.core.ConfigAdapter.exportToFlat();
     const manifest = registry.getManifest("ql_compass"), create = manifest.create;
     manifest.create = ctx => ({ ...create(ctx), onSettingsChanged() { throw Error("injected Expanded setup failure"); } });
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_103_benchmark-instrumentation");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_103_benchmark-instrumentation");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(100000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     assert.equal(diag.benchmark?.stats.reason, "setup-error");
@@ -298,9 +299,13 @@ test("Expanded setup hook failure refuses the baseline before any measured windo
 for (const scene of ["scoreboard", "detail"]) test(`native ${scene} evidence stops the configuration scan`, () => {
     const hud = createHud({ inHideout: false }); hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_104_benchmark-instrumentation");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_104_benchmark-instrumentation");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advance(10000);
-    if (scene === "scoreboard") hud.root.addChild(hud.doc.create("Panel", { id: "DamageReportGlobalClassListener", classes: ["gScoreboardOpen"] }));
+    if (scene === "scoreboard") {
+        const core = hud.root.addChild(hud.doc.create("Panel", { classes: ["HudCore"] }));
+        const stats = core.addChild(hud.doc.create("Panel", { id: "StatsAndModsContainer" }));
+        stats.addChild(hud.doc.create("Panel", { id: "DamageReportGlobalClassListener", classes: ["gScoreboardOpen"] }));
+    }
     else hud.root.AddClass("gDetailView");
     hud.clock.advanceBy(100000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
@@ -311,7 +316,7 @@ for (const scene of ["scoreboard", "detail"]) test(`native ${scene} evidence sto
 test("a settings error followed by a successful hook between guards still invalidates the scan", () => {
     const hud = createHud({ inHideout: false }); hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_105_benchmark-instrumentation");
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_105_benchmark-instrumentation");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advance(6100);
     const owner = Q.core.FeatureRegistry.getInstance("ql_compass"), hook = owner.onSettingsChanged;
     owner.onSettingsChanged = () => { throw Error("transient settings failure"); };
@@ -343,7 +348,7 @@ for (const rejectDeletion of [false, true]) test(`keyboard contrasts carry physi
             return panel;
         };
     }
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_106_" + keyboardToggle);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_106_" + keyboardToggle);
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(100000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     if (rejectDeletion) {
@@ -377,7 +382,7 @@ test("keyboard investigation refuses a ready receipt without a generation", () =
         owner.diagnostics.inspect = () => ({ ...inspect(), generation: undefined });
         return owner;
     };
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_107_" + keyboardToggle);
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_107_" + keyboardToggle);
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(100000, 1000);
     const diag = JSON.parse(hud.root.GetAttributeString("QOL_Diag", ""));
     assert.match(diag.benchmark.stats.reason, /keyboard.*not ready/);

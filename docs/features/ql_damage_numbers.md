@@ -13,10 +13,10 @@ reactive while that poll is stopped. Active size/opacity still use native code
 styles: removing that path requires client evidence of native style writers and
 stylesheet priority on live and recycled indicator roles.
 
-Discovery stays inside the current HudCore event-indicator owner. If that
-optional source is absent, only the verified sibling gameplay_hud is inspected;
-missing owners never expand discovery to the whole HUD. Late/replaced sources
-release previous living labels before applying the current presentation.
+Discovery stays inside `HudCore > HudEventIndicatorsPanel`. Missing sources
+retry there. Late/replaced sources release previous living labels before
+applying the current presentation. A presentation tick reads shared event
+ancestry once and rechecks it on the next tick for pooled events.
 
 Size and opacity are edited directly beside the damage modes in the Crosshair
 tab. These indicators follow world/combat events and have no HUD-canvas entry
@@ -37,6 +37,8 @@ former Medium presentation. Scale classes exist only while Fountain is enabled.
 The stylesheet shares identical rules and namespaces its animation names so disabling Fountain
 returns native indicators to their own presentation. Clean and visibility rules
 load afterwards and retain their independent settings.
+While Fountain is enabled, damage and healing events targeting the local player
+are hidden.
 
 Offline tests cover reactive classes, ownership retirement and settings sharing.
 After maintainer compilation/repacking, verify the scale range with gun, spirit, melee,

@@ -1,31 +1,28 @@
-# Third-party materials
+# Third-Party Notices
 
-This document identifies third-party source material. It does not grant rights
-to that material or replace its applicable terms.
+Original QOLLOCK code and assets are licensed under [Apache-2.0](LICENSE). The
+third-party and community materials listed below are not covered by or
+relicensed under QOLLOCK's Apache-2.0 license and retain their respective
+ownership and terms.
 
-## Valve game resources
+## Valve Game Resources
 
-The baseline stylesheets under `panorama/styles/base/` are extracted Deadlock
-Panorama resources. Their original contents belong to Valve and are not original
-QOLLOCK code.
+- `panorama/styles/base/`: baseline stylesheets extracted from Deadlock.
+- `panorama/layout/`: Panorama XML overrides based on Deadlock's native UI.
+  Original game markup belongs to Valve; QOLLOCK's additions and modifications
+  are licensed under Apache-2.0.
 
-The native layout overrides under `panorama/layout/` are derived from Deadlock
-Panorama XML. Their original game markup belongs to Valve. QOLLOCK additions and
-modifications are separate contributions; an override is not wholly Valve-authored
-merely because it contains native markup. Contributor separator comments identify
-mod changes, but are not a complete copyright inventory.
+Nothing in QOLLOCK's license grants rights to Valve's game assets, original
+source resources, or trademarks.
 
-The Apache-2.0 license for original QOLLOCK contributions does not grant rights to
-Valve's underlying resources, game assets or trademarks. Existing third-party
-notices must be preserved.
+## Fonts
 
-## Other bundled materials
+- `panorama/fonts/Mojang-*.ttf`: Minecraft fonts owned by Mojang.
 
-The `Mojang-*.ttf` files under `panorama/fonts/` are Minecraft fonts from Mojang.
+## Community Contributions
 
-The maintainer reports that permission to use contributed materials was obtained
-from their authors. Permission to include material does not replace its original
-terms or automatically relicense it under Apache-2.0. These third-party materials
-are excluded from QOLLOCK's Apache-2.0 grant unless their rights holders separately
-make them available under that license. Preserve their applicable notices and
-the corresponding [credits](README.md#credits).
+Mod features, assets, and announcer recordings from third-party contributors
+(listed in [README.md](README.md#credits) and [NOTICE](NOTICE)) are included
+with permission from their authors. Unless separately licensed under Apache-2.0
+by their authors, they remain under their original terms and attributions must
+be preserved.

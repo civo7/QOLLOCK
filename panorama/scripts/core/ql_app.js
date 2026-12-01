@@ -2,7 +2,7 @@
 // QOLLOCK — core/ql_app.js
 // =============================================================================
 // OWNS:        Application boot sequence: find Hud → load config → boot features.
-//              500ms config polling bridge (HUD ↔ Settings cross-isolate sync).
+//              Event-driven settings bridge, native presentation and diagnostics.
 // DOES NOT OWN: Feature logic, config schema, scheduling, logging, panel access
 // DEPENDS ON:  All core modules (namespace, logger, event_bus, config_store,
 //              scheduler, panel_helpers, feature_registry, config_adapter)
@@ -31,8 +31,8 @@
     let _booted = false;
     let _lastConfigRaw = "";
     let _lastRevision = 0;
-    let _configPollTimer = null;
-    let _configPollGeneration = 0;
+    let _presentationTimer = null;
+    let _sessionGeneration = 0;
     let _enableKeyMap = null;
 
     const _CONFIG_ATTRIBUTE = "Deadlock_Mod_Settings_v1";
@@ -40,7 +40,11 @@
         ? QOL_USER_EDIT_REV_ATTR
         : ((typeof USER_EDIT_REV_ATTR !== "undefined") ? USER_EDIT_REV_ATTR : "QOL_USER_EDIT_REV");
     let _lastDiagForceToken = "";
-    let _diagWriteNextMs = 0;
+    let _bridgeTimer = null;
+    const _pendingBridgeMessages = new Set();
+    let _diagnosticTimer = null;
+    let _previewExpiryTimer = null;
+    let _previewRetryTimer = null;
     let _lastBenchmarkReport = null;
     let _stressBenchmark = null;
     let _benchmarkRequest = null;
@@ -286,7 +290,7 @@
     const _restoreStressBenchmark = (hudPanel, reason) => {
         const stress = _stressBenchmark;
         if (!stress) return;
-        const generation = _configPollGeneration;
+        const generation = _sessionGeneration;
         _stressBenchmark = null;
         if (stress.timer !== null) {
             try { $.CancelScheduled(stress.timer); } catch (_) {}
@@ -309,11 +313,12 @@
                 if (ConfigAdapter && typeof ConfigAdapter.loadFromFlat === "function") {
                     ConfigAdapter.loadFromFlat(saved, _enableKeyMap);
                 }
-                if (_stressBenchmark || generation !== _configPollGeneration) return;
+                if (_stressBenchmark || generation !== _sessionGeneration) return;
                 _syncFeatureEnabledState();
-                if (_stressBenchmark || generation !== _configPollGeneration) return;
+                if (_stressBenchmark || generation !== _sessionGeneration) return;
                 _syncRootClasses(hudPanel, saved);
-                if (_stressBenchmark || generation !== _configPollGeneration) return;
+                if (_booted && !_stressBenchmark && generation === _sessionGeneration && PanelHelpers.isPanelAlive(hudPanel)) _syncPreview(hudPanel);
+                if (_stressBenchmark || generation !== _sessionGeneration) return;
                 const restoredIds = (FeatureRegistry && typeof FeatureRegistry.getEnabledIds === "function")
                     ? FeatureRegistry.getEnabledIds() : [];
                 if (Logger) Logger.logInfo("Benchmark", `Stress benchmark restored (${reason || "normal"}): original user config restored (${restoredIds.length} manifests active)`);
@@ -488,6 +493,7 @@
                 const maxConfig = isStress ? _buildMaximalConfig() : QOL.mergeConfig(savedFlatConfig || QOL.buildDefaultConfig());
                 if (isMinimapScan) maxConfig.MINIMAP_CAMP_NAMES = 1;
                 stress.config = maxConfig;
+                _syncPreview(hudPanel);
 
                 if (globalState) {
                     globalState.lastConfig = maxConfig;
@@ -654,15 +660,13 @@
         }
     };
 
-    const _syncDiagnosticState = (hudPanel, nowMs) => {
+    const _syncDiagnosticState = (hudPanel) => {
         if (!hudPanel) return;
-        let forceSync = false;
         let forceToken = "";
         try {
             forceToken = _readDiagRequest(hudPanel);
             if (forceToken && forceToken !== _lastDiagForceToken) {
                 _lastDiagForceToken = forceToken;
-                forceSync = true;
                 if (Logger) Logger.logInfo("App", `diag force-sync requested, token=${String(forceToken).substring(0, 16)}`);
 
                 if (forceToken.startsWith("state_")) {
@@ -693,114 +697,171 @@
                     if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("cancelled");
                 } else if (forceToken.startsWith("fps_")) _startRequestedBenchmark(hudPanel, forceToken);
 
-                if (forceToken.startsWith("dt_")) {
-                    if (QOL && typeof QOL.dumpTreeSummary === "function") {
-                        try {
-                            QOL.dumpTreeSummary(hudPanel);
-                        } catch (dtErr) {
-                            if (Logger) Logger.logWarn("App", `tree summary failed: ${dtErr.message || dtErr}`);
-                        }
-                    } else if (Logger) {
-                        Logger.logWarn("App", "tree summary requested but QOL.dumpTreeSummary unavailable");
-                    }
-                }
-
                 _writeDiagSnapshot(hudPanel, forceToken);
-                _diagWriteNextMs = nowMs + 5000;
+                _scheduleDiagnosticHeartbeat(hudPanel);
                 return;
             }
         } catch (_) {}
-
-        // Explicit requests publish above; idle gameplay needs no periodic JSON.
-        if (!forceSync) {
-            if (!_stressBenchmark && !_benchmarkRequest) return;
-            if (_diagWriteNextMs && _diagWriteNextMs > nowMs) return;
-            _diagWriteNextMs = nowMs + 5000;
-            _writeDiagSnapshot(hudPanel, "");
-        }
     };
 
-    const _startConfigPolling = (hud) => {
-        if (_configPollTimer !== null) return;
-        const generation = ++_configPollGeneration;
-        let _nextRootClassSyncMs = 0;
+    const _scheduleDiagnosticHeartbeat = (hud) => {
+        if (_diagnosticTimer !== null || (!_stressBenchmark && !_benchmarkRequest)) return;
+        const generation = _sessionGeneration;
+        _diagnosticTimer = $.Schedule(5, () => {
+            if (!_booted || generation !== _sessionGeneration) return;
+            _diagnosticTimer = null;
+            if (!PanelHelpers.isPanelAlive(hud) || (!_stressBenchmark && !_benchmarkRequest)) return;
+            _writeDiagSnapshot(hud, "");
+            _scheduleDiagnosticHeartbeat(hud);
+        });
+    };
 
-        const poll = () => {
-            if (!_booted || generation !== _configPollGeneration) return;
-            _configPollTimer = null;
-            const hudPanel = hud;
-            if (hudPanel && typeof hudPanel.IsValid === "function" && !hudPanel.IsValid()) {
-                shutdown();
-                return;
+    const _syncPreview = (hud, allowRetry = true) => {
+        const preview = QOL.presentation?.preview;
+        if (!preview) return;
+        const canonical = globalThis.State?.lastConfig || QOL.buildDefaultConfig();
+        let rejected = false;
+        const layer = preview.consume(hud, canonical, !!_stressBenchmark);
+        if (layer.changed && !_stressBenchmark) {
+            try {
+                ConfigAdapter.loadFromFlat(layer.config, _enableKeyMap);
+                _syncFeatureEnabledState();
+                _syncRootClasses(hud, layer.config);
+                rejected = !preview.commit(layer);
+            } catch (error) {
+                rejected = true;
+                if (Logger) Logger.logWarn("App", `preview delivery failed: ${error.message || error}`);
             }
-            const nowMs = _nowMs();
-            const best = _readBestConfig(hudPanel);
-            const { raw, rev } = best;
+        }
 
-            let changed = false;
-            if (raw && rev > _lastRevision) {
-                changed = true;
-            } else if (raw && raw !== _lastConfigRaw) {
-                changed = true;
+        if (rejected) {
+            preview.reject(layer);
+            if (allowRetry && _previewRetryTimer === null) {
+                const generation = _sessionGeneration;
+                _previewRetryTimer = $.Schedule(0.05, () => {
+                    if (!_booted || generation !== _sessionGeneration) return;
+                    _previewRetryTimer = null;
+                    if (PanelHelpers.isPanelAlive(hud)) _syncPreview(hud, false);
+                });
             }
+        }
+        const waitMs = preview.expiry(hud) - Date.now();
+        if (_previewExpiryTimer !== null || !_booted || !(waitMs > 0)) return;
+        const generation = _sessionGeneration;
+        _previewExpiryTimer = $.Schedule((waitMs + 1) / 1000, () => {
+            if (!_booted || generation !== _sessionGeneration) return;
+            _previewExpiryTimer = null;
+            if (PanelHelpers.isPanelAlive(hud)) _syncPreview(hud);
+        });
+    };
 
-            if (changed) {
-                if (_stressBenchmark) {
-                    // While stress test is running, do not clobber maximal benchmark config.
-                    // Buffer incoming user config updates so they are cleanly restored at completion.
-                    const newest = (typeof QOL !== "undefined" && QOL.safeParseConfig) ? QOL.safeParseConfig(raw) : null;
-                    if (newest) _stressBenchmark.savedConfig = newest;
-                    _stressBenchmark.savedRevision = rev;
+    const _syncPublishedConfig = (hud) => {
+        const best = _readBestConfig(hud);
+        const { raw, rev } = best;
+        if (raw && (rev > _lastRevision || raw !== _lastConfigRaw)) {
+            if (_stressBenchmark) {
+                // The lease keeps the test config active. Restore only the latest user publication.
+                const newest = QOL.safeParseConfig(raw);
+                if (newest) {
+                    _stressBenchmark.savedConfig = newest;
                     _stressBenchmark.savedRaw = raw;
-                    if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("config changed");
-                } else {
-                    if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("config changed");
-                    _applyConfigUpdate(raw, rev, hudPanel, best.sourcePanel);
-                    _nextRootClassSyncMs = nowMs + 1000;
+                    _stressBenchmark.savedRevision = rev;
                 }
-            } else if (nowMs >= _nextRootClassSyncMs) {
-                _syncRootClasses(hudPanel, _stressBenchmark ? _stressBenchmark.config : undefined);
-                _nextRootClassSyncMs = nowMs + 1000;
+                if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("config changed");
+            } else {
+                if (_benchmarkRequest?.isFpsScan) _benchmarkRequest.handle?.stop("config changed");
+                _applyConfigUpdate(raw, rev, hud, best.sourcePanel);
             }
+        }
+        _syncPreview(hud);
+    };
 
-            // Drafts only affect registered presentation keys. Keep canonical
-            // state/storage separate, and restore it on expiry/exit/conflict.
-            const preview = QOL.presentation?.preview;
-            if (preview) {
-                const canonical = globalThis.State?.lastConfig || QOL.buildDefaultConfig();
-                const layer = preview.consume(hudPanel, canonical, !!_stressBenchmark);
-                if (layer.changed && !_stressBenchmark) {
-                    try {
-                        ConfigAdapter.loadFromFlat(layer.config, _enableKeyMap);
-                        _syncFeatureEnabledState();
-                        _syncRootClasses(hudPanel, layer.config);
-                        if (!preview.commit(layer)) preview.reject(layer);
-                    } catch (e) {
-                        preview.reject(layer);
-                        if (Logger) Logger.logWarn("App", `preview delivery failed: ${e.message || e}`);
-                    }
-                }
-            }
-
-            _syncDiagnosticState(hudPanel, nowMs);
-
-            // A leased editor gesture needs responsive delivery; ordinary HUD
-            // synchronization retains its existing cadence after release/exit.
-            if (_booted && generation === _configPollGeneration) {
-                _configPollTimer = $.Schedule(!_stressBenchmark && QOL.presentation?.preview?.interacting(hudPanel) ? 0.05 : 0.25, poll);
-            }
+    const _startPresentationRefresh = (hud) => {
+        const generation = _sessionGeneration;
+        const refresh = () => {
+            if (!_booted || generation !== _sessionGeneration) return;
+            _presentationTimer = null;
+            if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
+            // Native reload state and late/replaced presentation hosts still need discovery.
+            _syncRootClasses(hud);
+            if (_booted && generation === _sessionGeneration) _presentationTimer = $.Schedule(1, refresh);
         };
-        _configPollTimer = $.Schedule(0.25, poll);
+        _presentationTimer = $.Schedule(1, refresh);
+    };
+
+    const _receiveBridgeMessage = (message) => {
+        if (message !== "QOLLOCK:HUD:config" && message !== "QOLLOCK:HUD:preview" &&
+            message !== "QOLLOCK:HUD:diagnostic") return;
+        _pendingBridgeMessages.add(message);
+        if (_bridgeTimer !== null) return;
+        const generation = _sessionGeneration;
+        const hud = _hudPanel;
+        // Let the publisher finish its UI transaction before applying its state.
+        _bridgeTimer = $.Schedule(0, () => {
+            if (!_booted || generation !== _sessionGeneration) return;
+            _bridgeTimer = null;
+            const pending = new Set(_pendingBridgeMessages);
+            _pendingBridgeMessages.clear();
+            if (!PanelHelpers.isPanelAlive(hud)) return;
+            if (pending.has("QOLLOCK:HUD:config")) _syncPublishedConfig(hud);
+            else if (pending.has("QOLLOCK:HUD:preview")) _syncPreview(hud);
+            if (pending.has("QOLLOCK:HUD:diagnostic")) _syncDiagnosticState(hud);
+        });
     };
 
     let _engineEventsRegistered = false;
+    let _engineEventGeneration = 0;
+    const _engineEventHandles = [];
+
+    const _unregisterEngineEvents = () => {
+        _engineEventGeneration++;
+        _engineEventsRegistered = false;
+        const handles = _engineEventHandles.splice(0, _engineEventHandles.length);
+        if (typeof $.UnregisterForUnhandledEvent === "function") {
+            for (let i = 0; i < handles.length; i++) {
+                const { eventName, handle } = handles[i];
+                if (handle !== null && handle !== undefined) {
+                    try {
+                        $.UnregisterForUnhandledEvent(eventName, handle);
+                    } catch (e) {
+                        const warnMsg = `UnregisterForUnhandledEvent failed for ${eventName}: ${e?.message || e}`;
+                        if (Logger && typeof Logger.logWarn === "function") {
+                            Logger.logWarn("App", warnMsg);
+                        } else if (Logger && typeof Logger.logWarning === "function") {
+                            Logger.logWarning("App", warnMsg);
+                        }
+                        if (typeof $.Msg === "function") {
+                            $.Msg(`[QOLLock] App: ${warnMsg}`);
+                        }
+                    }
+                }
+            }
+        }
+    };
+
     const _registerEngineEvents = () => {
         if (_engineEventsRegistered) return;
         if (typeof $.RegisterForUnhandledEvent !== "function") return;
         _engineEventsRegistered = true;
+        const generation = ++_engineEventGeneration;
+
+        const track = (eventName, handle) => {
+            _engineEventHandles.push({ eventName, handle });
+        };
+        const wrap = (callback) => (...args) => {
+            if (!_booted || generation !== _engineEventGeneration) return;
+            callback(...args);
+        };
 
         try {
-            $.RegisterForUnhandledEvent("CitadelGameStateChanged", () => {
+            const handle = $.RegisterForUnhandledEvent("ClientUI_FireOutput", wrap(_receiveBridgeMessage));
+            track("ClientUI_FireOutput", handle);
+        } catch (error) {
+            if (Logger) Logger.logWarn("App", `settings event unavailable: ${error.message || error}`);
+        }
+
+        try {
+            const handle = $.RegisterForUnhandledEvent("CitadelGameStateChanged", wrap(() => {
                 const hud = _hudPanel || _findHud();
                 if (hud && typeof hud.IsValid === "function" && !hud.IsValid()) {
                     shutdown();
@@ -811,61 +872,77 @@
                     if (typeof PanelCache !== "undefined" && typeof PanelCache.clear === "function") PanelCache.clear();
                     if (QOL?.panelCache && typeof QOL.panelCache.clear === "function") QOL.panelCache.clear();
                 } catch (_) {}
-                if (hud) _syncRootClasses(hud);
+                if (hud) { _syncPublishedConfig(hud); _syncRootClasses(hud); }
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:game_state_changed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelGameStateChanged", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelGameStateChanged event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelUserMsg_ForceShopClosed", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelUserMsg_ForceShopClosed", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_closed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelUserMsg_ForceShopClosed", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelUserMsg_ForceShopClosed event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_opened"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelOpenUpgradeShop", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelOpenUpgradeShop event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelExitUpgradeShop", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelExitUpgradeShop", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:shop_closed"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelExitUpgradeShop", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelExitUpgradeShop event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelScoreboardToggle", () => {
+            const handle = $.RegisterForUnhandledEvent("CitadelScoreboardToggle", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:scoreboard_toggle"); } catch (_) {}
                 }
-            });
+            }));
+            track("CitadelScoreboardToggle", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelScoreboardToggle event not available: ${e?.message || e}`);
         }
 
         try {
-            $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", () => {
+            const handle = $.RegisterForUnhandledEvent("GlobalClassChanged", wrap(className => {
+                if (className === "gDetailView") QOL.core.EventBus.emit("engine:detail_view_changed");
+            }));
+            track("GlobalClassChanged", handle);
+        } catch (e) {
+            if (Logger) Logger.logDebug("App", `GlobalClassChanged event not available: ${e?.message || e}`);
+        }
+
+        try {
+            const handle = $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", wrap(() => {
                 if (QOL?.core?.EventBus) {
                     try { QOL.core.EventBus.emit("engine:escape_menu_toggled"); } catch (_) {}
                 }
-            });
+                if (PanelHelpers.isPanelAlive(_hudPanel)) _syncPublishedConfig(_hudPanel);
+            }));
+            track("CitadelToggleEscapeMenu", handle);
         } catch (e) {
             if (Logger) Logger.logDebug("App", `CitadelToggleEscapeMenu event not available: ${e?.message || e}`);
         }
@@ -883,15 +960,16 @@
             }
         }
 
-        _registerEngineEvents();
-
         $.Msg(`[QOLLock] App: booting QOLLock v${QOL.VERSION || "?.?.?"} (build ${QOL.BUILD || "?"})`);
 
         const hud = _findHud();
         if (!hud) {
+            _unregisterEngineEvents();
             $.Msg("[QOLLock] App: Hud panel not found — cannot boot.");
             return false;
         }
+
+        _registerEngineEvents();
 
         _enableKeyMap = _buildEnableKeyMap();
 
@@ -924,8 +1002,8 @@
 
         _syncRootClasses(hud, flatConfig);
         _writeDiagSnapshot(hud, "");
-        _startConfigPolling(hud);
         _booted = true;
+        _startPresentationRefresh(hud);
 
         if (FeatureRegistry) {
             const ids = FeatureRegistry.getRegisteredIds();
@@ -940,19 +1018,22 @@
         return true;
     };
 
-    const _stopConfigPolling = () => {
-        _configPollGeneration++;
-        const timer = _configPollTimer;
-        _configPollTimer = null;
-        if (timer !== null) {
+    const _stopSessionTimers = () => {
+        _sessionGeneration++;
+        const timers = [_presentationTimer, _previewExpiryTimer, _previewRetryTimer, _diagnosticTimer, _bridgeTimer];
+        _presentationTimer = _previewExpiryTimer = _previewRetryTimer = _diagnosticTimer = _bridgeTimer = null;
+        _pendingBridgeMessages.clear();
+        for (const timer of timers) {
+            if (timer === null) continue;
             try { $.CancelScheduled(timer); } catch (_) { /* generation retires failed cancellation */ }
         }
     };
 
     const shutdown = () => {
+        _unregisterEngineEvents();
         if (!_booted) return;
         const hud = _hudPanel;
-        _stopConfigPolling();
+        _stopSessionTimers();
         _booted = false;
         _stopBenchmarkRequest();
         if (_stressBenchmark) {
@@ -966,7 +1047,7 @@
         if (ConfigStore && PanelHelpers.isPanelAlive(hud) && typeof hud.SetAttributeString === "function") {
             try {
                 // Teardown owns only its captured HUD and must preserve settings
-                // published since its last poll, including on the same panel.
+                // published since its last delivery, including on the same panel.
                 const best = _readBestConfig(hud);
                 if (best.rev <= _lastRevision && (!best.raw || best.raw === _lastConfigRaw)) {
                     const flatExport = ConfigAdapter ? ConfigAdapter.exportToFlat() : {};

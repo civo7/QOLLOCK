@@ -40,19 +40,29 @@ test('gameplay visibility rebinds replaced native panels and retries a missing H
 });
 
 test('scoreboard reads native listener state and follows listener replacement',()=>{
- const {Q,root,doc}=setup();let listener=doc.create('Panel',{id:'minimap_persp'});root.addChild(listener);
+ const {Q,root,doc}=setup();
+ const core=root.addChild(doc.create('Panel',{classes:['HudCore']}));
+ const stats=core.addChild(doc.create('Panel',{id:'StatsAndModsContainer'}));
+ const gameplay=core.addChild(doc.create('Panel',{id:'gameplay_hud'}));
+ const clamp=gameplay.addChild(doc.create('Panel',{classes:['clamp_width']}));
+ let listener=clamp.addChild(doc.create('Panel',{id:'minimap_persp'}));
  listener.SetHasClass('gScoreboardOpen',true);
  assert.equal(Q.core.hud.isScoreboardOpen(root),true);
  listener.SetHasClass('gScoreboardOpen',false);assert.equal(Q.core.hud.isScoreboardOpen(root),false);
  const other=doc.create('Panel',{id:'Detached'});listener.SetParent(other);
- listener=doc.create('Panel',{id:'minimap_persp'});root.addChild(listener);listener.SetHasClass('gScoreboardOpen',true);
+ listener=clamp.addChild(doc.create('Panel',{id:'minimap_persp'}));listener.SetHasClass('gScoreboardOpen',true);
  assert.equal(Q.core.hud.isScoreboardOpen(root),true);
- let stable=doc.create('Panel',{id:'DamageReportGlobalClassListener'});root.addChild(stable);
+ let stable=stats.addChild(doc.create('Panel',{id:'DamageReportGlobalClassListener'}));
  assert.equal(Q.core.hud.isScoreboardOpen(root,listener),false,'stationary listener overrides a stale minimap class');
  stable.SetHasClass('gScoreboardOpen',true);listener.SetHasClass('gScoreboardOpen',false);
  assert.equal(Q.core.hud.isScoreboardOpen(root,listener),true,'stationary listener tracks Tab after minimap class loss');
- stable.SetParent(other);stable=doc.create('Panel',{id:'DamageReportGlobalClassListener'});root.addChild(stable);
+ stable.SetParent(other);stable=stats.addChild(doc.create('Panel',{id:'DamageReportGlobalClassListener'}));
  assert.equal(Q.core.hud.isScoreboardOpen(root),false,'replaced stationary listener is resolved again');
+ stable.AddClass('gScoreboardOpen');assert.equal(Q.core.hud.isScoreboardOpen(root),true);
+ stats.SetParent(other);
+ const currentStats=core.addChild(doc.create('Panel',{id:'StatsAndModsContainer'}));
+ currentStats.addChild(doc.create('Panel',{id:'DamageReportGlobalClassListener'}));
+ assert.equal(Q.core.hud.isScoreboardOpen(root),false,'the stably attached listener only counts under the current HudCore');
 });
 
 test('HUD life evidence stays unknown for ambiguous, spectator and replay states',()=>{

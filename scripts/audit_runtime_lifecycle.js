@@ -16,6 +16,7 @@ function measure(env, name, ms = 5000) {
     counters.reset();
     env.probe.resetWindow();
     if (env.resetImages) env.resetImages();
+    const firedBefore = env.clock.stats.fired;
     counters.enabled = true;
     try { env.clock.advance(ms); }
     finally { counters.enabled = false; }
@@ -23,6 +24,7 @@ function measure(env, name, ms = 5000) {
     const schedules = env.probe.snapshot();
     return { name, seconds: ms / 1000, pending: schedules.reduce((n, r) => n + r.pending, 0),
         fired: schedules.reduce((n, r) => n + r.fired, 0), schedules,
+        clockPending: env.clock.pendingCount(), clockFired: env.clock.stats.fired - firedBefore,
         operations: operations.total, topMisses: operations.misses.slice(0, 5),
         images: env.readImages ? env.readImages() : null };
 }
@@ -32,6 +34,7 @@ function errors(env) {
         ...env.sandbox.loadErrors.map(e => `load: ${e.error.message}`),
         ...env.clock.errors.map(e => `schedule: ${e.error.message}`),
         ...env.sandbox.doc.eventErrors.map(e => `event: ${e.error.message}`),
+        ...env.sandbox.unsupportedCalls.map(e => `unsupported simulator operation: ${e.operation}`),
         ...env.sandbox.messages.filter(line => /\[ERROR\]|Error in|auto-disabled/i.test(line))
     ];
 }
@@ -59,10 +62,15 @@ function quickbuyEnvironment(active, source) {
         icon.AddClass("isWeapon");
         $.CreatePanel("Image", icon, "ModIconImage").SetAttributeString("src", `audit_${i}`);
     }
+    const previews = $.CreatePanel("Panel", context, "QuickbuyUpcomingPreviewContainer");
     for (let i = 2; i <= 5; i++) {
-        const preview = $.CreatePanel("Panel", context, `QuickbuyUpcomingPreview${i}`);
-        $.CreatePanel("Label", preview, `QuickbuyUpcomingPreview${i}SoulsNeededLabel`);
-        const entry = $.CreatePanel("Panel", preview, `QuickbuyPreview${i}Entry`);
+        const preview = $.CreatePanel("Panel", previews, `QuickbuyUpcomingPreview${i}`);
+        const gold = $.CreatePanel("Panel", preview, "");
+        gold.AddClass("QuickbuyUpcomingPreviewSoulsNeeded");
+        $.CreatePanel("Label", gold, `QuickbuyUpcomingPreview${i}SoulsNeededLabel`).text = "0";
+        const mini = $.CreatePanel("Panel", preview, "");
+        mini.AddClass("QuickbuyUpcomingMini");
+        const entry = $.CreatePanel("Panel", mini, `QuickbuyPreview${i}Entry`);
         const icon = $.CreatePanel("Panel", entry, "ModIcon");
         const image = $.CreatePanel("Image", icon, "ModIconImage");
         let previous = "";
@@ -132,6 +140,7 @@ function auditHud(cycles = 3) {
     }
     const enabled = Q.core.FeatureRegistry.getEnabledIds();
     const failures = errors(env);
+    if (env.wrapperErrors.count) failures.push(`${env.wrapperErrors.count} attributed callback failures including warm-up`);
     // HUD counts have legitimate delayed work. Report growth for investigation,
     // without asserting a universal one-loop-per-feature rule.
     return { context: "hud-defaults-captured-tree", enabled, phases, failures };
@@ -149,7 +158,7 @@ function main(args) {
     }
     if (!Number.isInteger(cycles) || cycles < 1 || cycles > 10) throw new Error("--cycles must be 1..10");
     const source = ref ? execFileSync("git", ["show", `${ref}:${QUICKBUY}`], { cwd: ROOT, encoding: "utf8" }) : undefined;
-    const report = { scope: "Modelled JS lifecycle and operation counts; no native timing, FPS or proof of actual hideout panel retention.",
+    const report = { scope: "Modeled JS lifecycle and operation counts. Probe totals cover explicit $.Schedule calls. Clock totals also include simulator-internal callbacks.",
         quickbuySource: ref || "working-tree", cycles,
         results: [auditQuickbuy({ cycles, source }), auditQuickbuy({ cycles, active: false, source }), auditHud(cycles)] };
     if (json) console.log(JSON.stringify(report, null, 2));
@@ -158,7 +167,7 @@ function main(args) {
         for (const result of report.results) {
             console.log(`\n${result.context}`);
             for (const p of result.phases) {
-                console.log(`${p.name}: pending=${p.pending}, fired/${p.seconds}s=${p.fired}, nodes=${p.operations.traverseNodes}, changed classes=${p.operations.classWritesChanged}, changed text=${p.operations.textWritesChanged}, images=${p.images ? `${p.images.changed}/${p.images.calls} changed/calls` : "unmeasured"}`);
+                console.log(`${p.name}: pending=${p.pending}, fired/${p.seconds}s=${p.fired}, clock pending=${p.clockPending}, clock fired/${p.seconds}s=${p.clockFired}, nodes=${p.operations.traverseNodes + p.operations.classTraverseNodes}, changed classes=${p.operations.classWritesChanged}, changed text=${p.operations.textWritesChanged}, images=${p.images ? `${p.images.changed}/${p.images.calls} changed/calls` : "unmeasured"}`);
             }
             for (const failure of new Set(result.failures)) console.log(`FAIL: ${failure}`);
         }

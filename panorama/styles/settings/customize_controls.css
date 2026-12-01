@@ -1,0 +1,230 @@
+/* Settings customize controls. */
+
+.QOLCustomizeEntry
+{
+	margin-left: 8px;
+	vertical-align: center;
+}
+
+.QOLCustomizeOverlay .HorizontalSlider
+{
+	width: 100%;
+	vertical-align: center;
+	overflow: noclip;
+}
+
+.QOLCustomizeOverlay .HorizontalSlider .SliderThumb
+{
+	background-color: #fff;
+	border: 1px solid #66cc99;
+	border-radius: 50%;
+	transition-property: box-shadow, transform, background-color;
+	transition-duration: 0.16s;
+}
+
+.QOLCustomizeOverlay .HorizontalSlider:active .SliderThumb
+{
+	background-color: #66cc99;
+	transform: scale3d(1.12, 1.12, 1.0);
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn
+{
+	margin-left: 0px;
+	background-color: none;
+	border: 0px;
+	border-radius: 0px;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton
+{
+	background-repeat: no-repeat;
+	background-position: center;
+	background-image: none;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	box-shadow: none;
+	transition-property: brightness;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-in-out;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton:active
+{
+	border: 0px solid transparent;
+	brightness: 1.15;
+	transform: scale3d(0.98, 0.98, 1.0);
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn #handle
+{
+	transition-property: transform;
+	transition-duration: 0.1s;
+	transition-timing-function: ease-out;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOff #handle
+{
+	width: 20px;
+	margin-left: 0px;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: 20px 20px;
+	background-image: url("s2r://panorama/images/buttons/switch_handle_off.vsvg");
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOn #handle
+{
+	width: 20px;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: 20px 20px;
+	background-image: url("s2r://panorama/images/buttons/switch_handle_on.vsvg");
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn:hover .SwitchButton
+{
+	brightness: 1.08;
+}
+
+#QOLCustomize_HEALTHBAR_TYPEDropDownMenu,
+#QOLCustomize_KEYBOARD_OVERLAY_THEMEDropDownMenu,
+#QOLCustomize_KEYBOARD_OVERLAY_LAYOUTDropDownMenu,
+#QOLCustomize_AMMO_CURRENT_FONT_STYLEDropDownMenu,
+#QOLCustomize_AMMO_TOTAL_FONT_STYLEDropDownMenu
+{
+	width: 320px;
+	min-width: 320px;
+	max-width: 320px;
+	background-image: none;
+	background-color: #181716;
+	opacity: 0.0;
+	transform: translateY(0px);
+	transition-property: none;
+	transition-duration: 0.0s;
+	transition-timing-function: linear;
+	box-shadow: fill rgba(0, 0, 0, 0.55) 0px 6px 22px 0px;
+	border-radius: 6px;
+}
+
+#QOLCustomize_HEALTHBAR_TYPEDropDownMenu.DropDownMenuVisible,
+#QOLCustomize_KEYBOARD_OVERLAY_THEMEDropDownMenu.DropDownMenuVisible,
+#QOLCustomize_KEYBOARD_OVERLAY_LAYOUTDropDownMenu.DropDownMenuVisible,
+#QOLCustomize_AMMO_CURRENT_FONT_STYLEDropDownMenu.DropDownMenuVisible,
+#QOLCustomize_AMMO_TOTAL_FONT_STYLEDropDownMenu.DropDownMenuVisible
+{
+	opacity: 1.0;
+	transform: translateY(0px);
+	transition-property: none;
+	transition-duration: 0.0s;
+}
+
+DropDownMenu .QOLCustomizeDropDownItem
+{
+	width: 100%;
+	padding: 7px 12px;
+	color: #a39c8e;
+	font-size: 12px;
+	letter-spacing: 0.7px;
+	font-weight: medium;
+	text-transform: uppercase;
+	background-image: none;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(35, 38, 39, 0.38) ), to( rgba(23, 24, 24, 0.38) ) );
+	transition-property: background-color, color, text-shadow, brightness;
+	transition-duration: 0.10s;
+	transition-timing-function: ease-in-out;
+	brightness: 1.0;
+}
+
+DropDownMenu .QOLCustomizeDropDownItem:hover
+{
+	background-image: none;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	color: white;
+	text-shadow: 0px 0px 4px rgba(95, 230, 162, 0.36);
+	brightness: 1.08;
+}
+
+DropDownMenu .QOLCustomizeDropDownItem:active
+{
+	background-image: none;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #79d7ab ), to( #56b486 ) );
+	color: #0f1512;
+	text-shadow: none;
+	brightness: 1.0;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn:hover .SwitchButton
+{
+	border: 1px solid rgba(136, 224, 170, 0.18);
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOn .SwitchButton
+{
+	border: 1px solid rgba(120, 219, 161, 0.34);
+}
+
+.QOLCustomizeOverlay .ModalTitle,
+.QOLCustomizeLaunch > .ModalTitle
+{
+	text-shadow: none;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn
+{
+	flow-children: right;
+	vertical-align: center;
+	width: 40px;
+	height: 20px;
+	overflow: noclip;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn .SwitchButton
+{
+	vertical-align: center;
+	flow-children: right;
+	border: 0px solid transparent;
+	border-radius: 999px;
+	width: 40px;
+	height: 20px;
+	background-size: 40px 20px;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn #handle
+{
+	margin-top: 2px;
+	margin-left: 3px;
+	width: 20px;
+	height: 20px;
+	background-size: 20px 20px;
+	margin: 0px;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOff #handle
+{
+	height: 20px;
+	vertical-align: center;
+	transform: translateX(0px);
+	img-shadow: none;
+}
+
+.QOLCustomizeOverlay .SettingToggleBtn.ToggleOn #handle
+{
+	height: 20px;
+	vertical-align: center;
+	transform: translateX(20px);
+	img-shadow: none;
+}
+
+.QOLCustomizeOverlay .HorizontalSlider .SliderThumb
+{
+	vertical-align: center;
+	width: 8px;
+	height: 8px;
+	box-shadow: none;
+}
+
+.QOLCustomizeOverlay .HorizontalSlider:hover .SliderThumb,
+.QOLCustomizeOverlay .HorizontalSlider:active .SliderThumb
+{
+	box-shadow: none;
+}

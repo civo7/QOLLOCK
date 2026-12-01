@@ -14,34 +14,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    const EXPORT_TOKEN_REGEX = /\[QOL-([0-9]+-[0-9]+-[0-9]+)(-C)?\]:?([A-Za-z0-9_-]+)/i;
-
-    const NORMALIZERS = [
-        "NormalizeNeutralCampFlags",
-        "NormalizeItemCooldownModeConfig",
-        "NormalizeAmmoScaleConfig",
-        "NormalizeVoiceTypeConfig",
-        "NormalizeHealthbarTypeConfig",
-        "NormalizeColorWarningConfig",
-        "NormalizeEnemyColorWarningConfig",
-        "NormalizeAllyColorWarningConfig",
-        "NormalizeTopbarEnemyHpWarningConfig",
-        "NormalizeTopbarAllyHpWarningConfig",
-        "NormalizeShopItemNotificationsConfig",
-        "NormalizeQuickbuyDependencyConfig",
-        "NormalizeCompassSpeedSchemaMigration",
-        "NormalizeLanguageSchemaMigration",
-        "NormalizeDefaultHeroConfig",
-        "NormalizeConfig",
-    ];
-
-    const runNormalizers = (target, refData, schemaVersion) => {
-        for (const fnName of NORMALIZERS) {
-            if (typeof globalThis[fnName] === "function") {
-                globalThis[fnName](target, refData, schemaVersion);
-            }
-        }
-    };
+    const EXPORT_TOKEN_REGEX = /\[QOL-([0-9]+-[0-9]+-[0-9]+)(-C)?\](:?)([A-Za-z0-9_-]+)/i;
 
     const isAlive = Q.core.panel.isAlive;
 
@@ -120,57 +93,8 @@
         return out;
     };
 
-    const preserveUiOnlySettings = (targetConfig) => {
-        if (!targetConfig || typeof targetConfig !== "object") return targetConfig;
-        const modConfig = globalThis.MOD_CONFIG || {};
-        if (Object.prototype.hasOwnProperty.call(modConfig, "DRAG_ENABLED")) {
-            targetConfig.DRAG_ENABLED = modConfig.DRAG_ENABLED;
-        }
-        if (Object.prototype.hasOwnProperty.call(modConfig, "AUTO_SAVE_CHANGES")) {
-            targetConfig.AUTO_SAVE_CHANGES = modConfig.AUTO_SAVE_CHANGES;
-        }
-        if (Object.prototype.hasOwnProperty.call(modConfig, "ENABLE_UPDATE_CHECKER")) {
-            targetConfig.ENABLE_UPDATE_CHECKER = modConfig.ENABLE_UPDATE_CHECKER;
-        }
-        return targetConfig;
-    };
-
-    const buildCandidateConfigFromParsed = (parsed, schemaVersion, baseConfig) => {
-        const diagnostics = {
-            appliedKeys: 0,
-            unknownKeys: 0,
-            clampedKeys: 0,
-        };
-        const candidateConfig = cloneConfigSnapshot(baseConfig || globalThis.MOD_CONFIG);
-        if (!parsed || typeof parsed !== "object") {
-            return { candidateConfig, diagnostics };
-        }
-
-        const fieldMap = Q.persistence?.buildSchemaFieldMap
-            ? Q.persistence.buildSchemaFieldMap(schemaVersion)
-            : {};
-
-        for (const key of Object.keys(parsed)) {
-            if (!Object.prototype.hasOwnProperty.call(candidateConfig, key)) {
-                diagnostics.unknownKeys++;
-                continue;
-            }
-            let nextValue = parsed[key];
-            const field = fieldMap[key] || null;
-            if (field && typeof nextValue === "number" && Q.persistence?.clampToSchemaField) {
-                const clampResult = Q.persistence.clampToSchemaField(nextValue, field);
-                nextValue = clampResult.value;
-                if (clampResult.changed) diagnostics.clampedKeys++;
-            }
-            candidateConfig[key] = nextValue;
-            diagnostics.appliedKeys++;
-        }
-
-        const ver = schemaVersion || globalThis.QOL_SCHEMA_SEMVER;
-        runNormalizers(candidateConfig, parsed, ver);
-
-        return { candidateConfig, diagnostics };
-    };
+    const preserveUiOnlySettings = Q.persistence.preserveUiOnlySettings;
+    const buildCandidateConfigFromParsed = Q.persistence.buildImportCandidate;
 
     const formatConfigKeyForDiff = (key) => {
         const raw = String(key || "");
@@ -502,23 +426,17 @@
         const tokenMatch = normalized.match(EXPORT_TOKEN_REGEX);
         if (!tokenMatch) return result;
 
-        const schemaSemver = String(tokenMatch[1] || "").replace(/-/g, ".");
-        if (!schemaSemver) {
-            return result;
-        }
-
-        const isSettingsCode = !!tokenMatch[2];
-        const encodedPayload = String(tokenMatch[3] || "");
-        if (!encodedPayload) return result;
+        const [token, version, legacyCodeMarker, separator, encodedPayload] = tokenMatch;
+        const schemaSemver = version.replace(/-/g, ".");
 
         try {
             const payload = Q.persistence.fromBase64Url(encodedPayload);
-            if (isSettingsCode && (!Q.settingsCode?.isPayload(payload) ||
-                !/^\[QOL-[0-9]+-[0-9]+-[0-9]+-C\]:[A-Za-z0-9_-]+$/i.test(normalized) ||
+            const isSettingsCode = Q.settingsCode?.isPayload(payload);
+            if (legacyCodeMarker && !isSettingsCode) return result;
+            if (isSettingsCode && (!separator || token !== normalized ||
                 Q.persistence.toBase64Url(payload) !== encodedPayload)) return result;
-            if (!isSettingsCode && Q.settingsCode?.isPayload(payload)) return result;
             result.parsedConfig = Q.persistence.deserializeSettings(payload, schemaSemver);
-            result.source = payload.charAt(0) === "{" ? "json" : Q.settingsCode?.isPayload(payload) ? "settingsCode" : "legacyCompact";
+            result.source = isSettingsCode ? "settingsCode" : payload.charAt(0) === "{" ? "json" : "legacyCompact";
             result.schemaVersion = isSettingsCode ? globalThis.QOL_SCHEMA_SEMVER : schemaSemver;
         } catch (error) {
             result.requiresUpdate = error.code === "unsupported-settings-code";
@@ -532,7 +450,6 @@
                 result.schemaVersion || globalThis.QOL_SCHEMA_SEMVER,
                 defConfig
             );
-            preserveUiOnlySettings(preview.candidateConfig);
             result.candidateConfig = preview.candidateConfig;
             result.appliedKeys = preview.diagnostics.appliedKeys;
             result.unknownKeys = preview.diagnostics.unknownKeys;

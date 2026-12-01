@@ -7,8 +7,9 @@ Gameplay section headers also expose Customize for their declared surface. These
 entries call the same editor with `start(onStop, {elementId})`. A scoped session
 creates only that element's frame and inspector and hides the full catalog.
 Ammo opens its family frame plus Current and Max Ammo, with a catalog limited
-to those three selections. Its
-key whitelist rejects edits and resets belonging to other elements. Unknown IDs
+to those three selections.
+Shop opens MainPanel, Shop Stats and Recent Purchases as independent selections.
+The session key whitelist rejects edits and resets belonging to other elements. Unknown IDs
 fail before opening or changing HUD state.
 AP and Active Items have no empty standalone subsection in the ordinary HUD
 settings. They remain separate selections in the full Customize catalog.
@@ -65,28 +66,51 @@ import-only; new clipboard exports use [lossless settings codes](../core/setting
 while storage keeps the JSON envelope. The catalog includes native
 HUD families, overlays, map/shop states and additions in other script contexts.
 
-The shop surface uses `Shop/MainPanel`. Shop Stats and Recent Purchases have
-independent controls on their own containers in `Shop/NavPanel`. Properties exposes
-the feature's existing content modes, filters and notification lifetime/count
+The shop surface uses `Shop/MainPanel`, while recent purchases use the sibling
+`Shop/NavPanel/RecentPurchasesPanel` from the native shop layout.
+The native shop stylesheet gives MainPanel, Shop Stats and Recent Purchases
+independent docking outside their parents' flow at every setting, including
+defaults. The shared Shop and NavPanel clipping policy and aspect-ratio sizing
+are fixed across edits. Showing purchases does not widen NavPanel. X/Y and
+scale apply to the selected panel and leave the simplified/training margins
+and the purchase list's scrolling clip in place.
+Shop Stats measures the three native stat components under `NavPanel/TestPanel`,
+excluding the owner's empty full-height space. Its offsets, scale and opacity
+remain independent of MainPanel and purchases, with code overrides released on
+reset, disable and replacement. Recent Purchases starts along the left HUD edge
+above the compact player stats. During a leased shop edit in hideout, its ordinary
+owner applies geometry and filters without delivering purchase notifications;
+withdrawing the lease restores the ordinary hideout gate.
+Shop and Recent Purchases selections show an owned example list even when no
+items have been purchased. Its rows and icons stay outside native history and
+retire on selection withdrawal, owner replacement or exit.
+Properties exposes the feature's existing content modes, filters and notification lifetime/count
 alongside appearance and visibility. Quick Buy has a scoped action in Shop as well
 as a shortcut in Customize. Its frame measures the compact HUD contents, including
 enhanced prices and upcoming items. Runtime moves and scales the native Quick Buy
 root in gameplay so its bounds travel with its contents. Opening the shop releases
 that geometry; closing it reapplies the HUD placement through the verified shop
-events, with ordinary discovery as recovery. Quick Buy in Shop positions and
-scales the queue and summary together and adjusts their opacity. Gameplay
-Quick Buy geometry releases ancestor clipping on
+events, with ordinary discovery as recovery. **Quick Buy in Shop** has its own
+position, scale and opacity for the queue and summary together; defaults keep
+their native docking and scrolling. Customized HUD geometry releases ancestor clipping on
 LowerLeft and StatsAndModsContainer through the shared root-class projector.
 Reset or disabling its presentation owner restores native ancestor clipping.
-Minimap Location Text has independent offsets, scale and a
-visibility switch. Its native district gate, rotation and content remain intact.
+Customized inventory and souls geometry releases overflow in the same
+LowerLeft/StatsAndMods owners. For inventory, this extends through the native
+slot columns so the last column can cross the centered 21:9 clamp. Individual
+icons and cooldowns retain their native clipping. Reset and owner disable
+restore native overflow.
+Minimap Location Text has independent offsets, scale, rotation and a
+visibility switch. At the default angle the native stylesheet supplies the
+rotation. An explicit angle sets the label orientation in screen coordinates.
+The label keeps the native district visibility gate and content.
 Base minimap exposes its overall
 opacity and the Minimalist switch; its background opacity appears only while
 that draft mode is enabled, including after history changes.
 
 Minimap objective timers are available in ordinary settings and Base Minimap's
-Content section. Mid Boss, the ordinary buff plate and each bridge plate also
-have independent Customize selections for offsets, scale and opacity. Their
+Content section. Mid Boss and the ordinary buff plate also have independent
+Customize selections for offsets, scale and opacity. Their
 geometry remains relative to the minimap viewport; positive vertical offsets
 move plates upward. Offsets use x/y over fixed docking insets, so distant
 placement cannot consume the plates' layout space. Customized timers can extend
@@ -94,11 +118,10 @@ beyond the minimap through scoped overflow classes; the native map renderer
 retains its clip. Reset, disable and owner replacement release those classes.
 The timer owner applies drafts through its ordinary settings
 hook and retains ownership of content, mode-dependent placement and visibility.
-Map References exposes marker size, route size and layer
-opacity while map-relative coordinates stay attached to the native renderer.
-Camp name controls are absent from the ordinary Minimap tab. Crates and routes
-follow their toggles throughout the match; retired minute-window values in older
-configs no longer suppress them.
+With a free cursor, click a visible minimap timer outside Customize to send its
+time to team chat. The click leaves an open chat or existing draft alone.
+Map References exposes marker size and layer opacity while map-relative coordinates stay attached to the native renderer.
+Camp name controls are absent from the ordinary Minimap tab. Crates follow their toggles throughout the match.
 Inspector panel descriptions are omitted for every selection.
 
 The settings-only modules in `ui/customize/` separate the session, measured geometry,
@@ -215,9 +238,23 @@ and do not enlarge the compact block's hit box. The coexisting legacy owner is
 selected only when its content has layout; otherwise the active owner is used by
 both editor and gameplay manifest. Stamina frames measure the native foreground
 pips rather than an unrelated ability-charge widget.
-The stamina runtime first resolves the same named dash owner as the editor.
+The stamina runtime and editor resolve the same named dash owner through direct
+HUD breadcrumbs. Overall scale, offsets and opacity belong to that outer owner,
+so its native bounds follow its contents; the inner charges container retains
+native anticipation opacity and owns relative rotation. The native charge panels
+and their radial clips stay under their original parents.
+Tint owns one continuous wash on the charges container rather than code border
+geometry or state-dependent per-pip writes. Existing and newly created pips
+inherit it during spending, recharge and dash-jump/roll-jump feedback. Native
+visibility, radial clips and animation timing remain intact under that wash.
+The native charges style chain supplies a white drained-arc base only while its
+owner is tinted. Unchanged colors produce no style writes; owner replacement or
+a native overwrite can require reapplication through the existing lifecycle.
 Resetting rotation/color releases the owned native style overrides, matching
 initial default startup instead of leaving a forced transform or wash behind.
+Returning rotation to zero neutralizes the code transform before clearing it;
+an existing native code transform is restored instead. This uses the shared
+style owner's retirement path without leaving a permanent identity override.
 
 The editor suppresses hero-testing controls and the native party/friends container
 while active. The session class releases both visibility overrides on exit.
@@ -286,6 +323,8 @@ the editor and ordinary gameplay controls. Visibility controls distinguish hidin
 enabling custom layout or a magazine indicator.
 Range feedback localizes the complete `Use a number from {min} to {max}.`
 source key before substituting the displayed numeric limits.
+Coordinate fields show inline feedback only for invalid input. Malformed text
+prompts for a number, and out-of-range numbers show the accepted limits.
 
 Stamina Rotation displays an additional angle from the current native layout:
 zero leaves the native transform unchanged. `ql_customize_data.js` owns the
@@ -312,6 +351,12 @@ Compact stats scale the content block rather than its full-screen wrapper.
 Souls frames include the level and currency groups scaled by their shared native
 owner, without its empty width reserve. A conditional current-souls row does not
 define the overall frame.
+Editor frames describe visible content, not the full native placement rectangle.
+Souls placement wrappers pass pointer input through their empty space while
+retaining native currency and level tooltips. Display-only AP, health readouts,
+Minecraft decorations, minimap text and QOLLOCK top-bar timers also pass input
+through their descendants; health/status controls and native stats retain their
+interactions.
 Frame geometry uses actual native layout measurements, including stamina pip
 unions, without multiplying them again by the configured scale.
 A panel replacement or hidden owner cancels an active move/resize gesture.
@@ -410,7 +455,7 @@ one active owner cannot remove the overflow needed by the other. This is a
 source-level clipping fix, not proof that native engine culling is absent.
 Confirm distant offsets, normal gun and Tokamak layouts in the client.
 
-Feature-created Reload, Zip Boost, Active Stats, Combat Status, Compass/Speed
+Feature-created Reload, Zip Boost, Active Stats, Compass/Speed
 and unsecured overlays apply offsets through x/y over their fixed baseline.
 Offset changes no longer enlarge their margins and consume layout space.
 Better Unsecured retains its stored down-positive default-relative adapter;
@@ -422,10 +467,11 @@ Check saved nonzero positions against the previous build: Panorama placement
 can differ between margin offsets and x/y, and offline geometry is insufficient
 to establish pixel-for-pixel native equivalence.
 
-The additional opacity controls are owned by `ql_presentation_scale` using its
-existing poll. At the default they own no native opacity override and skip
-surface discovery; reset/disable releases attempted styles, including rejected
-clears through the shared native-style owner. Ammo opacity reaches its digits
+Opacity belongs to the surface's rendering owner when it also applies state
+suppression. `ql_presentation_scale` retains independent scale and opacity
+controls on the remaining surfaces; its default controls skip discovery.
+Reset/disable releases attempted styles, including rejected clears through the
+shared native-style owner. Ammo opacity reaches its digits
 and available sibling rings; Current/Max inherit it once. Player Stats opacity
 applies to the compact block, preserving conditional hiding on the outer owner.
 These controls never set visibility or replace a feature's content. Custom
@@ -498,7 +544,8 @@ and an observed shop that closes natively is not reopened by cleanup. Commands a
 never transferred to a replacement HUD. Quick Buy edits compact gameplay HUD
 content, so selecting, dragging or resizing it does not open the shop. Switching
 from a session-opened Shop selection to Quick Buy closes that owned shop first;
-an already-open shop remains untouched. Native command execution and ESC/shop
+an already-open shop remains untouched. Quick Buy in Shop follows the shop
+preview lifecycle. Native command execution and ESC/shop
 coexistence require client verification after repack.
 
 `core/ql_customize_preview.js` carries a leased draft through HUD attributes.
@@ -511,6 +558,8 @@ undo history. Runtime owners may keep a representative sample while selected:
 purchase notifications use the production purchase-row tree in their central
 or per-hero container; Reload uses its owned countdown label; Basic/Advanced
 item cooldowns use owned sample content under their actual geometry owner.
+Team Average Rank uses local badge images on its scoreboard panel while the
+enabled surface is selected, including when the Show Player Ranks master is off.
 Active Stats retains its ordinary rows across the Escape/scoreboard gate and
 uses a neutral row when empty; Unsecured Souls retains an owned sample when
 there is no native amount. Keyboard retains its real binding panels across the
@@ -522,7 +571,7 @@ dragging. Selection changes, withdrawal, expired leases, owner replacement and
 disable retire sample content and restore ordinary gates. Native conditional
 surfaces without a supported owner preview still require their actual context;
 selection does not fabricate native game events or unknown panel hierarchies.
-The existing app config poll validates the session stamp and field whitelist,
+The App preview receiver validates the session stamp and field whitelist,
 then normalizes the draft through the ordinary config merger and applies it to
 feature configuration and shared root styles/classes. Derived threshold masters
 and legacy ammo-scale aliases therefore follow the normal save semantics.
@@ -535,7 +584,7 @@ The HUD settings status requires acknowledgment of the current payload, not just
 an earlier payload from the same session. Validation stages the layer for reactive
 root-class readers; the app commits its ACK only after bucket loading and owner
 reconciliation. Rejected delivery or ACK writes remain retryable without stopping
-the config poll. This ACK establishes configuration delivery, not native layout or rendering;
+the App receiver. This ACK establishes configuration delivery, not native layout or rendering;
 unavailable selections show a separate status.
 Successful HUD commits and preview resets emit the context-local
 `presentation:preview_changed` event after updating sample state. Reactive owners
@@ -552,10 +601,14 @@ healthbar permits its production Budhud/Minecraft renderers in hideout. Minecraf
 uses transient sample health only when native values are missing, without writing
 native health labels; selection withdrawal/expiry restores ordinary hideout gates.
 
-The player healthbar frame measures its shared scale canvas, while position and
-opacity remain on the native owner. See [healthbar contracts](../features/ql_healthbar.md).
+The player healthbar frame measures its shared scale canvas, which also owns
+custom opacity. Position and state hiding remain on the native owner.
+See [healthbar contracts](../features/ql_healthbar.md).
 Other overall scales that compensate CSS baselines read feature classes from
 `CitadelHud`, not its separate native window root.
+The top bar releases custom presentation in the main hideout so user opacity
+cannot expose the native blue hidden-state wash. The practice room and active
+HUD previews retain their normal presentation; preview CSS clears that wash.
 
 The native souls, inventory, top bar and signature owners use an owned collapse
 style while their visibility setting is off. This cannot be outbid by native
@@ -608,14 +661,14 @@ Player Stats and Stats List controls are available only in Customize; the HUD
 and UI tabs have no duplicate sections.
 Stats List exposes additional local position, scale and opacity for the active
 owner's detailed resistances/modifiers, independently of compact-block scale.
-Its local offsets follow the shared Player Stats group position. Stamina suppresses
-through opacity, keeping the dynamic native dash charge tree in layout. The
-presentation owner combines state suppression with its independent opacity
-control and releases both at their defaults. The maintainer's client captures
+Its local offsets follow the shared Player Stats group position. Shared state
+suppression uses opacity zero, keeping native trees in layout. The same owner
+combines it with the surface's custom opacity and restores that opacity when
+the flag clears. Minimap suppression applies to the square viewport rather than
+the larger native host. The maintainer's client captures
 showed that clearing a collapse override restored computed visibility without
 restoring the drawn stamina pips; computed visibility alone is not a client pass.
-Other owners combine hiding
-with their own native style retirement or custom overlay visibility.
+Owned overlays can also retain their content-dependent visibility gates.
 
 `core/ql_hud_state.js` supplies the same verified native scoreboard observation
 in the HUD and settings realms. Gameplay `core.hud.isScoreboardOpen` delegates
@@ -656,10 +709,10 @@ The surface audit retains these capability boundaries:
 | Healthbar variants | Shared placement/scale/opacity and state suppression; variant content and animations stay native or variant-owned. |
 | Ammo digits | Independent text geometry; shared group scale, opacity and state suppression. |
 | Basic/Advanced cooldowns | Shared reference-size/percentage-position contract, separate native/custom renderers and common suppression flags. |
-| Quick Buy | Compact HUD content moves and scales together. A separate shop surface positions, scales and adjusts opacity for the open-shop queue and summary. |
+| Quick Buy | Independent gameplay HUD and open-shop presentation; the shop queue and summary share their settings. |
 | Inherited HUD details | Existing feature/content controls; no invented independent geometry or additional state renderer. |
 | World-target indicators and damage numbers | Their actual size, formatting and opacity controls; no screen offsets. |
-| Other contexts, fixed visuals and diagnostics | Existing contextual controls and owner lifetimes; no fabricated screen-level capabilities. |
+| Performance Overlay | Visibility and opacity of the HUD diagnostics overlay. |
 
 The current metadata audit checks every declared owner against actual manifest
 settings, including multi-toggle children. Tests also make legacy schema access

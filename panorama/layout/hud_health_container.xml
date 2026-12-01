@@ -43,17 +43,17 @@
 			<!-- ============================================================= -->
 			<!-- QOLLOCK CUSTOM: Minecraft Hearts & Hotbar HUD -->
 			<!-- ============================================================= -->
-			<Panel id="MinecraftHeartsRoot" class="MinecraftHeartsRoot">
+			<Panel id="MinecraftHeartsRoot" class="MinecraftHeartsRoot" hittest="false">
 				<CitadelStatusEffect id="StatusEffects" display_location="healthbar" max_modifiers="6" />
 				<!-- ==== QOLLOCK: Minecraft armor hearts ==== -->
-				<Panel id="MinecraftArmorHeartsContainer">
+				<Panel id="MinecraftArmorHeartsContainer" hittest="false" hittestchildren="false">
 					<Panel id="MinecraftArmorHearts" />
 				</Panel>
 				<!-- ==== END QOLLOCK: Minecraft armor hearts ==== -->
-				<Panel id="MinecraftShieldHeartsContainer" class="MinecraftShieldHeartsContainer">
+				<Panel id="MinecraftShieldHeartsContainer" class="MinecraftShieldHeartsContainer" hittest="false" hittestchildren="false">
 					<Panel id="MinecraftShieldHearts" class="MinecraftShieldHearts" />
 				</Panel>
-				<Panel id="MinecraftHeartsContainer" class="MinecraftHeartsContainer">
+				<Panel id="MinecraftHeartsContainer" class="MinecraftHeartsContainer" hittest="false" hittestchildren="false">
 					<Panel id="MinecraftHeartsHealthNumbersContainer">
 						<Panel id="MinecraftHeartsHealthNumbers">
 							<Label id="currentHealthOverHearts" class="currentHealthLabel" text="{i:r:current_health}" />
@@ -75,12 +75,12 @@
 						<Image class="FoodIcon" src="s2r://panorama/images/minecraft/food_8x_png.vtex" />
 					</Panel>
 				</Panel>
-				<Panel id="MinecraftXPBarContainer" class="MinecraftXPBarContainer">
+				<Panel id="MinecraftXPBarContainer" class="MinecraftXPBarContainer" hittest="false" hittestchildren="false">
 					<Panel id="MinecraftXPBarBackground" class="MinecraftXPBarBackground" />
 					<Panel id="MinecraftXPBarFill" class="MinecraftXPBarFill" />
 					<Label id="MinecraftXPLevelLabel" class="MinecraftXPLevelLabel" text="" hittest="false" />
 				</Panel>
-				<Panel id="MinecraftHotbarContainer" class="MinecraftHotbarContainer">
+				<Panel id="MinecraftHotbarContainer" class="MinecraftHotbarContainer" hittest="false" hittestchildren="false">
 					<Image id="MinecraftHotbar" class="MinecraftHotbar" src="s2r://panorama/images/minecraft/hotbar_8x_png.vtex" />
 					<Panel id="MinecraftTotemContainer" class="MinecraftTotemContainer">
 						<Image id="MinecraftTotem" class="MinecraftTotem" src="s2r://panorama/images/minecraft/totem_of_undying_8x_png.vtex" />
@@ -88,7 +88,9 @@
 				</Panel>
 			</Panel>
 			<!-- ============================================================= -->
-			<Panel id="HealthBarContent">
+			<!-- ==== QOLLOCK: Pass input through the health placement area ==== -->
+			<Panel id="HealthBarContent" hittest="false">
+				<!-- ==== END QOLLOCK: Health placement input ==== -->
 				<CitadelHudShieldsContainer id="HudShieldsContainer" />
 				<CitadelHudModifierIcons id="hud_modifier_icons" class="modifier_icons_only" />
 				<CitadelHudAbilities id="hud_held" class="abilities held" slots="ability_held" />
@@ -97,7 +99,7 @@
 			<!-- ============================================================= -->
 			<!-- QOLLOCK CUSTOM: Move regen and total outside HealthBarContent -->
 			<!-- ============================================================= -->
-			<Panel id="HealthRegenAndTotal">
+			<Panel id="HealthRegenAndTotal" hittest="false" hittestchildren="false">
 				<Panel id="RecentHealContainer" class="recentHealCounters" />
 				<Panel id="RecentDamageContainer" class="recentDamageCounters" />
 				<Panel class="healthRegenContainer">

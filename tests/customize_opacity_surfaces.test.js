@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const load = require("./load_settings_environment");
 
 const IDS = ["activeItems", "abilityPoints", "ammo", "stamina", "playerStats", "compass", "speed", "zipBoost",
-    "combatStatus", "unsecuredTimer", "unsecuredSouls", "keyboard", "damageReport", "chat"];
+    "unsecuredTimer", "unsecuredSouls", "keyboard", "damageReport", "chat"];
+const PRESENTATION_IDS = ["abilityPoints", "stamina", "playerStats", "compass", "speed", "keyboard"];
 function setup() {
     const env = load(), q = env.hud.sandbox.global.QOL;
     q.core.App.shutdown();
@@ -27,7 +28,7 @@ function setup() {
 
 test("all added opacity controls preserve untouched defaults, reapply native feedback, and release replacements", () => {
     const env = setup(), { q, cfg, feature, add, owner } = env;
-    const entries = IDS.map(id => {
+    const entries = PRESENTATION_IDS.map(id => {
         const element = q.presentation.elements.find(item => item.id === id);
         const key = element.fields.find(field => field.label === "Opacity").key;
         const container = owner(element);
@@ -55,9 +56,9 @@ test("all added opacity controls preserve untouched defaults, reapply native fee
     entries[0].panel.style.opacity = "0.9";
     env.clock.advance(700);
     assert.equal(entries[0].panel.style.opacity, "0.42", "native feedback invalidates readback");
-    const old = entries.find(entry => entry.element.id === "chat").panel;
+    const old = entries.find(entry => entry.element.id === "keyboard").panel;
     const parent = old.GetParent(); old.SetParent(add(env.hud.root, "RetiredChatOwner"));
-    const replacement = add(parent, "Chat");
+    const replacement = add(parent, "AllBindingsBox");
     env.clock.advance(700);
     assert.equal(old.style.opacity, undefined);
     assert.equal(replacement.style.opacity, "0.42");
@@ -80,6 +81,8 @@ test("Ammo opacity includes mirrored rings while compact stats keep their outer 
     const stats = owner(q.presentation.elements.find(item => item.id === "playerStats"));
     stats.style.opacity = "0";
     cfg.STATS_POSITION_OPACITY = 0.35; cfg.AMMO_HUD_OPACITY = 0.35;
+    const ammoFeature = q.core.FeatureRegistry.getManifest("ql_ammo").create({ id: "ql_ammo", events: q.core.EventBus, config: { view: () => cfg } });
+    ammoFeature.onEnable();
     feature.onEnable();
     assert.equal(stats.style.opacity, "0", "absent compact block never redirects opacity to the hidden wrapper");
     const block = add(stats, "HudStatBlock"); env.clock.advance(700);
@@ -89,7 +92,7 @@ test("Ammo opacity includes mirrored rings while compact stats keep their outer 
     assert.equal(crosshair.style.opacity, undefined);
     ammo.DeleteAsync(0); env.clock.advance(700);
     assert.equal(ring.style.opacity, "0.35", "ring-only owner remains configurable");
-    feature.onDisable();
+    feature.onDisable(); ammoFeature.onDisable();
     for (const panel of [ring, mirrored, block]) assert.equal(panel.style.opacity, undefined);
     assert.equal(stats.style.opacity, "0"); assert.deepEqual(env.clock.errors, []);
 });
@@ -116,7 +119,7 @@ test("stamina state suppression keeps native visibility and child presentation i
     assert.equal(first.style.visibility, "visible");
     assert.equal(progress.style.clip, "radial(50% 50%, 197deg, -28deg)");
     const parent = first.GetParent(); first.SetParent(add(env.hud.root, "RetiredStamina"));
-    const second = add(parent, "charges_container"); second.style.visibility = "visible";
+    const second = add(parent, "dash"); second.style.visibility = "visible";
     clock.advance(700);
     assert.equal(first.style.opacity, undefined);
     assert.equal(second.style.opacity, "0.00");
@@ -141,7 +144,7 @@ test("opacity inspector uses percentages, keeps Cancel transient and Apply/impor
     const slider = env.em.FindChildTraverse("QOLCustomizeSlider_CHAT_OPACITY");
     assert.equal(slider.min, 0); assert.equal(slider.max, 100); assert.equal(slider.value, 100);
     submit(42); env.clock.advance(1200);
-    assert.equal(env.hud.sandbox.global.QOL.core.ConfigStore.get("ql_presentation_scale", "CHAT_OPACITY"), 0.42);
+    assert.equal(env.hud.sandbox.global.QOL.core.ConfigStore.get("ql_chat_geometry", "CHAT_OPACITY"), 0.42);
     assert.equal(g.MOD_CONFIG.CHAT_OPACITY, 1);
     click("QOLCustomizeUndo"); assert.equal(env.em.FindChildTraverse("QOLCustomize_CHAT_OPACITY").text, "100");
     submit(0); click("QOLCustomizeReset"); assert.equal(env.em.FindChildTraverse("QOLCustomize_CHAT_OPACITY").text, "100");
@@ -171,7 +174,8 @@ test("opacity inspector uses percentages, keeps Cancel transient and Apply/impor
 });
 
 test("opacity retries rejected writes, avoids idle writes and finishes retirement after disable", () => {
-    const { q, cfg, feature, owner, clock } = setup();
+    const { q, cfg, owner, clock } = setup();
+    const feature = q.core.FeatureRegistry.getManifest("ql_chat_geometry").create({ id: "ql_chat_geometry", events: q.core.EventBus, config: { view: () => cfg } });
     const panel = owner(q.presentation.elements.find(element => element.id === "chat"));
     let rejectedWrite = true, rejectedClear = true, writes = 0;
     panel.style = new Proxy(panel.style, { set(target, key, value) {

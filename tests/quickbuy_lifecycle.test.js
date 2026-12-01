@@ -10,7 +10,11 @@ function setup(activeClass) {
     // hud_quickbuy.xml loads this script in its own context, without QOL globals.
     const sandbox = new Sandbox({ name: "quickbuy" });
     const $ = sandbox.global.$;
-    const host = $.CreatePanel("Panel", sandbox.doc.root, "CitadelHudQuickbuy");
+    const core = $.CreatePanel("Panel", sandbox.doc.root, "");
+    core.AddClass("HudCore");
+    const stats = $.CreatePanel("Panel", core, "StatsAndModsContainer");
+    const lower = $.CreatePanel("Panel", stats, "LowerLeft");
+    const host = $.CreatePanel("Panel", lower, "CitadelHudQuickbuy");
     const context = $.CreatePanel("Panel", host, "");
     $.GetContextPanel = () => context;
     if (activeClass) host.AddClass(activeClass);
@@ -21,7 +25,7 @@ function setup(activeClass) {
     assert.deepEqual(layout.missing, []);
     for (const script of layout.scripts) sandbox.load(script.absPath);
     assert.deepEqual(sandbox.loadErrors, []);
-    return { sandbox, clock: sandbox.clock, $, host, context, total, next, queue };
+    return { sandbox, clock: sandbox.clock, $, host, lower, context, total, next, queue };
 }
 
 for (const activeClass of [null, "enhanced_quickbuy_active", "shop_click_to_notify_active"]) {
@@ -72,7 +76,9 @@ for (const invalid of ["missing", "destroyed", "throwing"]) {
 
 test("quickbuy keeps immediate queue updates and passive soul polling", () => {
     const env = setup("enhanced_quickbuy_active");
-    const gold = env.$.CreatePanel("Panel", env.sandbox.doc.root, "CurrentGoldAmount");
+    const currency = env.$.CreatePanel("Panel", env.lower, "gold_and_ap_container");
+    const goldContainer = env.$.CreatePanel("Panel", currency, "hudGoldContainer");
+    const gold = env.$.CreatePanel("Panel", goldContainer, "CurrentGoldAmount");
     const souls = env.$.CreatePanel("Label", gold, "hudCurGoldLabel");
     souls.text = "100";
     env.clock.advance(0);

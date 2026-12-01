@@ -147,9 +147,10 @@ test("explicit enumeration is attributed and native-search internals do not cont
     assert.equal(enumeration.childrenRequests, 2);
     assert.equal(enumeration.childrenReturnedReferences, 2 * expectedChildren);
     assert.equal(enumeration.getChildRequests, 2);
+    assert.equal(enumeration.getChildReturnedReferences, 1);
     assert.equal(enumeration.getChildCountRequests, 1);
     assert.equal(enumeration.costUnits, 0, "no invented native-cost weights");
-    for (const key of ["childrenRequests", "childrenReturnedReferences", "getChildRequests", "getChildCountRequests"]) assert.equal(search[key], 0);
+    for (const key of ["childrenRequests", "childrenReturnedReferences", "getChildRequests", "getChildReturnedReferences", "getChildCountRequests"]) assert.equal(search[key], 0);
     assert.equal(search.traverseCalls + search.classTraverseCalls, 3);
     assert.match(hud.meta.enumerationCoverage.exclusions, /private children/);
 });
@@ -163,6 +164,6 @@ test("style trace CLI selects the tracked capture, emits parseable JSON and reje
     assert.equal(report.meta.warmupMs, 8000);
     assert.equal(report.coverage.events.requested, true);
     assert.equal(cli("--capture", path.join(__dirname, "missing-style-trace-capture.json")).status, 2);
-    for (const args of [["--seconds", "0"], ["--warmup", "-1"], ["--capture"], ["--unknown"], ["--enable", "A=1=2"]]) assert.throws(() => parseArgs(args));
+    for (const args of [["--seconds", "0"], ["--warmup", "-1"], ["--capture"], ["--unknown"], ["--enable", "A="]]) assert.throws(() => parseArgs(args));
     assert.equal(parseArgs(["probe", "--defaults", "--enable", "HEALTHBAR_TYPE=5"]).configOverrides.HEALTHBAR_TYPE, 5);
 });

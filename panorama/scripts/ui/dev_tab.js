@@ -5,7 +5,6 @@
 //              Performance debugging toggles & overlay opacity sliders,
 //              Feature Isolation Test (FIT) execution & diagnostic polling,
 //              Manifest In-Game Test Suite runner (Phase T2),
-//              Live HUD panel tree dump to console for headless profiler,
 //              Full test suite runner & compact clipboard report generation,
 //              Preset cycle stress test & auto-disable verification,
 //              Diagnostic log dump & clipboard copy,
@@ -267,7 +266,7 @@
                 const forceToken = `fit_${token}_${index}`;
                 const hudPanel = findHudPanel();
                 if (hudPanel && hudPanel.SetAttributeString) {
-                    try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch (e) {
+                    try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch (e) {
                         warnLog("settings", `FIT write failed: ${e?.message || e}`);
                     }
                     $.Msg(`[QOLLock][FeatureTest] force-sync token written: ${forceToken} → polling for diag echo`);
@@ -379,7 +378,7 @@
         const forceToken = `mt_${token}_${Date.now()}`;
         const hudPanel = findHudPanel();
         if (hudPanel && hudPanel.SetAttributeString) {
-            try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch {}
+            try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch {}
             $.Msg(`[QOLLock][ManifestTests] force-sync token: ${forceToken}`);
         } else {
             setStatus("Hud panel not found", "#cc4444");
@@ -446,41 +445,8 @@
     }
 
     // =========================================================================
-    // Panel Tree Dump & HUD State Recording
+    // HUD State Recording
     // =========================================================================
-
-    function requestPanelTreeDump(statusLabel) {
-        if (diagnosticBusy(statusLabel)) return false;
-        const hudPanel = findHudPanel();
-        if (!hudPanel || !hudPanel.SetAttributeString) {
-            if (isAlive(statusLabel)) {
-                statusLabel.text = localize("Hud panel not found");
-                statusLabel.style.color = "#cc4444";
-            }
-            return false;
-        }
-        const forceToken = `dt_${Date.now()}`;
-        try {
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
-        } catch (e) {
-            warnLog("settings", `TreeDump request failed: ${e?.message || e}`);
-            if (isAlive(statusLabel)) {
-                statusLabel.text = localize("Request failed");
-                statusLabel.style.color = "#cc4444";
-            }
-            return false;
-        }
-        $.Msg(`[QOLLock][TreeDump] requested, token: ${forceToken}`);
-        if (isAlive(statusLabel)) {
-            statusLabel.text = localize("Dumped to console log");
-            statusLabel.style.color = "#66cc99";
-        }
-        const setFeedback = Q.ui?.configTab?.setLocalizedConfigFeedbackMessage || globalThis.SetLocalizedConfigFeedbackMessage;
-        if (typeof setFeedback === "function") {
-            setFeedback("Panel tree written to console log", "success", 5000);
-        }
-        return true;
-    }
 
     function requestHudStateObservation(statusLabel) {
         if (diagnosticBusy(statusLabel)) return;
@@ -490,7 +456,7 @@
             if (isAlive(statusLabel)) statusLabel.text = localize("Open settings with a live HUD");
             return;
         }
-        hud.SetAttributeString("QOL_DiagRequest", `state_${Date.now()}`);
+        Q.bridge.requestDiagnostic(hud, `state_${Date.now()}`);
         if (isAlive(statusLabel)) statusLabel.text = localize("Running");
         Q.ui.window.setOpen(false);
         $.DispatchEvent("CitadelResumePlaying", $.GetContextPanel());
@@ -546,7 +512,7 @@
         const hudPanel = findHudPanel();
         try {
             if (!hudPanel || !hudPanel.SetAttributeString) throw new Error("HUD panel not found");
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
+            Q.bridge.requestDiagnostic(hudPanel, forceToken);
         } catch (e) {
             setStatus(format("Audit not started: {error}", { error: e.message || e }), "#cc4444");
             auditRunning = false;
@@ -643,7 +609,7 @@
             return;
         }
 
-        try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch {}
+        try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch {}
 
         const pollStartMs = Date.now();
         let pollAttempts = 0;
@@ -743,7 +709,7 @@
         }
 
         try {
-            hudPanel.SetAttributeString("QOL_DiagRequest", forceToken);
+            Q.bridge.requestDiagnostic(hudPanel, forceToken);
             $.Msg(`[QOLLock][DevTab] Requesting ${durSec}s ${modeStr} benchmark (token: ${forceToken})...`);
         } catch {}
 
@@ -978,7 +944,7 @@
 
             const hudPanel = findHudPanel();
             if (hudPanel && hudPanel.SetAttributeString) {
-                try { hudPanel.SetAttributeString("QOL_DiagRequest", forceToken); } catch (e) {
+                try { Q.bridge.requestDiagnostic(hudPanel, forceToken); } catch (e) {
                     warnLog("settings", `presetCycle write failed: ${e?.message || e}`);
                 }
                 $.Msg(`[QOLLock][presetCycle] force-sync token written: ${forceToken} → polling for diag echo`);
@@ -1281,7 +1247,7 @@
             "Restores excluded features and temporary settings. A partial report is copied when the scan finishes.", "Stop",
             status => {
                 const hud = findHudPanel();
-                if (hud) hud.SetAttributeString("QOL_DiagRequest", "fps_stop_" + Date.now());
+                if (hud) Q.bridge.requestDiagnostic(hud, "fps_stop_" + Date.now());
                 if (isAlive(status)) status.text = localize("Stop requested");
             });
 
@@ -1368,18 +1334,6 @@
 
         createDevActionRow(
             list,
-            "DevTreeDumpRow",
-            "TreeDumpBtn",
-            "TreeDumpStatus",
-            "s2r://panorama/images/icons/icon_play.vsvg",
-            "Panel Tree Dump",
-            "Dump the live panel tree to the console log for the offline profiler. Requires HUD context; save your console log afterwards.",
-            "Dump Tree",
-            (statusLbl) => requestPanelTreeDump(statusLbl)
-        );
-
-        createDevActionRow(
-            list,
             "DevEngineAuditRow",
             "EngineAuditBtn",
             "EngineAuditStatus",
@@ -1442,7 +1396,6 @@
         runFeatureIsolationTest,
         runManifestTests,
         runInGameEngineAudit,
-        requestPanelTreeDump,
         requestHudStateObservation,
         copyHudStateObservation,
         runFullTestSuite,

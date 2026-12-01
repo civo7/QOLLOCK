@@ -37,6 +37,7 @@
             const _findChild = P.findChild;
             const BASE_X = 135, BASE_Y = 0, VALUE_BFS_LIMIT = 200;
             const DISCOVERY_RETRY_MS = 800;
+            const OVERLAY_ORDER_CHECK_MS = 500;
             const STAT_DEFS = [
                 { id: "fireRateContainer",        key: "fireRate",      icon: "FireRate",                cfg: "CROSSHAIR_STATS_SHOW_FIRERATE", expectsPostfix: true },
                 { id: "speedDisplayContainer",    key: "moveSpeed",     icon: "MoveSpeed",               cfg: "CROSSHAIR_STATS_SHOW_MOVESPEED", expectsPostfix: true },
@@ -73,10 +74,11 @@
             const tree = P.createOwnedTree();
             let active = false, rootOwner = null, model = null, loop = null, overlay = null, overlayParent = null;
             const rows = new Map();
-            let layoutSignature = null;
-            let sourceScopes = {}, sourceParents = {}, discoveryNextMs = {};
+            let layoutSignature = null, nextOverlayOrderCheck = 0;
+            let sourceScopes = {}, discoveryNextMs = {};
             let scopeParents = {}, scopeNextMs = {};
             const state = { sourcePanel: null, sourceContainers: {}, sourceValueRefs: {} };
+            let nextSourceCheck = 0;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -98,14 +100,14 @@
             }
 
             function _resetDiscovery() {
-                sourceScopes = {}; sourceParents = {}; discoveryNextMs = {};
+                sourceScopes = {}; discoveryNextMs = {};
                 scopeParents = {}; scopeNextMs = {};
                 state.sourceContainers = {}; state.sourceValueRefs = {};
             }
 
-            function _isDirectChild(panel, parent) {
+            function _isDirectChild(panel, parent, id) {
                 if (!_isAlive(panel) || !_isAlive(parent)) return false;
-                try { return panel.GetParent() === parent && P.findChild(parent, panel.id) === panel; } catch (_) { return false; }
+                try { return panel.GetParent() === parent && panel.id === id; } catch (_) { return false; }
             }
 
             function _belongsToSource(panel, source) {
@@ -118,16 +120,17 @@
                 return false;
             }
 
-            function readSource(core) {
+            function readSource(core, now) {
+                if (now < nextSourceCheck && _isDirectChild(state.sourcePanel, core, SOURCE_PANEL_ID)) return state.sourcePanel;
                 const source = P.findChild(core, SOURCE_PANEL_ID);
+                nextSourceCheck = now + DISCOVERY_RETRY_MS;
                 if (source !== state.sourcePanel) {
                     _resetDiscovery();
                     state.sourcePanel = source;
                 }
                 return source;
             }
-            function _getSourceOwners(st, source, nowMs) {
-                const owners = [];
+            function _refreshSourceOwners(st, source, nowMs) {
                 const checked = {};
                 let changed = false;
                 for (const path of SOURCE_PATHS) {
@@ -136,13 +139,15 @@
                         if (!checked[id]) {
                             const previous = sourceScopes[id];
                             let panel = previous;
-                            if (!_isDirectChild(panel, parent)) {
+                            if (!_isDirectChild(panel, parent, id)) {
                                 if (previous || scopeParents[id] !== parent) scopeNextMs[id] = 0;
                                 panel = null;
-                                if (nowMs >= (scopeNextMs[id] || 0)) {
-                                    panel = _findChild(parent, id);
-                                    scopeNextMs[id] = nowMs + DISCOVERY_RETRY_MS;
-                                }
+                            }
+                            // Recheck native first-match ordering at the discovery
+                            // cadence while attached sources supply live values.
+                            if (nowMs >= (scopeNextMs[id] || 0)) {
+                                panel = _findChild(parent, id);
+                                scopeNextMs[id] = nowMs + DISCOVERY_RETRY_MS;
                             }
                             if ((previous || null) !== (panel || null)) changed = true;
                             sourceScopes[id] = panel || null;
@@ -151,56 +156,24 @@
                         }
                         parent = sourceScopes[id];
                     }
-                    if (_isAlive(parent)) owners.push(parent);
                 }
                 if (changed) {
                     st.sourceContainers = {}; st.sourceValueRefs = {};
-                    sourceParents = {}; discoveryNextMs = {};
+                    discoveryNextMs = {};
                 }
-                return owners;
             }
-            function _getSourceContainer(st, source, def, owners, nowMs) {
-                let c = st.sourceContainers[def.key];
-                const preferred = sourceScopes[SOURCE_OWNER[def.key]];
-                const parent = sourceParents[def.key];
-                // Owner paths were validated once for this observation. Unknown
-                // compatibility parents still require the complete ancestry check.
-                if (_isDirectChild(c, parent) && (parent === source || owners.includes(parent) || _belongsToSource(c, source))) {
-                    // A compatibility result must not mask a row later created
-                    // at its verified path (old native generations may stay alive).
-                    let current = null;
-                    if (preferred && sourceParents[def.key] !== preferred && nowMs >= (discoveryNextMs[def.key] || 0)) {
-                        current = _findChild(preferred, def.id);
-                        discoveryNextMs[def.key] = nowMs + DISCOVERY_RETRY_MS;
-                    }
-                    if (!current || current === c) return c;
-                    c = current;
-                    st.sourceContainers[def.key] = c;
-                    sourceParents[def.key] = preferred;
-                    st.sourceValueRefs[def.key] = null;
-                    return c;
+            function _getSourceContainer(st, def, nowMs) {
+                const owner = sourceScopes[SOURCE_OWNER[def.key]];
+                const previous = st.sourceContainers[def.key];
+                if (nowMs < (discoveryNextMs[def.key] || 0)) {
+                    if (!previous) return null;
+                    if (_isDirectChild(previous, owner, def.id)) return previous;
                 }
-                // A replaced/reparented row must bypass an earlier negative-cache deadline.
-                if (c) discoveryNextMs[def.key] = 0;
-                if (nowMs < (discoveryNextMs[def.key] || 0)) return null;
                 discoveryNextMs[def.key] = nowMs + DISCOVERY_RETRY_MS;
-                c = _findChild(preferred, def.id);
-                // Do not assign an unverified column to conditional/C++-created rows.
-                if (!c) c = _findChild(source, def.id);
-                if (!c) {
-                    for (const owner of owners) {
-                        if (owner === preferred) continue;
-                        c = _findChild(owner, def.id);
-                        if (c) break;
-                    }
-                }
-                if (!c) {
-                    c = source.FindChildTraverse ? source.FindChildTraverse(def.id) : null;
-                }
-                st.sourceContainers[def.key] = c || null;
-                sourceParents[def.key] = c ? c.GetParent() : null;
-                st.sourceValueRefs[def.key] = null;
-                return c;
+                const current = _findChild(owner, def.id);
+                st.sourceContainers[def.key] = current;
+                if (current !== previous) st.sourceValueRefs[def.key] = null;
+                return current;
             }
 
             const _HTML_ENTITY_MAP = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">" };
@@ -265,9 +238,9 @@
                     container: container,
                     nextRefresh: Date.now() + DISCOVERY_RETRY_MS,
                     core: core,
-                    statNumber: core ? _firstByClass(core, "statNumber") : null,
-                    statPostfix: core ? _firstByClass(core, "statPostfix") : null,
-                    statNumberDelta: core ? _firstByClass(core, "statNumberDelta") : null
+                    statNumber: core && !def.deltaSelector ? _firstByClass(core, "statNumber") : null,
+                    statPostfix: core && !def.deltaSelector ? _firstByClass(core, "statPostfix") : null,
+                    statNumberDelta: core && def.deltaSelector ? _firstByClass(core, "statNumberDelta") : null
                 };
                 st.sourceValueRefs[def.key] = refs;
                 return refs;
@@ -306,20 +279,29 @@
                 hideOverlay();
                 tree.clear();
                 overlay = null; overlayParent = null; rows.clear(); layoutSignature = null;
+                nextOverlayOrderCheck = 0;
             }
 
-            function ensureOverlay(core, content) {
-                // The sweep validates every owned ID and its current parent.
-                // Reuse complete child handles until that topology changes.
-                if (!tree.sweep()) rows.clear();
-                const parent = P.findChild(core, "gameplay_hud");
+            function sweepOverlay() {
+                const now = Date.now();
+                const checkOrder = now >= nextOverlayOrderCheck;
+                if (checkOrder) nextOverlayOrderCheck = now + OVERLAY_ORDER_CHECK_MS;
+                const complete = tree.sweep(checkOrder);
+                if (!complete) rows.clear();
+                return complete;
+            }
+
+            function ensureOverlay(parent, content) {
+                const completeTree = sweepOverlay();
                 if (!_isAlive(parent)) { removeOverlay(); return false; }
                 if (overlayParent !== parent) {
                     removeOverlay();
                     overlayParent = parent;
                 }
                 const previous = overlay;
-                overlay = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                if (!completeTree || !_isAlive(overlay) || overlay.hittest !== false || overlay.hittestchildren !== false) {
+                    overlay = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                }
                 if (previous !== overlay) { rows.clear(); layoutSignature = null; }
                 if (!_isAlive(overlay)) return false;
                 let complete = true;
@@ -329,31 +311,36 @@
                     const cached = rows.get(def.key);
                     const row = rowPanels ? rowPanels[index] : cached.row;
                     if (!_isAlive(row)) { complete = false; continue; }
-                    // The ownership sweep still retires lost hidden children.
-                    // Reconcile their presentation only when it can be shown.
-                    if (cached?.row === row && !content.has(def.key)) continue;
+                    // Keep row order stable. Create the icon and label on first
+                    // use, and retain them across later hide/show transitions.
+                    if (!content.has(def.key)) {
+                        if (cached?.row !== row) {
+                            P.setClass(row, "QOLCrosshairStatRow", true);
+                            rows.set(def.key, { row, icon: null, value: null });
+                        }
+                        continue;
+                    }
                     P.setClass(row, "QOLCrosshairStatRow", true);
-                    const icon = cached?.row === row && cached.icon.hittest === false && cached.icon.hittestchildren === false
+                    const icon = cached?.row === row && cached.icon?.hittest === false && cached.icon.hittestchildren === false
                         ? cached.icon : tree.child(row, "Panel", id + "_icon");
-                    const value = cached?.row === row && cached.value.hittest === false && cached.value.hittestchildren === false
+                    const value = cached?.row === row && cached.value?.hittest === false && cached.value.hittestchildren === false
                         ? cached.value : tree.child(row, "Label", id + "_value");
                     if (!_isAlive(icon) || !_isAlive(value)) { complete = false; continue; }
                     for (const name of ["QOLCrosshairStatIcon", "statIcon", "PropertiesIcon", def.icon]) P.setClass(icon, name, true);
                     P.setClass(value, "QOLCrosshairStatValue", true);
-                    rows.set(def.key, { row, icon, value });
+                    if (cached?.row !== row || cached.icon !== icon || cached.value !== value) rows.set(def.key, { row, icon, value });
                 }
                 // Retain partial construction for the next tick, but never show
                 // an incomplete overlay or cache it as completely rendered.
                 return complete;
             }
 
-            function readContent(source) {
-                const now = Date.now();
-                const owners = source ? _getSourceOwners(state, source, now) : [];
+            function readContent(source, now) {
+                if (source) _refreshSourceOwners(state, source, now);
                 const content = new Map();
                 for (const def of STAT_DEFS) {
                     if (!model.rows.has(def.key)) continue;
-                    const container = source ? _getSourceContainer(state, source, def, owners, now) : null;
+                    const container = source ? _getSourceContainer(state, def, now) : null;
                     if (!_isAlive(container) || !container.BHasClass("shouldShow")) continue;
                     const text = _stripHtml(_readModifierValue(state, container, def));
                     if (!text) continue;
@@ -394,14 +381,16 @@
                 if (!_isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { removeOverlay(); return; }
                 if (!model.enabled) { removeOverlay(); return; }
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
-                if (QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root) ||
-                    (!preview && !QOL.core.hud.isGameplayHudShown(root))) {
-                    if (!tree.sweep()) rows.clear();
+                const hidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
+                const gameplay = !hidden && !preview ? QOL.core.hud.findShownGameplayHud(root) : null;
+                if (hidden || (!preview && !gameplay)) {
+                    sweepOverlay();
                     hideOverlay();
                     return;
                 }
-                const core = P.findChildByClass(root, "HudCore");
-                const content = readContent(readSource(core));
+                const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
+                const now = Date.now();
+                const content = readContent(readSource(core, now), now);
                 if (preview && !content.size) {
                     // Keep the real owned row tree editable when the hero has
                     // no active modifiers. No native value or filter is changed.
@@ -409,12 +398,14 @@
                     content.set(key, { text: "--", negative: false, neutral: true });
                 }
                 if (!content.size && !_isAlive(overlay)) return;
-                if (!ensureOverlay(core, content)) { hideOverlay(); return; }
+                const parent = gameplay || P.findChild(core, "gameplay_hud");
+                if (!ensureOverlay(parent, content)) { hideOverlay(); return; }
                 render(content);
             }
 
             function refreshSettings() {
                 model = readModel();
+                nextSourceCheck = 0;
                 discoveryNextMs = {}; scopeNextMs = {};
                 update();
             }

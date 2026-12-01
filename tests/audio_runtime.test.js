@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { matchClock } = require("./native_hud_fixture");
 const sim = require("../scripts/simulator");
 
 // Exercise real config mapping and the actual manifest. Only the native game
@@ -13,7 +14,7 @@ function createAudioRuntime(config) {
     const Q = global.QOL;
     Q.core.FeatureRegistry.shutdown();
     Q.core.ConfigAdapter.loadFromFlat(config);
-    const gameClock = global.$.CreatePanel("Label", hud.root, "HudGameTime");
+    const gameClock = matchClock(global.$, hud.root);
     const sounds = [];
     global.$.DispatchEvent = (name, sound) => {
         if (name === "PlaySoundEffect") sounds.push({ time: gameClock.text, sound });
@@ -134,7 +135,7 @@ test("audio repeats a boundary for a new living HUD without consulting its retir
     const runtime = createAudioRuntime({ ENABLE_DL4D_REMINDERS: 1, ENABLE_DL4D_CAPTIONS: 1 });
     runtime.sample(105); const caption = runtime.root.FindChildTraverse("QOLDL4DCaption");
     const hud = runtime.global.$.CreatePanel("CitadelHud", null, "Hud");
-    const clock = runtime.global.$.CreatePanel("Label", hud, "HudGameTime"); clock.text = "01:45";
+    const clock = matchClock(runtime.global.$, hud); clock.text = "01:45";
     runtime.global.$.GetContextPanel = () => hud;
     runtime.callback()(); runtime.hud.clock.advance(0);
     assert.equal(caption.IsValid(), false); assert.equal(runtime.root.IsValid(), true);
@@ -173,8 +174,8 @@ for (const lead of [0, 15, 30, 60]) {
 test("audio reads the verified native GameClock path and immediately follows a living label replacement", () => {
     const runtime = createAudioRuntime({ ENABLE_INTERVAL: 1, BRIDGE_BUFF_START: 0 });
     const add = (parent, id, type = "Panel") => runtime.global.$.CreatePanel(type, parent, id);
-    const core = add(runtime.root, ""); core.AddClass("HudCore");
-    const top = add(core, "TopBar"), clock = add(top, ""); clock.AddClass("GameClock");
+    const clock = runtime.gameClock.GetParent();
+    runtime.gameClock.SetParent(add(runtime.root, "OffPathClock"));
     const first = add(clock, "GameTime", "Label"); first.text = "05:00";
     let reminders = 0;
     runtime.global.$.DispatchEvent = name => { if (name === "PlaySoundEffect") reminders++; };

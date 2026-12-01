@@ -1,0 +1,1365 @@
+/* Preset tiles and Support credit plaques share the PresetGridBtn skin, including theme and hover states. */
+
+.PresetGridRow
+{
+	width: 100%;
+	flow-children: down;
+	margin-bottom: 4px;
+	margin-left: 0px;
+	margin-right: 0px;
+	overflow: noclip;
+}
+
+.PresetGridRowInner
+{
+	flow-children: right;
+	width: fit-children;
+	horizontal-align: center;
+	overflow: noclip;
+}
+
+.PresetGridBtn
+{
+	width: 90px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+	margin-left: 2px;
+	margin-right: 2px;
+}
+
+.PresetGridBtn Label
+{
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+	text-transform: uppercase;
+}
+
+.PresetGridBtn.SuccessState
+{
+	box-shadow: fill rgba(102, 204, 153, 0.55) 0px 0px 10px 0px;
+	brightness: 1.08;
+}
+
+.PresetGridBtn.SuccessState Label
+{
+	color: #a39c8e;
+	text-shadow: 0px 0px 6px rgba(102, 204, 153, 0.45);
+}
+
+.PresetGridBtnBase,
+.PresetGridBtnGreat,
+.PresetGridBtnCustom,
+.PresetGridBtnCustomActive,
+.PresetGridBtnUnavailable
+{
+	margin-top: 0px;
+	margin-bottom: 0px;
+}
+
+.PresetGridRowInner .PresetGridBtn:first-child
+{
+	margin-left: 0px;
+}
+
+.PresetGridBtnBase,
+.PresetGridBtnGreat,
+.PresetGridBtnCustom,
+.PresetGridBtnCustomActive
+{
+	brightness: 1.0;
+}
+
+.PresetCategoryGridCustom .PresetGridRow
+{
+	margin-top: 0px;
+	margin-bottom: 4px;
+}
+
+.PresetCategoryGridCustom .PresetGridBtn
+{
+	margin-left: 2px;
+	margin-right: 2px;
+}
+
+.PresetCategoryGridCustom .PresetGridRowInner .PresetGridBtn:first-child
+{
+	margin-left: 0px;
+}
+
+.PresetGridRowInner .PresetGridBtn:last-child,
+.PresetCategoryGridCustom .PresetGridRowInner .PresetGridBtn:last-child
+{
+	margin-right: 0px;
+}
+
+.PresetGridRowCustomCTA
+{
+	margin-top: 10px;
+	margin-bottom: 5px;
+	margin-left: 0px;
+}
+
+.PreviousPresetSection
+{
+	width: 100%;
+	visibility: collapse;
+	flow-children: down;
+	margin-top: 22px;
+	margin-bottom: 12px;
+	padding: 16px 10px 0px;
+	border-top: 1px solid rgba(160, 160, 160, 0.18);
+}
+
+.PreviousPresetSection.Visible
+{
+	visibility: visible;
+}
+
+.PreviousPresetCard
+{
+	width: 100%;
+	flow-children: right;
+	padding: 8px 10px;
+	background-color: rgba(255, 255, 255, 0.03);
+	border: 1px solid rgba(160, 160, 160, 0.16);
+	border-radius: 3px;
+}
+
+.PreviousPresetInfo
+{
+	width: fill-parent-flow(1);
+	flow-children: down;
+	vertical-align: center;
+	margin-right: 10px;
+}
+
+.PreviousPresetTitle
+{
+	font-size: 14px;
+	font-weight: bold;
+	color: #e2e8e4;
+}
+
+.PreviousPresetHint
+{
+	font-size: 12px;
+	color: #9ba59f;
+	margin-top: 2px;
+}
+
+#SettingsWindow .PreviousPresetRestoreBtn
+{
+	width: fit-children;
+	min-width: 130px;
+	height: 34px;
+	vertical-align: center;
+	padding: 4px 14px;
+}
+
+#SettingsWindow .PreviousPresetRestoreBtn .SettingActionBtnLabel
+{
+	font-size: 12px;
+}
+
+.SupportThanksPlaqueGrid,
+.SupportThanksPlaqueRow
+{
+	width: 100%;
+	flow-children: down;
+}
+
+.SupportThanksPlaqueRowInner
+{
+	flow-children: right;
+	width: fit-children;
+	horizontal-align: center;
+	overflow: noclip;
+}
+
+.SupportThanksPlaque
+{
+	flow-children: down;
+	margin-top: 0px;
+	margin-bottom: 0px;
+}
+
+.SupportThanksPlaqueRowInner .SupportThanksPlaque:first-child
+{
+	margin-left: 0px;
+}
+
+.SupportThanksPlaqueRowInner .SupportThanksPlaque:last-child
+{
+	margin-right: 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueGrid
+{
+	margin-top: 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueRow
+{
+	margin-bottom: 4px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque
+{
+	height: 28px;
+	padding: 0px 9px;
+	margin-left: 3px;
+	margin-right: 3px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueIcon
+{
+	width: 14px;
+	height: 14px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueIcon_Translator
+{
+	width: 15px;
+	height: 15px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueRole_Contributor
+{
+	min-width: 112px;
+	max-width: 112px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueRole_Translator
+{
+	min-width: 122px;
+	max-width: 122px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueClickable
+{
+	hittest: true;
+	hittestchildren: true;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueClickable:active
+{
+	transform: translateY(1px);
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque
+{
+	min-height: 28px;
+	max-height: 28px;
+	flow-children: none;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueContent,
+#SupportTabThanksBlock .SupportThanksPlaqueAlt .SupportThanksPlaqueContent
+{
+	width: 100%;
+	height: 100%;
+	horizontal-align: center;
+	vertical-align: center;
+	flow-children: right;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque:not(.SupportThanksPlaqueHasIcon) .SupportThanksPlaqueContent
+{
+	width: 100%;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque:not(.SupportThanksPlaqueHasIcon) Label
+{
+	width: 100%;
+	max-width: 100%;
+	horizontal-align: center;
+	vertical-align: center;
+	text-align: center;
+	color: #eef4f6;
+	text-shadow: none;
+	white-space: nowrap;
+	text-overflow: shrink;
+	overflow: noclip;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueHasIcon .SupportThanksPlaqueContent
+{
+	padding-left: 1px;
+	padding-right: 1px;
+	width: fit-children;
+	horizontal-align: center;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueAlt.SupportThanksPlaqueHasIcon .SupportThanksPlaqueContent
+{
+	width: fit-children;
+	horizontal-align: center;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueHasIcon Label
+{
+	max-width: 100%;
+	white-space: nowrap;
+	text-overflow: shrink;
+	overflow: noclip;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueAlt.SupportThanksPlaqueHasIcon Label
+{
+	width: fit-children;
+	max-width: 100%;
+	horizontal-align: left;
+	vertical-align: center;
+	text-align: left;
+	color: #eef4f6;
+	text-shadow: none;
+	white-space: nowrap;
+	text-overflow: shrink;
+	overflow: noclip;
+	font-size: 12px;
+	letter-spacing: 0.25px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueIcon
+{
+	margin-right: 6px;
+	wash-color: #d8e1e4;
+	opacity: 0.96;
+	vertical-align: center;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaqueIcon_Translator
+{
+	vertical-align: center;
+	wash-color: none;
+	opacity: 1.0;
+	margin-right: 6px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	horizontal-align: left;
+}
+
+.PresetGridBtn.PresetActive
+{
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	border-left: 3px solid rgba(106, 231, 154, 0.55);
+}
+
+.PresetGridBtn.PresetActive:hover
+{
+	border-left: 3px solid rgba(106, 231, 154, 0.68);
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque Label,
+.PresetGridBtn Label,
+.PresetGridBtn:hover Label,
+.PresetGridBtn.PresetActive:hover Label
+{
+	font-family: oracle;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque Label
+{
+	font-size: 13px;
+	letter-spacing: 0.5px;
+	font-weight: normal;
+	horizontal-align: left;
+	vertical-align: center;
+	width: 100%;
+}
+
+.SupportThanksPlaque Label
+{
+	text-overflow: shrink;
+	text-transform: none;
+	white-space: nowrap;
+	animation-name: none;
+	text-align: left;
+	horizontal-align: left;
+	vertical-align: center;
+	width: 100%;
+}
+
+.SupportThanksPlaqueGrid
+{
+	margin-top: 2px;
+}
+
+.SupportThanksPlaqueRow
+{
+	overflow: noclip;
+	margin-bottom: 4px;
+}
+
+.SupportThanksPlaque
+{
+	padding-left: 14px;
+	padding-right: 12px;
+	animation-name: none;
+	width: 128px;
+	min-width: 128px;
+	max-width: 128px;
+	margin-left: 3px;
+	margin-right: 3px;
+}
+
+.PresetGridBtn
+{
+	height: 30px;
+	min-height: 30px;
+	max-height: 30px;
+	padding: 0px 10px 0px 12px;
+	border: 1px solid rgba(255, 252, 244, 0.045);
+	border-radius: 4px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 29, 27, 0.97) ), to( rgba(13, 17, 15, 0.97) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.28) 3px 0px 0px 0px;
+	transition-property: brightness, background-color, opacity, box-shadow, border, transform;
+	transition-duration: 0.16s;
+	transition-timing-function: ease-in-out;
+}
+
+.PresetGridBtn Label
+{
+	wash-color: #c6cbc8;
+	color: #dde4e7;
+	font-size: 11px;
+	font-weight: normal;
+	letter-spacing: 0.45px;
+	text-shadow: none;
+}
+
+.PresetGridBtn:hover
+{
+	brightness: 1.05;
+	transform: translateY(-1px);
+	border: 1px solid rgba(106, 231, 154, 0.18);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 34, 31, 0.98) ), to( rgba(16, 20, 18, 0.98) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 2px 6px 0px, inset rgba(106, 231, 154, 0.58) 3px 0px 0px 0px;
+}
+
+.PresetGridBtn:hover Label
+{
+	color: #eaf2ee;
+	text-shadow: none;
+}
+
+.PresetGridBtn:active
+{
+	transform: translateY(0px);
+	brightness: 1.08;
+}
+
+.PresetGridBtn.PresetActive
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 41, 31, 0.98) ), to( rgba(12, 20, 16, 0.98) ) );
+	box-shadow: fill rgba(10, 18, 13, 0.24) 0px 2px 7px 0px, inset rgba(106, 231, 154, 0.82) 4px 0px 0px 0px;
+	brightness: 1.0;
+	animation-name: none;
+}
+
+.PresetGridBtn.PresetActive Label,
+.PresetGridBtn.PresetActive:hover Label
+{
+	color: #e8f7ef;
+	text-shadow: none;
+}
+
+.PresetGridBtn.PresetActive:hover
+{
+	brightness: 1.05;
+	transform: translateY(-1px);
+	border: 1px solid rgba(106, 231, 154, 0.30);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(26, 45, 35, 0.98) ), to( rgba(14, 23, 18, 0.98) ) );
+	box-shadow: fill rgba(10, 18, 13, 0.28) 0px 2px 8px 0px, inset rgba(106, 231, 154, 0.92) 4px 0px 0px 0px;
+}
+
+.PresetGridBtn.PresetApplySuccess Label
+{
+	color: #7cf0b0;
+	text-shadow: none;
+	animation-name: FlashTextGreen;
+	animation-duration: 0.45s;
+	animation-timing-function: ease-in-out;
+}
+
+.PresetGridBtnUnavailable
+{
+	opacity: 0.46;
+	brightness: 0.90;
+	border: 1px solid rgba(255, 252, 244, 0.028);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 23, 24, 0.94) ), to( rgba(12, 14, 15, 0.94) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.12) 0px 1px 2px 0px, inset rgba(129, 140, 145, 0.18) 3px 0px 0px 0px;
+}
+
+.PresetGridBtnUnavailable Label
+{
+	color: rgba(202, 210, 214, 0.62);
+}
+
+.PresetGridBtnUnavailable:hover
+{
+	opacity: 0.86;
+	border: 1px solid rgba(171, 181, 186, 0.18);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 28, 29, 0.98) ), to( rgba(15, 18, 19, 0.98) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 2px 6px 0px, inset rgba(171, 181, 186, 0.30) 3px 0px 0px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 34, 36, 0.88) ), to( rgba(18, 20, 22, 0.82) ) );
+	border: 1px solid rgba(255, 252, 244, 0.05);
+	border-radius: 4px;
+	box-shadow: fill rgba(0, 0, 0, 0.22) 0px 1px 3px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	brightness: 1.03;
+	border: 1px solid rgba(106, 231, 154, 0.10);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 39, 42, 0.90) ), to( rgba(20, 23, 26, 0.84) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 8px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque Label
+{
+	text-align: left;
+	color: #dbe5ea;
+	text-shadow: none;
+}
+
+#SupportTabThanksBlock .SupportThanksPlaque:hover Label
+{
+	color: #edf4f7;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque
+{
+	width: 100px;
+	min-width: 100px;
+	max-width: 100px;
+	height: 26px;
+	padding-left: 4px;
+	padding-right: 4px;
+	margin-left: 2px;
+	margin-right: 2px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	width: 106px;
+	max-width: 106px;
+	height: 26px;
+	margin-left: 2px;
+	margin-right: 2px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaqueContent,
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaqueContent
+{
+	width: fit-children;
+	max-width: 100%;
+	horizontal-align: center;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label
+{
+	font-size: 11px;
+	letter-spacing: 0.1px;
+	width: fit-children;
+	max-width: 100%;
+	text-overflow: shrink;
+	white-space: nowrap;
+	overflow: noclip;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	text-align: left;
+	font-size: 11px;
+	letter-spacing: 0.1px;
+	width: fit-children;
+	max-width: 100%;
+	text-overflow: shrink;
+	white-space: nowrap;
+	overflow: noclip;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaqueIcon_Translator
+{
+	width: 12px;
+	height: 12px;
+	margin-right: 3px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque
+{
+	min-height: 26px;
+	max-height: 26px;
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(31, 43, 38, 0.94) ), color-stop( 0.58, rgba(19, 24, 23, 0.92) ), to( rgba(20, 27, 25, 0.90) ) );
+	border: 1px solid rgba(166, 246, 184, 0.10);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 3px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	min-width: 106px;
+	min-height: 26px;
+	max-height: 26px;
+	padding-left: 4px;
+	padding-right: 4px;
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(30, 39, 43, 0.94) ), color-stop( 0.58, rgba(19, 23, 25, 0.92) ), to( rgba(26, 23, 18, 0.90) ) );
+	border: 1px solid rgba(240, 211, 122, 0.10);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 3px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque:hover
+{
+	brightness: 1.06;
+	border: 1px solid rgba(166, 246, 184, 0.18);
+	box-shadow: fill rgba(106, 231, 154, 0.055) 0px 0px 9px 0px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque:hover
+{
+	brightness: 1.06;
+	border: 1px solid rgba(240, 211, 122, 0.17);
+	box-shadow: fill rgba(240, 211, 122, 0.045) 0px 0px 9px 0px;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label,
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	opacity: 1;
+}
+
+#SettingsWindow .PresetGridBtn Label
+{
+	opacity: 0.96;
+}
+
+#SettingsWindow .PresetGridBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 8px rgba(166, 246, 184, 0.18);
+	opacity: 1;
+}
+
+#SettingsWindow .PresetGridBtnGreat:hover Label
+{
+	text-shadow: 0px 0px 8px rgba(240, 211, 122, 0.18);
+}
+
+#SettingsWindow .PresetGridBtnCustom:hover Label,
+#SettingsWindow .PresetGridBtnCustomActive:hover Label
+{
+	text-shadow: 0px 0px 8px rgba(129, 218, 255, 0.16);
+}
+
+#SettingsWindow .PresetGridBtn.PresetActive
+{
+	brightness: 1.08;
+	border: 1px solid rgba(126, 240, 173, 0.38);
+}
+
+#SettingsWindow .PresetGridBtn.PresetActive:hover
+{
+	brightness: 1.14;
+	transform: translateY(-1px);
+	border: 1px solid rgba(166, 246, 184, 0.48);
+}
+
+#SettingsWindow .PresetGridBtn.PresetActive Label,
+#SettingsWindow .PresetGridBtn.PresetActive:hover Label
+{
+	color: #f7fff4;
+	text-shadow: 0px 0px 8px rgba(152, 255, 181, 0.30);
+	opacity: 1;
+}
+
+#SettingsWindow .PresetGridBtnUnavailable
+{
+	opacity: 0.44;
+}
+
+#SettingsWindow .PresetGridBtnUnavailable Label
+{
+	font-weight: semi-bold;
+	text-transform: uppercase;
+}
+
+#SettingsWindow .PresetGridBtnUnavailable:hover
+{
+	opacity: 0.70;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(255, 238, 202, 0.94) ), color-stop( 0.56, rgba(185, 127, 66, 0.62) ), to( rgba(92, 57, 23, 0.72) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(116, 43, 95, 0.96) ), color-stop( 0.56, rgba(63, 23, 56, 0.88) ), to( rgba(28, 10, 27, 0.94) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(71, 14, 22, 0.96) ), color-stop( 0.56, rgba(24, 9, 11, 0.92) ), to( rgba(7, 6, 7, 0.96) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(30, 92, 122, 0.96) ), color-stop( 0.56, rgba(13, 47, 70, 0.90) ), to( rgba(6, 21, 34, 0.96) ) );
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(247, 255, 250, 0.96) ), color-stop( 0.56, rgba(188, 219, 202, 0.80) ), to( rgba(118, 158, 141, 0.78) ) );
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.SuccessState,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetApplySuccess
+{
+	border-color: rgba(157, 100, 44, 0.36);
+	box-shadow: fill rgba(157, 100, 44, 0.14) 0px 0px 12px 0px, inset rgba(255, 245, 218, 0.28) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.SuccessState,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetApplySuccess
+{
+	border-color: rgba(255, 154, 214, 0.38);
+	box-shadow: fill rgba(255, 116, 199, 0.14) 0px 0px 12px 0px, inset rgba(255, 220, 243, 0.24) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.SuccessState,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetApplySuccess
+{
+	border-color: rgba(255, 47, 67, 0.38);
+	box-shadow: fill rgba(255, 47, 67, 0.14) 0px 0px 12px 0px, inset rgba(255, 92, 110, 0.22) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.SuccessState,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetApplySuccess
+{
+	border-color: rgba(114, 215, 255, 0.38);
+	box-shadow: fill rgba(83, 202, 255, 0.14) 0px 0px 12px 0px, inset rgba(184, 239, 255, 0.22) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.SuccessState,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.PresetApplySuccess
+{
+	border-color: rgba(0, 138, 90, 0.26);
+	box-shadow: fill rgba(0, 138, 90, 0.10) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.50) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetApplySuccess Label,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.SuccessState Label
+{
+	color: #9d642c;
+	text-shadow: 0px 0px 7px rgba(157, 100, 44, 0.22);
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetApplySuccess Label,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.SuccessState Label
+{
+	color: #ff9ad6;
+	text-shadow: 0px 0px 8px rgba(255, 154, 214, 0.28);
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetApplySuccess Label,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.SuccessState Label
+{
+	color: #ff3045;
+	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.28);
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetApplySuccess Label,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.SuccessState Label
+{
+	color: #72d7ff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.28);
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.PresetApplySuccess Label,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.SuccessState Label
+{
+	color: #008a5a;
+	text-shadow: 0px 0px 6px rgba(0, 138, 90, 0.16);
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label,
+#SettingsWindow.SettingsThemeCream #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	color: #4a3218;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label,
+#SettingsWindow.SettingsThemePsycho #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	color: #213027;
+	text-shadow: none;
+}
+
+#SettingsWindow .PresetGridBtn
+{
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .PresetGridBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+}
+
+#SettingsWindow .PresetGridBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .PresetGridBtn.SuccessState,
+#SettingsWindow .PresetGridBtn.PresetApplySuccess
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.94) ), to( rgba(14, 18, 16, 0.88) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .PresetGridBtn Label
+{
+	font-weight: semi-bold;
+	font-family: oracle;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn
+{
+	color: #3c2713;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn
+{
+	color: #3f1636;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+	color: #18241e;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn Label
+{
+	color: #3c2713;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn Label
+{
+	color: #3f1636;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn Label
+{
+	color: #18241e;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn:hover
+{
+	animation-name: none;
+	border-color: rgba(157, 100, 44, 0.34);
+	box-shadow: fill rgba(157, 100, 44, 0.13) 0px 0px 10px 0px, inset rgba(157, 100, 44, 0.09) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn:hover
+{
+	animation-name: none;
+	border-color: rgba(184, 28, 121, 0.34);
+	box-shadow: fill rgba(255, 113, 197, 0.14) 0px 0px 10px 0px, inset rgba(184, 28, 121, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn:hover
+{
+	animation-name: none;
+	border-color: rgba(255, 47, 67, 0.34);
+	box-shadow: fill rgba(255, 47, 67, 0.12) 0px 0px 10px 0px, inset rgba(255, 47, 67, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn:hover
+{
+	animation-name: none;
+	border-color: rgba(114, 215, 255, 0.34);
+	box-shadow: fill rgba(114, 215, 255, 0.12) 0px 0px 10px 0px, inset rgba(114, 215, 255, 0.10) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn:hover
+{
+	animation-name: none;
+	border-color: rgba(0, 138, 90, 0.26);
+	box-shadow: fill rgba(0, 138, 90, 0.10) 0px 0px 8px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque
+{
+	border-radius: 4px;
+	border: 1px solid rgba(210, 218, 214, 0.065);
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-radius: 4px;
+	border: 1px solid rgba(210, 218, 214, 0.065);
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque
+{
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	padding: 0px 6px;
+	box-shadow: inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px, inset rgba(106, 231, 154, 0.018) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px;
+	brightness: 1.0;
+	border-color: rgba(106, 231, 154, 0.12);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(32, 47, 40, 0.96) ), color-stop( 0.55, rgba(18, 25, 22, 0.93) ), to( rgba(13, 18, 16, 0.91) ) );
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	padding: 0px 6px;
+	box-shadow: inset rgba(255, 255, 255, 0.025) 0px 1px 0px 0px, inset rgba(106, 231, 154, 0.018) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px;
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+	border-color: rgba(240, 211, 122, 0.13);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(39, 40, 33, 0.96) ), color-stop( 0.55, rgba(22, 24, 22, 0.93) ), to( rgba(22, 18, 13, 0.91) ) );
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque:hover
+{
+	brightness: 1.055;
+	transform: translateY(-1px);
+	border-color: rgba(129, 255, 179, 0.26);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(38, 58, 47, 0.98) ), color-stop( 0.56, rgba(22, 32, 27, 0.95) ), to( rgba(13, 20, 16, 0.93) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.035) 0px 1px 0px 0px, inset rgba(129, 255, 179, 0.055) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.10) 0px 0px 10px 0px;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque:hover
+{
+	brightness: 1.055;
+	transform: translateY(-1px);
+	border-color: rgba(240, 211, 122, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(47, 45, 35, 0.98) ), color-stop( 0.56, rgba(27, 28, 23, 0.95) ), to( rgba(28, 21, 13, 0.93) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.035) 0px 1px 0px 0px, inset rgba(240, 211, 122, 0.052) 0px 0px 0px 1px, fill rgba(240, 211, 122, 0.085) 0px 0px 10px 0px;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label
+{
+	font-size: 11px;
+	font-weight: semi-bold;
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque Label
+{
+	letter-spacing: 0.48px;
+	text-transform: uppercase;
+	text-overflow: shrink;
+	white-space: nowrap;
+	text-shadow: none;
+	color: rgba(225, 242, 232, 0.96);
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque Label
+{
+	font-size: 11px;
+	letter-spacing: 0.48px;
+	font-weight: semi-bold;
+	text-transform: uppercase;
+	text-overflow: shrink;
+	white-space: nowrap;
+	text-shadow: none;
+	color: rgba(242, 235, 212, 0.96);
+}
+
+#SettingsWindow #SupportTabThanksBlock .SupportThanksPlaqueIcon_Translator
+{
+	width: 13px;
+	height: 13px;
+	margin-right: 5px;
+	vertical-align: center;
+	img-shadow: 0px 0px 5px rgba(240, 211, 122, 0.10);
+}
+
+#SettingsWindow .PresetGridBtn
+{
+	border-radius: 4px;
+	border: 1px solid rgba(139, 255, 185, 0.16);
+}
+
+#SettingsWindow .PresetGridBtnGreat:hover
+{
+	brightness: 1.10;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .PresetGridBtn.PresetActive,
+#SettingsWindow .PresetGridBtn.PresetActive:hover
+{
+	border-color: rgba(181, 255, 209, 0.50);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(42, 93, 61, 1.0) ), color-stop( 0.50, rgba(19, 49, 32, 0.99) ), to( rgba(9, 20, 14, 1.0) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.065) 0px 1px 0px 0px, inset rgba(181, 255, 209, 0.16) 0px 0px 0px 1px, inset rgba(126, 240, 173, 0.42) 0px -1px 0px 0px, fill rgba(106, 231, 154, 0.24) 0px 0px 17px 0px;
+}
+
+#SettingsWindow .PresetGridRow
+{
+	margin-bottom: 5px;
+}
+
+#SettingsWindow .PresetGridDividerRow
+{
+	width: 100%;
+	height: 17px;
+	flow-children: right;
+	horizontal-align: center;
+	vertical-align: center;
+	margin-top: 5px;
+	margin-bottom: 8px;
+}
+
+#SettingsWindow .PresetGridDividerLine
+{
+	width: 100%;
+	height: 1px;
+	horizontal-align: center;
+	vertical-align: center;
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(106, 231, 154, 0.0) ), color-stop( 0.5, rgba(106, 231, 154, 0.22) ), color-stop( 1.0, rgba(106, 231, 154, 0.0) ) );
+	box-shadow: none;
+	opacity: 1.0;
+}
+
+#SettingsWindow .PresetGridBtn
+{
+	width: 92px;
+	min-width: 92px;
+	max-width: 92px;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	margin-left: 3px;
+	margin-right: 3px;
+	padding: 0px 8px 0px 8px;
+	border-color: rgba(106, 231, 154, 0.15);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 49, 42, 0.98) ), color-stop( 0.48, rgba(18, 27, 23, 0.97) ), to( rgba(8, 12, 11, 0.98) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.045) 0px 1px 0px 0px, inset rgba(106, 231, 154, 0.055) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.26) 0px 1px 4px 0px;
+}
+
+#SettingsWindow .PresetGridBtnBase
+{
+	border-color: rgba(135, 148, 255, 0.28);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(43, 46, 71, 0.99) ), color-stop( 0.48, rgba(24, 27, 44, 0.98) ), to( rgba(11, 13, 24, 0.99) ) );
+	box-shadow: inset rgba(235, 238, 255, 0.058) 0px 1px 0px 0px, inset rgba(135, 148, 255, 0.10) 0px 0px 0px 1px, fill rgba(88, 101, 242, 0.070) 0px 0px 9px 0px;
+}
+
+#SettingsWindow .PresetGridBtn Label
+{
+	text-transform: uppercase;
+	font-size: 11px;
+	letter-spacing: 0px;
+	width: 100%;
+	text-align: center;
+	text-overflow: shrink;
+	color: rgba(232, 244, 238, 0.98);
+	text-shadow: 0px 0px 6px rgba(106, 231, 154, 0.10);
+}
+
+#SettingsWindow .PresetGridBtnBase Label
+{
+	color: rgba(236, 239, 255, 0.98);
+	text-shadow: 0px 0px 7px rgba(135, 148, 255, 0.16);
+}
+
+#SettingsWindow .PresetGridBtn:hover
+{
+	brightness: 1.10;
+	transform: translateY(-1px);
+	border-color: rgba(154, 240, 189, 0.32);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(45, 69, 55, 1.0) ), color-stop( 0.48, rgba(24, 39, 31, 0.99) ), to( rgba(10, 17, 14, 1.0) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.06) 0px 1px 0px 0px, inset rgba(154, 240, 189, 0.105) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.14) 0px 0px 13px 0px;
+}
+
+#SettingsWindow .PresetGridBtnBase:hover
+{
+	border-color: rgba(170, 181, 255, 0.46);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(55, 61, 96, 1.0) ), color-stop( 0.48, rgba(30, 35, 62, 0.99) ), to( rgba(13, 16, 31, 1.0) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.07) 0px 1px 0px 0px, inset rgba(170, 181, 255, 0.14) 0px 0px 0px 1px, fill rgba(88, 101, 242, 0.18) 0px 0px 14px 0px;
+}
+
+#SettingsWindow .PresetGridBtnBase:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 8px rgba(170, 181, 255, 0.24);
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(157, 100, 44, 0.0) ), color-stop( 0.5, rgba(157, 100, 44, 0.34) ), color-stop( 1.0, rgba(157, 100, 44, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 154, 214, 0.0) ), color-stop( 0.5, rgba(255, 154, 214, 0.34) ), color-stop( 1.0, rgba(255, 154, 214, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 47, 67, 0.0) ), color-stop( 0.5, rgba(255, 47, 67, 0.34) ), color-stop( 1.0, rgba(255, 47, 67, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(114, 215, 255, 0.0) ), color-stop( 0.5, rgba(114, 215, 255, 0.34) ), color-stop( 1.0, rgba(114, 215, 255, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(0, 138, 90, 0.0) ), color-stop( 0.5, rgba(0, 138, 90, 0.26) ), color-stop( 1.0, rgba(0, 138, 90, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetActive:hover
+{
+	border-color: rgba(157, 100, 44, 0.34);
+	box-shadow: inset rgba(255, 246, 222, 0.060) 0px 1px 0px 0px, inset rgba(157, 100, 44, 0.13) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.12) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetActive:hover
+{
+	border-color: rgba(255, 154, 214, 0.36);
+	box-shadow: inset rgba(255, 236, 249, 0.065) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.13) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.12) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetActive:hover
+{
+	border-color: rgba(255, 47, 67, 0.38);
+	box-shadow: inset rgba(255, 159, 171, 0.055) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.13) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.12) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetActive:hover
+{
+	border-color: rgba(114, 215, 255, 0.38);
+	box-shadow: inset rgba(218, 247, 255, 0.060) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.13) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.12) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetActive
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(82, 60, 37, 0.98) ), to( rgba(34, 25, 17, 0.96) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetActive
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(88, 39, 72, 0.98) ), to( rgba(38, 21, 35, 0.96) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetActive
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(74, 25, 31, 0.98) ), to( rgba(20, 12, 14, 0.98) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetActive
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 70, 90, 0.98) ), to( rgba(12, 25, 34, 0.98) ) );
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.PresetActive:hover,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.PresetActive
+{
+	border-color: rgba(0, 138, 90, 0.30);
+	box-shadow: inset rgba(255, 255, 255, 0.16) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.10) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.08) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	border-color: rgba(157, 100, 44, 0.28);
+	box-shadow: fill rgba(157, 100, 44, 0.10) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	border-color: rgba(255, 154, 214, 0.30);
+	box-shadow: fill rgba(255, 116, 199, 0.10) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	border-color: rgba(255, 47, 67, 0.32);
+	box-shadow: fill rgba(255, 47, 67, 0.11) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	border-color: rgba(114, 215, 255, 0.32);
+	box-shadow: fill rgba(83, 202, 255, 0.10) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportTabThanksBlock .SupportThanksPlaque:hover
+{
+	border-color: rgba(0, 138, 90, 0.24);
+	box-shadow: fill rgba(0, 138, 90, 0.07) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .PresetGridBtn.PresetActive
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(219, 240, 227, 0.98) ), to( rgba(178, 211, 193, 0.98) ) );
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeCream .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeCream .PresetGridBtnCustomActive,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeKitten .PresetGridBtnCustomActive,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeEmo .PresetGridBtnCustomActive,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtn.PresetActive,
+#SettingsWindow.SettingsThemeOcean .PresetGridBtnCustomActive,
+#SettingsWindow.SettingsThemePsycho .PresetGridBtnCustomActive
+{
+	animation-name: none;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque,
+#SettingsWindow.SettingsThemeCream #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-color: rgba(157, 100, 44, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(75, 55, 34, 0.96) ), to( rgba(31, 23, 16, 0.94) ) );
+	box-shadow: inset rgba(255, 246, 222, 0.050) 0px 1px 0px 0px, inset rgba(157, 100, 44, 0.09) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.08) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque,
+#SettingsWindow.SettingsThemeKitten #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-color: rgba(255, 154, 214, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(78, 35, 65, 0.96) ), to( rgba(32, 18, 30, 0.94) ) );
+	box-shadow: inset rgba(255, 236, 249, 0.055) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.10) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.08) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque,
+#SettingsWindow.SettingsThemeEmo #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-color: rgba(255, 47, 67, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(60, 21, 27, 0.96) ), to( rgba(15, 10, 12, 0.96) ) );
+	box-shadow: inset rgba(255, 159, 171, 0.045) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.10) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.08) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque,
+#SettingsWindow.SettingsThemeOcean #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-color: rgba(114, 215, 255, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 60, 80, 0.96) ), to( rgba(10, 21, 31, 0.96) ) );
+	box-shadow: inset rgba(218, 247, 255, 0.050) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.10) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.08) 0px 0px 9px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportTabThanksBlock .SupportThanksGroupContributor .SupportThanksPlaque,
+#SettingsWindow.SettingsThemePsycho #SupportTabThanksBlock .SupportThanksGroupTranslator .SupportThanksPlaque
+{
+	border-color: rgba(0, 138, 90, 0.20);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(222, 240, 231, 0.96) ), to( rgba(181, 211, 195, 0.96) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.18) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.08) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.06) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .PresetGridDividerLine
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(97, 19, 253, 0.02) ), color-stop( 0.50, rgba(97, 19, 253, 0.52) ), to( rgba(97, 19, 253, 0.02) ) );
+	box-shadow: fill rgba(97, 19, 253, 0.18) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .PresetGridBtn
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(21, 16, 34, 0.92) ), to( rgba(5, 4, 8, 0.90) ) );
+	border-color: rgba(97, 19, 253, 0.26);
+	box-shadow: inset rgba(190, 157, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .PresetGridBtn:hover
+{
+	border-color: rgba(142, 93, 255, 0.62);
+	box-shadow: inset rgba(217, 204, 255, 0.16) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.23) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .PresetGridBtn Label
+{
+	color: #f2edff;
+}
+
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins:hover,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins.PresetActive,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins.PresetActive:hover
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( #15101f ), color-stop( 0.50, #050407 ), to( #190548 ) );
+	border-color: rgba(97, 19, 253, 0.60);
+	box-shadow: inset rgba(190, 157, 255, 0.18) 0px 1px 0px 0px, inset rgba(97, 19, 253, 0.38) 0px -1px 0px 0px, fill rgba(97, 19, 253, 0.24) 0px 0px 13px 0px;
+}
+
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins Label,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins:hover Label,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins.PresetActive Label,
+#SettingsWindow .PresetGridBtn.PresetGridBtn_Munfins.PresetActive:hover Label
+{
+	color: #f5f0ff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.48);
+}

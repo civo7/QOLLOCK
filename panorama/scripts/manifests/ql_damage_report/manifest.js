@@ -11,6 +11,7 @@
         settings: [
             ...QOL.presentation.stateSettings("ql_damage_report"),
             { key: "DISABLE_DAMAGE_REPORT", type: "toggle" },
+            { key: "DAMAGE_REPORT_OPACITY", type: "slider" },
             { key: "DAMAGE_REPORT_X_OFFSET", type: "slider", label: "Horizontal Offset" },
             { key: "DAMAGE_REPORT_Y_OFFSET", type: "slider", label: "Vertical Offset" }
         ],
@@ -25,6 +26,8 @@
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
                 const styles = {};
+                const opacity = QOL.utils.NormalizeOpacityNumber(cfg.DAMAGE_REPORT_OPACITY ?? 1, 1);
+                if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 const x = Math.round(Number(cfg.DAMAGE_REPORT_X_OFFSET)) || 0;
                 const y = Math.round(Number(cfg.DAMAGE_REPORT_Y_OFFSET)) || 0;
                 if (x !== 0) styles.x = x + "px";

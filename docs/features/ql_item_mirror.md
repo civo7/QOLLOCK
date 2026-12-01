@@ -14,7 +14,9 @@ native/overlay lifetime. These modules load explicitly before the manifest in
 the HUD XML. They do not publish mutable inventory state through `State`.
 
 Item matching uses native inventory sources, tier, category, images and
-exceptions. Do not replace it with a single class-to-item lookup. Each item
+exceptions. Both purchased lists are under
+`StatsAndModsContainer > LowerLeft > ModsContainer`. Discovery and source
+validation wait for that inventory when it is missing. Each item
 needs independent source identity, acquisition order and cooldown history;
 rescans must preserve valid identities and discard replaced panels. A ready
 item must not inherit another item's cooldown or completion flash.

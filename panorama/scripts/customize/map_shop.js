@@ -20,7 +20,8 @@
         return [P.findChild(target, "QuickBuyQueueContainer"), P.findChildByClass(target, "QuickbuyShopSummaryContainer")];
     }
     function activeMapMode(hud, config) {
-        const host = C.findPath(hud, mapHost) || QOL.core.panel.findTraverse(hud, "minimap_persp");
+        const host = C.findPath(hud, mapHost);
+        if (!QOL.core.panel.isAlive(host)) return null;
         const active = cls => QOL_UTILS.HasClassInHierarchy(host, cls) || hud.BHasClass(cls);
         if (Number(config.ENABLE_ALT_ZOOM) === 1 && active("gDetailView")) return "alt";
         if (Number(config.ENABLE_TAB_ZOOM) === 1 && active("gScoreboardOpen")) return "tab";
@@ -43,7 +44,7 @@
             f("MINIMAP_BASE_OPACITY", "Opacity"),
             t("MINIMAL_MINIMAP", "Minimalist"),
             f("MINIMAL_MINIMAP_OPACITY", "Minimalist Opacity", null, { when: session => Number(session.value("MINIMAL_MINIMAP")) === 1 }),
-            t("MINIMAP_FIXED_ICON_SIZE", "Fixed Icon Size"), f("MINIMAP_ICON_COLOR", "Icons", "palette"),
+            t("MINIMAP_FIXED_ICON_SIZE", "Fixed Icon Size"), f("MINIMAP_ICON_COLOR", "Map Tint", "palette"),
             t("MINIMAP_FLIP", "Flip"), t("MINIMAP_ROTATE_WITH_PLAYER", "Spinny Mode"),
             t("ENABLE_MINIMAP_ELEVATION_MARKERS", "Elevation Markers"),
             t("ENABLE_MINIMAP_BUFF_TIMER", "Bridge Buff Timer"),
@@ -60,21 +61,13 @@
                 const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 return P.findChild(host, "minimap_location");
             },
-            fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true)] },
+            fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true), f("MINIMAP_LOCATION_ANGLE", "Rotation")] },
         ...[
             ["midBossTimer", "Mid Boss Timer", "Rejuv", "MINIMAP_MID_BOSS_", "ENABLE_MINIMAP_REJUV_TIMER"],
-            ["buffTimer", "Buff Timer", "Buff", "MINIMAP_BUFF_", "ENABLE_MINIMAP_BUFF_TIMER"],
-            ["bridgeBuffLeft", "Left Bridge Buff Timer", "BuffBridgeLeft", "MINIMAP_BRIDGE_LEFT_", "ENABLE_MINIMAP_BUFF_TIMER"],
-            ["bridgeBuffRight", "Right Bridge Buff Timer", "BuffBridgeRight", "MINIMAP_BRIDGE_RIGHT_", "ENABLE_MINIMAP_BUFF_TIMER"]
+            ["buffTimer", "Buff Timer", "Buff", "MINIMAP_BUFF_", "ENABLE_MINIMAP_BUFF_TIMER"]
         ].map(([id, name, suffix, prefix, enable]) => ({ id, name, group: "Minimap",
-            path: [...mapPath, "QOLMinimapTimersRoot", ...(["midBossTimer", "buffTimer"].includes(id) ? ["QOLMinimapDockedTimers"] : []), "QOLMinimap" + suffix + "Timer"],
-            resolve(hud) {
-                const root = C.findPath(hud, [...mapPath, "QOLMinimapTimersRoot"]);
-                const owner = id === "midBossTimer" || id === "buffTimer" ? QOL.core.panel.findChild(root, "QOLMinimapDockedTimers") : root;
-                return QOL.core.panel.findChild(owner, "QOLMinimap" + suffix + "Timer");
-            },
-            available: (_hud, config) => id === "midBossTimer" ||
-                (id === "buffTimer" ? Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) !== 1 : Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) === 1),
+            path: [...mapPath, "QOLMinimapTimersRoot", "QOLMinimapDockedTimers", "QOLMinimap" + suffix + "Timer"],
+            available: (_hud, config) => id === "midBossTimer" || Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) !== 1,
             fields: [toggle(enable),
                 t(id === "midBossTimer" ? "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS" : "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", id === "midBossTimer" ? "On Mid Boss" : "On Bridge"),
                 ...geometry(prefix, true), opacity(prefix)]
@@ -85,10 +78,10 @@
                 const renderer = C.findPath(hud, [...mapPath, "HudMinimapContainer", "hud_minimap"]);
                 return QOL.core.panel.findChild(renderer, "QOLMinimapLootRoot") || QOL.core.panel.findChild(renderer, "minimap_overlay_root");
             }, fields: [
-                f("MINIMAP_LOOT_MARKER_SCALE", "Marker Size"), opacity("MINIMAP_LOOT_"), f("MINIMAP_ROUTE_SCALE", "Route Size"),
+                f("MINIMAP_LOOT_MARKER_SCALE", "Marker Size"), opacity("MINIMAP_LOOT_"),
                 ...[["ENABLE_MINIMAP_CRATE_OVERLAY", "Show Crates"], ["ENABLE_MINIMAP_TOUGH_CRATES", "Tough Crates"],
                     ["ENABLE_MINIMAP_HEALING_SNACKS", "Healing Snacks"], ["ENABLE_MINIMAP_STATUES", "Statues"],
-                    ["ENABLE_MINIMAP_CRATE_ROUTES", "Crate Routes"], ["ENABLE_MINIMAP_REM_TUNNELS", "Rem Tunnels"]].map(([key, label]) => t(key, label)),
+                    ["ENABLE_MINIMAP_REM_TUNNELS", "Rem Tunnels"]].map(([key, label]) => t(key, label)),
                 f("MINIMAP_REM_TUNNELS_OPACITY", "Tunnel Opacity", null, { when: session => Number(session.value("ENABLE_MINIMAP_REM_TUNNELS")) === 1 }),
                 f("MINIMAP_CAMP_NAMES", "Camp Names", null, { hidden: true })
             ] },
@@ -105,7 +98,6 @@
                 const P = QOL.core.panel;
                 return C.findPath(P.findChildByClass(hud, "HudCore"), shopStatsPath);
             },
-            available: hud => hud.BHasClass("gShopOpen"),
             measurePanels: target => ["HeroStatsWeapon", "HeroStatsArmor", "HeroStatsTech"]
                 .map(id => QOL.core.panel.findChild(target, id)).filter(QOL.core.panel.isAlive),
             fields: [toggle("ENABLE_SHOP_STATS"), t("ENABLE_SIMPLIFY_SHOP_STATS", "Simplify Shop Stats"),

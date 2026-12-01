@@ -26,28 +26,30 @@ test("Dev actions display real English, Russian and incomplete-language fallback
     const { global: g, list, em } = load();
     g.QOL.ui.window.setOpen(true);
     for (const [language, title, button, idle] of [
-        [0, "Panel Tree Dump", "Dump Tree", "Idle"],
-        [1, "Снимок дерева панелей", "Снять дерево", "Ожидание"],
-        [13, "Panel Tree Dump", "Dump Tree", "Idle"]
+        [0, "Manifest Tests", "Run Manifest Tests", "Idle"],
+        [1, "Проверки манифестов", "Проверить манифесты", "Ожидание"],
+        [13, "Manifest Tests", "Run Manifest Tests", "Idle"]
     ]) {
         g.MOD_CONFIG.LANGUAGE = language;
         g.QOL.ui.window.renderTab("Dev", list);
-        const row = em.FindChildTraverse("DevTreeDumpRow");
-        assert.ok(row, "real Dev panel dump row");
+        const row = em.FindChildTraverse("DevManifestTestRow");
+        assert.ok(row, "real Dev panel manifest test row");
         const text = labels(row);
         assert.ok(text.includes(title), text.join(" | "));
         assert.ok(text.includes(button));
         assert.ok(text.includes(idle));
     }
     g.MOD_CONFIG.LANGUAGE = 1;
-    // No HUD under this detached settings root, so observe a localized failure.
     const standalone = g.$.CreatePanel("Panel", null, "DetachedContext");
     const status = g.$.CreatePanel("Label", standalone, "Status");
     const original = g.$.GetContextPanel;
     g.$.GetContextPanel = () => standalone;
-    g.QOL.ui.devTab.requestPanelTreeDump(status);
-    assert.equal(status.text, "Панель HUD не найдена");
-    g.$.GetContextPanel = original;
+    try {
+        g.QOL.ui.devTab.runManifestTests(status);
+        assert.equal(status.text, "Панель HUD не найдена");
+    } finally {
+        g.$.GetContextPanel = original;
+    }
 });
 
 test("display preserves Unicode, blank fallback, named substitutions and literal parameter braces", () => {

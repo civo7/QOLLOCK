@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameplay, minimapHost, nativeHealthLabels } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function setup() {
@@ -15,14 +16,14 @@ function setup() {
 // The fixture exercises lifetime logic, not native layout/composition.
 function healthTree(env, healing) {
     const { $, root } = env;
-    const health = $.CreatePanel("Panel", root, "HealthContainerRoot");
-    const heartsRoot = $.CreatePanel("Panel", health, "MinecraftHeartsRoot");
+    const health = $.CreatePanel("Panel", gameplay($, root), "health_and_abilities_container");
+    const canvas = $.CreatePanel("Panel", health, "QOLHealthbarGeometry");
+    const heartsRoot = $.CreatePanel("Panel", canvas, "MinecraftHeartsRoot");
     const hearts = $.CreatePanel("Panel", heartsRoot, "MinecraftHearts");
-    $.CreatePanel("Label", health, "currentHealthOverHearts").text = healing ? "500" : "100";
-    $.CreatePanel("Label", health, "totalHealthOverHearts").text = "1000";
-    $.CreatePanel("Panel", health, "HudShieldsContainer");
-    $.CreatePanel("Panel", health, "MinecraftTotemContainer");
-    const content = $.CreatePanel("Panel", health, "HealthBarContent");
+    nativeHealthLabels($, canvas, healing ? "500" : "100", "/ 1000");
+    $.CreatePanel("Panel", canvas, "HudShieldsContainer");
+    $.CreatePanel("Panel", canvas, "MinecraftTotemContainer");
+    const content = $.CreatePanel("Panel", canvas, "HealthBarContent");
     const bars = $.CreatePanel("Panel", content, "hud_health_bars");
     const line = $.CreatePanel("Panel", bars, ""); line.AddClass("health_bar_line");
     const border = $.CreatePanel("Panel", line, ""); border.AddClass("health_bar_border");
@@ -93,11 +94,10 @@ test("Minecraft raw animation stops when its source disappears before the next H
 });
 
 function minimapTree(env) {
-    let core = env.root.FindChildrenWithClassTraverse("HudCore")[0];
-    if (!core) { core = env.$.CreatePanel("Panel", env.root, ""); core.AddClass("HudCore"); }
-    if (!core.FindChild("gameplay_hud")) env.$.CreatePanel("Panel", core, "gameplay_hud");
-    const container = env.$.CreatePanel("Panel", env.root, "minimap_container");
-    const map = env.$.CreatePanel("Panel", container, "hud_minimap");
+    const host = minimapHost(env.$, env.root);
+    const container = env.$.CreatePanel("Panel", host, "minimap_container");
+    const inner = env.$.CreatePanel("Panel", container, "HudMinimapContainer");
+    const map = env.$.CreatePanel("Panel", inner, "hud_minimap");
     const player = env.$.CreatePanel("Panel", map, "");
     player.AddClass("localplayer");
     player.AddClass("player");

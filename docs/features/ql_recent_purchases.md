@@ -9,7 +9,9 @@ Settings, filters, source generations, history observations and managed callback
 belong to each manifest instance. The factory does not mutate panels or start work.
 The native shop source is `Hud > .HudCore > CitadelHudHeroShop > Shop > NavPanel >
 RecentPurchasesPanel`, as declared in the active XML. Top-bar cards are identified
-by the existing `HeroNameHidden` labels and native `HeroBadge.heroid` evidence.
+by the existing `HeroNameHidden` labels and native `HeroBadge.heroid` evidence
+under `TopBar > TeamsContainer > TeamFriendly|TeamEnemy > PlayerContents > PlayersContainer`.
+Missing roster or team containers are retried through that path.
 Living replacements of the shop, purchase container, top bar, card or hero identity
 release the retired generation and invalidate its pending work.
 
@@ -21,10 +23,8 @@ surfaces; shop-only mode omits notification time/hero reads. Shop filtering read
 only classes excluded by the currently applicable filters. Notification modes
 snapshot the complete tier/team/type class set only when observing a new event,
 including when the shop surface is enabled; pending delivery retains that
-snapshot. No
-leaf handles are retained across polls. Nested compatibility layouts still use
-the existing class traversal fallback. Purchase observation frequency, late
-hero completion, event deduplication and notification deadlines are unchanged.
+snapshot. Row leaf handles expire at the end of each poll. Compatibility
+lookups for nested purchase labels stay inside the individual purchase row.
 
 The engine owns `RecentPurchasesContainer` and its purchase rows. The mod
 may read and style them but must not delete or cap native history. Disable clears
@@ -68,6 +68,17 @@ on selection/lease withdrawal, mode or owner replacement and disable. Hero
 selection measures the sampled container rather than the central-only path.
 Stopped settings
 hooks neither derive configuration nor project presentation.
+Leased Shop, Shop Stats and Recent Purchases edits also permit shop presentation
+in hideout. They do not enable notification delivery there; the separate Item
+Notifications sample lease retains that preview behavior. Ending the shop lease
+releases native purchase styles and owned filter controls through the ordinary hideout gate.
+Shop and Recent Purchases selections also create a stable example list beside
+the native history, using existing catalog item names and images. A scoped class
+hides native history only during that preview; real rows stay engine-owned and
+are still observed normally. Selection withdrawal, source replacement and disable
+remove the example list with the other owned shop controls. The native shop
+stylesheet explicitly restores recent-purchase icon visibility because current
+native item components collapse the generic `mod_icon` class.
 
 The HUD poll retries a missing native shop panel at a bounded interval instead
 of walking the full HUD on every tick. The existing `engine:shop_opened` signal

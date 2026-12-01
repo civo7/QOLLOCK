@@ -81,7 +81,7 @@ Node/npm are development tools, not the in-game runtime.
 | Profile card | [profile_card.xml](panorama/layout/profile_card.xml) | Card-specific rank/statlocker scripts and callbacks |
 | Quickbuy | [hud_quickbuy.xml](panorama/layout/hud_quickbuy.xml) | Quickbuy total-summary script and local panel lifecycle |
 | Build browser | [citadel_popup_build_browser.xml](panorama/layout/popups/citadel_popup_build_browser.xml) | Better Builds rendering, native build actions and live relay. The HUD manifest publishes the setting to the popup's Panorama root. |
-| Hero testing | Native game `hud_hero_testing.xml`; [hero_testing_menu.css](panorama/styles/hero_testing_menu.css) | Native sandbox controls; QOLLOCK owns CSS visibility/placement through the HUD settings projector |
+| Hero testing | [hud_hero_testing.xml](panorama/layout/hud_hero_testing.xml), [hero_testing_menu.css](panorama/styles/hero_testing_menu.css) | Native sandbox controls, QOLLOCK sandbox additions, and CSS visibility/placement through the HUD settings projector |
 
 The HUD and settings have separate JavaScript contexts. Their `QOL` objects,
 config objects and event buses are not shared memory. Cross-context communication
@@ -105,12 +105,10 @@ read actual includes and ignore XML comments. Do not maintain a second hardcoded
 script/feature list. Likewise, stale comments saying “disabled” do not disable an
 active include.
 
-Do not retain a native XML copy with no QOLLOCK changes. The hero-testing layout
-is supplied by the game; its former override was identical to the current extract
-after line-ending normalization. Its former JavaScript extension had no active
-include or XML callbacks and is removed. CSS extensions still apply to the native
-layout. See [native layout ownership](docs/NATIVE_LAYOUTS.md) before removing a
-layout: many native entry points are created by C++ rather than another mod XML.
+Do not retain a native XML copy with no QOLLOCK changes. The hero-testing XML
+override owns the extra sandbox controls and uses native callbacks. See
+[native layout ownership](docs/NATIVE_LAYOUTS.md) before removing a layout:
+many native entry points are created by C++ rather than another mod XML.
 The party layout also remains native: its placement extension uses the game's
 existing `citadel_party.css` include rather than an extra XML stylesheet include.
 
@@ -163,7 +161,6 @@ are compatibility guards, not evidence that browser APIs are available in HUD.
 | `scripts/` | Node/Python validation, profiling, translation and development tools |
 | `scripts/simulator/`, `tests/` | Offline runtime model, fixtures and regression scenarios |
 | `translations/` | CSV/JSON translation exchange files, not the dictionaries loaded by XML |
-| `tools/local_chat_translation/` | Separate optional Python translation/image helper |
 | `build_mod/` | Maintainer-owned compilation/packaging data and scripts; not agent-run tooling |
 
 In rows with a second abbreviated filename, it is in the same directory as the
@@ -216,7 +213,7 @@ not automatically a persisted setting or an exposed control.
 `{featureId, key, value, changes: {[key]: value}}`. It does not take
 `(key, value, allSettings)`. Read current values through `ctx.config`. React to
 configuration in the hook; poll only observations that require polling. A HUD
-hook is downstream of cross-context publication/polling, not a zero-latency path.
+hook is downstream of cross-context publication and event delivery, not a zero-latency path.
 For batch loads, `changes` includes every changed setting in that owner and all
 owner buckets are committed before hooks run. `key` identifies only the first
 changed setting. Shared HUD classes use `core.hud.refreshRootClasses(root)`;
@@ -252,7 +249,7 @@ without log spam. Lifecycle exceptions and poll exceptions have different paths.
 `core/ql_app.js` boots last, loads flat configuration, populates feature buckets,
 boots the registry and normally polls the config bridge every 0.25 seconds
 (0.05 seconds during an active Customize interaction, outside stress benchmarking). It forwards
-native shop, scoreboard, escape-menu and game-state signals to `engine:*` events.
+native shop, scoreboard, detail-view, escape-menu and game-state signals to `engine:*` events.
 Those events are notifications, not guaranteed final native layout snapshots.
 The optional ForceShopClosed listener is a compatibility probe, not proof that
 arbitrary native event names are dispatchable.
@@ -412,7 +409,8 @@ There are two distinct boundaries:
    and origin-scoped browser `localStorage`. Panel attributes are not disk storage.
 
 `QOL.core.persistence` resolves root/HUD panels, reads by revision and publishes
-config under `Deadlock_Mod_Settings_v1`. `QOL_USER_EDIT_REV` tracks published
+config under `Deadlock_Mod_Settings_v1`. Successful publications notify the
+HUD through the namespaced `ClientUI_FireOutput` channel. `QOL_USER_EDIT_REV` tracks published
 revisions. `QOL_CONFIG_EDIT_REV` tracks dirty intent before publication.
 `MarkConfigDirty()` advances intent immediately, then debounces `SaveAndSync()`
 for 0.3 seconds. This distinction prevents a pending restore from overwriting a
@@ -514,8 +512,9 @@ See [tabs/layout](docs/ui/tabs_and_layout.md), [controls](docs/ui/controls.md),
 
 - [panorama/styles/hud.css](panorama/styles/hud.css) is an import manifest: game
   base HUD styles, shared QOLLOCK rules and feature CSS. Shared rules/keyframes
-  live in `panorama/styles/qollock_global.css`; settings styling lives in
-  `panorama/styles/ql_settings.css` and the escape-menu style chain.
+  live in `panorama/styles/qollock_global.css`; `panorama/styles/ql_settings.css`
+  is the settings import manifest for `panorama/styles/settings/`, alongside the
+  escape-menu style chain. Preserve its order; see [settings styles](docs/ui/settings_styles.md).
 - `panorama/styles/features/ql_feat_*.css` names remain valid even though runtime
   JS has moved to `manifests/`. Do not infer a matching old JS filename from CSS.
 - Native stylesheet extensions are import manifests: the existing `base/`
@@ -598,13 +597,9 @@ is navigation, not evidence of tested gameplay behavior.
   `State.rejuvState` contract rather than running another timer state machine.
 - **Native HUD styling:** changing a shared parent affects other features.
   Restore only owned overrides and reset per-panel signatures on replacement.
-- **External resources:** rank, chat images, translation and update checks use
+- **External resources:** rank, chat images and update checks use
   their specific transport paths. Do not introduce browser fetch into Panorama
   or promise that a proxy prevents all resource/security failures.
-- **Restricted/experimental code:** `ql_spm` and `ql_unspent` intentionally retain
-  inactive compatibility hooks. Chat translation is account-gated. Do not make
-  them generally available as part of a refactor or infer UI settings that are
-  absent from their manifests/defaults.
 - **Update checker:** `ql_update_checker.js` is settings-side, not a registered
   HUD manifest. Public update markers are independent of package/settings
   versions. Follow the release procedure in [RELEASING.md](docs/RELEASING.md); ordinary
@@ -800,7 +795,6 @@ canonical source rather than copying them into many documents.
 | [FALLOW_SKILL.md](docs/FALLOW_SKILL.md) | Dead-code/clone-tool limitations in script-global Panorama code |
 | [translations/README.md](translations/README.md), [locales README](translations/locales/README.md) | CSV/JSON exchange workflows |
 | [Preset tools](panorama/scripts/tools/presets/README.md) | Historical preset editing utilities; check current script availability |
-| [Local translation helper](tools/local_chat_translation/README.md) | Optional external Python image/translation service |
 
 Historical migration plans and release audits are available in Git history.
 Recorded profiler results describe specific snapshots.

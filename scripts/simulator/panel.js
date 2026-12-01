@@ -367,7 +367,7 @@ class Panel {
         this._assertValid("SetSelected");
         if (this.type === "DropDown") {
             const options = this._dropdownOptions || [];
-            this._dropdownSelected = options.find((option) => option.IsValid() && option.id === selected) || null;
+            this._dropdownSelected = options.find((option) => option._valid && option.id === selected) || null;
             return;
         }
         this.SetHasClass("Selected", !!selected);
@@ -387,7 +387,7 @@ class Panel {
     GetSelected() {
         this._assertValid("GetSelected");
         if (this.type !== "DropDown") throw new Error("GetSelected requires DropDown");
-        return this._dropdownSelected?.IsValid() ? this._dropdownSelected : null;
+        return this._dropdownSelected?._valid ? this._dropdownSelected : null;
     }
 
     SetImage() { /* no-op: no asset pipeline in the simulator */ }

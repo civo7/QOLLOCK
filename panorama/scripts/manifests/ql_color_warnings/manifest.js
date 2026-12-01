@@ -50,17 +50,30 @@
             release() { owner.clear(); }
         };
     };
+    const OWNER_ORDER_CHECK_MS = 500;
+    const bindChild = id => {
+        let panel = null, nextOrderCheck = 0;
+        return (owner, now, force) => {
+            if (!owner) { panel = null; return null; }
+            if (force || now >= nextOrderCheck || !P.isAlive(panel) || panel.GetParent() !== owner || panel.id !== id) {
+                panel = P.findChild(owner, id);
+                nextOrderCheck = now + OWNER_ORDER_CHECK_MS;
+            }
+            return panel;
+        };
+    };
     const createSelfWarnings = () => {
         const pulse = createPulse(), presentation = createPresentation();
+        const gameplay = bindChild("gameplay_hud"), health = bindChild("health_and_abilities_container");
         let container = null;
         const release = () => {
             presentation.release();
             pulse.reset();
             container = null;
+            gameplay(null); health(null);
         };
-        const readSources = root => {
-            const core = P.findChildByClass(P.findHud(root), "HudCore");
-            const current = P.findChild(P.findChild(core, "gameplay_hud"), "health_and_abilities_container");
+        const readSources = (core, now, force) => {
+            const current = health(gameplay(core, now, force), now, force);
             if (current !== container) {
                 presentation.release();
                 pulse.reset();
@@ -78,85 +91,122 @@
             const bars = P.findChild(content, "hud_health_bars");
             const border = P.findChildByClass(P.findChildByClass(bars, "health_bar_line"), "health_bar_border");
             const bar = P.findChild(border, "health_bar");
-            return { currentHealth, totalHealth, bars, bar, fill: P.findChild(bar, "health_bar_Left") };
+            return { currentHealth, totalHealth, bar, fill: P.findChild(bar, "health_bar_Left") };
         };
         const readPercent = sources => {
             const current = parseInt(P.readTextDeep(sources.currentHealth, 0).replace(/[^0-9]/g, ""), 10);
             const total = parseInt(P.readTextDeep(sources.totalHealth, 0).replace(/[^0-9]/g, ""), 10);
             if (Number.isFinite(current) && Number.isFinite(total) && total > 0) return current / total * 100;
-            const progress = P.isAlive(sources.fill) ? sources.fill.GetParent() : null;
+            const progress = P.isAlive(sources.fill) ? sources.bar : null;
             const value = Number(progress?.value), max = Number(progress?.max);
             return Number.isFinite(value) && Number.isFinite(max) && max > 0 ? value / max * 100 : NaN;
         };
         return {
-            update(root, model) {
+            update(core, model, now, force) {
                 if (!model.enabled) { release(); return; }
-                const sources = readSources(root);
+                const sources = readSources(core, now, force);
                 const percent = sources ? readPercent(sources) : NaN;
                 if (!Number.isFinite(percent)) { presentation.release(); return; }
                 if (model.warnings[0] && percent <= thresholds[0]) pulse.advance();
                 const color = pulse.color(channels.self, model, Math.max(0, Math.min(100, percent)));
                 const desired = new Map();
-                for (const panel of [sources.bars, sources.bar, sources.fill]) if (P.isAlive(panel)) desired.set(panel, { washColor: color });
-                if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color, washColor: color });
+                // Tint render leaves, not wrappers whose scaled/rotated children
+                // extend beyond their layout bounds. Group washes flatten them.
+                // Native .healthMid switches background-color to green (#00994D),
+                // which zeroes red/orange washColor multiplication unless held neutral.
+                if (P.isAlive(sources.fill)) desired.set(sources.fill, { washColor: color, backgroundColor: "#FFEFD7" });
+                if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color });
                 presentation.render(desired);
             },
             release
         };
     };
-    const belongsTo = (panel, root) => {
-        for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-            if (panel === root) return true;
-            panel = panel.GetParent();
+    // Native top-bar player XML and the November 27 Debugger show a full-size
+    // masked panel. The native clip removes the missing health from the top.
+    // Panorama C++ often leaves panel.style.clip empty and exposes it only on the style attribute.
+    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%?\s*\)$/i;
+    const readClipText = fill => {
+        let clip = "";
+        try { clip = String(fill.style.clip || ""); } catch (_) {}
+        if (!clip) {
+            const attribute = U.SafeGetAttribute(fill, "style", "");
+            clip = /clip\s*:\s*([^;]+)/i.exec(attribute)?.[1] || "";
         }
-        return false;
+        return clip.replace(/;+$/, "").trim();
+    };
+    const readTopbarPercent = entry => {
+        const clip = readClipText(entry.fill);
+        if (entry.clip !== clip) {
+            const match = healthClip.exec(clip);
+            entry.clip = clip;
+            entry.percent = match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
+        }
+        return entry.percent;
+    };
+    const teamIds = ["TeamFriendly", "TeamEnemy"];
+    const rosterOf = team => P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
+    const resolveFill = slot => {
+        const details = P.findChild(slot, "PlayerDetailsContainer");
+        const hero = P.findChild(details, "HeroContents");
+        const inner = P.findChildByClass(hero, "HeroInnerContent");
+        return P.findChild(P.findChild(P.findChild(inner, "HealthBar"), "HealthBar_Contents"), "HealthBar_Fill");
+    };
+    const rosterFills = roster => {
+        const entries = [];
+        for (const slot of roster.Children()) {
+            if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer") continue;
+            const fill = resolveFill(slot);
+            if (fill) entries.push({ slot, fill, clip: undefined, percent: NaN });
+        }
+        return entries;
+    };
+    // Check the short owner chain while sampling. Rediscover first-child
+    // ordering and late slots periodically even when all cached handles live.
+    const isBound = ({ slot, fill }, roster) => {
+        if (!P.isAlive(slot) || slot.GetParent() !== roster || !P.isAlive(fill) || fill.id !== "HealthBar_Fill") return false;
+        const contents = fill.GetParent();
+        const bar = contents?.GetParent();
+        const inner = bar?.GetParent();
+        const hero = inner?.GetParent();
+        const details = hero?.GetParent();
+        return contents?.id === "HealthBar_Contents" && bar?.id === "HealthBar" && inner?.BHasClass("HeroInnerContent") &&
+            hero?.id === "HeroContents" && details?.id === "PlayerDetailsContainer" && details.GetParent() === slot;
     };
     const createTopbarWarnings = () => {
-        const topbarResolver = Q.panelCache.createIdResolver("TopBar", { ownerPath: [{ className: "HudCore" }] });
         const presentation = createPresentation();
+        const top = bindChild("TopBar"), teamContainer = bindChild("TeamsContainer");
         const pulses = { enemy: createPulse(), ally: createPulse() };
-        let rootOwner = null, entries = [], nextScanMs = 0;
+        const rosters = new Map();
         const release = () => {
             presentation.release();
-            for (const pulse of Object.values(pulses)) pulse.reset();
-            rootOwner = null;
-            entries = [];
-            nextScanMs = 0;
-            topbarResolver.reset();
-        };
-        const isCurrent = (entry, root) => P.isAlive(entry.parent) && entry.parent.id === "HeroHealth" &&
-            P.isAlive(entry.owner) && entry.owner.id === "HealthBar" && P.findChild(entry.parent, "HeroHealth_Left") === entry.fill &&
-            entry.fill.BHasClass("ProgressBarLeft") && entry.parent.GetParent() === entry.owner && belongsTo(entry.owner, root);
-        const discover = (root, now, force) => {
-            const scope = topbarResolver.resolve(P.findHud(root)) || root;
-            if (rootOwner !== scope) { release(); rootOwner = scope; }
-            if (!force && now < nextScanMs && entries.every(entry => isCurrent(entry, scope))) return;
-            entries = [];
-            for (const fill of U.FindPanelsByClass(scope, "ProgressBarLeft")) {
-                if (!P.isAlive(fill) || fill.id !== "HeroHealth_Left") continue;
-                const parent = fill.GetParent(), owner = P.isAlive(parent) ? parent.GetParent() : null;
-                if (!P.isAlive(parent) || parent.id !== "HeroHealth" || !P.isAlive(owner) || owner.id !== "HealthBar") continue;
-                const entry = { fill, parent, owner };
-                if (isCurrent(entry, scope)) entries.push(entry);
-            }
-            nextScanMs = now + (entries.length ? 1200 : 2000);
-        };
-        const readPercent = entry => {
-            const value = Number(entry.parent.value), max = Number(entry.parent.max);
-            if (Number.isFinite(value) && Number.isFinite(max) && max > 0) return Math.max(0, Math.min(100, value / max * 100));
-            const height = Number(entry.parent.actuallayoutheight), filled = Number(entry.fill.actuallayoutheight);
-            return Number.isFinite(height) && Number.isFinite(filled) && height > 0 ? Math.max(0, Math.min(100, filled / height * 100)) : NaN;
+            pulses.enemy.reset();
+            pulses.ally.reset();
+            rosters.clear();
+            top(null); teamContainer(null);
         };
         return {
-            update(root, model, now, force) {
+            update(core, model, now, force) {
                 if (!model.enemy.enabled && !model.ally.enabled) { release(); return; }
-                discover(root, now, force);
+                const teams = teamContainer(top(core, now, force), now, force);
                 const values = { enemy: [], ally: [] };
-                for (const entry of entries) {
-                    const enemy = U.HasClassInHierarchy(entry.fill, "enemy"), ally = U.HasClassInHierarchy(entry.fill, "friend");
-                    if (enemy === ally) continue;
-                    const name = enemy ? "enemy" : "ally", percent = readPercent(entry);
-                    if (Number.isFinite(percent)) values[name].push({ panel: entry.fill, percent });
+                for (const id of teamIds) {
+                    const team = P.findChild(teams, id);
+                    const enemy = team && team.BHasClass("enemy"), ally = team && team.BHasClass("friend");
+                    const name = enemy ? "enemy" : "ally";
+                    if (enemy === ally || !model[name].enabled) { rosters.delete(id); continue; }
+                    const roster = rosterOf(team);
+                    if (!roster) { rosters.delete(id); continue; }
+                    let binding = rosters.get(id);
+                    if (force || binding?.roster !== roster || now >= binding.nextScan ||
+                        !binding.entries.every(entry => isBound(entry, roster))) {
+                        const entries = rosterFills(roster);
+                        binding = { roster, entries, nextScan: now + (entries.length ? 1200 : 2000) };
+                        rosters.set(id, binding);
+                    }
+                    for (const entry of binding.entries) {
+                        const percent = readTopbarPercent(entry);
+                        if (Number.isFinite(percent)) values[name].push({ panel: entry.fill, percent });
+                    }
                 }
                 const desired = new Map();
                 for (const name of ["enemy", "ally"]) {
@@ -181,10 +231,12 @@
             const self = createSelfWarnings(), topbar = createTopbarWarnings();
             let model = null, loop = null;
             const update = force => {
-                const root = $.GetContextPanel();
-                if (!model || !P.isAlive(root)) { self.release(); topbar.release(); return; }
-                self.update(root, model.self);
-                topbar.update(root, model, U.PerfNowMs(), force);
+                const hud = P.findHud($.GetContextPanel());
+                if (!model || !P.isAlive(hud)) { self.release(); topbar.release(); return; }
+                const core = P.findChildByClass(hud, "HudCore");
+                const now = U.PerfNowMs();
+                self.update(core, model.self, now, force);
+                topbar.update(core, model, now, force);
             };
             const refresh = () => { model = readModel(ctx.config.view()); update(true); };
             return {
@@ -204,10 +256,16 @@
             };
         },
         test() {
-            const bars = U.FindPanelsByClass($.GetContextPanel(), "ProgressBarLeft");
-            if (!bars.length) return null;
-            return { passed: true, name: "Color warning progress bars found", message: "Found " + bars.length + " ProgressBarLeft panels",
-                assertions: [{ passed: true, name: "ProgressBarLeft traversal succeeded (" + bars.length + " found)" }] };
+            const core = P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore");
+            const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
+            for (const id of teamIds) {
+                const roster = rosterOf(P.findChild(teams, id));
+                if (roster && rosterFills(roster).some(entry => Number.isFinite(readTopbarPercent(entry)))) {
+                    return { passed: true, name: "Top-bar health clip found", message: "",
+                        assertions: [{ passed: true, name: "Native roster fill has a readable health clip" }] };
+                }
+            }
+            return null;
         }
     });
 })();

@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore } = require("./native_hud_fixture");
 const path = require("node:path");
 const { createHud, Sandbox } = require("../scripts/simulator");
 const source = file => path.resolve(__dirname, "../panorama/scripts", file);
@@ -31,45 +32,55 @@ function isolate(env, context, files) {
     sandbox.onEvent("ExternalBrowserGoToURL", url => env.urls.push(url));
     return sandbox;
 }
-function topPlayer(env, name, hero = "") {
+function topPlayer(env, name, hero = "", teamId = "TeamFriendly") {
     let top = env.hud.root.FindChildTraverse("TopBar");
-    if (!top) top = env.add(env.hud.root, "TopBar");
-    let teams = top.FindChild("TeamsContainer");
-    if (!teams) {
-        teams = env.add(top, "TeamsContainer");
-        const team = env.add(teams, "TeamFriendly");
-        env.add(env.add(team, "PlayerContents"), "PlayersContainer");
-    }
-    const container = teams.GetChild(0).FindChild("PlayerContents").FindChild("PlayersContainer");
+    if (!top) top = env.add(hudCore(env.$, env.hud.root), "TopBar");
+    const teams = top.FindChild("TeamsContainer") || env.add(top, "TeamsContainer");
+    const team = teams.FindChild(teamId) || env.add(teams, teamId);
+    const contents = team.FindChild("PlayerContents") || env.add(team, "PlayerContents");
+    const container = contents.FindChild("PlayersContainer") || env.add(contents, "PlayersContainer");
     const player = env.add(container, "Player");
-    const nameLabel = env.text(player, "", name, ["PlayerName"]);
+    const main = env.add(player, "PlayerNameNWContainer");
+    const info = env.add(main, "", ["PlayerInfoContainer"]);
+    const nameLabel = env.text(info, "", name, ["PlayerName"]);
     const heroLabel = env.text(player, "", hero, ["HeroNameHidden"]);
-    const account = env.text(player, "", "", ["PlayerAccountHiddenTopBar"]);
-    const base = env.add(player, "RankPredictionBadgeTopBar", [], "Image");
-    const overlay = env.add(player, "RankPredictionBadgeTopBarOverlay", [], "Image");
-    return { top, player, nameLabel, heroLabel, account, base, overlay };
+    const account = env.text(main, "", "", ["PlayerAccountHiddenTopBar"]);
+    const details = env.add(player, "PlayerDetailsContainer");
+    const inner = env.add(env.add(details, "HeroContents"), "", ["HeroInnerContent"]);
+    const base = env.add(inner, "RankPredictionBadgeTopBar", [], "Image");
+    const overlay = env.add(inner, "RankPredictionBadgeTopBarOverlay", [], "Image");
+    return { top, player, inner, nameLabel, heroLabel, account, base, overlay };
 }
 function row(env, name, hero = "") {
     let escape = env.hud.root.FindChildTraverse("EscapeMenu");
     if (!escape) escape = env.add(env.hud.root, "EscapeMenu");
-    let list = escape.FindChild("PlayersList");
-    if (!list) list = env.add(escape, "PlayersList");
+    const right = escape.FindChild("RightSide") || env.add(escape, "RightSide");
+    const contentsOwner = right.Children().find(panel => panel.BHasClass("FriendsOrPlayersContents")) || env.add(right, "", ["FriendsOrPlayersContents"]);
+    const tab = contentsOwner.FindChild("PlayersTabContents") || env.add(contentsOwner, "PlayersTabContents");
+    const list = tab.FindChild("PlayersList") || env.add(tab, "PlayersList");
     const entry = env.add(list, "", [], "CitadelPlayersListEntry");
     const contents = env.add(entry, "MainContents");
-    const nameLabel = env.text(contents, "", name, ["PlayerName"]);
-    const heroLabel = env.text(contents, "", hero, ["PlayerHeroHidden"]);
-    const account = env.text(contents, "", "", ["PlayerAccountHidden"]);
+    const details = env.add(contents, "", ["Details"]);
+    const nameLabel = env.text(details, "", name, ["PlayerName"]);
+    const heroLabel = env.text(details, "", hero, ["PlayerHeroHidden"]);
+    const account = env.text(details, "", "", ["PlayerAccountHidden"]);
     const base = env.add(contents, "RankPredictionBadge", [], "Image");
     const overlay = env.add(contents, "RankPredictionBadgeOverlay", [], "Image");
     return { entry, contents, nameLabel, heroLabel, account, base, overlay };
 }
-function card(env, account, companions = false) {
+function card(env, account, companions = false, heroName = "") {
     const panel = env.add(env.hud.doc.absRoot, "", [], "CitadelProfileCard");
-    const binding = env.text(panel, "QOLProfileCardAccountID", account, ["HiddenAccountID"]);
-    const link = env.add(panel, "QOLStatlockerProfileCardLink", [], "Button");
+    const mini = env.add(panel, "MiniProfileContainer");
+    const foreground = env.add(env.add(mini, "ContentsMain"), "ContentsMainForeground");
+    const owner = env.add(foreground, "AccountID");
+    const hero = env.text(env.add(foreground, "HeroInfo"), "", heroName, ["HeroName"]);
+    const binding = env.text(owner, "QOLProfileCardAccountID", account, ["HiddenAccountID"]);
+    const link = env.add(owner, "QOLStatlockerProfileCardLink", [], "Button");
     const display = env.text(link, "QOLStatlockerProfileCardLabel", "Friend ID:", ["AccountID"]);
+    const badge = env.add(owner, "QOLProfileCardRank", [], "Image");
+    badge.visible = false;
     const sandbox = isolate(env, panel, companions ? ["ql_profile_card_statlocker.js", "features/ql_feat_showrank_card.js"] : ["features/ql_feat_showrank_card.js"]);
-    return { panel, binding, link, display, sandbox };
+    return { panel, owner, binding, hero, link, display, badge, sandbox };
 }
 function openRanks(env, accounts) {
     const cards = [];
@@ -129,6 +140,83 @@ test("rank publication keeps three duplicate player names ambiguous", () => {
     assert.equal(top.account.text, "");
 });
 
+test("team average rank requires two complete, distinct and current native rosters", () => {
+    const env = fixture(), accounts = new Map(), roster = [];
+    for (let i = 0; i < 12; i++) {
+        const name = "Player" + i, hero = "Hero" + i;
+        const top = topPlayer(env, name, hero, i < 6 ? "TeamFriendly" : "TeamEnemy");
+        const list = row(env, name, hero);
+        accounts.set(list.contents, String(100 + i));
+        roster.push({ top, list });
+    }
+    const layer = env.add(roster[0].top.top, "QOLRankTeamAverages");
+    const friendly = env.add(layer, "QOLRankAverageTeamFriendly", [], "Image");
+    const enemy = env.add(layer, "QOLRankAverageTeamEnemy", [], "Image");
+    const average = range => "https://api.deadlock-api.com/v1/players/rank/image?account_ids=" + range + "&format=webp";
+    const first = average("100,101,102,103,104,105"), second = average("106,107,108,109,110,111");
+    openRanks(env, accounts);
+    env.hud.clock.advance(4500);
+    assert.deepEqual(friendly.images, [], "the old Top Bar preference does not enable averages");
+    assert.deepEqual(enemy.images, []);
+    assert.equal(roster[0].top.overlay.currentImage, rankUrl("100"));
+    env.config({ SHOW_RANK_TEAM_AVERAGE: 1, SHOW_RANK_TOPBAR: 0 });
+    env.hud.clock.advance(1000);
+    assert.deepEqual(friendly.images, [first]);
+    assert.deepEqual(enemy.images, [second]);
+    assert.equal(roster[0].top.overlay.currentImage, "", "team averages can display without individual badges");
+    env.hud.root.RemoveClass("ShowEscapeMenu");
+    env.hud.clock.advance(3000);
+    assert.deepEqual(friendly.images, [first], "a stable roster does not reload its image");
+    // A recycled hero slot must not pick up the preceding player's account.
+    roster[0].top.nameLabel.text = "New player";
+    env.hud.clock.advance(500);
+    assert.equal(roster[0].top.account.text, "");
+    assert.deepEqual(friendly.images, [first, ""]);
+    assert.deepEqual(enemy.images, [second, ""]);
+    roster[0].top.nameLabel.text = "Player0";
+    env.hud.clock.advance(500);
+    assert.equal(friendly.currentImage, first);
+    env.config({ SHOW_RANK_TEAM_AVERAGE: 0, SHOW_RANK_TOPBAR: 1 });
+    assert.equal(friendly.currentImage, "");
+    assert.equal(enemy.currentImage, "");
+    assert.equal(roster[0].top.overlay.currentImage, rankUrl("100"));
+});
+
+test("team average Customize renders local badges with the master off and releases its draft", () => {
+    const env = fixture(), top = topPlayer(env, "Alice").top;
+    row(env, "Alice");
+    const layer = env.add(top, "QOLRankTeamAverages");
+    const friendly = env.add(layer, "QOLRankAverageTeamFriendly", [], "Image");
+    const enemy = env.add(layer, "QOLRankAverageTeamEnemy", [], "Image");
+    env.hud.clock.advance(1000);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_showrank"), false);
+    let activations = 0;
+    env.hud.sandbox.onEvent("Activated", () => activations++);
+    env.hud.root.AddClass("ShowEscapeMenu");
+    env.hud.root.AddClass("QOLCustomizeActive");
+    const preview = env.Q.presentation.preview;
+    const stamp = env.Q.core.persistence.getConfigChangeStamp(env.Q.getUIRoot());
+    preview.write(env.hud.root, { SHOW_RANK_TEAM_AVERAGE: 1, TEAM_AVERAGE_RANK_X_OFFSET: 62,
+        TEAM_AVERAGE_RANK_Y_OFFSET: 18, TEAM_AVERAGE_RANK_SCALE: 125 }, "team-test", stamp, "teamAverageRank");
+    env.hud.clock.advance(500);
+    assert.equal(preview.ack(env.hud.root), "team-test");
+    assert.equal(layer.BHasClass("QOLRankAveragePreview"), true);
+    assert.deepEqual(friendly.images, ["s2r://panorama/images/ranked/badges/rank0/badge_sm_psd.vtex"]);
+    assert.deepEqual(enemy.images, friendly.images);
+    assert.equal(layer.style.x, "62px"); assert.equal(layer.style.y, "-18px");
+    assert.equal(layer.style.uiScale, "125%");
+    assert.equal(activations, 0, "a local preview does not start account probes");
+    assert.equal(env.hud.sandbox.global.State.lastConfig.SHOW_RANK_TEAM_AVERAGE, 0);
+    preview.clear(env.hud.root, "team-test");
+    env.hud.clock.advance(500);
+    assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_showrank"), false);
+    assert.equal(layer.BHasClass("QOLRankAveragePreview"), false);
+    assert.equal(friendly.currentImage, ""); assert.equal(enemy.currentImage, "");
+    assert.equal(layer.style.x, undefined); assert.equal(layer.style.y, undefined);
+    assert.equal(layer.style.uiScale, undefined);
+    assert.deepEqual(env.hud.clock.errors, []);
+});
+
 test("rank badges follow alive roster replacement and reused player identity", () => {
     const env = fixture(), list = row(env, "Alice", "Infernus"), top = topPlayer(env, "Alice", "Infernus");
     openRanks(env, new Map([[list.contents, "321"]])); env.hud.clock.advance(4000);
@@ -141,7 +229,7 @@ test("rank badges follow alive roster replacement and reused player identity", (
     env.hud.clock.advance(500);
     assert.equal(replacement.account.text, ""); assert.equal(replacement.overlay.currentImage, "");
     replacement.overlay.SetParent(env.retired);
-    const overlay = env.add(replacement.player, "RankPredictionBadgeTopBarOverlay", [], "Image");
+    const overlay = env.add(replacement.inner, "RankPredictionBadgeTopBarOverlay", [], "Image");
     replacement.nameLabel.text = "Alice"; replacement.heroLabel.text = "Infernus";
     env.hud.clock.advance(500);
     assert.equal(overlay.currentImage, rankUrl("321"));
@@ -149,9 +237,6 @@ test("rank badges follow alive roster replacement and reused player identity", (
 
 test("rank reads owned topbar labels and badge slots without full player-subtree discovery", () => {
     const env = fixture(), list = row(env, "Alice", "Infernus"), top = topPlayer(env, "Alice", "Infernus");
-    const details = env.add(top.player, "PlayerDetailsContainer"), hero = env.add(details, "HeroContents");
-    const inner = env.add(hero, "", ["HeroInnerContent"]);
-    top.base.SetParent(inner); top.overlay.SetParent(inner); top.account.SetParent(details);
     let broad = 0;
     const find = top.player.FindChildTraverse.bind(top.player), classes = top.player.FindChildrenWithClassTraverse.bind(top.player);
     top.player.FindChildTraverse = id => { if (id.startsWith("RankPredictionBadge")) broad++; return find(id); };
@@ -167,6 +252,12 @@ test("rank reads owned topbar labels and badge slots without full player-subtree
     env.hud.clock.advance(500);
     assert.equal(top.overlay.currentImage, rankUrl("321"));
     assert.equal(late.IsValid(), true); assert.equal(broad, 0);
+    top.inner.SetParent(env.retired);
+    const decoy = env.add(top.player, "RankPredictionBadgeTopBarOverlay", [], "Image");
+    env.hud.clock.advance(500);
+    assert.deepEqual(decoy.images, []);
+    assert.equal(top.overlay.currentImage, "");
+    assert.equal(broad, 0, "a missing owner must not widen badge discovery");
 });
 
 test("rank probe rejects late cards and aborts immediately when scoreboard identity changes", () => {
@@ -204,17 +295,29 @@ test("rank card bridge tolerates late canonical binding and fails closed while b
     assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("rank correlated fallback works without synthetic onload and native image failures retry", () => {
+test("rank card publishes without onload or a document scan and native image failures retry", () => {
     const env = fixture(), list = row(env, "Alice"), top = topPlayer(env, "Alice");
     let fail = true;
     top.overlay.SetImage = value => { if (value && fail) { fail = false; throw Error("temporary asset failure"); } top.overlay.currentImage = value; };
-    env.hud.sandbox.onEvent("Activated", () => card(env, "456"));
+    let activeCard, scans = 0;
+    const doc = env.hud.doc.absRoot, search = doc.FindChildrenWithClassTraverse;
+    doc.FindChildrenWithClassTraverse = function (cls) {
+        if (cls === "HiddenAccountID") scans++;
+        return search.call(this, cls);
+    };
+    env.hud.sandbox.onEvent("Activated", () => { activeCard = card(env, "", true, "Haze"); });
+    list.heroLabel.text = "Infernus";
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1, SHOW_RANK_TOPBAR: 1 });
-    env.hud.clock.advance(4000);
+    env.hud.clock.advance(450);
+    activeCard.binding.text = "456"; env.hud.clock.advance(700);
+    assert.equal(list.account.text, "", "a mismatched visible hero cannot publish under the active token");
+    activeCard.hero.text = "Infernus"; env.hud.clock.advance(2000);
     assert.equal(list.account.text, "456"); assert.equal(top.overlay.currentImage, rankUrl("456"));
+    assert.deepEqual(activeCard.badge.images, [], "automatically probed cards do not request rank images");
+    assert.equal(scans, 0);
     env.config({ SHOW_RANK: 0 }); env.hud.clock.advance(50);
     env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(4000);
-    assert.equal(list.account.text, "456");
+    assert.equal(list.account.text, "-", "timed-out cards retain the existing failed-row sentinel");
 });
 
 test("rank shutdown invalidates an in-flight probe and supports late scoreboard rows", () => {
@@ -250,9 +353,12 @@ function heroRow(env, owner) {
     return { row, core };
 }
 
-test("HUD Statlocker follows native rows and resolves canonical account at click time", () => {
+test("Profile Statlocker follows native rows and resolves canonical account at click time", () => {
     const env = fixture(), page = profile(env, "100"), first = heroRow(env, page.panel);
+    const decoy = heroRow(env, env.hud.root);
     env.config({ ENABLE_STATLOCKER: 1 });
+    isolate(env, page.panel, ["ql_profile_statlocker.js"]);
+    assert.equal(decoy.core.GetChildCount(), 0);
     let button = first.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0];
     button._fire("onactivate"); assert.equal(env.urls.at(-1), "https://statlocker.gg/profile/100");
     page.binding.text = ""; env.text(page.panel, "", "999", ["AccountID"]);
@@ -264,15 +370,16 @@ test("HUD Statlocker follows native rows and resolves canonical account at click
     button = second.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0]; assert.ok(button);
     const handler = button._events.get("onactivate");
     env.config({ ENABLE_STATLOCKER: 0 }); handler(); assert.equal(env.urls.length, 2);
-    env.hud.clock.advance(1); assert.equal(button.IsValid(), false);
+    env.hud.clock.advance(500); assert.equal(button.IsValid(), false);
     assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("HUD Statlocker retries partial label creation with CSS-owned geometry", () => {
+test("Profile Statlocker retries partial label creation with CSS-owned geometry", () => {
     const env = fixture(), page = profile(env, "123"), row = heroRow(env, page.panel);
-    const create = env.$.CreatePanel;
+    const sandbox = isolate(env, page.panel, ["ql_profile_statlocker.js"]);
+    const $ = sandbox.global.$, create = $.CreatePanel;
     let failLabel = true;
-    env.$.CreatePanel = (type, parent, id, props) => {
+    $.CreatePanel = (type, parent, id, props) => {
         if (type === "Label" && parent.BHasClass("QOLStatlockerButton") && failLabel) { failLabel = false; throw Error("temporary label failure"); }
         const panel = create(type, parent, id, props);
         if (type === "Button" && parent === row.core) panel.style = new Proxy(panel.style, { set(target, key, value) {
@@ -330,6 +437,7 @@ test("known profile bindings fail closed when temporarily missing instead of tak
     const env = fixture(), page = profile(env, "123"), row = heroRow(env, page.panel);
     isolate(env, page.panel, ["ql_profile_statlocker.js"]);
     env.config({ ENABLE_STATLOCKER: 1 });
+    env.hud.clock.advance(400);
     const button = row.core.FindChildrenWithClassTraverse("QOLStatlockerButton")[0];
     page.binding.SetParent(env.retired);
     env.text(page.panel, "", "999", ["AccountID", "HiddenAccountID"]);
@@ -347,11 +455,12 @@ test("profile card reuses current account, replaces alive bindings and has bound
     current.binding.text = ""; current.link._fire("onactivate"); assert.equal(env.urls.length, 1);
     assert.equal(current.display.text, "Friend ID:");
     current.link.SetParent(env.retired); current.binding.SetParent(env.retired);
-    env.text(current.panel, "QOLProfileCardAccountID", "789", ["HiddenAccountID"]);
-    const link = env.add(current.panel, "QOLStatlockerProfileCardLink", [], "Button");
+    env.text(current.owner, "QOLProfileCardAccountID", "789", ["HiddenAccountID"]);
+    const link = env.add(current.owner, "QOLStatlockerProfileCardLink", [], "Button");
     const display = env.text(link, "QOLStatlockerProfileCardLabel", "Friend ID:", ["AccountID"]);
     current.sandbox.global.$.ShowRankCardLoaded();
     assert.equal(display.text, "Friend ID: 789");
+    assert.deepEqual(current.badge.images, [rankUrl("123"), rankUrl("456"), "", rankUrl("789")]);
     current.link._fire("onactivate"); assert.equal(env.urls.length, 1);
     link._fire("onactivate"); assert.equal(env.urls.at(-1), "https://statlocker.gg/profile/789");
     const empty = card(env, "", true), dollar = empty.sandbox.global.$;

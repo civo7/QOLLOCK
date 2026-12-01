@@ -149,7 +149,7 @@ function analyzeMinimap(meta, frames, focus, summarizeWindow) {
     for (const [label, ids, signs] of [["owner nonadditivity", ["owners-both", "owners-runtime", "owners-loot"], [1, -1, -1]],
         ["static-root nonadditivity", ["static-both", "static-crates", "static-loot"], [1, -1, -1]],
         ["poll effect with visible versus hidden roots", ["polls-both", "polls-hidden"], [1, -1]],
-        ["loot root minus individual groups (conditional residual, not additive attribution)", ["static-loot", "layer-tough", "layer-snacks", "layer-statues", "layer-names", "layer-routes"], [1, -1, -1, -1, -1, -1]]]) {
+        ["loot root minus individual groups (conditional residual, not additive attribution)", ["static-loot", "layer-tough", "layer-snacks", "layer-statues", "layer-names"], [1, -1, -1, -1, -1]]]) {
         const selected = ids.map(id => rows.find(row => row.id === id));
         const covered = selected.every(row => row && row.validBlocks >= 2 && row.lowerMs !== null && !row.betweenDrift);
         interactions.push({ label, ids, effectMs: covered ? selected.reduce((sum, row, i) => sum + row.effectMs * signs[i], 0) : null,

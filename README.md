@@ -101,13 +101,15 @@ QOLLOCK combines work by its maintainers and the wider Deadlock modding communit
 | [ArkanoidVFX](https://gamebanana.com/members/1359230) | Damage Fountain |
 | [somarotsaway](https://gamebanana.com/members/3961199), [Emily Vasquez](https://gamebanana.com/members/1383839) | FG Healthbar |
 | [Klutzz](https://gamebanana.com/members/4745216) | Klutzz's Healthbar |
-| [gfkm](https://gamebanana.com/members/5349748) | Crate Overlay |
 | [Aminsx](https://gamebanana.com/members/4798159) | Enhanced Quickbuy |
 | [oGeorge](https://gamebanana.com/members/5260464) | Deadlock for Dummies, Rem Tunnels Overlay |
 | [lustie_](https://gamebanana.com/members/4872008) | Clean Damage Indicators |
 | [0xluc4s](https://gamebanana.com/members/5229080) | Show Build ID |
 | paul lock | Better Builds |
 | [BubbleGumXD](https://gamebanana.com/members/5281881) | Save/Load System stuff |
+| [kholker](https://github.com/Kholk3r) | Custom Hit Marker |
+| [oldreceipt](https://github.com/oldreceipt) | Damage Fountain improvements |
+| [Specty](https://github.com/Specter10117) | Ammo Font Styles, Better Disabled Abilities |
 
 | Announcer contributor | Contributions |
 | --- | --- |

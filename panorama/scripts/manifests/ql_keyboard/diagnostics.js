@@ -22,7 +22,7 @@
                 const result = { selected: counts(), hidden: counts(), complete: true,
                     glyphWorkload: null, glyphEpoch: null };
                 if (!generation) return result;
-                const selected = generation.alternate?.panel || generation.layout;
+                const selected = generation.geometry.panel;
                 const stack = [{ panel: selected, path: "0", depth: 0, counts: result.selected }];
                 const workload = [], epoch = [];
                 let remaining = 2048;
@@ -46,7 +46,9 @@
                             if (!glyphIdentities.has(panel)) glyphIdentities.set(panel, ++nextGlyphIdentity);
                             epoch.push([...entry, glyphIdentities.get(panel)]);
                         }
-                        const children = panel.Children();
+                        // Owned mouse-text legends can precede late native glyphs.
+                        // Their position must not change native workload identities.
+                        const children = panel.Children().filter(child => !child.BHasClass("QOLKeyboardMouseText"));
                         if (depth >= 64 && children.length) result.complete = false;
                         else children.forEach((child, index) => stack.push({ panel: child, path: path + "." + index,
                             depth: depth + 1, counts: current }));

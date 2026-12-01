@@ -8,6 +8,7 @@
         id: FEATURE_ID,
         enableKey: "ENABLE_PASSIVE_COOLDOWN",
         enabledByDefault: false,
+        isEnabled: cfg => Number(cfg.ENABLE_PASSIVE_COOLDOWN) === 1 && Number(cfg.ENABLE_OLD_ITEM_COOLDOWNS) !== 1,
         settings: [
             ...QOL.presentation.stateSettings("ql_item_mirror"),
             { key: "ENABLE_PASSIVE_COOLDOWN", type: "toggle" },

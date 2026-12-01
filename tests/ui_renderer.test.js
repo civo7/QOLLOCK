@@ -69,6 +69,7 @@ function createTestEnvironment() {
         GetContextPanel: () => rootPanel,
         DispatchEvent: () => {},
         Localize: (s) => s,
+        RegisterForUnhandledEvent: () => {},
     };
 
     const sandbox = {
@@ -78,9 +79,13 @@ function createTestEnvironment() {
                 panel: {
                     isAlive: (p) => !!(p && p.IsValid && p.IsValid()),
                     create: (type, parent, id, props) => mockDollar.CreatePanel(type, parent, id, props),
+                    findRoot: () => rootPanel,
                 },
             },
             ui: {},
+            events: {
+                emit: () => {},
+            },
         },
         globalThis: null,
         setTimeout,
@@ -94,11 +99,20 @@ function createTestEnvironment() {
     );
     vm.runInNewContext(rendererCode, sandbox);
 
+    const windowCode = fs.readFileSync(
+        path.resolve(__dirname, "../panorama/scripts/ui/window.js"),
+        "utf8"
+    );
+    vm.runInNewContext(windowCode, sandbox);
+
     return {
         rootPanel,
         QOL: sandbox.QOL,
         renderer: sandbox.QOL.ui.renderer,
+        window: sandbox.QOL.ui.window,
+        sandbox,
         clock,
+        doc,
     };
 }
 
@@ -126,6 +140,7 @@ test("renderer: exports all required factory functions", () => {
         "registerDependent",
         "updateDependents",
         "clearDependents",
+        "clearDependentsForContainer",
         "snapToStep",
         "localize",
     ];
@@ -311,4 +326,108 @@ test("renderer: createControl dispatches dependsOn visibility", () => {
     // Update parent setting back to false
     renderer.updateDependents("PARENT_TOGGLE", false);
     assert.strictEqual(parentRow.BHasClass("Collapsed"), true);
+});
+
+test("renderer: clearDependentsForContainer removes entries in cleared container without waiting for GC, preserving sibling containers", () => {
+    const { renderer, rootPanel, doc } = createTestEnvironment();
+
+    const containerA = doc.create("Panel", { id: "ContainerA" });
+    const containerB = doc.create("Panel", { id: "ContainerB" });
+    rootPanel.addChild(containerA);
+    rootPanel.addChild(containerB);
+
+    const subContainerA = doc.create("Panel", { id: "SubContainerA" });
+    containerA.addChild(subContainerA);
+
+    const childA = doc.create("Panel", { id: "ChildA" });
+    subContainerA.addChild(childA);
+
+    const childB = doc.create("Panel", { id: "ChildB" });
+    containerB.addChild(childB);
+
+    renderer.registerDependent("DEP_FEATURE", childA, true);
+    renderer.registerDependent("DEP_FEATURE", childB, true);
+
+    // Initial update: both receive update
+    renderer.updateDependents("DEP_FEATURE", false);
+    assert.strictEqual(childA.BHasClass("Collapsed"), true);
+    assert.strictEqual(childB.BHasClass("Collapsed"), true);
+
+    // Both panels remain alive / valid (simulating that GC has not run)
+    assert.strictEqual(childA.IsValid(), true);
+    assert.strictEqual(childB.IsValid(), true);
+
+    // Prune containerA specifically
+    renderer.clearDependentsForContainer(containerA);
+
+    // Reset classes to verify subsequent update behavior
+    childA.RemoveClass("Collapsed");
+    childB.RemoveClass("Collapsed");
+
+    // Update again: childA must NOT receive update, childB MUST receive update
+    renderer.updateDependents("DEP_FEATURE", false);
+    assert.strictEqual(childA.BHasClass("Collapsed"), false, "childA in cleared container must not be updated");
+    assert.strictEqual(childB.BHasClass("Collapsed"), true, "childB in live containerB must still receive update");
+
+    // Update to true: childB responds
+    renderer.updateDependents("DEP_FEATURE", true);
+    assert.strictEqual(childB.BHasClass("Collapsed"), false, "childB in live containerB must respond to true value");
+});
+
+test("window: renderTab in globalThis.gSearchCollectMode does not clear live dependents, but normal renderTab does", () => {
+    const { renderer, window: win, sandbox, rootPanel, doc, clock } = createTestEnvironment();
+
+    const tabContainer = doc.create("Panel", { id: "TabContainer" });
+    const otherContainer = doc.create("Panel", { id: "OtherContainer" });
+    rootPanel.addChild(tabContainer);
+    rootPanel.addChild(otherContainer);
+
+    const depChild = doc.create("Panel", { id: "DepChild" });
+    tabContainer.addChild(depChild);
+
+    const otherDepChild = doc.create("Panel", { id: "OtherDepChild" });
+    otherContainer.addChild(otherDepChild);
+
+    renderer.registerDependent("SEARCH_DEP", depChild, true);
+    renderer.registerDependent("SEARCH_DEP", otherDepChild, true);
+
+    // Initial check: updating affects both depChild and otherDepChild
+    renderer.updateDependents("SEARCH_DEP", false);
+    assert.strictEqual(depChild.BHasClass("Collapsed"), true);
+    assert.strictEqual(otherDepChild.BHasClass("Collapsed"), true);
+
+    depChild.RemoveClass("Collapsed");
+    otherDepChild.RemoveClass("Collapsed");
+
+    // 1. In search collect mode: renderTab should NOT clear dependents or delete children
+    sandbox.globalThis.gSearchCollectMode = true;
+    win.renderTab("AnyTab", tabContainer);
+
+    // Dependent should still be registered and respond to update
+    assert.strictEqual(depChild.IsValid(), true);
+    renderer.updateDependents("SEARCH_DEP", false);
+    assert.strictEqual(depChild.BHasClass("Collapsed"), true, "depChild should still respond after search collect renderTab");
+    assert.strictEqual(otherDepChild.BHasClass("Collapsed"), true, "otherDepChild should still respond after search collect renderTab");
+
+    depChild.RemoveClass("Collapsed");
+    otherDepChild.RemoveClass("Collapsed");
+
+    // 2. In normal mode (not search collect): renderTab SHOULD clear dependents and container children
+    // Keep retired panels alive until queued deletion to expose retained registry entries.
+    const removeChildren = tabContainer.RemoveAndDeleteChildren.bind(tabContainer);
+    tabContainer.RemoveAndDeleteChildren = () => clock.schedule(0, removeChildren);
+    sandbox.globalThis.gSearchCollectMode = false;
+    win.renderTab("AnyTab", tabContainer);
+
+    assert.strictEqual(depChild.IsValid(), true, "retired depChild remains alive until queued deletion");
+    assert.strictEqual(otherDepChild.IsValid(), true, "otherDepChild should remain alive");
+
+    // Registry cleanup must precede native destruction and preserve sibling registrations.
+    renderer.updateDependents("SEARCH_DEP", false);
+    assert.strictEqual(depChild.BHasClass("Collapsed"), false, "retired living depChild must no longer receive updates");
+    assert.strictEqual(otherDepChild.BHasClass("Collapsed"), true, "otherDepChild should still be updated");
+
+    clock.advance(0);
+    assert.strictEqual(depChild.IsValid(), false, "depChild should be deleted by RemoveAndDeleteChildren");
+    assert.deepStrictEqual(clock.errors, []);
 });

@@ -1,6 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 const owners = [
@@ -21,7 +22,7 @@ function fixture(owner) {
     const label = (parent, id, value) => { const panel = add(parent, id, "Label"); panel.text = value; return panel; };
     const scene = (root = env.doc.root) => {
         const core = add(root, ""); core.AddClass("HudCore");
-        const gameplay = add(core, "gameplay_hud"), top = add(core, "TopBar"); label(top, "GameTime", "0:00");
+        const gameplay = add(core, "gameplay_hud"), top = add(core, "TopBar"); gameClock($, top).text = "0:00";
         const alive = add(gameplay, "gameplay_hud_alive"), crosshair = add(alive, "crosshair");
         const hints = add(crosshair, "button_hints_container", "Citadel_AbilityHUDElement_ButtonHint");
         const bucket = add(add(hints, "RightContainer"), ""); bucket.AddClass("priority_bucket");
@@ -73,7 +74,7 @@ for (const owner of owners) {
         assert.equal(env.root.IsValid(), true); assert.ok(env.overlay());
         assert.equal(native.amount.text, "500"); assert.equal(native.modified.text, "300");
         if (owner.id === "ql_zipboost") assert.equal(env.find(owner.child).text, "READY");
-        if (owner.id === "ql_unsecured_souls_timer") assert.equal(env.find(owner.child).text, "173s");
+        if (owner.id === "ql_unsecured_souls_timer") assert.equal(env.find(owner.child).text, "137–231s");
         env.stop();
     });
 
@@ -162,6 +163,27 @@ test("owned tree sweep reports current topology loss without invalidating surviv
     assert.equal(tree.sweep(), true); reject = false; assert.equal(tree.sweep(), true);
     env.clock.advance(20); assert.equal(child.IsValid(), false);
     tree.dispose(); env.clock.advance(20); assert.deepEqual(env.clock.errors, []);
+});
+
+test("owned tree backs off persistent deletion failure and recovers after disposal", () => {
+    const env = fixture(owners[0]), tree = env.Q.core.panel.createOwnedTree();
+    const child = tree.create("Label", env.root, "PersistentDeletion");
+    const remove = child.DeleteAsync.bind(child);
+    let attempts = 0;
+    child.DeleteAsync = () => { attempts++; throw Error("modeled persistent deletion failure"); };
+    tree.dispose();
+    env.clock.advance(2500);
+    for (let tick = 0; tick < 190; tick++) {
+        tree.sweep();
+        env.clock.advance(50);
+    }
+    assert.ok(attempts < 20, "a retired tree does not keep retrying four times per second");
+    assert.equal(tree.isReleased(), false);
+    child.DeleteAsync = remove;
+    env.clock.advance(4100);
+    assert.equal(child.IsValid(), false, "the next retry must release the native handle");
+    env.clock.advance(4000);
+    assert.equal(tree.isReleased(), true);
 });
 
 test("owned sibling batches and sweep remain linear while detecting live moves and duplicate replacements", () => {

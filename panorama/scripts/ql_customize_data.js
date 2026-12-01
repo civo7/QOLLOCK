@@ -50,10 +50,14 @@
             { key: "AMMO_MAX_Y_OFFSET", label: "Max Vertical Offset", unit: "px", hidden: true },
             { key: "AMMO_CLIP_ANGLE", label: "Rotation" }, opacity("AMMO_HUD_"), color("AMMO_TEXT_COLOR")
         ] },
-        { id: "stamina", name: "Stamina", group: "Crosshair", path: [...crosshair, "dash", "charges_container"], frame: true, fields: [
+        { id: "stamina", name: "Stamina", group: "Crosshair", path: [...crosshair, "dash"], frame: true,
+            resolve(hud) {
+                const owner = Q.core.panel.findChildByClass(hud, "HudCore");
+                return findPath(owner, ["gameplay_hud", "gameplay_hud_alive", "crosshair", "dash"]);
+            }, fields: [
             ...geometry("STAMINA_"), { key: "STAMINA_SCALE", label: "Scale", resize: true }, opacity("STAMINA_"), { key: "STAMINA_CHARGE_ANGLE", label: "Rotation" }, color("STAMINA_CHARGE_COLOR")
         ] },
-        { id: "playerStats", name: "Player Stats", path: [...lower, "hudPlayerStats"], fallbackPath: [...core, "hudActivePlayerStats"],
+        { id: "playerStats", name: "Player Stats", path: [...lower, "hudPlayerStats"],
             resolve(hud) { return chooseStatsPanel(findPath(hud, [...lower, "hudPlayerStats"]), findPath(hud, [...core, "hudActivePlayerStats"])); }, fields: [
             { key: "ENABLE_STATS_POSITION", label: "Custom position", type: "toggle", hidden: true }, ...geometry("STATS_POSITION_"), opacity("STATS_POSITION_"),
             { key: "STATS_POSITION_HIDE_NORMAL", label: "Hide (Normal)", type: "toggle" },
@@ -82,7 +86,7 @@
         return fields.some(field => field.state === state && Number(config?.[field.key]) === 1);
     }
     const visibilityStyles = (surface, config, root, styles) => shouldHide(surface, config, root)
-        ? { ...styles, visibility: "collapse" } : styles;
+        ? { ...styles, opacity: "0.00" } : styles;
     // Reuse each owner's normal update and lifecycle; no visibility poller or
     // parallel renderer. Native state is observed after the verified event.
     const visibilityConfigs = new WeakMap();
@@ -90,7 +94,14 @@
     const visibilityConfig = ctx => visibilityConfigs.get(ctx) || QOL_DEFAULT_CONFIG;
     function bindVisibility(ctx, hooks, update) {
         const owned = stateFields.filter(field => field.owners.includes(ctx.id));
-        const refresh = () => { if (owned.some(field => Number(visibilityConfig(ctx)[field.key]) === 1)) update(); };
+        let pending = null;
+        const refresh = () => {
+            if (!owned.some(field => Number(visibilityConfig(ctx)[field.key]) === 1)) return;
+            update();
+            // The native global class may settle after CitadelScoreboardToggle.
+            // Event-only owners need the same post-event observation as pollers.
+            if (!pending) pending = Q.core.Scheduler.scheduleOnce(() => { pending = null; update(); }, 0, ctx.id);
+        };
         return { ...hooks,
             onEnable() {
                 ctx.events.on("engine:scoreboard_toggle", refresh);
@@ -98,6 +109,7 @@
             },
             onDisable() {
                 ctx.events.off("engine:scoreboard_toggle", refresh);
+                if (pending) { pending.stop(); pending = null; }
                 visibilityConfigs.delete(ctx);
                 hooks.onDisable?.();
             }
@@ -166,7 +178,7 @@
         let panel = hud;
         for (const segment of path) {
             panel = typeof segment === "string" ? Q.core.panel.findChild(panel, segment)
-                : QOL_UTILS.FindFirstPanelByClass(panel, segment.className);
+                : Q.core.panel.findChildByClass(panel, segment.className);
             if (!Q.core.panel.isAlive(panel)) return null;
         }
         return panel;
@@ -174,23 +186,7 @@
     function resolve(element, hud, config) {
         if (!element.path || element.context) return null;
         if (element.resolve) return element.resolve(hud, config);
-        const direct = findPath(hud, element.path);
-        if (direct) return direct;
-        // Scope compatibility discovery to the nearest named owner. Generic
-        // leaves such as MainPanel must never match another screen's subtree.
-        const path = element.path;
-        const leaf = path[path.length - 1];
-        for (let index = path.length - 2; index >= 0; index--) {
-            if (typeof path[index] !== "string") continue;
-            const owner = Q.core.panel.findTraverse(hud, path[index]);
-            if (owner) {
-                const candidate = Q.core.panel.findTraverse(owner, leaf);
-                if (candidate) return candidate;
-                break;
-            }
-        }
-        return (path.length === 1 ? Q.core.panel.findTraverse(hud, leaf) : null) ||
-            (element.fallbackPath ? findPath(hud, element.fallbackPath) : null);
+        return findPath(hud, element.path);
     }
     function resolveAmmo(hud) {
         const gun = findPath(hud, [...crosshair, "gun", "gun_data"]);

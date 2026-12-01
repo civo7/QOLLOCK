@@ -2,20 +2,20 @@ QOLLOCK
 https://github.com/civo7/QOLLOCK
 
 Original QOLLOCK contributions are licensed under the Apache License, Version 2.0.
-Project maintainers include civo, BreadRollius, bytenode and Predi_i.
-Contributor and announcer attributions are listed in the Credits section of README.md.
-Retain applicable attributions when redistributing the corresponding work.
+Retain applicable attributions when redistributing the work.
 
+Maintainers: civo, BreadRollius, bytenode, Predi_i.
 Contributors: bonclide, gyzeh, RizoBoy, Goblin Man Sam, Hanturaya, Fascilux,
 mikoboy, wouwei, ninjabladeJr, flameblast12, ArkanoidVFX, somarotsaway,
-Emily Vasquez, Klutzz, gfkm, Aminsx, oGeorge, lustie_, 0xluc4s, paul lock,
-BubbleGumXD.
+Emily Vasquez, Klutzz, Aminsx, oGeorge, lustie_, 0xluc4s, paul lock,
+BubbleGumXD, kholker, oldreceipt, Specty.
 Announcer contributors: The_MoDifier_DL, BreGraham, Josefumi,
-Viewtiful Valentine and ZMPixie.
+Viewtiful Valentine, ZMPixie.
 
-Third-party materials retain their own ownership and applicable terms.
-Valve owns the original Deadlock game resources, including the extracted baseline
-stylesheets and the original markup in native layout overrides.
-Mojang owns the bundled Minecraft fonts.
-These materials are not relicensed by QOLLOCK's Apache License.
-See THIRD_PARTY_NOTICES.md for scope and README.md for the full contributor list.
+Third-party materials are not relicensed under Apache-2.0 and retain their own
+ownership and terms:
+- Valve owns the original Deadlock game resources (`panorama/styles/base/` and
+  the original markup in `panorama/layout/`).
+- Mojang owns the bundled Minecraft fonts (`panorama/fonts/Mojang-*.ttf`).
+
+See THIRD_PARTY_NOTICES.md for details and README.md#credits for contributor links.

@@ -133,11 +133,10 @@ test("ui/gameplay_tabs: exports public API and registers all 6 tabs", () => {
     assert.strictEqual(typeof api.renderHudTab, "function");
     assert.strictEqual(typeof api.renderHealthbarTab, "function");
     assert.strictEqual(typeof api.renderShopTab, "function");
-    assert.strictEqual(typeof api.renderUiTab, "function");
     assert.strictEqual(typeof api.renderOverlayTab, "function");
     assert.strictEqual(typeof api.renderMinimapTab, "function");
 
-    const expectedTabs = ["Crosshair", "HUD", "Healthbar", "Minimap", "Shop", "UI", "Overlay"];
+    const expectedTabs = ["Crosshair", "HUD", "Healthbar", "Minimap", "Shop", "Overlay"];
     for (const t of expectedTabs) {
         assert.ok(env.registeredTabs.has(t), `Tab '${t}' must be registered with window manager`);
     }
@@ -157,7 +156,6 @@ test("ui/gameplay_tabs: render dispatches to corresponding tab renderers", () =>
     assert.strictEqual(render("Healthbar", list), true);
     assert.strictEqual(render("Minimap", list), true);
     assert.strictEqual(render("Shop", list), true);
-    assert.strictEqual(render("UI", list), true);
     assert.strictEqual(render("Overlay", list), true);
     assert.strictEqual(render("UnknownTab", list), false);
 
@@ -189,15 +187,6 @@ test("ui/gameplay_tabs: renderHealthbarTab builds Healthbar controls", () => {
     const list = env.sandbox.$.CreatePanel("Panel", env.rootPanel, "HealthbarList");
     renderHealthbarTab(list);
     assert.ok(list.Children().length > 0, "Healthbar list should have rendered controls");
-});
-
-test("ui/gameplay_tabs: renderUiTab builds UI controls", () => {
-    const env = createTestEnvironment();
-    const { renderUiTab } = env.sandbox.QOL.ui.gameplayTabs;
-
-    const list = env.sandbox.$.CreatePanel("Panel", env.rootPanel, "UiList");
-    renderUiTab(list);
-    assert.ok(list.Children().length > 0, "UI list should have rendered controls");
 });
 
 test("ui/gameplay_tabs: renderOverlayTab builds Overlay controls", () => {

@@ -122,7 +122,7 @@
                 {
                     title: "Player",
                     features: [
-                        "ql_combat_status",
+                        "ql_combat_indicator",
                         "ql_color_warnings",
                         "ql_healthbar"
                     ]

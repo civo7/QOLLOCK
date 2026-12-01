@@ -245,7 +245,8 @@ function smallTargets(env) {
     const ammo = add(add(add(crosshair, "gun"), "gun_data"), "ammo_panel");
     const current = add(ammo, "TestCurrent", ["weapon_ammo"], "Label");
     const maximum = add(ammo, "TestMax", ["weapon_ammo_max"], "Label");
-    const stamina = add(add(crosshair, "dash"), "charges_container");
+    const stamina = add(crosshair, "dash");
+    rect(add(stamina, "charges_container"), 20, 14);
     rect(ammo, 80, 22, 900, 500);
     rect(current, 22, 22, 0, 0); rect(maximum, 28, 22, 30, 0);
     rect(stamina, 20, 14, 912, 534);
@@ -270,6 +271,8 @@ test(`${id}: repeated native grabs and partitioned inputs with ${cursor ? "curso
         const area = bounds(key), handle = env.find("QOLCustomizeResize_" + key);
         assert.ok(area.width - parseFloat(handle.style.width) * 2 >= 16, "corners leave a central move target");
         assert.ok(area.height - parseFloat(handle.style.height) * 2 >= 16, "corners leave a central move target");
+        const marker = handle.GetChild(0);
+        for (const size of ["width", "height"]) assert.equal(parseFloat(marker.style[size]), Math.min(12, parseFloat(handle.style[size])));
     }
     for (let i = 0; i < 10; i++) {
         // Start from another selection to exercise the native source callback.

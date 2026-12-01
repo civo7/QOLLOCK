@@ -39,21 +39,29 @@ node scripts/audit_lookups_vs_capture.js --json
 node scripts/trace_feature_hud.js --all --seconds 20 --json
 node scripts/trace_feature_hud.js ql_crosshair_stats --seconds 10
 node scripts/trace_feature_hud.js ql_crosshair_stats --seconds 0.2 --json --events
+node scripts/trace_feature_hud.js '<unattributed>' --seconds 20 --sites --json
 node scripts/trace_feature_hud.js --defaults --enable ENABLE_CROSSHAIR_STATS=1
 ```
 
 The static audit scans actual active HUD includes for ID/class dependencies,
 including supported aliases and constant strings. `--vanilla <panorama-dir>` adds
 extracted native XML evidence; otherwise only QOLLOCK layouts are consulted.
+Legacy aggregate inputs report class occurrence data as unavailable.
 Dynamic arguments are reported separately. This is an inventory, not executed
 lookup frequency, exhaustive context coverage or proof of native absence.
 
 The tracer runs production callbacks and groups search method, target and actual
-root by attribution owner. Child-index paths distinguish duplicate IDs. Its feature
+root by attribution label. Replay-local panel UIDs distinguish replacements in
+the same child-index slot. Group rows retain the root path from their first
+observed search. Its feature
 argument filters the report; other enabled features keep running. `--all` means
-all observed owners, not all possible features. `--events` retains individual
-ID/class/direct-child events and ordered class result paths. Rates use the measured
-window only; `--warmup` selects warm-up duration in seconds. JSON remains parseable
+all observed owners, not all possible features. `--events` retains a bounded prefix
+of individual ID/class/direct-child events and ordered class result paths.
+Aggregates include the full window and report events omitted from detail.
+`--sites` groups model visits by a bounded synchronous source stack. Use it to
+locate lookups in settings/lifecycle work and other unwrapped callbacks. Counts
+are retained when no source frame is available. Rates use the measured window only.
+`--warmup` selects warm-up duration in seconds. JSON remains parseable
 with `--verbose`.
 
 The lookup tracer shares the profiler's `validity` checks, including panel-event
@@ -65,6 +73,7 @@ runs retain their diagnostic counts and exit unsuccessfully.
 
 ```text
 node scripts/profile_hud.js --seconds 20
+node scripts/profile_hud.js --seconds 20 --warmup 8
 node scripts/profile_hud.js --seconds 20 --healthbar 5
 node scripts/profile_hud.js --defaults --enable ENABLE_CROSSHAIR_STATS=1
 node scripts/profile_hud.js --seconds 20 --save before
@@ -79,12 +88,16 @@ applies explicit overrides. Healthbar selection is a numeric enum, so use
 `--healthbar` to exercise a variant; capture contents still limit its coverage.
 
 Scheduler poll callbacks are attributed to `mf:<featureId>`. Named scheduled
-callbacks receive `loop:<name>` attribution; other work remains unattributed.
+callbacks receive `loop:<name>` attribution, except callbacks named `tick` or
+`wrapped`, which include scheduler internals. Synchronous settings/lifecycle
+calls inherit the current callback label or appear as `<unattributed>`. An
+attribution label identifies the running wrapper and can include synchronous work
+from other owners. Use the lookup trace's `--sites` to locate source call sites.
 Custom JavaScript walks through `Children()`/`GetChild()` and uninstrumented APIs
 do not contribute native-search visit counts. Explicit `Children`, `GetChild` and
 `GetChildCount` requests are counted separately in owner rows and totals, with
-returned-reference counts for `Children` and requested slots (including missing
-slots) for `GetChild`. Native-search model internals are excluded from those
+returned-reference counts for `Children` and `GetChild`. `GetChild` requests
+also include missing slots. Native-search model internals are excluded from those
 counters. `meta.enumerationCoverage` records these boundaries; no native-cost
 weights are assigned. These are not total JavaScript work, native traversal steps
 or allocation measurements.
@@ -98,13 +111,16 @@ Read raw counters alongside the weighted ranking:
   panel properties listed in `meta.readCoverage`. Getting `panel.style` alone,
   setter equality checks and internal class checks in setters are excluded.
   Other properties/APIs and pure JavaScript work, including color computation,
-  are not covered. These count requests, not native getter cost.
+  are not covered. Explicit `GetParent()` ancestry reads and `IsValid()` checks
+  have separate request counters and no historical cost weight. These count
+  requests, not native getter cost.
 - `cb/s`: managed poll/named scheduled wrapper entries. `scheduledCallbacks` is
   the separate count of all virtual-clock callbacks fired in the measured window.
   Neither is a count of useful/idle callbacks. Absence of counted writes does not
   establish absence of visual changes or useful work.
-- Class/text/attribute writes, string-attribute reads/bytes and created/deleted
-  panels are modeled operations, with native cost unmeasured.
+- Class/text/attribute writes, string-attribute reads and created/deleted panels
+  are modeled operations, with native cost unmeasured. String-attribute byte
+  counts use UTF-8 representation.
 - `cost/s`: historical arbitrary weights from `scripts/simulator/perf/counters.js`,
   not measured milliseconds. New read/callback counters have no assigned weight;
   a read-heavy owner can therefore rank low. Inspect raw counts and read details.
@@ -133,13 +149,15 @@ Read enabled coverage, unsupported calls, callback errors and registry streaks.
 escaping attributed callbacks, including warm-up and subsequently recovered
 Scheduler errors; registry streaks alone reset after successful ticks. Failures
 caught inside feature code remain outside this history. The profiler reports
-`validity.issues` and exits unsuccessfully for observed failures or changed enabled
-coverage at sample boundaries. It does not observe every intervening lifecycle
-transition. Zero covered operations do not prove the mod did nothing.
+`validity.issues` and exits unsuccessfully for observed failures, including
+modeled style writes that throw, or changes to enabled coverage or effective
+settings at sample boundaries. It does not observe every intervening transition.
+Zero covered operations do not prove the mod did nothing.
 
 Saved-run `--compare` prints raw differences with output equivalence explicitly
 unverified, and refuses different sampling windows, model/config/tree identities
-or missing/failed validity checks. Old baselines require fresh runs. It makes no
+or missing/failed validity checks. The effective configuration check hashes both
+the HUD's flat config and registered owners' config buckets. Old baselines require fresh runs. It makes no
 percentage optimization claim; use the source-revision comparator with selected
 output observations below for the stronger comparison checks.
 
@@ -201,7 +219,10 @@ coverage. `--warmup-ms` sets comparator warm-up; consider a longer interval when
 native bindings or identity cannot be replayed. Do not silently mix windows.
 Reports retain both raw snapshots, identities, fidelity and failure information.
 Different/unknown simulator, tree or config fingerprints and runtime failures
-invalidate comparison inputs. Old reports require fresh baselines.
+invalidate comparison inputs. Matching injected config is insufficient if the
+effective config differs. The compared rates include native-search model visits,
+explicit child enumeration, ancestry reads and validity checks. Old reports
+require fresh baselines.
 
 Add `--observe` with a read-only JSON expression selecting the changed feature's
 output. Without matching selected observations and unchanged enabled coverage,
@@ -223,7 +244,9 @@ HUD defaults run over the tracked capture with injected hideout/scoreboard chang
 Neither path establishes native panel retention or teardown.
 
 Pending task counts, stack-derived schedule origins, callback errors and modeled
-operations are reported. Quickbuy's single-poll invariant fails on growth; HUD
+operations are reported. Probe totals cover explicit `$.Schedule` calls.
+Separate clock totals include internal callbacks such as deferred panel deletion.
+Quickbuy's single-poll invariant fails on growth; HUD
 growth is reported for investigation because delayed work can be legitimate.
 `tests/runtime_lifecycle_audit.test.js` includes fault injection that recreates the
 quickbuy scheduling leak and must fail the audit. `--quickbuy-ref <ref>` reads only

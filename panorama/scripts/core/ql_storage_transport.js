@@ -34,7 +34,10 @@
     const CHUNK_SIZE = 1500;
 
     let _bridgePanel = null;
+    const _retiredPanels = new WeakSet();
+    let _replacementParent = null;
     let _bridgeReady = false;
+    let _pageErrorHandled = false;
     // Write token from the page's ready title (":tok=<hex>"). Other sites can drive
     // the page through its URL fragment but cannot read its title, so changes that
     // carry this token come from QOLLOCK. Empty against an older page without it.
@@ -42,7 +45,6 @@
     const TOKEN_OPERATIONS = new Set(["save", "saveChunk", "load", "remove"]);
     let _reqCounter = 0;
     let _fragmentCounter = 0;
-    const _pendingRequests = {};
     let _requestQueue = [];
     let _activeRequest = null;
     let _watchdog = null;
@@ -90,11 +92,10 @@
         _bridgePanel.SetURL(BRIDGE_URL + "#" + encodeURIComponent(JSON.stringify(message)));
     };
 
-    const _cancelPendingTimer = (pending) => {
-        if (!pending) return;
-        pending.timerGeneration = (pending.timerGeneration || 0) + 1;
-        const timer = pending.timer;
-        pending.timer = null;
+    const _cancelRequestTimer = (request) => {
+        request.timerGeneration++;
+        const timer = request.timer;
+        request.timer = null;
         if (timer === null || timer === undefined) return;
         if (typeof $.CancelScheduled === "function") {
             try { $.CancelScheduled(timer); } catch (_) {}
@@ -103,20 +104,18 @@
         }
     };
 
-    const _resetPendingTimer = (pending, reqId) => {
-        _cancelPendingTimer(pending);
-        const generation = pending.timerGeneration;
+    const _resetRequestTimer = (request) => {
+        _cancelRequestTimer(request);
+        const generation = request.timerGeneration;
         const timeoutHandler = () => {
-            if (generation === pending.timerGeneration && _pendingRequests[reqId] === pending) {
-                const timeoutErr = new Error(`Bridge request timed out (${reqId})`);
-                _finishRequest(reqId, timeoutErr, null);
-            }
+            if (generation !== request.timerGeneration) return;
+            _finishRequest(request, new Error(`Bridge request timed out (${request.id})`), null);
         };
 
         if (typeof $.Schedule === "function") {
-            pending.timer = $.Schedule(REQUEST_TIMEOUT_MS / 1000, timeoutHandler);
+            request.timer = $.Schedule(REQUEST_TIMEOUT_MS / 1000, timeoutHandler);
         } else if (typeof setTimeout === "function") {
-            pending.timer = setTimeout(timeoutHandler, REQUEST_TIMEOUT_MS);
+            request.timer = setTimeout(timeoutHandler, REQUEST_TIMEOUT_MS);
         }
     };
 
@@ -130,28 +129,28 @@
         nextReq.start();
     };
 
-    const _finishRequest = (reqId, err, data) => {
-        const req = _pendingRequests[reqId];
-        if (req) {
-            delete _pendingRequests[reqId];
-            _cancelPendingTimer(req);
-            // A timed-out request may still be waiting for readiness or another request.
-            // Remove it before callbacks can enqueue more work or a later handshake drains it.
-            for (let i = 0; i < _requestQueue.length; i++) {
-                if (_requestQueue[i].id === reqId) {
-                    _requestQueue.splice(i, 1);
-                    break;
-                }
-            }
-            if (typeof req.callback === "function") {
-                try { req.callback(err || null, err ? null : data); }
-                catch (e) { _logWarn(`Storage callback failed: ${e?.message || e}`); }
-            }
-            if (err) req.reject(err);
-            else req.resolve(data);
+    const _settleRequest = (request, err, data) => {
+        if (request.settled) return;
+        request.settled = true;
+        _cancelRequestTimer(request);
+        if (typeof request.callback === "function") {
+            try { request.callback(err || null, err ? null : data); }
+            catch (e) { _logWarn(`Storage callback failed: ${e?.message || e}`); }
         }
+        if (err) request.reject(err);
+        else request.resolve(data);
+    };
 
-        if (_activeRequest && _activeRequest.id === reqId) {
+    const _finishRequest = (request, err, data) => {
+        if (_activeRequest !== request) {
+            const index = _requestQueue.indexOf(request);
+            if (index === -1) return;
+            _requestQueue.splice(index, 1);
+        }
+        // Hold the active slot through notification so callback-enqueued work
+        // cannot dispatch before this request completes.
+        _settleRequest(request, err, data);
+        if (_activeRequest === request) {
             _activeRequest = null;
             _processQueue();
         }
@@ -171,12 +170,9 @@
                 return;
             }
 
-            const reqId = resp && resp.id;
-            if (!reqId || !Object.prototype.hasOwnProperty.call(_pendingRequests, reqId)) {
-                return;
-            }
-
-            const pending = _pendingRequests[reqId];
+            const pending = _activeRequest;
+            if (!pending || pending.settled || resp?.id !== pending.id) return;
+            const reqId = pending.id;
             // CEF can deliver each title twice, including chunk acknowledgments.
             if (typeof resp._seq === "number") {
                 if (resp._seq <= pending.lastResponseSeq) return;
@@ -185,39 +181,50 @@
 
             if (!resp.ok) {
                 const err = new Error(resp.error || "CEF bridge request failed");
-                _finishRequest(reqId, err, null);
+                _finishRequest(pending, err, null);
                 return;
             }
 
             // Save chunk acknowledgment (Panorama -> CEF)
-            if (typeof resp.savePartAck === "number") {
-                const nextPart = resp.savePartAck + 1;
-                if (pending.saveChunks && nextPart < pending.saveChunks.length) {
-                    const b64Key = pending.b64Key;
-                    const b64Chunk = pending.saveChunks[nextPart];
-                    const total = pending.saveChunks.length;
-                    try {
-                        _resetPendingTimer(pending, reqId);
-                        _sendFragment("saveChunk", [b64Key, nextPart, total, b64Chunk, reqId, true]);
-                    } catch (e) {
-                        _finishRequest(reqId, new Error(`Failed to send save chunk ${nextPart}: ${e?.message || e}`), null);
-                    }
+            if (resp.savePartAck !== undefined) {
+                if (!pending.saveChunks || resp.savePartAck !== pending.expectedPart ||
+                    pending.expectedPart >= pending.saveChunks.length - 1) {
+                    _finishRequest(pending, new Error("Unexpected save chunk acknowledgment"), null);
                     return;
                 }
+                const nextPart = resp.savePartAck + 1;
+                pending.expectedPart = nextPart;
+                const b64Chunk = pending.saveChunks[nextPart];
+                try {
+                    _resetRequestTimer(pending);
+                    _sendFragment("saveChunk", [pending.b64Key, nextPart, pending.saveChunks.length, b64Chunk, reqId, true]);
+                } catch (e) {
+                    _finishRequest(pending, new Error(`Failed to send save chunk ${nextPart}: ${e?.message || e}`), null);
+                }
+                return;
             }
 
             // Chunked load multi-part stream (CEF -> Panorama)
             if (resp.chunked) {
-                if (!Number.isInteger(resp.total) || resp.total <= 0 || resp.total > 5000) {
-                    _finishRequest(reqId, new Error(`Invalid chunk total: ${resp.total}`), null);
+                if (!pending.load) {
+                    _finishRequest(pending, new Error("Unexpected load chunk"), null);
+                    return;
+                }
+                if (!Number.isInteger(resp.total) || resp.total <= 0 || resp.total > 5000 ||
+                    (pending.chunks && resp.total !== pending.chunks.length)) {
+                    _finishRequest(pending, new Error(`Invalid chunk total: ${resp.total}`), null);
+                    return;
+                }
+                if (typeof resp.data !== "string" || resp.data.length > CHUNK_SIZE) {
+                    _finishRequest(pending, new Error("Invalid chunk data"), null);
                     return;
                 }
                 if (!Number.isInteger(resp.part) || resp.part < 0 || resp.part >= resp.total) {
-                    _finishRequest(reqId, new Error(`Invalid chunk part: ${resp.part}`), null);
+                    _finishRequest(pending, new Error(`Invalid chunk part: ${resp.part}`), null);
                     return;
                 }
                 if (resp.part !== pending.expectedPart) {
-                    _finishRequest(reqId, new Error(`Out of order chunk: expected ${pending.expectedPart}, got ${resp.part}`), null);
+                    _finishRequest(pending, new Error(`Out of order chunk: expected ${pending.expectedPart}, got ${resp.part}`), null);
                     return;
                 }
 
@@ -230,23 +237,27 @@
                 const nextPart = pending.expectedPart;
                 if (nextPart < resp.total) {
                     try {
-                        _resetPendingTimer(pending, reqId);
+                        _resetRequestTimer(pending);
                         _sendFragment("next", [reqId, nextPart]);
                     } catch (e) {
-                        _finishRequest(reqId, new Error(`Failed to request chunk ${nextPart}: ${e?.message || e}`), null);
+                        _finishRequest(pending, new Error(`Failed to request chunk ${nextPart}: ${e?.message || e}`), null);
                     }
                     return;
                 }
 
                 // All load chunks received and reassembled
                 const assembledData = pending.chunks.join("");
-                _finishRequest(reqId, null, assembledData);
+                _finishRequest(pending, null, assembledData);
                 return;
             }
 
             // Standard single-frame response
+            if (pending.chunks || (pending.saveChunks && pending.expectedPart !== pending.saveChunks.length - 1)) {
+                _finishRequest(pending, new Error("Unexpected end of multipart response"), null);
+                return;
+            }
             const resultData = resp.data !== undefined ? resp.data : true;
-            _finishRequest(reqId, null, resultData);
+            _finishRequest(pending, null, resultData);
         } catch (eUnhandled) {
             _logWarn(`Unhandled error in _handleResponse: ${eUnhandled?.message || eUnhandled}`);
         }
@@ -275,10 +286,11 @@
         _bridgeReady = false;
         _bridgeToken = "";
         _cancelWatchdog();
-        const ids = Object.keys(_pendingRequests);
+        const retired = _requestQueue;
         _requestQueue = [];
+        if (_activeRequest) retired.unshift(_activeRequest);
         _activeRequest = null;
-        for (const id of ids) _finishRequest(id, error, null);
+        for (const request of retired) _settleRequest(request, error, null);
     };
 
     /**
@@ -290,24 +302,20 @@
 
         if (/^QOL_BRIDGE_READY:frag1(?:$|:)/.test(title)) {
             const token = /:tok=([0-9a-f]{32})(?::|$)/.exec(title);
-            _bridgeToken = token ? token[1] : "";
+            if (token) _bridgeToken = token[1];
             if (_bridgeReady) return;
             _bridgeReady = true;
+            _pageErrorHandled = false;
             _initAttempts = 0;
             _log("Bridge connected and ready.");
-            _processQueue();
-
-            if (_bridgePanel) {
-                try {
-                    if (typeof _bridgePanel.AddClass === "function") {
-                        _bridgePanel.AddClass("BridgeReady");
-                    }
-                    if (typeof _bridgePanel.SetAttributeString === "function") {
-                        _bridgePanel.SetAttributeString("QOL_BridgeReady", "1");
-                    }
-                } catch (_) {}
-            }
             _cancelWatchdog();
+            _processQueue();
+            if (panel !== _bridgePanel || !_bridgeReady) return;
+
+            try {
+                if (typeof panel.AddClass === "function") panel.AddClass("BridgeReady");
+                if (typeof panel.SetAttributeString === "function") panel.SetAttributeString("QOL_BridgeReady", "1");
+            } catch (_) {}
 
             if (_onReady) _onReady();
             return;
@@ -324,9 +332,14 @@
         }
 
         if (title.indexOf("QOL_BRIDGE_ERROR:") === 0) {
+            if (_pageErrorHandled) return;
+            // Retirement callbacks can queue work for the next navigation.
+            _pageErrorHandled = true;
             _logWarn(`Bridge reported error: ${title.slice(17)}`);
             _retireRequests(new Error(title.slice(17)));
-            if (_initAttempts < MAX_INIT_ATTEMPTS) _scheduleWatchdog(CACHED_PAGE_RETRY_SEC);
+            if (panel === _bridgePanel && !_bridgeReady && _initAttempts < MAX_INIT_ATTEMPTS) {
+                _scheduleWatchdog(CACHED_PAGE_RETRY_SEC);
+            }
             return;
         }
 
@@ -346,17 +359,12 @@
             _scheduleWatchdog(WATCHDOG_INTERVAL_SEC);
             if (_isPanelAlive(_bridgePanel) && typeof _bridgePanel.SetURL === "function") {
                 _log(`Watchdog: bridge not ready yet (attempt ${_initAttempts}/${MAX_INIT_ATTEMPTS}), retrying URL navigation...`);
+                _pageErrorHandled = false;
                 _bridgePanel.SetURL(BRIDGE_URL);
             }
         } else {
             _logWarn(`Watchdog: bridge failed to initialize after ${MAX_INIT_ATTEMPTS} attempts.`);
-            const queued = _requestQueue.slice(0);
-            _requestQueue = [];
-            _activeRequest = null;
-            const initErr = new Error(`Bridge initialization failed after ${MAX_INIT_ATTEMPTS} attempts`);
-            for (let i = 0; i < queued.length; i++) {
-                _finishRequest(queued[i].id, initErr, null);
-            }
+            _retireRequests(new Error(`Bridge initialization failed after ${MAX_INIT_ATTEMPTS} attempts`));
         }
     };
 
@@ -374,6 +382,8 @@
                 reject,
                 callback,
                 timer: null,
+                timerGeneration: 0,
+                settled: false,
                 expectedPart: 0,
                 lastResponseSeq: 0,
                 chunks: null,
@@ -381,30 +391,29 @@
                     try {
                         if (!_isPanelAlive(_bridgePanel) || typeof _bridgePanel.SetURL !== "function") {
                             const err = new Error("Bridge panel unavailable");
-                            return _finishRequest(reqId, err, null);
+                            return _finishRequest(req, err, null);
                         }
-                        _resetPendingTimer(req, reqId);
+                        _resetRequestTimer(req);
                         startFn(reqId);
                     } catch (e) {
-                        _finishRequest(reqId, e, null);
+                        _finishRequest(req, e, null);
                     }
                 },
                 ...(meta || {})
             };
 
-            _pendingRequests[reqId] = req;
             _requestQueue.push(req);
 
             try {
                 // Always arm immediately so unstarted requests cannot hang indefinitely.
-                _resetPendingTimer(req, reqId);
+                _resetRequestTimer(req);
                 if (_bridgeReady) {
                     _processQueue();
                 } else {
                     _logWarn(`Bridge not ready yet; request ${reqId} queued (queue depth: ${_requestQueue.length})`);
                 }
             } catch (e) {
-                _finishRequest(reqId, e, null);
+                _finishRequest(req, e, null);
             }
         });
 
@@ -420,7 +429,8 @@
      */
     const init = (targetParent, onReady) => {
         if (onReady) _onReady = onReady;
-        const parent = targetParent || (typeof $.GetContextPanel === "function" ? $.GetContextPanel() : null);
+        const parent = targetParent || _replacementParent ||
+            (typeof $.GetContextPanel === "function" ? $.GetContextPanel() : null);
 
         if (_isPanelAlive(_bridgePanel) && _bridgePanel.GetParent() === parent) {
             if (!_bridgeReady && !_watchdog) _scheduleWatchdog(CACHED_PAGE_RETRY_SEC);
@@ -430,11 +440,21 @@
 
         if (_bridgePanel) {
             const previous = _bridgePanel;
-            _retireRequests(new Error("Bridge panel replaced"));
             _bridgePanel = null;
+            _retiredPanels.add(previous);
             // Native HTMLTitle subscriptions retire with their panel; the
             // handler also rejects old panel identities during deferred deletion.
             Q.core.panel.delete(previous);
+            // A save from a retirement callback inherits the requested parent.
+            const previousReplacementParent = _replacementParent;
+            _replacementParent = parent;
+            try {
+                _retireRequests(new Error("Bridge panel replaced"));
+            } finally {
+                _replacementParent = previousReplacementParent;
+            }
+            // A retirement callback may already have opened a new connection.
+            if (_bridgePanel) return _bridgePanel;
         }
 
         if (!parent) {
@@ -447,7 +467,8 @@
             panel = parent.FindChild(BRIDGE_PANEL_ID);
         }
 
-        if (!_isPanelAlive(panel)) {
+        // DeleteAsync leaves the retired child discoverable until deletion runs.
+        if (!_isPanelAlive(panel) || _retiredPanels.has(panel)) {
             if (typeof $.CreatePanel === "function") {
                 try {
                     panel = $.CreatePanel("CitadelHTMLPanel", parent, BRIDGE_PANEL_ID);
@@ -488,6 +509,7 @@
         _bridgeToken = "";
         _initAttempts = 0;
         _oldPageLogged = false;
+        _pageErrorHandled = false;
 
         if (typeof panel.SetURL === "function") {
             try {
@@ -518,7 +540,6 @@
                 }, callback);
             }
 
-            // Multi-part save for large configs (SEC-02)
             const chunks = [];
             for (let i = 0; i < valStr.length;) {
                 let end = Math.min(i + CHUNK_SIZE, valStr.length);
@@ -546,7 +567,7 @@
             const b64Key = _utf8ToBase64(String(key));
             return _sendRequest((id) => {
                 _sendFragment("load", [b64Key, id, true]);
-            }, callback);
+            }, callback, { load: true });
         } catch (error) {
             return _withCallback(Promise.reject(error), callback);
         }

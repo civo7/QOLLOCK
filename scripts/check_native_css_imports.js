@@ -5,6 +5,9 @@ const https = require("node:https");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
+const { canonicalStyleResource, parseCssImports, parseHudStyleIncludes, findDuplicateImports } =
+    require("../tools/panorama/style_resources.cjs");
+
 const REPOSITORY_ROOT = path.resolve(__dirname, "..");
 const GAME_TRACKING_REPOSITORY = "https://github.com/SteamTracking/GameTracking-Deadlock.git";
 const GAME_TRACKING_REF = "refs/heads/master";
@@ -12,41 +15,6 @@ const GAME_TRACKING_PANORAMA_ROOTS = [
     "game/citadel/pak01_dir/panorama",
     "game/core/pak01_dir/panorama"
 ];
-
-function canonicalStyleResource(resource) {
-    const match = /^s2r:\/\/panorama\/styles\/(.+)\.vcss(?:_c)?$/.exec(resource || "");
-    return match ? match[1].replace(/\\/g, "/") : null;
-}
-
-function parseCssImports(source) {
-    const uncommented = String(source || "").replace(/\/\*[\s\S]*?\*\//g, "");
-    const imports = [];
-    const pattern = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s;)]+))\s*\)?\s*;?/g;
-    let match;
-    while ((match = pattern.exec(uncommented))) {
-        imports.push(match[1] || match[2] || match[3]);
-    }
-    return imports;
-}
-
-function parseHudStyleIncludes(xml) {
-    const uncommented = String(xml || "").replace(/<!--[\s\S]*?-->/g, "");
-    const stylesBlock = /<styles\b[^>]*>([\s\S]*?)<\/styles\s*>/i.exec(uncommented);
-    if (!stylesBlock) return [];
-    const includes = [];
-    const pattern = /<include\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
-    let match;
-    while ((match = pattern.exec(stylesBlock[1]))) includes.push(match[1]);
-    return includes;
-}
-
-function findDuplicateImports(nativeResources, qollockImports) {
-    const native = new Set(nativeResources.map(canonicalStyleResource).filter(Boolean));
-    return qollockImports.filter(item => {
-        const canonical = canonicalStyleResource(item.resource);
-        return canonical !== null && native.has(canonical);
-    });
-}
 
 function originPanoramaPaths(relativePath) {
     return GAME_TRACKING_PANORAMA_ROOTS.map(root => `${root}/${relativePath.split("\\").join("/")}`);

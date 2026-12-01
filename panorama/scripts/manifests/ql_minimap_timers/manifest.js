@@ -6,9 +6,12 @@
     const P = Q.core.panel;
     const U = Q.utils;
     const id = "ql_minimap_timers";
-    const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement"];
+    const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement", "powerup_souls"];
     const geometryPrefixes = { rejuv: "MINIMAP_MID_BOSS_", buff: "MINIMAP_BUFF_", left: "MINIMAP_BRIDGE_LEFT_", right: "MINIMAP_BRIDGE_RIGHT_" };
+    const timerRoles = Object.keys(geometryPrefixes);
     const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
+    const isBridgeMarker = panel => P.hasClassToken(panel, "bridge_buff") &&
+        panel.BHasClass("map_button") && panel.BHasClass("powerup_spawn");
     function hasClass(panel, className) {
         for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
             if (panel.BHasClass(className)) return true;
@@ -27,6 +30,7 @@
             { key: "ENABLE_MINIMAP_REJUV_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", type: "toggle" },
+            { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle" },
             { key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", type: "toggle" },
             { key: "ENABLE_TAB_ZOOM", type: "toggle" },
             { key: "ENABLE_ALT_ZOOM", type: "toggle" },
@@ -38,13 +42,18 @@
         ],
         create(ctx) {
             const hostResolver = Q.panelCache.createIdResolver("minimap_persp", { ownerPath });
-            const fallbackResolver = Q.panelCache.createIdResolver("minimap_container");
             const tree = P.createOwnedTree();
             const nativePlacement = P.createNativeStyleOwner();
+            const teamChat = Q.features.createMinimapTimerChat(id);
             const signatures = new Map();
             let active = false, model = null, rootOwner = null;
             let host = null, anchor = null, renderer = null, panels = null;
-            let loop = null, unsubscribeSecond = null;
+            let panelsReady = false;
+            let loop = null, unsubscribeSecond = null, viewRefresh = null;
+            let bridgeSize = 400;
+            let layoutModel = null, layoutSize = null;
+            let bridgeMarkers = [], bridgeChildCount = -1, nextBridgeScan = 0;
+            let inputOverlay = null;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -65,6 +74,7 @@
                 const customized = role => geometry[role].x !== 0 || geometry[role].y !== 0 || geometry[role].scale !== 100;
                 return {
                     geometry, buff, rejuv, bridge,
+                    spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
                     freePlacement: rejuv && customized("rejuv") || buff &&
                         (bridge ? customized("left") || customized("right") : customized("buff")),
                     midboss: rejuv && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS"),
@@ -75,18 +85,23 @@
             }
 
             function releaseOverlay() {
+                teamChat.cancel();
+                syncTimerInput(null);
                 nativePlacement.clear();
                 tree.clear();
                 panels = null;
+                panelsReady = false;
+                layoutModel = null;
                 signatures.clear();
             }
 
             function discover(root) {
                 const nextHost = hostResolver.resolve(root);
-                const nextAnchor = P.findChild(nextHost, "minimap_container") || nextHost || fallbackResolver.resolve(root);
+                const nextAnchor = P.findChild(nextHost, "minimap_container");
                 const nativeContainer = P.findChild(nextAnchor, "HudMinimapContainer");
-                const nextRenderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(nextAnchor, "hud_minimap") || nextAnchor;
+                const nextRenderer = P.findChild(nativeContainer, "hud_minimap");
                 if (anchor !== nextAnchor) releaseOverlay();
+                if (renderer !== nextRenderer) resetBridgeMarkers();
                 host = nextHost;
                 anchor = nextAnchor;
                 renderer = nextRenderer;
@@ -96,12 +111,16 @@
             function child(parent, type, panelId, classes = [], properties) {
                 const panel = tree.child(parent, type, panelId, properties);
                 if (!P.isAlive(panel)) return null;
-                for (const className of classes) P.setClass(panel, className, true);
+                for (const className of classes) {
+                    P.setClass(panel, className, true);
+                    if (!panel.BHasClass(className)) return null;
+                }
                 return panel;
             }
 
             function ensureOverlay() {
-                tree.sweep();
+                const intact = tree.sweep();
+                if (intact && panelsReady) return panels;
                 if (panels && P.findChild(anchor, "QOLMinimapTimersRoot") !== panels.root) releaseOverlay();
                 const overlay = child(anchor, "Panel", "QOLMinimapTimersRoot");
                 if (!overlay) return null;
@@ -112,21 +131,27 @@
                     ["right", "BuffBridgeRight", "icon_powerup.svg"], ["rejuv", "Rejuv", "icon_rejuvenator.svg"]
                 ]) {
                     const parent = prefix === "buff" || prefix === "rejuv" ? next.docked : overlay;
-                    next[prefix] = child(parent, "Panel", "QOLMinimap" + suffix + "Timer", ["QOLMinimapTimer"]);
+                    next[prefix] = child(parent, "Button", "QOLMinimap" + suffix + "Timer", ["QOLMinimapTimer"]);
                     next[prefix + "Icon"] = child(next[prefix], "Image", "QOLMinimap" + suffix + "Icon", [], {
                         src: "s2r://panorama/images/hud/modifiers/" + image
                     });
                     next[prefix + "Time"] = child(next[prefix], "Label", "QOLMinimap" + suffix + "Time", ["QOLMinimapTimerLabel"]);
                 }
-                if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) signatures.clear();
+                if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) {
+                    signatures.clear();
+                    layoutModel = null;
+                }
                 panels = next;
-                if (Object.values(next).some(panel => !P.isAlive(panel))) { hide(); return null; }
+                panelsReady = Object.values(next).every(P.isAlive);
+                if (!panelsReady) { hide(); return null; }
                 return panels;
             }
 
             function style(panel, values) {
-                if (!P.isAlive(panel)) return;
-                signatures.set(panel, P.syncStyles(panel, values, signatures.get(panel)).sig);
+                if (!P.isAlive(panel)) return false;
+                const { sig } = P.syncStyles(panel, values, signatures.get(panel));
+                signatures.set(panel, sig);
+                return sig !== null;
             }
 
             function show(panel, visible) {
@@ -135,6 +160,8 @@
             }
 
             function hide() {
+                teamChat.cancel();
+                syncTimerInput(null);
                 nativePlacement.clear();
                 show(panels?.root, false);
                 for (const role of ["buff", "left", "right", "rejuv"]) {
@@ -146,13 +173,39 @@
             function bridgeSide(panel) {
                 let position = panel.style?.position;
                 if (!position && panel.GetAttributeString) position = panel.GetAttributeString("style", "");
-                const match = String(position || "").match(/([+\-]?\d+(?:\.\d+)?)%/);
-                if (match && Number.isFinite(Number(match[1]))) return Number(match[1]) < 50 ? "left" : "right";
+                const match = String(position || "").match(/(?:^\s*|(?:^|;)\s*position\s*:\s*)(\d+(?:\.\d+)?)%(?:\s|$)/i);
+                const percent = match ? Number(match[1]) : NaN;
+                if (percent > 0 && percent < 100 && percent !== 50) return percent < 50 ? "left" : "right";
                 const offset = panel.actualxoffset;
-                const width = panel.GetParent?.()?.actuallayoutwidth;
-                if (Number.isFinite(offset) && width > 0) return offset < width / 2 ? "left" : "right";
-                if (Number.isFinite(offset) && offset > 0) return offset < 200 ? "left" : "right";
+                const width = renderer.actuallayoutwidth;
+                if (offset > 0 && offset < width && offset !== width / 2) return offset < width / 2 ? "left" : "right";
                 return null;
+            }
+
+            function resetBridgeMarkers() {
+                bridgeMarkers = [];
+                bridgeChildCount = -1;
+                nextBridgeScan = 0;
+            }
+
+            function readBridgeMarkers() {
+                if (!P.isAlive(renderer)) return [];
+                const now = U.PerfNowMs();
+                const count = renderer.GetChildCount();
+                const lostMarker = bridgeMarkers.some(panel => !isBridgeMarker(panel) || panel.GetParent() !== renderer);
+                // Recheck when a marker or count changes. A periodic pass also
+                // catches new markers that reuse a slot without changing the count.
+                if (count === bridgeChildCount && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
+                bridgeMarkers = [];
+                bridgeChildCount = count;
+                nextBridgeScan = now + 1000;
+                // Native bridge markers are direct children in the minimap
+                // layout and in the Debugger captures before and after pickup.
+                for (let index = 0; index < count; index++) {
+                    const panel = renderer.GetChild(index);
+                    if (isBridgeMarker(panel)) bridgeMarkers.push(panel);
+                }
+                return bridgeMarkers;
             }
 
             function observe(root, model) {
@@ -162,23 +215,12 @@
                 const spawn = Boolean(rejuvState?.spawnWaiting);
                 const rejuvRemaining = Number(rejuvState?.counter) || 0;
                 const activeBuffs = { left: false, right: false };
-                const spawners = [];
-                if (model.bridge && P.isAlive(renderer)) {
-                    // hud_minimap.xml snippets and the October 3 capture put
-                    // native marker roots directly under the renderer.
-                    const count = renderer.GetChildCount();
-                    for (let index = 0; index < count; index++) {
-                        const panel = renderer.GetChild(index);
-                        if (P.hasClassToken(panel, "powerup_spawn")) spawners.push(panel);
-                    }
-                }
+                const spawners = model.bridge ? readBridgeMarkers() : [];
                 for (const spawner of spawners) {
-                    if (!P.isAlive(spawner) || !(powerupClasses.some(cls => spawner.BHasClass(cls)) || spawner.BHasClass("active"))) continue;
-                    let side = bridgeSide(spawner);
-                    if (!side && spawners.length >= 2) {
-                        const firstLeft = (Number(spawners[0].actualxoffset) || 0) <= (Number(spawners[1].actualxoffset) || 0);
-                        side = (spawner === spawners[0]) === firstLeft ? "left" : "right";
-                    }
+                    // Native powerup type classes make the icon visible. Generic `active`
+                    // does not undo the base powerup marker's opacity of zero.
+                    if (!powerupClasses.some(cls => spawner.BHasClass(cls))) continue;
+                    const side = bridgeSide(spawner);
                     if (side) activeBuffs[side] = true;
                 }
                 // Match minimap runtime's established Alt-before-Tab precedence.
@@ -189,19 +231,15 @@
                     buffText: Q.core.time.formatSeconds(remaining), rejuvText: spawn ? "Spawn" : Q.core.time.formatSeconds(rejuvRemaining) };
             }
 
-            function render(model, observed) {
-                const overlay = ensureOverlay();
-                if (!overlay) return;
-                nativePlacement.retain([host, anchor]);
-                for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
+            function applyLayout(overlay, model, size) {
                 // A stable map-sized canvas lets each plate own its position.
                 // Peer's Mid Boss and Rift plates supply the ordinary pair's
                 // right/left bottom insets. On Bridge keeps its map coordinates.
-                style(overlay.root, { width: observed.size + "px", height: observed.size + "px", horizontalAlign: "center", verticalAlign: "center",
+                let complete = style(overlay.root, { width: size + "px", height: size + "px", horizontalAlign: "center", verticalAlign: "center",
                     marginTop: "0px", marginRight: "0px", marginBottom: "0px", marginLeft: "0px", preTransformScale2d: "1.00, 1.00" });
                 // Cancel the map's rotation over the whole docking canvas, so
                 // the ordinary pair stays beside the friendly base on either team.
-                style(overlay.docked, { width: "100%", height: "100%", horizontalAlign: "center", verticalAlign: "center", ignoreParentFlow: "true" });
+                complete = style(overlay.docked, { width: "100%", height: "100%", horizontalAlign: "center", verticalAlign: "center", ignoreParentFlow: "true" }) && complete;
                 const plate = { margin: "0px", padding: "0px 6px", borderRadius: "5px", ignoreParentFlow: "true" };
                 for (const role of ["buff", "rejuv"]) {
                     const midboss = role === "rejuv" && model.midboss;
@@ -216,21 +254,104 @@
                         width: "72px", height: "28px", horizontalAlign: "center", verticalAlign: "center",
                         marginLeft: "0px", marginRight: "0px", marginTop: "0px", marginBottom: "0px"
                     });
-                    style(panels[role], { ...plate, ...placement,
+                    complete = style(overlay[role], { ...plate, ...placement,
                         x: geometry.x + "px", y: -geometry.y + "px",
-                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) });
-                    style(overlay[role + "Icon"], { width: midboss ? "16px" : "20px", height: midboss ? "16px" : "20px" });
-                    style(overlay[role + "Time"], { fontSize: midboss ? "14px" : "15px" });
+                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) }) && complete;
+                    complete = style(overlay[role + "Icon"], { width: midboss ? "16px" : "20px", height: midboss ? "16px" : "20px" }) && complete;
+                    complete = style(overlay[role + "Time"], { fontSize: midboss ? "14px" : "15px" }) && complete;
                 }
-                for (const [role, direction] of [["left", -1], ["right", 1]]) {
+                for (const role of ["left", "right"]) {
                     const geometry = model.geometry[role];
-                    style(panels[role], { width: "48px", height: "18px", margin: "0px", padding: "0px 3px", borderRadius: "4px",
-                        horizontalAlign: "center", verticalAlign: "center", marginLeft: (direction * 144 * observed.size / 400) + "px",
-                        ignoreParentFlow: "true", marginTop: "0px", marginBottom: "0px", marginRight: "0px",
+                    complete = style(overlay[role], { width: "48px", height: "18px", margin: "0px", padding: "0px 3px", borderRadius: "4px",
+                        horizontalAlign: "center", verticalAlign: "center",
+                        ignoreParentFlow: "true", marginBottom: "0px", marginRight: "0px",
                         x: geometry.x + "px", y: -geometry.y + "px",
-                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) });
-                    style(overlay[role + "Time"], { fontSize: "11px" });
+                        uiScale: geometry.scale + "%", opacity: String(geometry.opacity) }) && complete;
+                    complete = style(overlay[role + "Time"], { fontSize: "11px" }) && complete;
                     show(overlay[role + "Icon"], false);
+                }
+                return complete;
+            }
+
+            function shareAllowed(root) {
+                return !root.BHasClass("QOLCustomizeActive") &&
+                    !hasClass(host, "gMinimapTargeting") && !hasClass(host, "gAbilityUpgradeMenu");
+            }
+
+            function shareTimer(overlay, role) {
+                const root = rootOwner, panel = overlay[role];
+                const parent = role === "buff" || role === "rejuv" ? overlay.docked : overlay.root;
+                function current() {
+                    if (!active || !panelsReady || overlay !== panels || !P.isAlive(root)) return false;
+                    if (P.findHud($.GetContextPanel()) !== root || !shareAllowed(root)) return false;
+                    if (!P.isAlive(panel) || !P.isAlive(parent) || panel.GetParent() !== parent) return false;
+                    if (!P.isAlive(overlay.root) || overlay.root.GetParent() !== anchor) return false;
+                    if (parent !== overlay.root && parent.GetParent() !== overlay.root) return false;
+                    return P.findChild(hostResolver.resolve(root), "minimap_container") === anchor &&
+                        !panel.BHasClass("qol-hidden") && !overlay.root.BHasClass("qol-hidden");
+                }
+                if (inputOverlay !== overlay || !current()) return false;
+                const time = Q.core.time;
+                let message;
+                if (role === "rejuv") {
+                    const state = Q.state?.rejuvState;
+                    if (!state?.running) return false;
+                    const nativeContainer = P.findChild(anchor, "HudMinimapContainer");
+                    const currentRenderer = P.findChild(nativeContainer, "hud_minimap");
+                    const marker = P.findChildByClass(currentRenderer, "mid_boss");
+                    if (hasClass(marker, "map_button") && marker.BHasClass("midboss_spawned")) {
+                        message = $.Localize("#citadel_chatwheel_message_mid_boss_here");
+                    } else {
+                        if (state.counter <= 0) return false;
+                        message = $.Localize("#Objective_MidBoss") + " " + time.formatSeconds(state.counter);
+                    }
+                } else {
+                    const second = time.readObservedGameTimeSample(root);
+                    if (second === null) return false;
+                    message = $.Localize("#citadel_chatwheel_label_bridge_buff_here") + " " + time.formatSeconds(300 - second % 300);
+                }
+                return teamChat.send(root, message, current);
+            }
+
+            function syncTimerInput(overlay) {
+                if (inputOverlay === overlay) return;
+                if (inputOverlay) {
+                    if (P.isAlive(inputOverlay.root)) inputOverlay.root.hittestchildren = false;
+                    if (P.isAlive(inputOverlay.docked)) inputOverlay.docked.hittestchildren = false;
+                    P.setClass(inputOverlay.root, "QOLMinimapTimerChatActive", false);
+                    for (const role of timerRoles) {
+                        const panel = inputOverlay[role];
+                        if (!P.isAlive(panel)) continue;
+                        panel.hittest = false;
+                        if (typeof panel.ClearPanelEvent === "function") panel.ClearPanelEvent("onactivate");
+                        else panel.SetPanelEvent("onactivate", () => false);
+                    }
+                }
+                inputOverlay = overlay;
+                if (!overlay) return;
+                overlay.root.hittestchildren = true;
+                overlay.docked.hittestchildren = true;
+                P.setClass(overlay.root, "QOLMinimapTimerChatActive", true);
+                for (const role of timerRoles) {
+                    overlay[role].hittest = true;
+                    overlay[role].SetPanelEvent("onactivate", () => shareTimer(overlay, role));
+                }
+            }
+
+            function render(model, observed) {
+                const overlay = ensureOverlay();
+                if (!overlay) return;
+                bridgeSize = observed.size;
+                nativePlacement.retain([host, anchor]);
+                for (const panel of [host, anchor]) if (P.isAlive(panel)) nativePlacement.apply(panel, {}, { QOLFreeMinimapTimers: model.freePlacement });
+                if (layoutModel !== model || layoutSize !== observed.size) {
+                    if (!applyLayout(overlay, model, observed.size)) { hide(); return; }
+                    layoutModel = model;
+                    layoutSize = observed.size;
+                    if (!model.bridge) positionBridge(0);
+                }
+                if (model.bridge) positionBridge(model.spin ? Number.parseFloat(renderer?.style?.preTransformRotate2d) || 0 : 0);
+                for (const role of ["left", "right"]) {
                     show(overlay[role], model.bridge && !observed.activeBuffs[role]);
                     P.setClass(overlay[role], "buff_spawned", model.bridge && observed.activeBuffs[role]);
                 }
@@ -251,6 +372,25 @@
                     if (overlay[role + "Time"].text !== text) overlay[role + "Time"].text = text;
                 }
                 show(overlay.root, true);
+                syncTimerInput(shareAllowed(rootOwner) ? overlay : null);
+            }
+
+            function positionBridge(degrees) {
+                const angle = degrees * Math.PI / 180, distance = 144 * bridgeSize / 400;
+                const x = distance * Math.cos(angle), y = distance * Math.sin(angle);
+                const px = value => (Math.round(value * 1000) / 1000) + "px";
+                U.SetStyleIfChanged(panels.left, "marginLeft", px(-x));
+                U.SetStyleIfChanged(panels.left, "marginTop", px(-y));
+                U.SetStyleIfChanged(panels.right, "marginLeft", px(x));
+                U.SetStyleIfChanged(panels.right, "marginTop", px(y));
+            }
+
+            function onRotationChanged({ panel, degrees }) {
+                if (!active || !model?.bridge || !model.spin || panel !== renderer ||
+                    rootOwner !== P.findHud($.GetContextPanel()) || !panelsReady || !P.isAlive(panels?.root) ||
+                    !P.isAlive(panels.left) || panels.left.GetParent() !== panels.root ||
+                    !P.isAlive(panels.right) || panels.right.GetParent() !== panels.root) return;
+                positionBridge(Number.parseFloat(degrees) || 0);
             }
 
             function update() {
@@ -270,17 +410,33 @@
 
             function resetSources() {
                 host = anchor = renderer = null;
-                hostResolver.reset(); fallbackResolver.reset();
+                resetBridgeMarkers();
+                hostResolver.reset();
             }
 
             function refresh() {
                 model = readModel();
-                hostResolver.reset(); fallbackResolver.reset();
+                if (!model.bridge) resetBridgeMarkers();
+                hostResolver.reset();
                 update();
             }
 
+            function queueViewRefresh() {
+                if (active && !viewRefresh) viewRefresh = Q.core.Scheduler.scheduleOnce(() => {
+                    viewRefresh = null;
+                    update();
+                }, 0, id);
+            }
+            function scoreboardRefresh() { if (model?.fixedIcons && model.tab) queueViewRefresh(); }
+            function detailViewRefresh() { if (model?.fixedIcons && model.alt) queueViewRefresh(); }
+
             function release() {
                 active = false;
+                ctx.events.off("ql_compass:minimap_rotation_changed", onRotationChanged);
+                ctx.events.off("engine:scoreboard_toggle", scoreboardRefresh);
+                ctx.events.off("engine:detail_view_changed", detailViewRefresh);
+                Q.core.Scheduler.cancelAllForFeature(id);
+                viewRefresh = null;
                 if (unsubscribeSecond) { unsubscribeSecond(); unsubscribeSecond = null; }
                 if (loop) { loop.stop(); loop = null; }
                 releaseOverlay();
@@ -289,7 +445,11 @@
 
             return {
                 onEnable() {
-                    active = true; refresh();
+                    active = true;
+                    ctx.events.on("ql_compass:minimap_rotation_changed", onRotationChanged);
+                    ctx.events.on("engine:scoreboard_toggle", scoreboardRefresh);
+                    ctx.events.on("engine:detail_view_changed", detailViewRefresh);
+                    refresh();
                     unsubscribeSecond = Q.core.time.subscribeGameSecond(update, 1);
                     loop = Q.core.Scheduler.createPollLoop(update, 0.3, id);
                 },

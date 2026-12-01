@@ -52,11 +52,10 @@
         const text = localize(description, true);
         if (Q.tooltip && typeof Q.tooltip.showRowTooltip === "function") {
             panel.SetPanelEvent("onmouseover", () => {
-                Q.tooltip.cancelHide?.();
                 Q.tooltip.showRowTooltip(panel, "", text, perfImpact, "");
             });
             panel.SetPanelEvent("onmouseout", () => {
-                Q.tooltip.hideTooltipDeferred?.("ui_renderer_row_mouseout");
+                Q.tooltip.hideTooltipDeferred?.(panel);
             });
         } else {
             panel.SetPanelEvent("onmouseover", () => {
@@ -89,6 +88,23 @@
 
     const _dependents = new Map();
 
+    const isDescendantOrSelf = (node, container) => {
+        if (!node || !container) return false;
+        let cur = node;
+        let depth = 0;
+        while (cur && depth < 64) {
+            if (cur === container) return true;
+            if (!cur.GetParent) break;
+            try {
+                cur = cur.GetParent();
+            } catch (_) {
+                break;
+            }
+            depth++;
+        }
+        return false;
+    };
+
     const registerDependent = (depKey, container, expected) => {
         if (!depKey || !container) return;
         let list = _dependents.get(depKey);
@@ -103,13 +119,30 @@
         const list = _dependents.get(depKey);
         if (!list) return;
         for (const entry of list) {
-            if (!isAlive(entry.container)) {
+            if (!entry || !entry.container || !isAlive(entry.container)) {
                 list.delete(entry);
                 continue;
             }
             const matches = (entry.expected === undefined) ? !!value : (value === entry.expected);
             entry.container.SetHasClass("Collapsed", !matches);
             try { entry.container.visible = matches; } catch (_) {}
+        }
+        if (list.size === 0) {
+            _dependents.delete(depKey);
+        }
+    };
+
+    const clearDependentsForContainer = (container) => {
+        if (!container) return;
+        for (const [depKey, list] of _dependents) {
+            for (const entry of list) {
+                if (!entry || !entry.container || !isAlive(entry.container) || isDescendantOrSelf(entry.container, container)) {
+                    list.delete(entry);
+                }
+            }
+            if (list.size === 0) {
+                _dependents.delete(depKey);
+            }
         }
     };
 
@@ -1200,6 +1233,7 @@
         registerDependent,
         updateDependents,
         clearDependents,
+        clearDependentsForContainer,
         snapToStep,
         localize,
         isRussian,

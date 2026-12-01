@@ -32,6 +32,7 @@
 #QOLCompassBox .QOLCompassTick
 {
     ignore-parent-flow: true;
+    opacity: 0;
     width: 2px;
     height: 16px;
     vertical-align: center;

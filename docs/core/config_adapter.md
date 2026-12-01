@@ -25,10 +25,8 @@ The former empty dispatch registry and its ID translation table are removed.
 Historical flat/compact input remains supported by the shared parser and codecs;
 import compatibility does not depend on recreating retired runtime owners.
 
-`loadFromFlat` processes a copy of its supplied object, zeroing `ENABLE_MIN_SOULS`
-and `ENABLE_UNSPENT_SOULS` and removing `DEFAULT_HERO`. It also forces the two retired
-feature buckets off. Those are deliberate compatibility restrictions, not
-features to restore during a refactor.
+`loadFromFlat` processes a copy of its supplied object and removes `DEFAULT_HERO`.
+That is a compatibility restriction, not a feature to restore during a refactor.
 
 ConfigStore `load` commits all buckets together and emits one batch per changed
 owner, so hooks can safely read other feature settings; the app also reconciles desired

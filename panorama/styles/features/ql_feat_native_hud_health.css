@@ -585,7 +585,7 @@
 
 .colored_healthbar_active .healthMid #health_bar .ProgressBarLeft
 {
-	background-color: colorLocalHealthbar;
+	background-color: #FFEFD7;
 }
 
 .colored_healthbar_active #health_bar .ProgressBarMiddle
@@ -735,10 +735,12 @@
 
 .fg_healthbar_active:not(.minimalist_healthbar_active) .health_bar_border
 {
-	width: 200px;
-	height: 600px;
-	margin-top: -150px;
-	margin-left: 64px;
+	/* The rotated 75x400 artwork fills the width of the 400px canvas. */
+	width: 75px;
+	height: 400px;
+	horizontal-align: center;
+	vertical-align: center;
+	margin: 0px;
 	transform: rotateZ(90deg);
 }
 
@@ -832,6 +834,8 @@
 	background-color: spiritBrightColor;
 }
 
+.fg_healthbar_active:not(.minimalist_healthbar_active) #shield_bar_2,
+.fg_healthbar_active:not(.minimalist_healthbar_active) #ratking_armor_bar,
 .fg_healthbar_active:not(.minimalist_healthbar_active) #pending_incoming_heal
 {
 	width: 25px;
@@ -899,6 +903,12 @@
 .fg_healthbar_active:not(.minimalist_healthbar_active) .SpectatingTeamWest .healthLow #health_bar_frame
 {
 	wash-color: QOL_HEALTHBAR_BG_DARK;
+}
+
+.qol-scaled-health-warning .healthMid .health_bar_line,
+.qol-scaled-health-warning .healthLow .health_bar_line
+{
+	animation-name: none;
 }
 
 .colored_healthbar_active #RejuvenatorContainer

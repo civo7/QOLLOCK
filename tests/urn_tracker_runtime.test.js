@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function setup() {
@@ -20,7 +21,7 @@ function setup() {
         return add(add(root, "", "Panel", "HudCore"), "TopBar");
     }
     function native(topbar, friendly = "3k", enemy = "2k") {
-        const networth = add(topbar, "", "Panel", "TeamNetworth");
+        const networth = topbar.Children().find(panel => panel.BHasClass("TeamNetworth")) || add(topbar, "", "Panel", "TeamNetworth");
         const score = (id, text) => {
             const team = add(networth, id), container = add(team, "", "Panel", "ScoreContainer");
             const label = add(container, "", "Label", "ScoreLabel"); label.text = text; return label;
@@ -66,6 +67,9 @@ test("urn discovery stays within direct networth and team owners and follows liv
     assert.equal(env.display(), "+33.3%"); assert.equal(broad, 0);
     source.networth.SetParent(env.add(null, "RetiredNetworth"));
     const teams = env.legacy(top), [friendly, enemy] = teams.Children();
+    env.clock.advance(350);
+    assert.equal(env.overlay(), null, "the renderer waits for the current TeamNetworth owner");
+    env.add(top, "", "Panel", "TeamNetworth");
     const find = teams.FindChildrenWithClassTraverse.bind(teams);
     teams.FindChildrenWithClassTraverse = name => {
         assert.ok(!["friend", "enemy", "team1", "team2"].includes(name), "team selection must not walk player trees");
@@ -81,6 +85,7 @@ test("urn discovery stays within direct networth and team owners and follows liv
 test("urn difference keeps both legacy team class fallbacks and upgrades when preferred native scores arrive", () => {
     for (const [friendly, enemy] of [["friend", "enemy"], ["team1", "team2"]]) {
         const env = setup(), top = env.top(); env.legacy(top, friendly, enemy);
+        env.add(top, "", "Panel", "TeamNetworth");
         env.feature.onEnable(); assert.equal(env.display(), "+33.3%");
         env.native(top, "2k", "4k"); env.clock.advance(350); assert.equal(env.display(), "-50.0%");
         env.stop();
@@ -150,10 +155,10 @@ test("urn difference waits for a real HUD when a loading root contains similar n
 
 test("urn difference takes its mood threshold from the current living topbar clock", () => {
     const env = setup(), top = env.top(); env.native(top, "100", "88");
-    env.add(top, "GameTime", "Label").text = "14:59"; env.feature.onEnable();
+    gameClock(env.$, top).text = "14:59"; env.feature.onEnable();
     assert.equal(env.overlay().BHasClass("neutral"), true);
     top.GetParent().SetParent(env.add(null, "RetiredHudCore"));
-    const next = env.top(); env.native(next, "100", "88"); env.add(next, "GameTime", "Label").text = "15:00";
+    const next = env.top(); env.native(next, "100", "88"); gameClock(env.$, next).text = "15:00";
     env.clock.advance(350); assert.equal(env.display(), "+12.0%"); assert.equal(env.overlay().BHasClass("good"), true); env.stop();
 });
 

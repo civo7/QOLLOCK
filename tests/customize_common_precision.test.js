@@ -57,11 +57,13 @@ test("all relative scales retain the common upper boundary in both exchange form
     const { global: g } = load(), cfg = { ...g.MOD_CONFIG };
     const fields = g.QOL.settingsFields.filter(field => ["scale", "axisScale", "fontScale"].includes(field.role));
     for (const field of fields) cfg[field.key] = 300 / field.displayFactor;
-    const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(g.QOL.ui.configTab.getCurrentExportSettingsString(cfg));
-    assert.equal(imported.ok, true); assert.equal(imported.source, "json");
-    const compact = g.QOL.persistence.deserializeSettings(g.QOL.persistence.serializeSettingsCode(cfg));
+    const envelope = g.QOL.persistence.serializeSettings(cfg);
+    const json = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics("[QOL-4-0-5]:" + g.QOL.persistence.toBase64Url(envelope));
+    const compact = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(g.QOL.ui.configTab.getCurrentExportSettingsString(cfg));
+    assert.equal(json.ok, true); assert.equal(json.source, "json");
+    assert.equal(compact.ok, true); assert.equal(compact.source, "settingsCode");
     for (const field of fields) {
-        assert.equal(imported.candidateConfig[field.key], cfg[field.key], field.key);
-        assert.equal(compact[field.key], cfg[field.key], field.key);
+        assert.equal(json.candidateConfig[field.key], cfg[field.key], field.key);
+        assert.equal(compact.candidateConfig[field.key], cfg[field.key], field.key);
     }
 });

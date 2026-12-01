@@ -31,10 +31,10 @@ function setup({ mode = "base", fixed = 1, density = 1 } = {}) {
     for (const panel of [env.hud.root, core, gameplay, clamp, host]) {
         panel.actualuiscale_x = density; panel.actualuiscale_y = density;
     }
-    Object.assign(host, { actuallayoutwidth: 440 * density, actuallayoutheight: 520 * density });
     // Panorama performs native relayout. The model supplies only its reported
     // geometry, independently from assertions on the actual runtime outputs.
     const initial = mode === "base" ? 650 : mode === "alt" ? 800 : 1000;
+    Object.assign(host, { actuallayoutwidth: initial * density, actuallayoutheight: (initial + 15) * density });
     Object.assign(viewport, { actuallayoutwidth: initial * density, actuallayoutheight: initial * density,
         actualxoffset: 100 * density, actualyoffset: 150 * density });
     g.SaveAndSync(); env.clock.advance(1200);
@@ -59,8 +59,8 @@ test("Customize exact Size previews and applies to the fixed-icon renderer in Ba
         assert.equal(env.viewport.style.width, next + "px");
         assert.equal(env.viewport.style.height, next + "px");
         assert.equal(env.host.style.uiScale, "100%", "fixed-icon path does not magnify the HUD");
-        assert.equal(env.host.style.overflow, "noclip", "the native host allows the enlarged viewport in every view");
-        assert.equal(env.host.style.width, undefined, "native non-square host survives");
+        assert.equal(env.host.style.minWidth, next + "px");
+        assert.equal(env.host.style.minHeight, next + 15 + "px");
         assert.equal(env.renderer.style.width, undefined, "CSS selects the native render-surface ratio");
         assert.equal(env.renderer.BHasClass(fixedClass), true);
         env.click("QOLCustomizeApply"); env.clock.advance(1200);
@@ -73,14 +73,15 @@ test("Customize exact Size previews and applies to the fixed-icon renderer in Ba
     }
 });
 
-test("both icon modes size the square viewport without scaling its non-square native host", () => {
+test("both icon modes grow and shrink the host bounds with the square viewport at unit host scale", () => {
     for (const mode of ["base", "alt", "tab"]) for (const fixed of [0, 1]) {
         const env = setup({ mode, fixed });
         const key = mode === "base" ? "MINIMAP_SMALL_SIZE" : "MINIMAP_LARGE_SIZE_" + mode.toUpperCase();
-        for (const size of [400, 650, 1000]) {
+        for (const size of [650, 1000, 400]) {
             env.store.set("ql_minimap_runtime", key, size);
             assert.equal(env.host.style.uiScale, "100%", "a tall HUD host must never be squished by screen height");
-            assert.equal(env.host.style.overflow, "noclip", "the square can grow beyond the native host");
+            assert.equal(env.host.style.minWidth, size + "px");
+            assert.equal(env.host.style.minHeight, size + 15 + "px", "reserve the native bottom padding outside the square");
             assert.equal(env.host.style.width, undefined);
             assert.equal(env.host.style.height, undefined);
             assert.equal(env.viewport.style.uiScale, fixed ? "100%" : size / 4 + "%");
@@ -95,7 +96,7 @@ test("both icon modes size the square viewport without scaling its non-square na
     }
 });
 
-test("Base/Alt/Tab opacity belongs to the resized viewport rather than the smaller native host", () => {
+test("Base/Alt/Tab opacity belongs to the resized viewport rather than the native host", () => {
     for (const mode of ["base", "alt", "tab"]) for (const fixed of [0, 1]) {
         const env = setup({ mode, fixed });
         const sizeKey = mode === "base" ? "MINIMAP_SMALL_SIZE" : "MINIMAP_LARGE_SIZE_" + mode.toUpperCase();
@@ -103,7 +104,7 @@ test("Base/Alt/Tab opacity belongs to the resized viewport rather than the small
         env.store.set("ql_minimap_runtime", opacityKey, 0.65);
         for (const size of [400, 590, 600, 750, 1000]) {
             env.store.set("ql_minimap_runtime", sizeKey, size);
-            assert.equal(env.host.style.opacity, "1", "translucent 440x520 host clips an overflowing map in the client");
+            assert.equal(env.host.style.opacity, "1", "keep the native host and its other children opaque");
             assert.equal(env.viewport.style.opacity, "0.65", "fade the complete map, including overlays, at its own bounds");
             assert.equal(env.viewport.style.align, mode === "base" ? "right bottom" : "center center");
         }
@@ -126,6 +127,8 @@ test("Alt and Tab resize about the center and restore independent Base/Alt/Tab p
         const expectView = (size, scale, opacity, align) => {
             assert.equal(env.viewport.style.width, fixed ? size : undefined);
             assert.equal(env.viewport.style.height, fixed ? size : undefined);
+            assert.equal(env.host.style.minWidth, size);
+            assert.equal(env.host.style.minHeight, parseInt(size, 10) + 15 + "px");
             assert.equal(env.viewport.style.uiScale, fixed ? "100%" : scale);
             assert.equal(env.viewport.style.opacity, opacity);
             assert.equal(env.viewport.style.align, align);
@@ -262,6 +265,8 @@ test("Customize fixed-icon toggles preserve edited size and offsets while releas
     assert.equal(env.global.MOD_CONFIG.MINIMAP_FIXED_ICON_SIZE, 1);
     env.hud.sandbox.global.QOL.core.FeatureRegistry.disable("ql_minimap_runtime");
     assert.equal(env.host.style.overflow, undefined, "disable releases the host overflow override");
+    assert.equal(env.host.style.minWidth, undefined);
+    assert.equal(env.host.style.minHeight, undefined);
     env.clean();
 });
 
@@ -275,9 +280,10 @@ test("Customize keeps its outline and resize corners on the measured map across 
         const input = env.find("QOLCustomize_MINIMAP_SMALL_SIZE");
         input.text = "900"; input._fire("ontextentrychange"); env.clock.advance(1200);
         // Native relayout reports physical pixels. A 900-unit map ends at
-        // (1890,1050) inside the native host, independently of its icon mode.
-        Object.assign(env.host, { actualxoffset: 1450 * density, actualyoffset: 530 * density });
-        Object.assign(env.viewport, { actualxoffset: -460 * density, actualyoffset: -380 * density,
+        // (1890,1050) inside the expanded host, before the bottom padding.
+        Object.assign(env.host, { actualxoffset: 990 * density, actualyoffset: 150 * density,
+            actuallayoutwidth: 900 * density, actuallayoutheight: 915 * density });
+        Object.assign(env.viewport, { actualxoffset: 0, actualyoffset: 0,
             actuallayoutwidth: 900 * density, actuallayoutheight: 900 * density });
         const check = () => {
             env.clock.advance(500);
@@ -339,9 +345,11 @@ test("replaced minimap host releases stacking without moving either native hiera
     env.clock.advance(600);
     assert.equal(oldHost.style.zIndex, undefined); assert.equal(oldHost.style.uiScale, undefined);
     assert.equal(oldHost.style.overflow, undefined);
+    assert.equal(oldHost.style.minWidth, undefined); assert.equal(oldHost.style.minHeight, undefined);
     assert.equal(env.renderer.BHasClass(fixedClass), false);
     assert.equal(host.style.zIndex, "2147483647"); assert.equal(viewport.style.width, "800px");
     assert.equal(host.style.overflow, "noclip");
+    assert.equal(host.style.minWidth, "800px"); assert.equal(host.style.minHeight, "815px");
     assert.equal(renderer.BHasClass(fixedClass), true);
     assert.equal(host.GetParent(), nativeParent); assert.equal(oldHost.GetParent(), orphan);
     env.hud.sandbox.global.QOL.core.FeatureRegistry.disable("ql_minimap_runtime");

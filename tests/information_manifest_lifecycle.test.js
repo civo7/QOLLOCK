@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function fixture() {
@@ -47,7 +48,8 @@ function enableCrosshair(env) {
 
 function addTopbar(env, clock = "20:00") {
     const top = env.add(env.core, "TopBar");
-    const gameTime = env.text(top, "GameTime", clock);
+    env.add(top, "", ["TeamNetworth"]);
+    const gameTime = gameClock(env.$, top); gameTime.text = clock;
     return { top, gameTime };
 }
 
@@ -69,30 +71,162 @@ function addNativeMinimap(env, gameplay = env.gameplay) {
 
 test("bridge timers observe immediate native spawners and ignore nested marker lookalikes", () => {
     const env = fixture(), renderer = addNativeMinimap(env);
-    addTopbar(env, "12:10");
+    addTopbar(env, "14:48");
     const marker = (parent, position, classes = []) => {
-        const panel = env.add(parent, "", ["map_button", "powerup_spawn", ...classes]);
+        const panel = env.add(parent, "", ["map_button", "powerup_spawn", "bridge_buff", ...classes]);
         panel.style.position = position;
         return panel;
     };
     const left = marker(renderer, "25% 50% 0px"), right = marker(renderer, "75% 50% 0px");
     const unrelated = env.add(renderer, "OtherMarkerContent");
-    marker(unrelated, "25% 50% 0px", ["active"]);
+    marker(unrelated, "25% 50% 0px", ["active", "powerup_gun"]);
+    const otherPowerup = marker(renderer, "25% 50% 0px", ["powerup_souls"]);
+    otherPowerup.RemoveClass("bridge_buff");
+    const getChild = renderer.GetChild.bind(renderer);
+    let enumerated = 0;
+    renderer.GetChild = index => { enumerated++; return getChild(index); };
     env.config({ ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE: 1 });
     env.hud.clock.advance(400);
     const leftTimer = env.find("QOLMinimapBuffBridgeLeftTimer"), rightTimer = env.find("QOLMinimapBuffBridgeRightTimer");
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "nested generated content is not a native spawner root");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
-    right.AddClass("powerup_gun"); left.AddClass("active"); env.hud.clock.advance(400);
-    assert.equal(leftTimer.BHasClass("qol-hidden"), true); assert.equal(rightTimer.BHasClass("qol-hidden"), true);
-    left.SetParent(unrelated); right.RemoveClass("powerup_gun"); env.hud.clock.advance(400);
+    const initialReads = enumerated;
+    left.AddClass("active"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), false, "an active marker with no buff icon must not hide a countdown");
+    assert.equal(rightTimer.BHasClass("qol-hidden"), false);
+    assert.equal(env.find("QOLMinimapBuffBridgeLeftTime").text, "0:12");
+    assert.equal(env.find("QOLMinimapBuffBridgeRightTime").text, "0:12");
+    right.AddClass("powerup_gun"); env.hud.clock.advance(200);
+    assert.equal(rightTimer.BHasClass("qol-hidden"), true);
+    assert.equal(enumerated, initialReads, "stable ticks read cached markers without enumerating the renderer");
+    left.AddClass("powerup_casting"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), true);
+    left.RemoveClass("powerup_casting"); env.hud.clock.advance(300);
+    assert.equal(leftTimer.BHasClass("qol-hidden"), false, "the countdown recovers while the native marker stays active");
+    const late = env.add(unrelated, "ReusedMarkerSlot");
+    left.SetParent(unrelated); late.SetParent(renderer); right.RemoveClass("powerup_gun"); env.hud.clock.advance(400);
     assert.equal(leftTimer.BHasClass("qol-hidden"), false, "living moved spawners leave the native source set immediately");
     assert.equal(rightTimer.BHasClass("qol-hidden"), false);
+    late.style.position = "25% 50% 0px";
+    late.AddClass("powerup_spawn"); late.AddClass("powerup_gun");
+    late.AddClass("bridge_buff"); late.AddClass("map_button");
+    env.hud.clock.advance(1300);
+    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "same-count spawns are discovered by the periodic probe");
+    late.DeleteAsync(0); env.hud.clock.advance(400);
+    assert.equal(leftTimer.BHasClass("buff_spawned"), false, "pickup can destroy the marker before the next probe");
     marker(renderer, "25% 50% 0px", ["powerup_movement"]); env.hud.clock.advance(400);
-    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "late current spawners are sampled without retaining native lists");
+    assert.equal(leftTimer.BHasClass("buff_spawned"), true, "late current spawners are sampled after a child count change");
     assert.equal(rightTimer.BHasClass("buff_spawned"), false);
+    const unplaced = marker(renderer, "", ["powerup_souls"]);
+    env.hud.clock.advance(400);
+    assert.equal(rightTimer.BHasClass("buff_spawned"), false, "a marker with no measured position cannot be assigned by child order");
+    renderer.actuallayoutwidth = 400; unplaced.actualxoffset = 265;
+    env.hud.clock.advance(400);
+    assert.equal(rightTimer.BHasClass("buff_spawned"), true, "the current renderer layout can establish the side once measured");
     env.Q.core.FeatureRegistry.disable("ql_minimap_timers"); env.hud.clock.advance(20);
     assert.ok(!env.find("QOLMinimapTimersRoot")); assert.deepEqual(env.hud.clock.errors, []);
+});
+
+test("minimap timer clicks send one current value to native team chat and preserve drafts", () => {
+    const env = fixture();
+    const map = addNativeMinimap(env);
+    const marker = env.add(map, "TestMidBoss", ["mid_boss", "map_button"]);
+    env.add(env.add(map, "OtherOverlay"), "DecoyMidBoss", ["mid_boss", "map_button", "midboss_spawned"]);
+    const { gameTime } = addTopbar(env, "12:10");
+    const chat = env.add(env.core, "Chat");
+    const controls = env.add(chat, "ChatControls");
+    const input = env.$.CreatePanel("TextEntry", controls, "ChatInput");
+    const target = env.text(controls, "ChatTargetLabel", "送信先：全員");
+    const gameLocalization = env.$.Localize;
+    env.$.Localize = key => {
+        if (key === "#citadel_chatwheel_label_bridge_buff_here") return "橋のバフ";
+        if (key === "#citadel_chatwheel_message_mid_boss_here") return "ミッドボスがいる";
+        if (key === "#Objective_MidBoss") return "ミッドボス";
+        return gameLocalization(key);
+    };
+    const sent = [], original = env.$.DispatchEvent;
+    let openedChannel = "ChatTarget_GameAllies";
+    let opens = 0;
+    env.$.DispatchEvent = (name, ...args) => {
+        if (name === "CitadelConCommand" && args[0] === "say_chat_team") {
+            opens++;
+            chat.RemoveClass("ChatTarget_GameAllies");
+            chat.RemoveClass("ChatTarget_Party");
+            chat.AddClass("ChatExpanded");
+            chat.AddClass("ChatTarget_GameAll");
+            const channel = openedChannel;
+            env.$.Schedule(0.14, () => {
+                chat.RemoveClass("ChatTarget_GameAll");
+                chat.AddClass(channel);
+            });
+        }
+        if (name === "CitadelChatInputSubmitted") {
+            assert.equal(args[0], input);
+            assert.equal(chat.BHasClass("ChatExpanded"), true);
+            const channel = chat.BHasClass("ChatTarget_GameAllies") ? "Allies" : chat.BHasClass("ChatTarget_Party") ? "Party" : "All";
+            sent.push({ channel, text: args[0].text });
+        }
+        if (name === "CitadelChatInputBlur" && args[0] === input) chat.RemoveClass("ChatExpanded");
+        return original(name, ...args);
+    };
+    const settings = { ENABLE_MINIMAP_BUFF_TIMER: 1, ENABLE_MINIMAP_REJUV_TIMER: 1 };
+    env.config(settings); env.hud.clock.advance(400);
+    const bridge = env.find("QOLMinimapBuffTimer"), midBoss = env.find("QOLMinimapRejuvTimer");
+    assert.equal(bridge.paneltype, "Button");
+    assert.equal(bridge.hittest, true);
+    assert.equal(env.find("QOLMinimapTimersRoot").hittestchildren, true);
+    gameTime.text = "12:13";
+    env.hud.clock.advance(220);
+    assert.equal(bridge.activate(), true);
+    bridge.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent, [{ channel: "Allies", text: "橋のバフ 2:47" }]);
+    assert.equal(opens, 1, "a second click while pending does not reopen the chat");
+    assert.equal(input.text, "");
+
+    env.hud.clock.advance(1000);
+    midBoss.activate(); env.hud.clock.advance(450);
+    assert.equal(opens, 1, "zero and a nested marker do not confirm a spawn");
+    marker.AddClass("midboss_spawned");
+    input.text = "draft";
+    midBoss.activate(); env.hud.clock.advance(100);
+    assert.equal(input.text, "draft");
+    assert.equal(sent.length, 1);
+    input.text = "";
+    midBoss.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent[1], { channel: "Allies", text: "ミッドボスがいる" });
+
+    env.hud.clock.advance(1000);
+    target.text = "#citadel_chat_placeholder_team";
+    openedChannel = "ChatTarget_Party";
+    bridge.activate(); env.hud.clock.advance(650);
+    assert.equal(sent.length, 2, "native Party is rejected in a live match even with a stale team label");
+    assert.equal(chat.BHasClass("ChatExpanded"), false, "an empty chat opened by the mod is closed on timeout");
+
+    env.hud.root.AddClass("connectedToHeroTesting");
+    target.text = "送信先：パーティー";
+    bridge.activate(); env.hud.clock.advance(450);
+    assert.equal(sent.length, 2, "allow time for Allies to become available before using Party");
+    env.hud.clock.advance(200);
+    assert.deepEqual(sent[2], { channel: "Party", text: "橋のバフ 2:47" });
+    assert.equal(chat.BHasClass("ChatExpanded"), false);
+
+    openedChannel = "ChatTarget_GameAllies";
+    env.hud.clock.advance(1000);
+    bridge.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent[3], { channel: "Allies", text: "橋のバフ 2:47" }, "Hero Testing also prefers Allies when available");
+
+    env.hud.clock.advance(1000);
+    bridge.activate();
+    env.hud.root.AddClass("QOLCustomizeActive"); env.hud.clock.advance(450);
+    bridge.activate(); env.hud.clock.advance(100);
+    assert.equal(bridge.hittest, false);
+    assert.equal(sent.length, 4, "Customize retires the queued click and reserves input for editing");
+
+    env.hud.root.RemoveClass("QOLCustomizeActive");
+    marker.RemoveClass("midboss_spawned"); env.hud.clock.advance(450);
+    midBoss.activate(); env.hud.clock.advance(450);
+    assert.deepEqual(sent[4], { channel: "Allies", text: "ミッドボス 7:00" });
+    assert.deepEqual(env.hud.clock.errors, []); assert.deepEqual(env.hud.doc.eventErrors, []);
 });
 
 test("compass samples immediate native marker roots while preserving cone priority and local fallback", () => {
@@ -181,13 +315,15 @@ test("ultimate mirror waits within an empty native roster without searching unre
     feature.onDisable(); assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("ultimate mirror retains legacy slot discovery when native team owners are absent", () => {
+test("ultimate mirror ignores off-path slots while native teams are absent", () => {
     const env = fixture(); env.Q.core.App.shutdown();
     const { top } = addTopbar(env), slot = addUlt(env, top, "13"); slot.player.id = "TopBarPlayer1";
     const feature = env.Q.core.FeatureRegistry.getManifest("ql_ult_cooldowns").create({
         config: { view: () => ({ ENABLE_ULT_COOLDOWNS: 1 }) }
     });
-    feature.onEnable(); env.hud.clock.advance(300); assert.equal(slot.shown.text, "13");
+    feature.onEnable(); env.hud.clock.advance(300); assert.equal(slot.shown.text, "");
+    const current = addUlt(env, addRoster(env, top).players, "13");
+    env.hud.clock.advance(300); assert.equal(current.shown.text, "13");
     feature.onDisable(); assert.equal(slot.shown.text, ""); assert.deepEqual(env.hud.clock.errors, []);
 });
 
@@ -245,7 +381,7 @@ for (const def of createdOwners) {
         env.hud.doc.root = env.$.CreatePanel("CitadelHud", null, "Hud"); env.hud.doc.root.AddClass("joined_team");
         const core = env.add(env.hud.doc.root, "", ["HudCore"]), gameplay = env.add(core, "gameplay_hud");
         addFire(env, core, "+36");
-        const top = env.add(core, "TopBar"); env.text(top, "GameTime", "12:05");
+        const top = env.add(core, "TopBar"); env.add(top, "", ["TeamNetworth"]); gameClock(env.$, top).text = "12:05";
         const map = addNativeMinimap(env, gameplay); env.add(map, "NextCapturePoint", ["map_button", "capture_point", "koth_warning"]);
         feature.onSettingsChanged(); env.hud.clock.advance(600);
         const label = env.hud.doc.root.FindChildTraverse(def.label);
@@ -443,6 +579,7 @@ test("rejuv readouts follow shipped owners and ignore same-ID panels in another 
 test("rejuv publishes scalar phase state for the minimap-only consumer and resets at match transitions", () => {
     const env = fixture();
     const { top, gameTime } = addTopbar(env);
+    const capture = env.add(top, "RejuvBuff");
     env.config({ ENABLE_REJUV_HUD: 0, ENABLE_BUFF_HUD: 0, ENABLE_MINIMAP_REJUV_TIMER: 1 });
     env.hud.clock.advance(400);
     assert.equal(env.Q.core.FeatureRegistry.isEnabled("ql_rejuv_hud"), true);
@@ -455,6 +592,7 @@ test("rejuv publishes scalar phase state for the minimap-only consumer and reset
     env.hud.clock.advance(600);
     assert.equal(env.Q.state.rejuvState.spawnWaiting, false);
     assert.equal(env.Q.state.rejuvState.counter, 420);
+    assert.equal(capture.style.opacity, undefined, "the minimap timer does not own the top-bar capture readout");
     assert.deepEqual(Object.keys(env.Q.state.rejuvState).sort(), ["counter", "running", "spawnWaiting"]);
     env.hud.root.AddClass("InHideout");
     env.hud.clock.advance(300);
@@ -493,6 +631,7 @@ test("rejuv midboss evidence stays in the current native renderer through gaps a
     decoy.RemoveClass("midboss_spawned"); gameTime.text = "12:01"; env.hud.clock.advance(600);
     assert.equal(env.Q.state.rejuvState.spawnWaiting, true, "an unrelated renderer cannot claim a midboss kill");
     const map = addNativeMinimap(env);
+    env.add(env.add(map, "OtherOverlay"), "", ["mid_boss", "map_button", "midboss_spawned"]);
     const boss = env.add(map, "", ["mid_boss", "map_button", "midboss_spawned"]);
     env.hud.clock.advance(400);
     gameTime.text = "12:02"; env.hud.clock.advance(200);
@@ -584,24 +723,10 @@ test("urn retries a partial overlay creation and resets the spawn window for a n
     assert.deepEqual(env.hud.clock.errors, []);
 });
 
-test("retired economy config keys stay recognized and inactive without native discovery or polling", () => {
+test("retired economy manifests stay unregistered", () => {
     const env = fixture();
-    const polls = [];
-    const createPoll = env.Q.core.Scheduler.createPollLoop;
-    env.Q.core.Scheduler.createPollLoop = (callback, rate, id) => { polls.push(id); return createPoll(callback, rate, id); };
-    env.config({ ENABLE_MIN_SOULS: 1, ENABLE_UNSPENT_SOULS: 1 });
-    const exported = env.Q.core.ConfigAdapter.exportToFlat();
-    assert.equal(exported.ENABLE_MIN_SOULS, 0, "retired saved values retain their established disabled normalization");
-    assert.equal(exported.ENABLE_UNSPENT_SOULS, 0);
-    env.Q.core.FeatureRegistry.enable("ql_spm");
-    env.Q.core.FeatureRegistry.enable("ql_unspent");
-    assert.equal(polls.includes("ql_spm"), false);
-    assert.equal(polls.includes("ql_unspent"), false);
-    assert.equal(env.find("PlayerSPMDisplay"), null);
-    assert.equal(env.find("SpentSoulDisplay"), null);
-    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_spm").test, undefined);
-    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_unspent").test, undefined);
-    env.config({ ENABLE_MIN_SOULS: 0, ENABLE_UNSPENT_SOULS: 0 });
+    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_spm"), null);
+    assert.equal(env.Q.core.FeatureRegistry.getManifest("ql_unspent"), null);
     assert.deepEqual(env.hud.clock.errors, []);
 });
 

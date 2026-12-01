@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { minimapHost } = require("./native_hud_fixture");
 const loadSettingsEnvironment = require("./load_settings_environment");
 
 test("removed icon scale has no UI, schema or runtime owner in 4.0.1", () => {
@@ -25,8 +26,7 @@ test("removed icon scale has no UI, schema or runtime owner in 4.0.1", () => {
 
 test("fixed icon size changes Base/Alt/Tab geometry and survives export/import", () => {
     const { global: g, hud, doc, clock, list } = loadSettingsEnvironment();
-    const map = doc.create("Panel", { id: "minimap_persp" });
-    hud.root.addChild(map);
+    const map = minimapHost(hud.sandbox.global.$, hud.root);
     // The captured HUD hierarchy has fixed-size inner containers in QOL CSS.
     const inner = [];
     let parent = map;

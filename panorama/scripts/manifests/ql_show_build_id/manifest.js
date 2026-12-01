@@ -76,7 +76,7 @@
                 return P.isAlive(panel) && P.isAlive(label);
             }
             function render(content) {
-                if (label.html !== true) label.html = true;
+                if (label.html !== false) label.html = false;
                 if (label.text !== content) label.text = content;
                 U.SetStyleIfChanged(panel, "visibility", "visible");
             }

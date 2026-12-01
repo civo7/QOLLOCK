@@ -18,7 +18,7 @@
 const vm = require("node:vm");
 const fs = require("node:fs");
 const { Clock } = require("./clock.js");
-const { Document } = require("./panel.js");
+const { Document, Panel } = require("./panel.js");
 
 /**
  * Chainable no-op proxy for whole game-API surfaces we don't model
@@ -46,6 +46,13 @@ function makeNoopProxy() {
         },
     });
 }
+
+// Only this native event is modeled as a broadcast across Panorama realms.
+const clientUiHandlers = new WeakMap();
+
+// Event delivery's own validity check is model infrastructure, not a runtime
+// call to the production panel API.
+const targetAlive = panel => panel instanceof Panel ? panel._valid : panel?.IsValid();
 
 class Sandbox {
     /**
@@ -82,6 +89,8 @@ class Sandbox {
         const self = this;
 
         const storage = new Map();
+        if (!clientUiHandlers.has(doc)) clientUiHandlers.set(doc, []);
+        const clientUi = clientUiHandlers.get(doc);
 
         const selector = () => {
             self.unsupportedCalls.push({ operation: "$(...) selector", atMs: clock.now() });
@@ -107,7 +116,14 @@ class Sandbox {
                 return panel;
             },
 
-            DispatchEvent: (name, ...args) => self.dispatch(name, args),
+            DispatchEvent: (name, ...args) => {
+                if (name !== "ClientUI_FireOutput") return self.dispatch(name, args);
+                for (const handler of clientUi.slice()) {
+                    try { handler?.(...args); }
+                    catch (error) { doc.eventErrors.push({ panel: "", name, error }); }
+                }
+                return true;
+            },
             DispatchEventAsync: (delaySec, name, ...args) =>
                 clock.schedule(delaySec, () => self.dispatch(name, args)),
 
@@ -116,7 +132,7 @@ class Sandbox {
                 // Model panel-scoped delivery, not a broadcast to every
                 // DragStart/HTMLTitle handler registered on unrelated panels.
                 const scoped = (...args) => {
-                    if (!panel?.IsValid() || (args[0] !== panel && args[0] !== panel.id)) return;
+                    if (!targetAlive(panel) || (args[0] !== panel && args[0] !== panel.id)) return;
                     return handler(...args);
                 };
                 scoped.targetPanel = panel;
@@ -125,12 +141,15 @@ class Sandbox {
                 return list.length;
             },
             RegisterForUnhandledEvent: (name, handler) => {
+                if (name === "ClientUI_FireOutput") return clientUi.push(handler);
                 const list = self.unhandledHandlers.get(name) || [];
                 list.push(handler);
                 self.unhandledHandlers.set(name, list);
                 return list.length;
             },
-            UnregisterForUnhandledEvent: () => {},
+            UnregisterForUnhandledEvent: (name, handle) => {
+                if (name === "ClientUI_FireOutput") delete clientUi[handle - 1];
+            },
 
             Localize: (token, _panel) => {
                 const key = String(token).replace(/^#/, "");
@@ -178,7 +197,7 @@ class Sandbox {
         const direct = this.eventHandlers.get(name);
         if (direct) {
             for (const h of direct) {
-                if (h.targetPanel && (!h.targetPanel.IsValid() || (args[0] !== h.targetPanel && args[0] !== h.targetPanel.id))) continue;
+                if (h.targetPanel && (!targetAlive(h.targetPanel) || (args[0] !== h.targetPanel && args[0] !== h.targetPanel.id))) continue;
                 try {
                     h(...args);
                     handled = true;

@@ -50,13 +50,7 @@
         for (const name of names) if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
         return parts;
     }
-    function belongsTo(panel, owner) {
-        for (let depth = 0; P.isAlive(panel) && depth < 64; depth++) {
-            if (panel === owner) return true;
-            panel = panel.GetParent();
-        }
-        return false;
-    }
+    const belongsTo = (panel, owner) => P.isWithin(panel, owner);
     function icons() {
         return Q.recentPurchasesIcons || (typeof MOD_ICONS !== "undefined" ? MOD_ICONS : {});
     }
@@ -87,10 +81,9 @@
         ],
         create(ctx) {
             const featureId = ctx.id || "ql_recent_purchases";
-            const corePath = [{ id: "Hud", optional: true }, { className: "HudCore" }];
+            const ownerCheckMs = 500;
             const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000, refreshMs: 2000 });
-            const shopSource = resolver("RecentPurchasesPanel", [...corePath, "CitadelHudHeroShop", "Shop", "NavPanel"]);
-            const topSource = resolver("TopBar", corePath);
+            const shopSource = resolver("RecentPurchasesPanel", ["Shop", "NavPanel"]);
             const rejuvSource = resolver("RejuvenatorTimer", ["RejuvenatorCharges"]);
             const objectiveSource = resolver("ObjectivesMap", []);
             const urnSource = resolver("UrnTracker", []);
@@ -105,9 +98,11 @@
             const cardMap = new Map();
             let running = false, loop = null, model = null, generation = 0, controlsGeneration = 0;
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
+            let heroShop = null, nextOwnerCheck = 0;
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
             let cards = [], cardsReady = false, mapping = false, filterControlsReady = false, filtersVisible = true;
+            let shopSample = null;
             let forceSearch = false, overlapPending = false;
 
             function readModel() {
@@ -175,15 +170,26 @@
             function removeControls() {
                 controlsGeneration++;
                 controlTree.clear(); toggles.clear(); filterControlsReady = false;
+                shopSample = null;
             }
             function releaseShop() { removeControls(); releaseNative(); }
             function resetSources() {
-                for (const source of [shopSource, topSource, rejuvSource, objectiveSource, urnSource]) source.reset();
+                heroShop = null; nextOwnerCheck = 0;
+                for (const source of [shopSource, rejuvSource, objectiveSource, urnSource]) source.reset();
+            }
+            function isAttached(panel, owner, id) {
+                return P.isAlive(panel) && panel.GetParent() === owner && panel.id === id;
             }
             function resolveSources(root) {
-                const nextShop = shopSource.resolve(root, forceSearch);
+                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const now = Q.utils.PerfNowMs();
+                const recheck = forceSearch || now >= nextOwnerCheck;
+                if (recheck || !isAttached(heroShop, core, "CitadelHudHeroShop")) heroShop = P.findChild(core, "CitadelHudHeroShop");
+                const nextShop = shopSource.resolve(heroShop);
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
-                const nextTop = model.mode ? topSource.resolve(root, forceSearch) : null;
+                let nextTop = model.mode ? topBar : null;
+                if (model.mode && (recheck || !isAttached(topBar, core, "TopBar"))) nextTop = P.findChild(core, "TopBar");
+                if (recheck) nextOwnerCheck = now + ownerCheckMs;
                 forceSearch = false;
                 if (nextShop !== shop || nextContainer !== container) {
                     releaseShop(); resetNotifications();
@@ -206,13 +212,6 @@
                         hero: model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "", icon: parts.mod_icon };
                 });
             }
-            function filterContext() {
-                return {
-                    spectator: Q.utils.HasClassInHierarchy(container, "TeamSpectator"),
-                    team: Q.utils.HasClassInHierarchy(container, "Team1") ? 1 : Q.utils.HasClassInHierarchy(container, "Team2") ? 2 : null
-                };
-            }
-            const showFilter = (filter, context) => filter.spectator === undefined || filter.spectator === context.spectator;
             function createControls() {
                 if (filterControlsReady || !P.isAlive(shop)) return;
                 // Clear partially-created owned roots before retrying creation.
@@ -259,22 +258,60 @@
                 if (ratio !== 1) styles.uiScale = Math.round(baseline * ratio) + "%";
                 return styles;
             }
+            function renderShopSample(wanted) {
+                if (!wanted) {
+                    if (shopSample) controlTree.remove(shopSample);
+                    shopSample = null;
+                    return;
+                }
+                if (P.isAlive(shopSample) && shopSample.GetParent() === shop) return;
+                if (shopSample) controlTree.remove(shopSample);
+                shopSample = controlTree.create("Panel", shop, "QOLCustomizeRecentPurchasesSample");
+                try {
+                    for (const [name, tierName] of [["Mystic Burst", "T1"], ["Focus Lens", "T4"], ["Boundless Spirit", "T4"]]) {
+                        const row = controlTree.create("Panel", shopSample);
+                        row.AddClass("recentPurchase"); row.AddClass("isTechPurchase");
+                        const time = controlTree.create("Label", row); time.AddClass("recentTimePurchased"); time.text = "00:00";
+                        const icon = controlTree.create("Panel", row); icon.AddClass("mod_icon");
+                        icon.style.backgroundImage = icons()[name]; icon.style.washColor = "none";
+                        const label = controlTree.create("Label", row); label.AddClass("recentModPurchaseName"); label.text = name;
+                        const tier = controlTree.create("Label", row); tier.AddClass("recentModTierCost"); tier.text = tierName;
+                    }
+                } catch (error) {
+                    controlTree.remove(shopSample); shopSample = null;
+                    throw error;
+                }
+            }
+            function syncFilters(hasPurchases) {
+                const spectator = Q.utils.HasClassInHierarchy(container, "TeamSpectator");
+                const hidden = [];
+                let team;
+                for (const filter of filters) {
+                    const shown = filter.spectator === undefined || filter.spectator === spectator;
+                    P.setClass(toggles.get(filter.id), "filterButtonHidden", !shown);
+                    if (filter.active || !shown || !hasPurchases) continue;
+                    if (filter.purchaseClass) {
+                        hidden.push(filter.purchaseClass);
+                        continue;
+                    }
+                    if (team === undefined) {
+                        team = Q.utils.HasClassInHierarchy(container, "Team1") ? 1 :
+                            Q.utils.HasClassInHierarchy(container, "Team2") ? 2 : null;
+                    }
+                    if (team) hidden.push("isTeam" + (filter.localTeam ? team : 3 - team) + "Purchase");
+                }
+                return hidden;
+            }
             function renderShop(purchases) {
                 const usedStyles = new Set(), usedClasses = new Set();
                 if (model.shop && P.isAlive(shop)) {
                     nativeStyles.apply(shop, Q.presentation.visibilityStyles("recentPurchases", QOL.presentation.visibilityConfig(ctx), rootPanel, geometry(model.shopX, model.shopY, model.shopOpacity, model.shopScale, SHOP_SCALE)));
                     usedStyles.add(shop);
                     createControls();
-                    const context = filterContext();
-                    const hiddenClasses = [];
-                    for (const filter of filters) {
-                        const shown = showFilter(filter, context);
-                        P.setClass(toggles.get(filter.id), "filterButtonHidden", !shown);
-                        if (!filter.active && shown) {
-                            const cls = filter.purchaseClass || (context.team ? "isTeam" + (filter.localTeam ? context.team : 3 - context.team) + "Purchase" : null);
-                            if (cls) hiddenClasses.push(cls);
-                        }
-                    }
+                    const preview = Q.presentation.preview.selected(rootPanel, "recentPurchases") || Q.presentation.preview.selected(rootPanel, "shop");
+                    renderShopSample(preview);
+                    nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview); usedClasses.add(shop);
+                    const hiddenClasses = syncFilters(purchases.length > 0);
                     const imageMap = icons();
                     for (const purchase of purchases) {
                         nativeClass(purchase.row, "filterHidden", hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
@@ -403,7 +440,7 @@
                 let margin = scoreboard ? 175 : model.rejuv && hasRejuv ? 153 : 90;
                 let bottom = 0;
                 if (model.objectives) bottom = Math.max(bottom, overlayBottom(objectiveSource.resolve(topBar), 112));
-                if (model.urn) bottom = Math.max(bottom, overlayBottom(urnSource.resolve(topBar), 96));
+                if (model.urn) bottom = Math.max(bottom, overlayBottom(urnSource.resolve(P.findChildByClass(topBar, "TeamNetworth")), 96));
                 if (bottom > 0) margin = Math.max(margin, Math.round(bottom + 12));
                 const styles = geometry(model.x, model.y, model.opacity, model.scale, scoreboard ? SCOREBOARD_SCALE : 100);
                 styles.marginTop = margin + "px";
@@ -416,45 +453,24 @@
                 }
             }
             function readCards() {
-                if (!P.isAlive(topBar)) return [];
-                const result = [];
                 const teams = P.findChild(topBar, "TeamsContainer");
-                const nativeLabels = [];
-                if (P.isAlive(teams)) {
-                    // Current topbar/team/player XML: inspect roster membership
-                    // and direct hidden labels without walking inventory/glyph trees.
-                    for (const team of teams.Children()) {
-                        const contents = P.findChild(team, "PlayerContents");
-                        const players = P.findChild(contents, "PlayersContainer");
-                        if (!P.isAlive(players)) continue;
-                        for (const player of players.Children()) {
-                            if (!P.isAlive(player)) continue;
-                            const label = player.Children().find(child => P.isAlive(child) && child.BHasClass("HeroNameHidden"));
-                            if (label) nativeLabels.push(label);
-                        }
-                    }
-                }
-                // Keep the earlier non-roster layout path where native team
-                // containers are absent; never use it for a temporarily empty roster.
-                const labels = P.isAlive(teams) ? nativeLabels : topBar.FindChildrenWithClassTraverse("HeroNameHidden");
-                for (const label of labels) {
-                    let card = label.GetParent(), badge = null;
-                    if (P.isAlive(teams)) {
+                if (!P.isAlive(teams)) return [];
+                const result = [];
+                // Topbar/team/player XML owns the roster and its direct name bindings.
+                for (const team of teams.Children()) {
+                    const players = P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
+                    if (!P.isAlive(players)) continue;
+                    for (const card of players.Children()) {
+                        const label = P.findChildByClass(card, "HeroNameHidden");
+                        if (!P.isAlive(label)) continue;
                         const details = P.findChild(card, "PlayerDetailsContainer");
                         const hero = P.findChild(details, "HeroContents");
                         const image = P.findChild(hero, "HeroImageArea");
-                        const icon = P.isAlive(image) && image.Children().find(child => P.isAlive(child) && child.BHasClass("HeroIconContainer"));
-                        badge = P.findChild(icon, "HeroBadge");
-                    } else {
-                        for (let depth = 0; P.isAlive(card) && card !== topBar && depth < 64; depth++) {
-                            badge = P.findTraverse(card, "HeroBadge");
-                            if (P.isAlive(badge)) break;
-                            card = card.GetParent();
-                        }
+                        const badge = P.findChild(P.findChildByClass(image, "HeroIconContainer"), "HeroBadge");
+                        if (!P.isAlive(badge)) continue;
+                        const id = badge.heroid;
+                        result.push({ label, card, badge, id: typeof id === "number" ? id : 0, name: P.readText(label).trim().toUpperCase() });
                     }
-                    if (!P.isAlive(card) || card === topBar || !P.isAlive(badge)) continue;
-                    const id = badge.heroid;
-                    result.push({ label, card, badge, id: typeof id === "number" ? id : 0, name: P.readText(label).trim().toUpperCase() });
                 }
                 return result;
             }
@@ -572,12 +588,16 @@
                 }
                 if (loop) loop.reschedule(inHideout ? 0.5 : 0.2);
                 const preview = Q.presentation.preview.selected(root, "purchaseNotifications");
-                if (inHideout && !preview) { clearSample(); releaseNative(); return; }
+                const shopPreview = inHideout && (Q.presentation.preview.selected(root, "shop") ||
+                    Q.presentation.preview.selected(root, "shopStats") || Q.presentation.preview.selected(root, "recentPurchases"));
+                if (inHideout && !preview && !shopPreview) { clearSample(); releaseShop(); return; }
                 if (mode !== model.mode) { resetNotifications(); mode = model.mode; }
                 if (!model.shop && !mode) { releaseShop(); return; }
                 resolveSources(root);
                 const purchases = readPurchases();
                 renderShop(purchases);
+                // Shop editing in hideout must apply geometry without delivering purchases.
+                if (inHideout && !preview) { clearSample(); return; }
                 if (!P.isAlive(container) && !preview) { clearSample(); return; }
                 if (mode === 1) renderCentral(purchases, root);
                 else if (mode === 2) renderHeroes(purchases);

@@ -169,9 +169,9 @@ test("FPS layer trials use the App lease, reconcile owners and reject retired co
     request("fps_expanded_layers");
     assert.equal(scan.configuration.baseline.ENABLE_MINIMAP_STATUES, 1);
     const expected = scan.configuration.apply({ ENABLE_MINIMAP_STATUES: 0, ENABLE_MINIMAP_TOUGH_CRATES: 0,
-        ENABLE_MINIMAP_HEALING_SNACKS: 0, ENABLE_MINIMAP_CRATE_ROUTES: 0, MINIMAP_CAMP_NAMES: 0 });
+        ENABLE_MINIMAP_HEALING_SNACKS: 0, MINIMAP_CAMP_NAMES: 0 });
     assert.equal(Q.core.ConfigAdapter.exportToFlat().ENABLE_MINIMAP_STATUES, 0);
-    assert.equal(g.State.lastConfig.ENABLE_MINIMAP_CRATE_ROUTES, 0);
+    assert.equal(g.State.lastConfig.ENABLE_MINIMAP_HEALING_SNACKS, 0);
     assert.equal(expected.includes("ql_minimap_loot"), false);
     assert.equal(Q.core.FeatureRegistry.isEnabled("ql_minimap_loot"), false);
     scan.configuration.apply({});
@@ -257,6 +257,7 @@ test("new user config stops a FPS scan and restores the newest accepted values",
     const changed = { ...Q.buildDefaultConfig(), KEYBOARD_OVERLAY_SCALE: 175 };
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(changed));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "999");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(500);
     assert.equal(Q.core.FpsInvestigation.getStatus().running, false);
     assert.equal(Q.core.ConfigAdapter.exportToFlat().KEYBOARD_OVERLAY_SCALE, 175);
@@ -292,11 +293,12 @@ test("stress completion restores canonical settings rather than an expired Custo
     Q.presentation.preview.write(hud.root, { TOP_BAR_HIDE_NORMAL: 1, TOP_BAR_X_OFFSET: 90 },
         "before-benchmark", Q.core.persistence.getConfigChangeStamp(Q.getUIRoot()));
     hud.clock.advance(600);
-    assert.equal(top.style.visibility, "collapse");
+    assert.equal(top.style.opacity, "0.00");
     assert.equal(top.style.x, "90px");
     request("bm_10_stress_expired_preview");
     hud.clock.advance(10600);
     assert.equal(top.style.visibility, undefined);
+    assert.equal(top.style.opacity, undefined);
     assert.equal(top.style.x, "37px");
     assert.equal(Q.core.ConfigAdapter.exportToFlat().TOP_BAR_HIDE_NORMAL, 0);
     assert.equal(g.State.lastConfig.TOP_BAR_X_OFFSET, 37);
@@ -362,6 +364,7 @@ test("stress setup precedes Scheduler dispatch and completion restores buffered 
     assert.equal(calls, 1);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(edited));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     assert.equal(Q.core.ConfigAdapter.exportToFlat().ENABLE_CENTER_ESC, 1);
     assert.equal(hud.root.BHasClass("center_esc_active"), true);
@@ -449,6 +452,7 @@ test("a normal request during stress retains the existing config lease until its
     hud.clock.advance(1000);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", g.WrapConfigForStorage(edited));
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     request("bm_1_normal_preserves_lease");
     hud.clock.advance(1500);
@@ -505,6 +509,7 @@ test("a replacement stress started during restoration keeps its projection and r
     const raw = g.WrapConfigForStorage(edited);
     hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", raw);
     hud.root.SetAttributeString("QOL_USER_EDIT_REV", "99");
+    hud.sandbox.global.QOL.bridge.notifyHud("config");
     hud.clock.advance(300);
     const load = Q.core.ConfigAdapter.loadFromFlat;
     let entered = false, canonicalLoads = 0;

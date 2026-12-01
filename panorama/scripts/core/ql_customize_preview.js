@@ -1,5 +1,5 @@
 // Transient settings-to-HUD presentation layer. Never writes storage attributes
-// or State.lastConfig. The app's existing config poll is its only HUD consumer.
+// or State.lastConfig. App consumes the draft in response to bridge notifications.
 (() => {
     "use strict";
     const Q = globalThis.QOL;
@@ -13,6 +13,7 @@
     let activeConfig = null;
     let activeSample = null;
     let pendingLayer = null;
+    let deliveryNeedsRetry = false;
     const visibilityOwner = P.createNativeStyleOwner();
     function syncVisibility(hud, visible) {
         const panels = visible && P.isAlive(hud) ? [hud] : [];
@@ -26,7 +27,9 @@
             ...(kind ? { kind } : {}) });
         if (QOL_UTILS.SafeGetAttribute(hud, payloadAttr, "") !== raw) QOL_UTILS.SafeSetAttribute(hud, payloadAttr, raw);
         QOL_UTILS.SafeSetAttribute(hud, leaseAttr, Date.now() + 2500);
-        return QOL_UTILS.SafeGetAttribute(hud, payloadAttr, "") === raw;
+        const written = QOL_UTILS.SafeGetAttribute(hud, payloadAttr, "") === raw;
+        if (written && QOL_UTILS.SafeGetAttribute(hud, ackPayloadAttr, "") !== raw) Q.bridge.notifyHud("preview");
+        return written;
     }
     function clear(hud, token) {
         if (!P.isAlive(hud)) return;
@@ -36,9 +39,9 @@
         QOL_UTILS.SafeSetAttribute(hud, payloadAttr, "");
         QOL_UTILS.SafeSetAttribute(hud, leaseAttr, "");
         syncVisibility(hud, false);
-        // The settings isolate can withdraw before the HUD's next poll. Its
-        // verified token permits immediate release of this lease's CSS gate.
+        // The verified token permits immediate release of this lease's CSS gate.
         P.setClass(hud, "QOLCustomizeLiveHud", false);
+        Q.bridge.notifyHud("preview");
     }
     function consume(hud, canonical, blocked = false) {
         let raw = !blocked && P.isAlive(hud) && hud.BHasClass("QOLCustomizeActive") &&
@@ -61,7 +64,8 @@
             } catch (_) { raw = ""; }
         }
         syncVisibility(hud, !!raw);
-        const changed = raw !== appliedPayload || (!!raw && hud !== appliedHud) || (!raw && !!activeConfig) || !!pendingLayer;
+        const changed = raw !== appliedPayload || (!!raw && hud !== appliedHud) ||
+            (!raw && !!activeConfig) || !!pendingLayer || deliveryNeedsRetry;
         let layer;
         if (changed) {
             const previousConfig = activeConfig;
@@ -93,6 +97,7 @@
         appliedPayload = layer.raw;
         appliedHud = layer.hud;
         pendingLayer = null;
+        deliveryNeedsRetry = false;
         Q.core.EventBus.emit("presentation:preview_changed");
         return true;
     }
@@ -101,6 +106,8 @@
         activeConfig = layer.previousConfig;
         activeSample = layer.previousSample;
         pendingLayer = null;
+        // The adapter may already have changed buckets before delivery failed.
+        deliveryNeedsRetry = true;
     }
     function reset(hud) {
         syncVisibility(hud, false);
@@ -109,6 +116,7 @@
         activeConfig = null;
         activeSample = null;
         pendingLayer = null;
+        deliveryNeedsRetry = false;
         QOL_UTILS.SafeSetAttribute(hud, ackAttr, "");
         QOL_UTILS.SafeSetAttribute(hud, ackPayloadAttr, "");
         Q.core.EventBus.emit("presentation:preview_changed");
@@ -121,14 +129,9 @@
             return !!payload.token && QOL_UTILS.SafeGetAttribute(hud, ackAttr, "") === payload.token;
         } catch (_) { return false; }
     }
-    function interacting(hud) {
-        if (!P.isAlive(hud) || !hud.BHasClass("QOLCustomizeActive") ||
-            Number(QOL_UTILS.SafeGetAttribute(hud, leaseAttr, "0")) < Date.now()) return false;
-        try {
-            const payload = JSON.parse(QOL_UTILS.SafeGetAttribute(hud, payloadAttr, ""));
-            return payload.gesture === true && !!payload.token &&
-                payload.stamp === Q.core.persistence.getConfigChangeStamp(Q.core.persistence.getUIRoot());
-        } catch (_) { return false; }
+    function expiry(hud) {
+        return P.isAlive(hud) && hud.BHasClass("QOLCustomizeActive")
+            ? Number(QOL_UTILS.SafeGetAttribute(hud, leaseAttr, "0")) : 0;
     }
     function selected(hud, id) {
         if (!activeSample || activeSample.hud !== hud || activeSample.id !== id || !P.isAlive(hud) ||
@@ -136,7 +139,7 @@
             activeSample.stamp !== Q.core.persistence.getConfigChangeStamp(Q.core.persistence.getUIRoot())) return false;
         const raw = QOL_UTILS.SafeGetAttribute(hud, payloadAttr, "");
         if (raw === activeSample.raw) return true;
-        // Geometry edits can arrive between app polls. Keep the same accepted
+        // Geometry edits can arrive before delivery. Keep the same accepted
         // sample stable during delivery, but retire immediately on selection,
         // token/stamp change, malformed payload or lease withdrawal.
         try {
@@ -147,5 +150,5 @@
     Q.presentation.preview = { write, writePreset: (hud, values, token, stamp) => write(hud, values, token, stamp, "", false, "preset"),
         clear, consume, commit, reject, reset, selected, effective: canonical => activeConfig || canonical,
         ack: hud => QOL_UTILS.SafeGetAttribute(hud, ackAttr, ""),
-        settled, interacting };
+        settled, expiry };
 })();

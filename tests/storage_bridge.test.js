@@ -268,6 +268,39 @@ test("storage_bridge: page errors retire pending work and reconnect without a ne
     assert.equal(storage.get("fresh"), "value");
 });
 
+test("storage_bridge: duplicate page errors leave work queued for the next navigation", async () => {
+    const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+    const storage = new Map();
+    const page = connectEmbeddedPage(env, storage, { duplicateTitles: true });
+    const set = storage.set.bind(storage);
+    let blocked = true;
+    storage.set = (key, value) => {
+        if (blocked) throw Error("StorageAccessDenied");
+        return set(key, value);
+    };
+
+    let retry, retryError;
+    const original = bridge.load("original", () => {
+        retry = bridge.save("retry", "value", error => { retryError = error; });
+    });
+    const rejected = assert.rejects(original, /StorageAccessDenied/);
+    page.document.title = "QOL_BRIDGE_ERROR:StorageAccessDenied";
+    env.clock.advance(0);
+    await rejected;
+    assert.equal(retryError, undefined, "the duplicate must leave the save queued");
+
+    const nextFailure = assert.rejects(retry, /StorageAccessDenied/);
+    env.clock.advance(1000);
+    await nextFailure;
+    assert.equal(env.cef.loads, 2);
+
+    blocked = false;
+    const fresh = bridge.save("fresh", "value");
+    env.clock.advance(1000);
+    assert.equal(await fresh, true);
+    assert.equal(storage.get("fresh"), "value");
+});
+
 test("storage_bridge: replacement retires old requests before a fresh handshake", async () => {
     const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
     const old = bridge.getPanel();
@@ -311,6 +344,47 @@ test("storage_bridge: a living old parent cannot retain a replacement context's 
     env.fireTitleEvent(previous, "QOL_BRIDGE_READY:frag1");
     assert.equal(bridge.isReady(), false);
 });
+
+for (const callbackTarget of ["save only", "another parent", "previous parent"]) {
+    test(`storage_bridge: a callback can use the new connection after replacement (${callbackTarget})`, async () => {
+        const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+        const previous = bridge.getPanel();
+        const parent = env.doc.create("Panel", { id: "ReplacementContext" });
+        const latestParent = env.doc.create("Panel", { id: "LatestContext" });
+        env.hudPanel.addChild(parent);
+        env.hudPanel.addChild(latestParent);
+        let requestedParent = parent;
+        if (callbackTarget === "another parent") requestedParent = latestParent;
+        if (callbackTarget === "previous parent") requestedParent = env.hudPanel;
+        env.fireTitleEvent(previous, "QOL_BRIDGE_READY:frag1");
+
+        let latest, fresh;
+        const active = bridge.load("old-active", () => {
+            if (callbackTarget !== "save only") bridge.init(requestedParent, { autoload: false });
+            fresh = bridge.save("fresh", "value");
+            fresh.catch(() => {});
+            latest = bridge.getPanel();
+        });
+        const queued = bridge.load("old-queued");
+        const retired = Promise.all([assert.rejects(active, /replaced/), assert.rejects(queued, /replaced/)]);
+        const replacement = bridge.init(parent, { autoload: false });
+
+        await retired;
+        assert.ok(latest);
+        assert.notEqual(latest, previous);
+        assert.equal(replacement, latest);
+        assert.equal(bridge.getPanel(), latest);
+        assert.equal(latest.GetParent(), requestedParent);
+        env.clock.advance(0);
+        assert.equal(latest.IsValid(), true);
+        env.fireTitleEvent(previous, "QOL_BRIDGE_READY:frag1");
+        assert.equal(bridge.isReady(), false);
+        env.fireTitleEvent(latest, "QOL_BRIDGE_READY:frag1");
+        assert.equal(fragmentMessage(env.getLastSetUrl()).f, "save");
+        replyToCurrentRequest(env);
+        assert.equal(await fresh, true);
+    });
+}
 
 test("storage_bridge: invalid UTF-8 rejects without overwriting disk or dispatching a request", async () => {
     const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
@@ -1078,6 +1152,43 @@ test("storage_bridge: rejects when incoming chunks arrive out of order", async (
     await assert.rejects(loading, /Out of order chunk/);
 });
 
+test("storage_bridge: a duplicate ready title cannot clear the negotiated token", async () => {
+    const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+    const storage = new Map();
+    connectEmbeddedPage(env, storage);
+    env.fireTitleEvent(bridge.getPanel(), "QOL_BRIDGE_READY:frag1");
+    const saving = bridge.save("key", "value");
+    const token = fragmentMessage(env.getLastSetUrl()).a.at(-1);
+    env.clock.advance(0);
+    await saving;
+    assert.equal(token, storage.get(TOKEN_KEY));
+});
+
+test("storage_bridge: malformed multipart responses fail and release the FIFO", async () => {
+    for (const [mode, first, invalid, error] of [
+        ["save", null, { savePartAck: -1 }, /Unexpected save chunk/],
+        ["save", { savePartAck: 0 }, { savePartAck: 0 }, /Unexpected save chunk/],
+        ["load", { part: 0, total: 3, data: "one" }, { part: 1, total: 2, data: "two" }, /Invalid chunk total/],
+        ["load", null, { part: 0, total: 2, data: {} }, /Invalid chunk data/],
+        ["load", null, { part: 0, total: 2, data: "x".repeat(1501) }, /Invalid chunk data/],
+    ]) {
+        const env = createTestEnvironment(), bridge = env.sandbox.QOL.core.storageBridge;
+        const panel = bridge.getPanel();
+        env.fireTitleEvent(panel, "QOL_BRIDGE_READY:frag1");
+        const operation = bridge[mode]("key", mode === "save" ? "x".repeat(4500) : undefined);
+        const id = requestId(env.getLastSetUrl()), queued = bridge.save("next", "value");
+        const reply = (fields, seq) => env.fireTitleEvent(panel, "QOL_RES:" + JSON.stringify({
+            id, ok: true, _seq: seq, chunked: mode === "load", ...fields
+        }));
+        if (first) reply(first, 1);
+        reply(invalid, 2);
+        assert.equal(fragmentMessage(env.getLastSetUrl()).f, "save");
+        replyToCurrentRequest(env);
+        await assert.rejects(operation, error);
+        assert.equal(await queued, true);
+    }
+});
+
 test("storage_bridge: request timeout resets on chunk progress and ignores late chunks", async () => {
     const env = createTestEnvironment();
     const bridge = env.sandbox.QOL.core.storageBridge;
@@ -1331,6 +1442,13 @@ test("storage_bridge: a later Save invalidates an older Load even when all nativ
     const result = await pending;
     assert.equal(result.applied, false);
     assert.equal(result.skipped, "newer-edits");
+    let command = fragmentMessage(env.getLastSetUrl());
+    while (command.f === "saveChunk" && command.a[1] < command.a[2] - 1) {
+        env.fireTitleEvent(bridge.getPanel(), "QOL_RES:" + JSON.stringify({
+            id: requestId(env.getLastSetUrl()), ok: true, savePartAck: command.a[1],
+        }));
+        command = fragmentMessage(env.getLastSetUrl());
+    }
     replyToCurrentRequest(env, true);
     assert.equal((await saving).ok, true, "CEF save acknowledgment still settles the later operation");
     assert.equal(env.sandbox.MOD_CONFIG.BRIDGE_BUFF_START, 15);

@@ -28,10 +28,20 @@
     // rate-exempt: 20Hz (0.05s) required for smooth heading compass rotation
     const COMPASS_INTERVAL_SEC = 0.05;
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
+    const COMPASS_OWNER_CHECK_MS = 500;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
-    const COMPASS_TICK_COUNT = 17;
-    const COMPASS_TICK_ENTRIES = Array.from({ length: COMPASS_TICK_COUNT }, (_, index) => ({ id: "QOLCompassTick" + index }));
+    const COMPASS_VISIBLE_TICKS = 17;
+    const COMPASS_TICK_PERIOD = 4;
+    const COMPASS_TICK_CENTER = Math.floor(COMPASS_VISIBLE_TICKS / 2);
+    const TICK_SHOWN = { opacity: "1.00" };
+    const TICK_HIDDEN = { opacity: "0.00" };
+    // Each phase sees a different 17-tick window over one repeating strip.
+    const COMPASS_TICK_ENTRIES = Array.from({ length: COMPASS_VISIBLE_TICKS + COMPASS_TICK_PERIOD - 1 }, (_, index) => {
+        const offset = index - COMPASS_TICK_CENTER;
+        const major = offset % 2 === 0, cardinal = offset % COMPASS_TICK_PERIOD === 0;
+        return { id: "QOLCompassTick" + index, offset, major, cardinal, height: cardinal ? 34 : major ? 24 : 16, width: cardinal ? 3 : 2 };
+    });
     const COMPASS_SPEED_SCALE = 2.12;
     const COMPASS_SPEED_QUANT = 2;
     const COMPASS_SPEED_SAMPLE_MS = 40;
@@ -183,17 +193,18 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
-            const hostResolver = QOL.panelCache.createIdResolver("minimap_persp", { ownerPath });
-            const containerResolver = QOL.panelCache.createIdResolver("minimap_container");
-            const rendererResolver = QOL.panelCache.createIdResolver("hud_minimap");
-            const fallbackRenderResolver = QOL.panelCache.createIdResolver("map_render");
-            const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", { ownerPath: ownerPath.slice(0, 2) });
-            const imageResolver = QOL.panelCache.createIdResolver("MainImage");
+            let hudCore = null, gameplay = null, mapClamp = null, nextOwnerCheck = 0, nextOverlayCheck = 0;
             const layoutStyles = new Map();
+            let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
+            let publishedRotationPanel = null, publishedRotationDegrees = null;
+            function publishRotation(panel, degrees) {
+                if (panel === publishedRotationPanel && degrees === publishedRotationDegrees) return;
+                publishedRotationPanel = panel; publishedRotationDegrees = degrees;
+                ctx.events.emit("minimap_rotation_changed", { panel, degrees });
+            }
             const overlays = P.createOwnedTree();
-            let active = false, model = null, rootOwner = null;
+            let active = false, model = null, rootOwner = null, overlayParent = null;
             let minimapScope = null;
             let _loop = null;
 
@@ -204,8 +215,15 @@
                 const x = number("COMPASS_X_OFFSET"), y = number("COMPASS_Y_OFFSET");
                 const next = { compass: Number(cfg.ENABLE_COMPASS) === 1, speed: Number(cfg.ENABLE_COMPASS_SPEED) === 1,
                     spin: Number(cfg.MINIMAP_ROTATE_WITH_PLAYER) === 1, flip: Number(cfg.MINIMAP_FLIP) === 1,
-                    scale, stretchX, stretchY, x, y, speedX: number("COMPASS_SPEED_X_OFFSET"), speedY: number("COMPASS_SPEED_Y_OFFSET"),
+                    scale, x, y, speedX: number("COMPASS_SPEED_X_OFFSET"), speedY: number("COMPASS_SPEED_Y_OFFSET"),
                     appliedY: 240 - y, width: Math.round(200 * stretchX / 100), height: Math.round(50 * stretchY / 100) };
+                if (next.compass) {
+                    const spacing = COMPASS_TICK_SPACING_PX * (stretchX / 100);
+                    next.tickLayout = { spacing, styles: COMPASS_TICK_ENTRIES.map(({ offset, height, width }) => ({
+                        height: Math.max(4, Math.round(height * (stretchY / 100))) + "px",
+                        x: (next.width * 0.5 - width * 0.5 + offset * spacing).toFixed(4) + "px"
+                    })) };
+                }
                 const speedBaseX = next.compass ? next.x : 0;
                 const speedBaseY = next.compass ? next.appliedY + next.height + 14 : 120;
                 next.layout = {
@@ -223,13 +241,7 @@
                 return next;
             }
 
-            function belongsTo(panel, root) {
-                for (let depth = 0; depth < 32 && _isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent?.();
-                }
-                return false;
-            }
+            const belongsTo = (panel, root) => P.isWithin(panel, root, 32);
 
             function sync(panel, styles) {
                 if (!_isAlive(panel)) return false;
@@ -239,9 +251,8 @@
             }
 
             function resetSamples() {
-                _minimapLocalPlayerPanel = _minimapLocalMainImage = null;
-                _headingSnapshotMs = -1;
-                _headingSnapshotHeading = null;
+                _minimapLocalPlayerPanel = null;
+                headingSample = playerSample = undefined;
                 _nextSpeedSampleMs = 0;
                 _lastPosTimeMs = 0;
                 _speedSmoothed = null;
@@ -254,30 +265,40 @@
                 _minimapRotateLastHeadingDeg = null;
                 _minimapRotateLastHeadingMs = 0;
                 _minimapRotateHeadingVelDegPerSec = 0;
-                imageResolver.reset();
             }
 
-            function discover(hud) {
-                const host = hostResolver.resolve(hud);
-                const container = P.findChild(host, "minimap_container") || containerResolver.resolve(host || hud);
+            function discoverGameplay(hud, nowMs) {
+                const recheck = nowMs >= nextOwnerCheck;
+                if (recheck || !_isAlive(hudCore) || hudCore.GetParent() !== hud || !hudCore.BHasClass("HudCore")) {
+                    hudCore = P.findChildByClass(hud, "HudCore");
+                }
+                if (recheck || !_isAlive(gameplay) || gameplay.GetParent() !== hudCore || gameplay.id !== "gameplay_hud") {
+                    gameplay = P.findChild(hudCore, "gameplay_hud");
+                }
+                if (recheck || !_isAlive(mapClamp) || mapClamp.GetParent() !== gameplay || !mapClamp.BHasClass("clamp_width")) {
+                    mapClamp = P.findChildByClass(gameplay, "clamp_width");
+                }
+                // The hot tick validates the cached owners. Recheck ordering
+                // periodically in case the engine inserts a new live sibling.
+                if (recheck) nextOwnerCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                return gameplay;
+            }
+
+            function discover() {
+                const host = P.findChild(mapClamp, "minimap_persp");
+                const container = P.findChild(host, "minimap_container");
                 const nativeContainer = P.findChild(container, "HudMinimapContainer");
-                const renderer = P.findChild(nativeContainer, "hud_minimap") || P.findChild(container, "hud_minimap") || rendererResolver.resolve(container || host || hud);
-                const nextRotate = renderer || container || host || fallbackRenderResolver.resolve(hud);
-                const nextFlip = renderer || nativeContainer || nextRotate;
-                rotationStyles.retain([nextRotate]);
-                if (_minimapRotateTarget !== nextRotate) {
+                const renderer = P.findChild(nativeContainer, "hud_minimap");
+                if (minimapScope !== renderer) {
+                    rotationStyles.retain(renderer ? [renderer] : []);
                     _minimapRotateSmoothedDeg = null;
+                    P.setClass(minimapScope, "qol_minimap_flip_active", false);
+                    resetSamples();
                 }
-                for (const panel of [_minimapFlipClassTarget, _minimapContainer]) {
-                    if (panel !== nextFlip && panel !== container) P.setClass(panel, "qol_minimap_flip_active", false);
-                }
+                if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
                 // Native player/cone snippets belong to hud_minimap (XML and
                 // October 3 capture), not its viewport decorations.
-                const nextScope = renderer || container || nextRotate;
-                if (nextScope !== minimapScope) resetSamples();
-                minimapScope = nextScope;
-                _minimapRotateTarget = nextRotate;
-                _minimapFlipClassTarget = nextFlip;
+                minimapScope = renderer;
                 _minimapContainer = container;
             }
 
@@ -297,10 +318,7 @@
             let _speedRoot = null;
             let _speedLabel = null;
             let _compassTicks = [];
-            let _minimapRotateTarget = null;
-            let _minimapFlipClassTarget = null;
             let _minimapLocalPlayerPanel = null;
-            let _minimapLocalMainImage = null;
 
             // Runtime state
             let _nextSpeedSampleMs = 0;
@@ -319,9 +337,7 @@
             let _minimapRotateLastValidHeadingMs = 0;
 
             // Heading snapshot
-            let _headingSnapshotMs = 0;
-            let _headingSnapshotAggressive = false;
-            let _headingSnapshotHeading = null;
+            let headingSample, playerSample;
 
             // Scan throttling
             let _localPlayerPanelNextScanMs = 0;
@@ -333,11 +349,10 @@
 
             const _isInHideout = QOL.core.hud.isInHideout;
 
-            function _ensureCompassOverlay(hud) {
-                const parent = gameplayResolver.resolve(hud);
+            function _ensureCompassOverlay(parent) {
                 if (!_isAlive(parent)) { _releaseOverlay(); return null; }
-                if ((_isAlive(_compassRoot) && _compassRoot.GetParent() !== parent) ||
-                    (_isAlive(_speedRoot) && _speedRoot.GetParent() !== parent)) _releaseOverlay();
+                if (overlayParent && overlayParent !== parent) _releaseOverlay();
+                overlayParent = parent;
                 // The owned-tree sweep already validates every recorded child.
                 // Reconcile only after construction or an ownership change.
                 if (_overlayReady) return _compassRoot;
@@ -364,10 +379,15 @@
                 ticks.forEach((tick, index) => {
                     if (tick !== _compassTicks[index]) {
                         layoutStyles.delete(_compassTicks[index]);
-                        _lastRenderedHeadingDeg = null;
+                        _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
                     }
+                    if (!_isAlive(tick)) { tickClassesReady = false; return; }
+                    const { major, cardinal } = COMPASS_TICK_ENTRIES[index];
                     P.setClass(tick, "QOLCompassTick", true);
-                    tickClassesReady = _isAlive(tick) && tick.BHasClass("QOLCompassTick") && tickClassesReady;
+                    P.setClass(tick, "Major", major);
+                    P.setClass(tick, "Cardinal", cardinal);
+                    tickClassesReady = tick.BHasClass("QOLCompassTick") && tick.BHasClass("Major") === major &&
+                        tick.BHasClass("Cardinal") === cardinal && tickClassesReady;
                 });
                 _compassTicks = ticks;
                 if (!tickClassesReady || ![_compassRoot, _compassBox, _compassTicksContainer, _compassNeedle, _compassFadeLeft,
@@ -380,6 +400,8 @@
 
             function _releaseOverlay() {
                 _overlayReady = false;
+                overlayParent = null;
+                nextOverlayCheck = 0;
                 _hideCompassOverlay(); overlays.clear();
                 _compassRoot = _compassBox = _compassTicksContainer = _compassNeedle = _compassFadeLeft = _compassFadeRight = null;
                 _compassReadout = _compassDegree = _speedRoot = _speedLabel = null;
@@ -391,7 +413,7 @@
                 return (next > MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS) ? MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS : next;
             }
 
-            function _findLocalMinimapPlayerPanel(hud, nowMs, aggressiveScan) {
+            function _findLocalMinimapPlayerPanel(nowMs, aggressiveScan) {
                 const matches = panel => _isAlive(panel) && panel.BHasClass("player") &&
                     (panel.BHasClass("localplayer") || panel.BHasClass("active") && panel.BHasClass("client_cone_fov"));
                 if (matches(_minimapLocalPlayerPanel) && _minimapLocalPlayerPanel.GetParent() === minimapScope && nowMs < _localPlayerPanelNextScanMs) return _minimapLocalPlayerPanel;
@@ -415,60 +437,32 @@
                 return next;
             }
 
-            function _findLocalMinimapMainImage(hud, nowMs, aggressiveScan) {
-                const player = _findLocalMinimapPlayerPanel(hud, nowMs, aggressiveScan);
-                const image = P.findChild(player, "MainImage") || imageResolver.resolve(player);
-                if (_minimapLocalMainImage !== image) {
-                    _minimapLocalMainImage = image;
-                    _headingSnapshotMs = -1;
-                }
-                return image;
+            function _sampleLocalPlayer(nowMs, aggressiveScan) {
+                if (playerSample === undefined) playerSample = _findLocalMinimapPlayerPanel(nowMs, aggressiveScan);
+                return playerSample;
             }
 
-            function _getLocalPlayerHeadingDegrees(hud, nowMs, aggressiveScan) {
-                if (_headingSnapshotMs === nowMs && (_headingSnapshotAggressive || !aggressiveScan)) {
-                    return _headingSnapshotHeading;
+            function _getLocalPlayerHeadingDegrees(nowMs, aggressiveScan) {
+                // The compass and rotation consume the same heading sample
+                // after native source discovery for this tick.
+                if (headingSample === undefined) {
+                    const player = _sampleLocalPlayer(nowMs, aggressiveScan);
+                    headingSample = _readPanelHeadingDegrees(P.findChild(player, "MainImage")) ?? _readPanelHeadingDegrees(player);
                 }
-                let mainImage = _findLocalMinimapMainImage(hud, nowMs, aggressiveScan === true);
-                let heading = _readPanelHeadingDegrees(mainImage);
-                if (heading !== null) {
-                    _headingSnapshotMs = nowMs;
-                    _headingSnapshotAggressive = aggressiveScan === true;
-                    _headingSnapshotHeading = heading;
-                    return heading;
-                }
-
-                let playerPanel = _findLocalMinimapPlayerPanel(hud, nowMs, aggressiveScan === true);
-                heading = _readPanelHeadingDegrees(playerPanel);
-                if (heading !== null) {
-                    _headingSnapshotMs = nowMs;
-                    _headingSnapshotAggressive = aggressiveScan === true;
-                    _headingSnapshotHeading = heading;
-                    return heading;
-                }
-
-                _headingSnapshotMs = nowMs;
-                _headingSnapshotAggressive = aggressiveScan === true;
-                _headingSnapshotHeading = null;
-                return null;
+                return headingSample;
             }
 
-            function _findMinimapRotateTarget() { return _minimapRotateTarget; }
             let _minimapContainer = null;
-            function _findMinimapContainer() { return _minimapContainer; }
-            function _findMinimapFlipClassTarget() { return _minimapFlipClassTarget; }
 
-            function _applyStaticMinimapRotation(hud, nowMs, targetDeg) {
-                let target = _findMinimapRotateTarget(hud);
-                if (!_isAlive(target)) return;
-                let resolvedDeg = Number(targetDeg);
-                if (!isFinite(resolvedDeg)) resolvedDeg = 0;
-                let roundedDeg = Math.round(resolvedDeg * 100) / 100;
+            const staticFlipStyles = { preTransformRotate2d: "180.00deg" };
+            function _applyStaticMinimapRotation(target, nowMs, flip) {
+                if (!flip && publishedRotationPanel === target && publishedRotationDegrees === 0 && rotationStyles.isReleased()) return;
                 // Add the user half-turn independently of the native team's
                 // transform; CSS transform alone can lose to native code styles.
-                if (!rotationStyles.apply(target, Math.abs(roundedDeg) < 0.001 ? {} :
-                    { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
-                _minimapRotateSmoothedDeg = roundedDeg;
+                if (!rotationStyles.apply(target, flip ? staticFlipStyles : {})) return;
+                const degrees = flip ? 180 : 0;
+                publishRotation(target, degrees);
+                _minimapRotateSmoothedDeg = degrees;
                 _minimapRotateLastUpdateMs = nowMs;
                 _minimapRotateLastHeadingDeg = null;
                 _minimapRotateLastHeadingMs = 0;
@@ -477,34 +471,20 @@
                 _minimapRotateLastValidHeadingMs = 0;
             }
 
-            function _updateMinimapRotate(hud, cfg, nowMs) {
-                const enabled = cfg.spin;
-                const staticFlipEnabled = cfg.flip;
-                let flipClassTarget = _findMinimapFlipClassTarget(hud);
-                let container = _findMinimapContainer(hud);
-
-                if (!enabled) {
-                    _applyStaticMinimapRotation(hud, nowMs, staticFlipEnabled ? 180 : 0);
-                    if (_isAlive(flipClassTarget) && flipClassTarget.BHasClass && flipClassTarget.BHasClass("qol_minimap_flip_active") !== staticFlipEnabled) {
-                        flipClassTarget.SetHasClass("qol_minimap_flip_active", staticFlipEnabled);
-                    }
-                    if (_isAlive(container) && container.BHasClass && container.BHasClass("qol_minimap_flip_active") !== staticFlipEnabled) {
-                        container.SetHasClass("qol_minimap_flip_active", staticFlipEnabled);
-                    }
+            function _updateMinimapRotate(cfg, nowMs) {
+                const target = minimapScope;
+                if (!_isAlive(target)) return;
+                const flip = cfg.flip;
+                if (!cfg.spin) {
+                    _applyStaticMinimapRotation(target, nowMs, flip);
+                    P.setClass(target, "qol_minimap_flip_active", flip);
+                    P.setClass(_minimapContainer, "qol_minimap_flip_active", flip);
                     return;
                 }
+                P.setClass(target, "qol_minimap_flip_active", false);
+                P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
 
-                if (_isAlive(flipClassTarget) && flipClassTarget.BHasClass && flipClassTarget.BHasClass("qol_minimap_flip_active")) {
-                    flipClassTarget.SetHasClass("qol_minimap_flip_active", false);
-                }
-                if (_isAlive(container) && container.BHasClass && container.BHasClass("qol_minimap_flip_active")) {
-                    container.SetHasClass("qol_minimap_flip_active", false);
-                }
-
-                let target = _findMinimapRotateTarget(hud);
-                if (!_isAlive(target)) return;
-
-                let heading360 = _getLocalPlayerHeadingDegrees(hud, nowMs, true);
+                let heading360 = _getLocalPlayerHeadingDegrees(nowMs, true);
                 let headingIsLive = true;
                 if (heading360 === null) {
                     let heldHeading = Number(_minimapRotateLastValidHeadingDeg);
@@ -551,7 +531,7 @@
                 if (headingPrediction > MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 if (headingPrediction < -MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = -MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 let predictedHeading = _norm360(heading360 + headingPrediction);
-                let flipOffset = staticFlipEnabled ? 180 : 0;
+                const flipOffset = flip ? 180 : 0;
                 let targetDeg = _norm180(-(predictedHeading + MINIMAP_ROTATE_NORTH_OFFSET_DEG) + flipOffset);
                 if (_minimapRotateSmoothedDeg === null || !isFinite(_minimapRotateSmoothedDeg)) {
                     _minimapRotateSmoothedDeg = targetDeg;
@@ -588,49 +568,44 @@
 
                 let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 100) / 100;
                 if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                publishRotation(target, roundedDeg);
             }
 
             let _lastRenderedHeadingDeg = null;
-            let _lastRenderedBoxWidth = 0;
-            let _lastRenderedStretchX = 0;
-            let _lastRenderedStretchY = 0;
+            let appliedTickLayout = null;
+            let visibleTickPhase = null;
 
-            function _updateCompassTicks(heading360, boxWidth, stretchX, stretchY) {
-                if (_lastRenderedHeadingDeg !== null && Math.abs(_shortestDelta(_lastRenderedHeadingDeg, heading360)) < 0.15 &&
-                    boxWidth === _lastRenderedBoxWidth && stretchX === _lastRenderedStretchX && stretchY === _lastRenderedStretchY) return;
-                const steps = Math.round(360 / COMPASS_TICK_STEP_DEG);
-                const center = Math.floor(COMPASS_TICK_COUNT / 2);
-                const unit = heading360 / COMPASS_TICK_STEP_DEG;
-                const base = Math.floor(unit), fraction = unit - base;
+            function updateTickWindow(phase) {
+                if (phase === visibleTickPhase) return true;
                 let complete = true;
-                const layoutChanged = _lastRenderedHeadingDeg === null || Math.floor(_lastRenderedHeadingDeg / COMPASS_TICK_STEP_DEG) !== base ||
-                    boxWidth !== _lastRenderedBoxWidth || stretchX !== _lastRenderedStretchX || stretchY !== _lastRenderedStretchY;
-                if (layoutChanged) {
-                    _compassTicks.forEach((tick, i) => {
-                        const relative = i - center;
-                        const step = ((base + relative) % steps + steps) % steps;
-                        const major = step % 2 === 0, cardinal = step % 4 === 0;
-                        P.setClass(tick, "Major", major);
-                        P.setClass(tick, "Cardinal", cardinal);
-                        complete = tick.BHasClass("Major") === major && tick.BHasClass("Cardinal") === cardinal && complete;
-                        const width = cardinal ? 3 : 2;
-                        const height = Math.max(4, Math.round((cardinal ? 34 : major ? 24 : 16) * stretchY));
-                        const x = boxWidth * 0.5 - width * 0.5 + relative * COMPASS_TICK_SPACING_PX * stretchX;
-                        complete = sync(tick, { height: height + "px", x: x.toFixed(4) + "px" }) && complete;
-                    });
+                for (let i = 0; i < _compassTicks.length; i++) {
+                    const shown = phase <= i && i < phase + COMPASS_VISIBLE_TICKS;
+                    if (visibleTickPhase !== null && shown === (visibleTickPhase <= i && i < visibleTickPhase + COMPASS_VISIBLE_TICKS)) continue;
+                    // Opacity masks the edge independently of the stylesheet's
+                    // simplified visibility rules. Geometry has its own signature.
+                    const result = P.syncStyles(_compassTicks[i], shown ? TICK_SHOWN : TICK_HIDDEN, null);
+                    complete = result.sig !== null && complete;
                 }
-                const shift = -fraction * COMPASS_TICK_SPACING_PX * stretchX;
-                complete = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(4) + "px)" }) && complete;
-                if (complete) {
-                    _lastRenderedHeadingDeg = heading360;
-                    _lastRenderedBoxWidth = boxWidth;
-                    _lastRenderedStretchX = stretchX;
-                    _lastRenderedStretchY = stretchY;
-                } else {
-                    // A partial graduation change may already have moved ticks.
-                    // Returning to the previous heading must rebuild them too.
-                    _lastRenderedHeadingDeg = null;
+                visibleTickPhase = complete ? phase : null;
+                return complete;
+            }
+
+            function _updateCompassTicks(heading360, layout) {
+                if (_lastRenderedHeadingDeg !== null && Math.abs(_shortestDelta(_lastRenderedHeadingDeg, heading360)) < 0.15 &&
+                    appliedTickLayout === layout) return;
+                if (appliedTickLayout !== layout) {
+                    let complete = true;
+                    for (let i = 0; i < _compassTicks.length; i++) {
+                        complete = sync(_compassTicks[i], layout.styles[i]) && complete;
+                    }
+                    if (complete) appliedTickLayout = layout;
                 }
+                const unit = heading360 / COMPASS_TICK_STEP_DEG;
+                const phase = Math.floor(unit) % COMPASS_TICK_PERIOD;
+                const windowReady = updateTickWindow(phase);
+                const shift = -(unit % COMPASS_TICK_PERIOD) * layout.spacing;
+                const shifted = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(4) + "px)" });
+                _lastRenderedHeadingDeg = appliedTickLayout === layout && windowReady && shifted ? heading360 : null;
             }
 
             function _resetCompassRuntimeState() {
@@ -639,16 +614,14 @@
                 _lastPosTimeMs = 0;
                 _speedSmoothed = null;
                 _speedSamples = [];
-                _lastRenderedHeadingDeg = null;
-                _lastRenderedBoxWidth = 0;
-                _lastRenderedStretchX = 0;
-                _lastRenderedStretchY = 0;
+                _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
             }
 
             function _hideCompassOverlay() {
                 if (_isAlive(_compassRoot)) _setStyleIfChanged(_compassRoot, "visibility", "collapse");
                 if (_isAlive(_speedRoot)) _setStyleIfChanged(_speedRoot, "visibility", "collapse");
                 if (!_overlayHidden) { _resetCompassRuntimeState(); layoutStyles.clear(); }
+                appliedLayout = null;
                 _overlayHidden = true;
             }
 
@@ -656,18 +629,17 @@
                 // Cleanup must not discover panels: on match exit the minimap
                 // can be absent while the HUD root remains alive.
                 rotationStyles.clear();
-                [_minimapFlipClassTarget, _minimapContainer].forEach(function(panel) {
+                publishedRotationPanel = publishedRotationDegrees = null;
+                [minimapScope, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {
                         panel.SetHasClass("qol_minimap_flip_active", false);
                     }
                 });
                 minimapScope = null;
-                hostResolver.reset(); containerResolver.reset(); rendererResolver.reset(); fallbackRenderResolver.reset();
-                _minimapRotateTarget = null;
-                _minimapFlipClassTarget = null;
+                hudCore = gameplay = mapClamp = null;
+                nextOwnerCheck = 0;
                 _minimapContainer = null;
                 _minimapLocalPlayerPanel = null;
-                _minimapLocalMainImage = null;
                 _minimapRotateSmoothedDeg = null;
                 _minimapRotateLastUpdateMs = 0;
                 _minimapRotateLastHeadingDeg = null;
@@ -675,42 +647,43 @@
                 _minimapRotateHeadingVelDegPerSec = 0;
                 _minimapRotateLastValidHeadingDeg = null;
                 _minimapRotateLastValidHeadingMs = 0;
-                _headingSnapshotMs = 0;
-                _headingSnapshotHeading = null;
+                headingSample = playerSample = undefined;
                 _localPlayerPanelNextScanMs = 0;
                 _localPlayerPanelScanBackoffMs = 0;
             }
 
             function renderLayout(model, hud) {
-                const visible = model.compass && !QOL.presentation.shouldHide("compass", QOL.presentation.visibilityConfig(ctx), hud) ? "visible" : "collapse";
+                const config = QOL.presentation.visibilityConfig(ctx);
+                const visible = model.compass && !QOL.presentation.shouldHide("compass", config, hud) ? "visible" : "collapse";
+                const speedVisibility = model.speed && !QOL.presentation.shouldHide("speed", config, hud) ? "visible" : "collapse";
                 const layout = model.layout;
+                if (appliedLayout === layout && layout.root.visibility === visible && layout.speedRoot.visibility === speedVisibility) return;
                 layout.root.visibility = layout.box.visibility = layout.degree.visibility = visible;
-                layout.speedRoot.visibility = model.speed && !QOL.presentation.shouldHide("speed", QOL.presentation.visibilityConfig(ctx), hud) ? "visible" : "collapse";
-                sync(_compassRoot, layout.root);
-                sync(_compassBox, layout.box);
-                sync(_compassReadout, layout.readout);
-                sync(_compassDegree, layout.degree);
-                sync(_speedLabel, layout.speedLabel);
-                sync(_speedRoot, layout.speedRoot);
+                layout.speedRoot.visibility = speedVisibility;
+                let complete = sync(_compassRoot, layout.root);
+                complete = sync(_compassBox, layout.box) && complete;
+                complete = sync(_compassReadout, layout.readout) && complete;
+                complete = sync(_compassDegree, layout.degree) && complete;
+                complete = sync(_speedLabel, layout.speedLabel) && complete;
+                complete = sync(_speedRoot, layout.speedRoot) && complete;
+                appliedLayout = complete ? layout : null;
             }
 
-            function _updateCompass(hud, cfg, nowMs) {
+            function _updateCompass(hud, gameplay, cfg, nowMs) {
                 const showCompass = cfg.compass, showSpeed = cfg.speed;
                 if (!showCompass && !showSpeed) { _hideCompassOverlay(); return; }
-                const root = _ensureCompassOverlay(hud);
+                const root = _ensureCompassOverlay(gameplay);
                 if (!root) return;
                 _overlayHidden = false;
                 renderLayout(cfg, hud);
-                const boxWidth = cfg.width, stretchX = cfg.stretchX, stretchY = cfg.stretchY;
                 if (!showSpeed && _speedLabel && _speedLabel.text !== "") _speedLabel.text = "";
 
-                let heading360 = _getLocalPlayerHeadingDegrees(hud, nowMs);
-
                 if (showCompass) {
+                    const heading360 = _getLocalPlayerHeadingDegrees(nowMs);
                     if (heading360 === null) {
                         if (_compassDegree && _compassDegree.text !== "N/A") _compassDegree.text = "N/A";
                     } else {
-                        _updateCompassTicks(heading360, boxWidth, (stretchX / 100), (stretchY / 100));
+                        _updateCompassTicks(heading360, cfg.tickLayout);
                         if (_compassDegree) {
                             let degreeText = String(Math.round(heading360)) + "\u00B0";
                             if (_compassDegree.text !== degreeText) {
@@ -725,11 +698,12 @@
                 let speedValueText = _lastSpeedValueText || "--";
                 if (nowMs >= _nextSpeedSampleMs) {
                     speedValueText = "--";
-                    let playerPanel = _findLocalMinimapPlayerPanel(hud, nowMs);
+                    const playerPanel = _sampleLocalPlayer(nowMs);
                     if (playerPanel) {
                         let posText = "";
-                        if (playerPanel.style && typeof playerPanel.style.position === "string") {
-                            posText = playerPanel.style.position;
+                        const position = playerPanel.style?.position;
+                        if (typeof position === "string") {
+                            posText = position;
                         } else if (playerPanel.GetAttributeString) {
                             posText = playerPanel.GetAttributeString("style", "");
                         }
@@ -800,14 +774,12 @@
                 if (!active) return;
                 const hud = _getHud();
                 if (hud !== rootOwner) {
-                    _releaseOverlay(); _releaseMinimapRuntime(); gameplayResolver.reset(); resetSamples(); rootOwner = hud;
+                    _releaseOverlay(); _releaseMinimapRuntime(); resetSamples(); rootOwner = hud;
                     _inHideout = false;
                 }
                 if (!_isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
                     _releaseOverlay(); _releaseMinimapRuntime(); return;
                 }
-                if (!overlays.sweep()) _overlayReady = false;
-
                 const inHideout = _isInHideout(hud);
                 if (inHideout) _hideCompassOverlay();
                 const previewMap = inHideout && ["minimap", "minimapAlt", "minimapTab"]
@@ -830,17 +802,25 @@
                     return;
                 }
 
-                if (_loop) _loop.reschedule(COMPASS_INTERVAL_SEC);
+                if (_loop) _loop.reschedule(cfg.compass || cfg.speed || cfg.spin ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC);
 
                 const nowMs = _nowMs();
-                discover(hud);
-                if (!inHideout) _updateCompass(hud, cfg, nowMs);
-                _updateMinimapRotate(hud, cfg, nowMs);
+                if (cfg.compass || cfg.speed) {
+                    const checkOrder = nowMs >= nextOverlayCheck;
+                    if (checkOrder) nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                    if (!overlays.sweep(checkOrder)) { _overlayReady = false; appliedLayout = null; }
+                }
+                headingSample = playerSample = undefined;
+                const gameplay = discoverGameplay(hud, nowMs);
+                discover();
+                if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
+                _updateMinimapRotate(cfg, nowMs);
             }
 
             function refresh() {
                 model = readModel();
                 if (!active) return;
+                nextOwnerCheck = nextOverlayCheck = 0;
                 _tick();
                 const hud = _getHud();
                 if (_isAlive(hud)) QOL.core.hud.refreshRootClasses(hud);
@@ -859,7 +839,7 @@
                     if (_loop) { _loop.stop(); _loop = null; }
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
-                    gameplayResolver.reset(); imageResolver.reset(); model = rootOwner = null;
+                    model = rootOwner = null;
                     _resetCompassRuntimeState();
                     _inHideout = false;
                 },

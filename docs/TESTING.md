@@ -1,7 +1,8 @@
 # Testing QOLLOCK
 
 The current offline entry point is `npm test` (see `package.json`). It runs HUD
-script loading, stylesheet source checks, the Node regression suite in `tests/`, compact-schema validation,
+script loading, stylesheet source checks, the shared Panorama suite in
+`tests/panorama/`, QOLLOCK regressions in `tests/`, compact-schema validation,
 API checks and ESLint. It does not run a separate build-storage fuzz command.
 The Node suite limits file concurrency to avoid exhausting memory when multiple
 settings/HUD VM environments run on a machine with many CPU cores.
@@ -59,12 +60,20 @@ regressions; single negations on separate ancestors/descendants or comma-separat
 selectors remain allowed. It does not implement native CSS grammar or compile resources;
 the maintainer's compilation and client checks remain required.
 
-`node --test tests/style_sources.test.js` covers the stylesheet source inspector's
-separate XML/resource routes, import/declaration locations, comment/string false
-positives, duplicate paths, source cycles, unavailable native imports and bounded
-coverage. Its CLI regression searches the actual shipped style graph. These
-checks establish source provenance, not selector applicability or computed CSS;
-see [stylesheet source investigations](TOOLS.md#stylesheet-source-investigations).
+Run `node --test tests/panorama/*.test.cjs` for the shared source fixtures.
+They cover the lexical gate, native stylesheet wrappers, ordered script
+includes and the inspector's XML/resource routes, source locations, false
+positives, duplicate paths, cycles, unavailable native imports and bounded
+coverage. QOLLOCK maintains the shared files under
+`tools/panorama/` and `tests/panorama/`. Mirror shared changes to
+Deadlock-UI-Mods, whose gate runs from its own checkout.
+
+The QOLLOCK wrapper regression in `tests/style_import_manifests.test.js` runs
+the same contract against the shipped styles and verifies the extension reader
+used by the appearance tests. The inspector's production CLI regression stays
+in `tests/style_sources.test.js`. These checks establish source provenance.
+See [stylesheet source investigations](TOOLS.md#stylesheet-source-investigations)
+for coverage limits.
 
 `check:origin-css` resolves GameTracking's remote `master` SHA, reads the native
 HUD layout and its recursive stylesheet imports from that pinned GitHub
@@ -109,9 +118,16 @@ scale baselines and topbar visibility transitions retain their existing regressi
 the ordinary control and Customize input/slider/wheel/history/reset while
 preserving the published stored field. Native-owner cases cover color-only
 no-op rotation, living ring/HUD replacement, rejected writes/restores, native
-transform overwrite, loading roots and stopped hooks. Existing native feedback
-state tests remain; actual ring orientation/pivot and recharge/drain animations
-require client verification after compilation/repacking.
+transform overwrite, loading roots and stopped hooks. Tint cases check that
+unchanged colors do not rewrite styles or own border dimensions. The shared
+charge owner's wash stays present through spending/recharge and dash-jump/roll-jump
+states, including pips created between discovery passes. `stamina_customize.test.js` exercises
+scaled outer bounds, custom color with opacity changes, parent-density drag,
+living source replacement, independent owner disable/re-enable and Cancel through
+the production preview bridge. These checks do not model native clipping or CSS
+composition. After compilation/repacking, verify small/large scales with native
+and custom colors, sweep opacity, move the ring across the viewport, and exercise
+recharge, drain, dash-jump/roll-jump, Reset and Cancel in the client.
 
 `ui_friends.test.js` exercises the escape-context search owner against late and
 living replaced lists, late/changed native names, rejected class writes and
@@ -130,6 +146,30 @@ partitioned padding, invalid coordinates, destroyed visuals and cancellation. Th
 cannot establish native DragStart/DragEnd routing. Run `node --test tests/ui_customize.test.js
 tests/customize_catalog.test.js` for the editor subset. Modeled dimensions and
 input events do not establish native rendering or interaction.
+
+`customize_catalog.test.js` rejects reused editable position/resize keys across
+selections. `customize_geometry_isolation.test.js` uses live draft delivery in
+the simulator to check edits and resets among Souls/Items/Quick Buy,
+Abilities/Active Items/AP, and Ammo/Reload. The shop and minimap timer suites
+also check neighbors: an edit must not change their inline styles or, for the
+shop, switch the shared layout policy.
+
+After repacking, verify shared layout in the client on 16:9, 16:10 and 21:9:
+keep the same HUD state, move one selection on each axis and change its scale or
+size separately. Compare the other visible selections before the edit and after
+it settles; repeat on Reset. If an unedited panel appears to move, use Panorama
+Debugger measurements of its visible content and ancestors. Compare panels
+within each aspect ratio and test from both default and customized placement.
+
+- Shop: compare the catalog, Shop Stats and Recent Purchases with one another.
+- Lower HUD: compare Souls, Items, Quick Buy and compact Player Stats in gameplay.
+  Also compare Abilities, Active Items and AP with one another.
+- Reticle: compare Ammo and Reload with the crosshair on normal and Tokamak
+  layouts. Moving the Ammo group also moves its digits and rings.
+- Minimap: compare each timer against the map and other plates in ordinary and
+  On Bridge modes. Moving the map itself carries its map-relative overlays.
+- Top Bar: compare the central and per-hero purchase feeds separately. The
+  current central feed is a child of Top Bar; per-hero popups follow their cards.
 
 `tests/customize_rework.test.js` checks canvas-density conversions, padded AP
 targets, magnet candidates and truthful guides, undoable Reset of off-screen
@@ -283,18 +323,13 @@ clock searches. It also covers living verified clock/root replacement, upgrading
 construction fallbacks, equal-second generation notifications, requested-root
 reads and subscription mutation/cancellation.
 
-`core_native_generations.test.js` checks current shop combat evidence, independent
+`core_native_generations.test.js` checks native announcement and shop combat evidence, independent
 indicator recovery and retired native targets, living root class release, partial
 ability-class retries, reload exception source replacement and mode observations.
-The status/indicator regression observes visible phases and class state rather
-than modifying private history through shared State. Native visuals/timing remain
-maintainer client checks.
-
-`combat_status_owner.test.js` exercises the text readout through its lifecycle:
-late native gameplay, reactive geometry, living parent/label replacement, retained
-same-HUD phase history, reset on a new HUD, partial construction/styles and stopped
-hooks. The registry failure case verifies both UI and work cleanup; indicator
-independence remains covered by the combined status/indicator regression.
+The indicator regression observes class state and recovery through production
+hooks. Native visuals and timing remain maintainer client checks.
+`combat_status_owner.test.js` verifies that legacy settings still load without
+creating the retired text overlay, a Customize entry or scheduled work.
 
 `owned_overlay_trees.test.js` exercises production zip/unsecured/stat owners and
 the shared created-tree helper against late native parents, living HUD/scope
@@ -446,13 +481,13 @@ by `Scheduler.createPollLoop` without changing feature settings. It includes
 synchronous native calls inside those callbacks, but excludes deferred layout,
 rendering, GPU work and code running outside these callbacks. Timing uses
 `Date.now()`; printed decimals are not sub-millisecond measurement precision.
-The current-config run also attempts a temporary `FindChildTraverse` prototype
-hook. Its report counts native lookup calls by managed poll owner and calls made
-outside those polls, plus the number of live HUD panels covered by the hook at
-sample start. `unavailable` or `partial-tree` means those counts are incomplete;
-panels created later may use a previously unseen prototype. Native traversal
-steps inside `FindChildTraverse`, other panel-search APIs, and all paths outside
-the HUD JavaScript context remain unobservable. The initial panel census and
+The current-config run also attempts to wrap individual panel bindings for
+`FindChild`, `FindChildTraverse`, `FindChildrenWithClassTraverse`, `Children`,
+`GetChild` and `GetChildCount`. It counts calls and hook coverage by method,
+combined calls by managed poll owner and returned references for both child
+enumeration methods. Counts exclude cached bindings,
+panels created later, engine-internal traversal and other JavaScript contexts.
+The initial panel census and
 the temporary hook add overhead, so this run is diagnostic rather than a clean
 FPS or frame-time benchmark. The hook is restored on completion or stop.
 
@@ -762,6 +797,9 @@ using piecewise interpolation; local formatted dates are not used. The analyzer 
 uncertain anchors, trace errors and ambiguous substantial swap chains. Foreground
 PID is sampled every half second: observed focus changes or missing coverage
 invalidate affected comparisons; briefer unobserved transitions remain possible.
+The analyzer checks Present interval coverage throughout each measured window.
+The generic A/B/B/A analyzer also verifies that phases are ordered, disjoint and
+describe the same trial condition.
 
 Results under `captures/native-fps-*/` include `frames.csv`, `capture.json`,
 `source.json`, `native-analysis.json`, PresentMon diagnostics and `report.txt`.
@@ -830,10 +868,8 @@ scripts from XML and scans syntax, including resolvable aliases and class checks
 dynamic arguments are reported separately. Settings/profile/quickbuy contexts
 are not part of that HUD audit.
 
-`scripts/import_tree_dump.js` also supports captures from `panorama/scripts/tools/qol_dump_tree.js`. The Dev
-button currently captures aggregate counts, not a complete panel hierarchy.
-The aggregate supports ID inventory but cannot be passed to `profile_hud.js --tree`,
-which requires a full per-panel hierarchy. The historical
+The importer also reads historical console logs. Aggregate captures support ID
+inventory. The profiler requires a full per-panel hierarchy. The historical
 large-tree budget test was removed; current profiler regressions use self-contained
 fixtures without local run files. They verify accounting and capture import,
 not rendering or FPS. Do not turn a modelled green result into a client claim.

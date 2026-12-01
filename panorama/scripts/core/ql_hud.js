@@ -33,7 +33,7 @@
             if (isAlive(hud) && (hud.BHasClass("connectedToHideout") || hud.BHasClass("InHideout"))) {
                 return true;
             }
-            if (isAlive(root) && (root.BHasClass("connectedToHideout") || root.BHasClass("InHideout"))) {
+            if (root !== hud && isAlive(root) && (root.BHasClass("connectedToHideout") || root.BHasClass("InHideout"))) {
                 return true;
             }
         } catch (_) {}
@@ -94,17 +94,13 @@
                 }
             }
             if (!result && isAlive(root)) {
-                if (hasBrawlClass(root)) {
-                    result = true;
-                } else {
-                    let curr = root;
-                    while (isAlive(curr)) {
-                        if (hasBrawlClass(curr)) {
-                            result = true;
-                            break;
-                        }
-                        curr = curr.GetParent ? curr.GetParent() : null;
+                let current = root;
+                while (isAlive(current)) {
+                    if (current !== hud && hasBrawlClass(current)) {
+                        result = true;
+                        break;
                     }
+                    current = current.GetParent ? current.GetParent() : null;
                 }
             }
         } catch (_) {}
@@ -151,7 +147,7 @@
     const ensureTopBarGated = (featureId) => {
         const hud = findHud();
         if (!isAlive(hud)) return null;
-        const topBar = hud.FindChildTraverse("TopBar");
+        const topBar = _panelHelpers.findChild(_panelHelpers.findChildByClass(hud, "HudCore"), "TopBar");
         if (!isAlive(topBar)) return null;
         topBar.SetHasClass(`ql_${featureId}_enabled_active`, true);
         return topBar;
@@ -194,54 +190,35 @@
         return true;
     };
 
-    const gameplayVisibility = { hud: null, panel: null, nextSearchMs: 0 };
-    const GAMEPLAY_HUD_DISCOVERY_MS = 800;
     // Native hud.css gates. InHideout is area-specific; connectedToHideout
     // remains set in the combat room and must not suppress this predicate.
-    const isGameplayHudShown = (root) => {
+    const findShownGameplayHud = (root) => {
         try {
             const hud = findHud(root);
-            if (!isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return false;
+            if (!isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return null;
             let joined = false;
             let ancestor = hud;
             for (let depth = 0; isAlive(ancestor) && depth < 64; depth++) {
-                if (isPanelSuppressedMaybe(ancestor) || ancestor.style?.visibility === "collapse" || ancestor.BHasClass("HudHiddenPanel")) return false;
+                if (isPanelSuppressedMaybe(ancestor) || ancestor.style?.visibility === "collapse" || ancestor.BHasClass("HudHiddenPanel")) return null;
                 if (["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame"]
-                    .some(cls => ancestor.BHasClass(cls))) return false;
+                    .some(cls => ancestor.BHasClass(cls))) return null;
                 if (ancestor.BHasClass("joined_team")) joined = true;
                 ancestor = ancestor.GetParent();
             }
-            if (ancestor || !joined) return false;
-            if (gameplayVisibility.hud !== hud) {
-                gameplayVisibility.hud = hud;
-                gameplayVisibility.panel = null;
-                gameplayVisibility.nextSearchMs = 0;
-            }
-            let panel = gameplayVisibility.panel;
-            // Validate current ancestry, including a live old generation moved
-            // away from this Hud. Never retain a cached ancestor list.
+            if (ancestor || !joined) return null;
+            const core = _panelHelpers.findChildByClass(hud, "HudCore");
+            const panel = _panelHelpers.findChild(core, PANEL_ID_GAMEPLAY_HUD);
+            if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return null;
             let current = panel;
-            for (let depth = 0; isAlive(current) && current !== hud && depth < 64; depth++) current = current.GetParent();
-            if (panel && current !== hud) {
-                gameplayVisibility.panel = panel = null;
-                gameplayVisibility.nextSearchMs = 0;
-            }
-            if (!panel) {
-                const now = Date.now();
-                if (now < gameplayVisibility.nextSearchMs) return false;
-                gameplayVisibility.nextSearchMs = now + GAMEPLAY_HUD_DISCOVERY_MS;
-                gameplayVisibility.panel = panel = _panelHelpers.findTraverse(hud, PANEL_ID_GAMEPLAY_HUD);
-            }
-            if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return false;
-            current = panel;
             for (let depth = 0; isAlive(current) && depth < 64; depth++) {
-                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return false;
-                if (current === hud) return true;
+                if (current === hud) return panel;
+                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return null;
                 current = current.GetParent();
             }
         } catch (_) { /* native handles can disappear during transitions */ }
-        return false;
+        return null;
     };
+    const isGameplayHudShown = root => findShownGameplayHud(root) !== null;
 
     const isHudVisibleForTopBarRuntime = (root, topBar) => {
         if (!root) return true;
@@ -266,6 +243,9 @@
 
         const hud = findHud(root);
 
+        // Native hud.css hides and tints the main-hideout bar blue. Custom alpha
+        // must not reveal it; the practice room only retains connectedToHideout.
+        if (!walkthrough && hasAnyClass(hud, ["InHideout"])) return false;
         if (hasAnyClass(root, hiddenUiClasses)) return false;
         if (hasAnyClass(hud, hiddenUiClasses)) return false;
         // gameplay_hud is a sibling of TopBar in hud.xml: its suppression
@@ -318,50 +298,32 @@
         if (!Q.panelCache) return null;
         let owner = nativeResolvers.get(cacheKey);
         if (!owner || owner.id !== childId) {
-            const options = { retryMs: 2000 };
-            if (childId === "gameplay_hud") options.ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }];
+            let ownerPath = [];
+            if (childId === "gameplay_hud") ownerPath = [{ className: "HudCore" }];
+            if (childId === "active_reload_progress_bar") ownerPath = [{ className: "HudCore" },
+                "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"];
+            const options = { ownerPath };
             owner = { id: childId, resolver: Q.panelCache.createIdResolver(childId, options) };
             nativeResolvers.set(cacheKey, owner);
         }
-        const panel = owner.resolver.resolve(root || findHud());
+        const panel = owner.resolver.resolve(owner.id === "gameplay_hud" || owner.id === "active_reload_progress_bar" ? findHud(root) : root || findHud());
         if (getCachedPanel(cacheKey) !== panel) setCachedPanel(cacheKey, panel);
         return panel;
     };
 
-    let abilitiesResolver = null;
-    let abilitiesFallbacks = null;
-    const resolveAbilitiesContainer = (root) => {
-        const target = root || findHud();
-        if (!isAlive(target)) return null;
-        let panel = null;
-        // PanelCache loads after core HUD; create owned resolvers only on use.
-        if (Q.panelCache?.createIdResolver) {
-            if (!abilitiesResolver) abilitiesResolver = Q.panelCache.createIdResolver("AbilitiesContainer", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
-            panel = abilitiesResolver.resolve(target);
-            if (!panel) {
-                if (!abilitiesFallbacks) abilitiesFallbacks = ["CitadelHudAbilitiesContainer", "abilitiesContainer", "abilities_container"]
-                    .map(id => Q.panelCache.createIdResolver(id));
-                for (const resolver of abilitiesFallbacks) {
-                    panel = resolver.resolve(target);
-                    if (panel) break;
-                }
-            }
-        } else {
-            panel = _panelHelpers.findTraverse(target, "AbilitiesContainer") ||
-                resolveCachedPanel(target, "abilitiesContainer", "abilitiesContainer");
-        }
-        // Preserve the shared lookup alias while keeping current root/ancestry
-        // validation with its core owner, rather than relying on audio to seed it.
+    const resolveAbilitiesContainer = root => {
+        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
+        const panel = _panelHelpers.findChild(core, "AbilitiesContainer");
         if (getCachedPanel("abilitiesContainer") !== panel) setCachedPanel("abilitiesContainer", panel);
         return panel;
     };
 
-    const ensureMinimapOverlayAnchor = (root) => {
-        const target = root || findHud();
-        if (!target?.FindChildTraverse) return null;
-        return target.FindChildTraverse("minimap_container") || target.FindChildTraverse("minimap_persp") || null;
+    const ensureMinimapOverlayAnchor = root => {
+        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
+        const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
+        const clamp = _panelHelpers.findChildByClass(gameplay, "clamp_width");
+        const host = _panelHelpers.findChild(clamp, "minimap_persp");
+        return _panelHelpers.findChild(host, "minimap_container") || host;
     };
 
     const ensurePanelClassCache = (cacheObj, panel) => {
@@ -414,7 +376,7 @@
             if (kind === "quickbuy") quickbuyResolver = resolver;
             else healthBridgeResolver = resolver;
         }
-        const panel = resolver ? resolver.resolve(root, force) : _panelHelpers.findTraverse(root, id);
+        const panel = resolver?.resolve(root, force) || null;
         const alias = kind === "quickbuy" ? "quickbuy" : "healthContainer";
         if (getCachedPanel(alias) !== panel) setCachedPanel(alias, panel);
         return panel;
@@ -472,16 +434,26 @@
         }
     };
 
-    let combatAlertResolver = null;
-
-    const isCombatSignalActive = root => {
+    const hasGlobalCombatSignal = panel => _panelHelpers.hasClassToken(panel, "gInCombat");
+    const isCombatSignalActive = (root, sources) => {
         const hud = findHud(root || $.GetContextPanel());
         if (!isAlive(hud)) return false;
-        if (!combatAlertResolver && Q.panelCache) combatAlertResolver = Q.panelCache.createIdResolver("InCombatAlert", {
-            retryMs: 3000,
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroShop", "Shop", "NavPanel"]
-        });
-        const alertPanel = combatAlertResolver?.resolve(hud);
+        if (hasGlobalCombatSignal(hud)) return true;
+        // Native active-player stats and unit indicators listen to gInCombat.
+        // Our static listener remains available while the shop is absent.
+        const hasSources = sources && typeof sources === "object";
+        const core = hasSources ? sources.core : _panelHelpers.findChildByClass(hud, "HudCore");
+        if (hasGlobalCombatSignal(core)) return true;
+        const listener = _panelHelpers.findChild(core, "QOLCombatStateListener");
+        if (hasGlobalCombatSignal(listener)) return true;
+        const gameplay = hasSources ? sources.gameplay : _panelHelpers.findChild(core, "gameplay_hud");
+        // Native announcements apply gInCombat to the listener's owner.
+        const announcements = _panelHelpers.findChild(gameplay, "CitadelHudGameAnnouncements");
+        if (hasGlobalCombatSignal(announcements)) return true;
+        const shop = _panelHelpers.findChild(core, "CitadelHudHeroShop");
+        if (isAlive(shop) && shop.BHasClass("inCombat")) return true;
+        const nav = _panelHelpers.findChild(_panelHelpers.findChild(shop, "Shop"), "NavPanel");
+        const alertPanel = _panelHelpers.findChild(nav, "InCombatAlert");
         try {
             if (isAlive(alertPanel) && alertPanel.BHasClass("Visible")) return true;
             for (const panel of [root, hud]) if (isAlive(panel) && (panel.BHasClass("InCombat") || panel.BHasClass("in_combat"))) return true;
@@ -505,15 +477,10 @@
     const tryReadAccountIdFromKnownPartyPath = (root) => {
         if (!root) return "";
         const partyContainer = _panelHelpers.findChild(findHud(root), "CitadelPartyContainer");
-        if (!partyContainer) return "";
-        let party = null;
-        try { party = partyContainer.FindChildTraverse ? partyContainer.FindChildTraverse("CitadelParty") : null; } catch (_) {}
-        if (!party) return "";
-        let localPlayer = null;
-        try { localPlayer = party.FindChildTraverse ? party.FindChildTraverse("LocalPlayer") : null; } catch (_) {}
-        if (!localPlayer) return "";
-        let avatar = null;
-        try { avatar = localPlayer.FindChildTraverse ? localPlayer.FindChildTraverse("AvatarImage") : null; } catch (_) {}
+        const party = _panelHelpers.findChild(partyContainer, "CitadelParty");
+        const list = _panelHelpers.findChildByClass(party, "PartyList");
+        const localPlayer = _panelHelpers.findChild(list, "LocalPlayer");
+        const avatar = _panelHelpers.findChild(localPlayer, "AvatarImage");
         if (!avatar) return "";
         if (typeof Q.readAccountIdFromPanel === "function") return Q.readAccountIdFromPanel(avatar);
         try {
@@ -539,21 +506,9 @@
 
         const activeReloadBar = resolveCachedPanel(root, "activeReloadProgressBar", "active_reload_progress_bar");
 
-        let hasActiveReloadClass = false;
-        if (activeReloadBar) {
-            if (activeReloadBar.BHasClass && activeReloadBar.BHasClass("has_active_reload")) hasActiveReloadClass = true;
-            if (!hasActiveReloadClass) hasActiveReloadClass = hasClassInHierarchy(activeReloadBar, "has_active_reload");
-        }
-
-        let attackDelayedActive = false;
-        if (root?.BHasClass && root.BHasClass("attack_delayed")) attackDelayedActive = true;
-        if (!attackDelayedActive && activeReloadBar) attackDelayedActive = hasClassInHierarchy(activeReloadBar, "attack_delayed");
-
-        let reloadingActive = false;
-        if (root?.BHasClass && root.BHasClass("reloading")) reloadingActive = true;
-        if (!reloadingActive && activeReloadBar) reloadingActive = hasClassInHierarchy(activeReloadBar, "reloading");
-
-        const exceptionActive = hasActiveReloadClass && attackDelayedActive && reloadingActive;
+        const exceptionActive = !!activeReloadBar && hasClassInHierarchy(activeReloadBar, "has_active_reload") &&
+            (root?.BHasClass?.("attack_delayed") || hasClassInHierarchy(activeReloadBar, "attack_delayed")) &&
+            (root?.BHasClass?.("reloading") || hasClassInHierarchy(activeReloadBar, "reloading"));
         setPanelClassCached(root, state.rootClassCache, "hide_reload_circle_exception_active", exceptionActive);
     };
 
@@ -628,7 +583,7 @@
         ["ql_nicknames", { ENABLE_NICKNAMES: 0 }],
         ["ql_minimap_runtime", { MINIMAL_MINIMAP: 0, ENABLE_MINIMAP_ELEVATION_MARKERS: 0 }],
         ["ql_ui_controls", { SUPPORT_16_10: 0, SUPPORT_4_3: 0, ENABLE_HUD_SHIFT: 0,
-            ENABLE_CENTER_ESC: 0, ENABLE_CENTER_FRIENDS_LIST: 0, ENABLE_FORCE_TESTING_TOOLS: 0,
+            ENABLE_CENTER_ESC: 0, ENABLE_CENTER_FRIENDS_LIST: 0,
             ENABLE_HIDE_TESTING_TOOLS: 0, ENABLE_HIDE_BEHAVIOR_SUMMARY: 0, ENABLE_LEGACY_COOLDOWNS: 0 }]
     ];
     const presentationConfig = cfg => {
@@ -659,7 +614,6 @@
             ? QOL.utils.IsCfgEnabled(cfg, "ENABLE_RED_DIAMOND")
             : (Number(cfg?.ENABLE_RED_DIAMOND) === 1);
         const hideTestingTools = Number(cfg?.ENABLE_HIDE_TESTING_TOOLS) === 1;
-        const forceShowTestingTools = Number(cfg?.ENABLE_FORCE_TESTING_TOOLS) === 1 && !hideTestingTools;
         const healthbarType = (typeof QOL !== "undefined" && QOL.normalizeHealthbarTypeValue)
             ? QOL.normalizeHealthbarTypeValue(cfg?.HEALTHBAR_TYPE)
             : (Math.round(Number(cfg?.HEALTHBAR_TYPE)) || 0);
@@ -682,17 +636,17 @@
             ["AMMO_HUD_SCALE", "AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE"].some(key => cfg?.[key] != null && Number(cfg[key]) !== 100)
         )) || (available("ql_reload_cooldown") && Number(cfg?.ENABLE_RELOAD_COOLDOWN) === 1 &&
             moved(["RELOAD_COOLDOWN_X_OFFSET", "RELOAD_COOLDOWN_Y_OFFSET"]));
-        const freeShopPlacement = (available("ql_heroshop") && moved(["SHOP_OFFSET_X", "SHOP_OFFSET_Y"])) ||
-            (available("ql_recent_purchases") && Number(cfg?.ENABLE_SHOP_RECENT_PURCHASES) === 1 &&
-                moved(["RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET"]));
         const freeQuickbuyPlacement = available("ql_presentation_scale") && (
             moved(["QUICKBUY_X_OFFSET", "QUICKBUY_Y_OFFSET"]) ||
             (cfg?.QUICKBUY_SCALE != null && Number(cfg.QUICKBUY_SCALE) !== 100));
+        const freeInventoryPlacement = (available("ql_items") && moved(["ITEMS_X_OFFSET", "ITEMS_Y_OFFSET"])) ||
+            (available("ql_souls") && moved(["SOULS_X_OFFSET", "SOULS_Y_OFFSET"])) ||
+            (available("ql_presentation_scale") && ["ITEMS_SCALE", "SOULS_SCALE"].some(key => cfg?.[key] != null && Number(cfg[key]) !== 100));
 
         const staticSig = [
             freeReticlePlacement,
-            freeShopPlacement,
             freeQuickbuyPlacement,
+            freeInventoryPlacement,
             hideoutConnected ? 1 : 0,
             cfg?.ENABLE_AMMO_STATUS,
             cfg?.ENABLE_HIDE_MAGAZINE,
@@ -708,7 +662,6 @@
             cfg?.ENABLE_LEGACY_COOLDOWNS,
             cfg?.ENABLE_MINIMALISTIC_PAUSE,
             hideTestingTools ? 1 : 0,
-            forceShowTestingTools ? 1 : 0,
             cfg?.ENABLE_SPECIALS,
             cfg?.ENABLE_HERO_SCENE_PANEL,
             cfg?.ENABLE_HIDE_FAILED_HINT,
@@ -721,7 +674,6 @@
             cfg?.ENABLE_REJUV_HUD,
             cfg?.ENABLE_MINIMAP_BUFF_TIMER,
             cfg?.ENABLE_MINIMAP_REJUV_TIMER,
-            cfg?.ENABLE_BHOP,
             healthbarType,
             minecraftHealthbarEnabled ? 1 : 0,
             Number(cfg?.ENABLE_MINECRAFT_HEALTH_NUMBERS),
@@ -750,9 +702,7 @@
             cfg?.SUPPORT_16_10,
             cfg?.SUPPORT_4_3,
             cfg?.ACTIVE_PRESET_NAME,
-            cfg?.ENABLE_UNSPENT_SOULS,
             cfg?.ENABLE_BETTER_UNSECURED,
-            cfg?.ENABLE_MIN_SOULS,
             cfg?.ENABLE_OBJ_DMG,
             cfg?.ENABLE_OBJ_MAP,
             cfg?.ENABLE_URN_DIFF,
@@ -788,8 +738,8 @@
 
             const staticRules = [
                 ["qol_free_reticle_placement", freeReticlePlacement],
-                ["qol_free_shop_placement", freeShopPlacement],
                 ["qol_free_quickbuy_placement", freeQuickbuyPlacement],
+                ["qol_free_inventory_placement", freeInventoryPlacement],
                 ["hide_ammo_custom", cfg?.ENABLE_AMMO_STATUS === 0],
                 ["hide_magazine_active", cfg?.ENABLE_HIDE_MAGAZINE === 1],
                 ["hide_current_ammo_active", cfg?.ENABLE_HIDE_AMMO_ALL === 1],
@@ -803,7 +753,6 @@
                 ["center_friends_list_active", Number(cfg?.ENABLE_CENTER_FRIENDS_LIST) === 1],
                 ["legacy_cooldowns_active", legacyCooldownsEnabled],
                 ["minimal_pause_active", Number(cfg?.ENABLE_MINIMALISTIC_PAUSE) === 1],
-                ["force_testing_tools_active", forceShowTestingTools],
                 ["hide_testing_tools_active", hideTestingTools],
                 ["specials_active", cfg?.ENABLE_SPECIALS === 1],
                 ["hero_scene_panel_visible", cfg?.ENABLE_HERO_SCENE_PANEL === 1],
@@ -817,7 +766,6 @@
                 ["rejuv_hud_disabled", Number(cfg?.ENABLE_REJUV_HUD) !== 1],
                 ["minimap_buff_timer_disabled", Number(cfg?.ENABLE_MINIMAP_BUFF_TIMER) !== 1],
                 ["minimap_rejuv_timer_disabled", Number(cfg?.ENABLE_MINIMAP_REJUV_TIMER) !== 1],
-                ["bhop_gamemode_active", false],
                 ["minimalist_healthbar_active", minimalistHealthbarEnabled],
                 ["fg_healthbar_active", fgHealthbarEnabled],
                 ["klutz_healthbar_active", klutzHealthbarEnabled],
@@ -841,9 +789,7 @@
                 ["hud_shift_active", cfg?.ENABLE_HUD_SHIFT === 1],
                 ["support_16_10_active", cfg?.SUPPORT_16_10 === 1],
                 ["support_4_3_active", cfg?.SUPPORT_4_3 === 1],
-                ["unspent_souls_disabled", cfg?.ENABLE_UNSPENT_SOULS === 0],
                 ["better_unsecured_active", cfg?.ENABLE_BETTER_UNSECURED === 1],
-                ["min_souls_disabled", cfg?.ENABLE_MIN_SOULS === 0],
                 ["obj_dmg_disabled", cfg?.ENABLE_OBJ_DMG === 0],
                 ["obj_map_disabled", cfg?.ENABLE_OBJ_MAP === 0],
                 ["urn_diff_disabled", Number(cfg?.ENABLE_URN_DIFF) !== 1],
@@ -938,6 +884,7 @@
         getHighestRejuvChargeTokenOnPanel,
         isHudVisibleForTopBarRuntime,
         isGameplayHudShown,
+        findShownGameplayHud,
         isColorWarningEnabled,
         updateReloadCircleExceptionState,
         resolvePassiveCooldownMode,

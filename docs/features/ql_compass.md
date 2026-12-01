@@ -27,6 +27,9 @@ Static Flip adds a half-turn through `pre-transform-rotate2d`, leaving the nativ
 team transform intact. Renderer CSS compensates marker and reference-label
 orientation without applying a second map half-turn. The native-style owner
 reasserts overwritten rotation and retries retirement after disable/replacement.
+After an accepted changed rotation it publishes
+`ql_compass:minimap_rotation_changed` with `{panel, degrees}`. Objective timers
+consume only their current renderer's signal; they do not discover heading again.
 Tunnel and objective-timer orientation rules load in the HUD stylesheet because
 those overlays are viewport children outside the native renderer context.
 
@@ -40,18 +43,28 @@ hideout gate. Offline operation counts do
 not establish native frame-time improvement.
 
 Geometry and enable choices are derived in settings hooks; live heading and
-position sampling retain their established cadence and calibration. The instance
+position sampling retain their established cadence and calibration. Compass and
+rotation share each heading sample. Speed-only mode uses position without
+reading heading. The hot tick validates the current `HudCore` and map clamp
+through their native parents and periodically checks sibling order. Settled readout
+layout is reused until settings, visibility or
+owned panels change. The instance
 binds the current real HUD, and its readouts wait for native gameplay instead of
 using a loading/HUD-root fallback. A new HUD releases the previous readouts and
 native rotation/flip bindings before sampling current sources.
 
 Both readout trees use complete created-child ownership, including moved ticks
-and labels. The ownership sweep validates the retained tree before heading work;
+and labels. Active ticks validate retained handles and their expected parents.
+The ownership sweep rechecks sibling order at the native owner check cadence;
 construction is reconciled again only after an incomplete tree or ownership
-change. Between graduations, one tape transform supplies the fractional heading
-shift. Tick geometry and major/cardinal classes update on graduation, geometry
-or panel changes. The stationary compass box clips the translating tape. Partial
-class/style writes remain retryable before the heading is retained. Partial
+change. The repeating pattern uses 20 owned ticks with fixed major/cardinal
+classes. Geometry is applied when the settings-derived layout or owned ticks
+change. One tape transform supplies the heading shift over the four-graduation
+period. Each sector shows 17 ticks, masking the extra edge ticks with opacity
+so the simplified stylesheet can still collapse minor ticks. Only ticks that
+enter or leave the window need a new opacity when the sector changes.
+The stationary compass box clips the translating tape. Partial class/style
+writes remain retryable before the heading is retained. Partial
 construction hides both readouts while native rotation keeps
 its independent lifetime. Immediate re-enable waits for previous asynchronous
 deletion, and inactive settings hooks cannot create panels or resume polling.

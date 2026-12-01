@@ -1,5 +1,5 @@
 // ql_settings_loc_it.js — QOLLOCK settings locale (it)
-// Extracted from ql_settings.js, Phase 1
+// English source keys; maintained through scripts/import_locales_json.js or CSV import.
 (function() {
     'use strict';
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
@@ -27,8 +27,6 @@
     "Hero": "eroe",
     "Icon": "icona",
     "Klutz's Bar": "barra per imbranati",
-    "MOG": "MOG",
-    "MOGLOCK": "MOGLOCK",
     "Minimalist": "minimalista",
     "Minimap": "minimappa",
     "Opacity": "opacità",
@@ -52,7 +50,6 @@
     "Total": "totale",
     "UI": "UI",
     "Visual": "grafico",
-    "moglock.gg": "moglock.gg",
     "CLEAR": "CLEAR",
     "Chat": "chat",
     "Special Thanks": "Ringraziamenti speciali",

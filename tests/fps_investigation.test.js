@@ -89,7 +89,7 @@ test("large owner groups include their last owner in individual follow-up", () =
 
 test("confirmed minimap owners drill into active layers and restore their original settings", () => {
     const { hud, Q, $, enabled } = setup(["ql_minimap_loot", "ql_minimap_runtime"], "ql_minimap_loot");
-    const baseline = { ENABLE_MINIMAP_STATUES: 1, ENABLE_MINIMAP_CRATE_ROUTES: 1, ENABLE_MINIMAP_CRATE_OVERLAY: 1 };
+    const baseline = { ENABLE_MINIMAP_STATUES: 1, ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_CRATE_OVERLAY: 1 };
     let config = { ...baseline }, result;
     const schedule = $.Schedule;
     $.Schedule = (delay, callback) => schedule(delay || (enabled.has("ql_minimap_loot") && config.ENABLE_MINIMAP_STATUES ? 0.032 : 0.016), callback);
@@ -101,7 +101,7 @@ test("confirmed minimap owners drill into active layers and restore their origin
     assert.equal(result.reason, "complete");
     const statues = result.rows.find(row => row.patch?.ENABLE_MINIMAP_STATUES === 0);
     assert.ok(statues?.confirmed, "the expensive layer must be identified within the confirmed owner");
-    assert.equal(result.rows.find(row => row.patch?.ENABLE_MINIMAP_CRATE_ROUTES === 0)?.confirmed, false);
+    assert.equal(result.rows.find(row => row.patch?.ENABLE_MINIMAP_HEALING_SNACKS === 0)?.confirmed, false);
     assert.equal(result.rows.some(row => row.patch?.ENABLE_MINIMAP_CRATE_OVERLAY === 0), false, "unconfirmed owners do not extend the scan");
     assert.match(result.report, /Temporary settings: ENABLE_MINIMAP_STATUES=0/);
     assert.deepEqual(config, baseline);

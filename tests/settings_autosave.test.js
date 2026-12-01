@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const load = require("./load_settings_environment");
+const { readStyleSource } = require("./helpers/style_source");
 
 // Native transport is controlled here; the real bridge/page path is covered
 // separately in storage_bridge.test.js. These checks observe saved snapshots.
@@ -150,7 +151,7 @@ test("retired Preview Changes is absent from current controls, defaults and acti
     assert.equal(e.list.FindChildrenWithClassTraverse("SettingRow_AUTO_SAVE_CHANGES").length, 1);
     assert.equal(e.list.FindChildrenWithClassTraverse("SettingRow_PREVIEWS_ENABLED").length, 0);
     assert.equal(fs.existsSync(path.resolve(__dirname, "../panorama/scripts/ql_settings_previews.js")), false);
-    assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname, "../panorama/styles/ql_settings.css"), "utf8"),
+    assert.doesNotMatch(readStyleSource("panorama/styles/ql_settings.css"),
         /#MinimapSizePreview|#ZipBoostPreview|\.PreviewToggleTabAction/);
     const parsed = g.QOL.parseStoredConfig(JSON.stringify({ PREVIEWS_ENABLED: 1, TOP_BAR_SCALE: 1.7 }));
     assert.equal(parsed.TOP_BAR_SCALE, 1.7); assert.equal(parsed.AUTO_SAVE_CHANGES, 0);

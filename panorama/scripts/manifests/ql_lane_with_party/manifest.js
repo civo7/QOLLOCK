@@ -13,8 +13,6 @@
         settings: [{ key: "ENABLE_LANE_WITH_PARTY", type: "toggle" }],
         create(ctx) {
             const selectorResolver = Q.panelCache.createIdResolver("LanePreferenceSelector", { retryMs: intervals.hidden });
-            const optionResolver = Q.panelCache.createIdResolver(optionId, { retryMs: intervals.apply });
-            const popupResolver = Q.panelCache.createIdResolver(optionId, { retryMs: intervals.apply });
             let selector = null, model = null, nextApplyMs = 0, loop = null;
 
             const readModel = () => ({ enabled: Q.utils.IsCfgEnabled(ctx.config.view(), "ENABLE_LANE_WITH_PARTY") });
@@ -26,10 +24,13 @@
             const select = (panel, id) => {
                 if (typeof panel.SetSelected === "function") panel.SetSelected(id);
             };
-            const applySelection = root => {
+            const applySelection = () => {
                 select(selector, optionId);
                 P.activate(selector);
-                const option = optionResolver.resolve(selector) || popupResolver.resolve(root);
+                // Dropdown contents can move into a native popup. The selector
+                // still owns the selected option through its own API.
+                const selected = selector.GetSelected?.();
+                const option = P.readId(selected) === optionId ? selected : P.findChild(selector, optionId);
                 if (!P.isAlive(option)) return false;
                 const id = P.readId(option) || optionId;
                 select(selector, id);
@@ -42,8 +43,6 @@
                 selector = null;
                 nextApplyMs = 0;
                 selectorResolver.reset();
-                optionResolver.reset();
-                popupResolver.reset();
             };
             const update = () => {
                 if (!model?.enabled) { release(); return; }
@@ -56,8 +55,6 @@
                 if (selector !== current) {
                     selector = current;
                     nextApplyMs = 0;
-                    optionResolver.reset();
-                    popupResolver.reset();
                 }
                 const now = Q.utils.PerfNowMs();
                 if (now < nextApplyMs) return;
@@ -69,7 +66,7 @@
                     nextApplyMs = now + intervals.selected;
                     return;
                 }
-                const hasOption = applySelection(popups);
+                const hasOption = applySelection();
                 nextApplyMs = now + (isSelected(selector) ? intervals.selected : hasOption ? intervals.apply : intervals.hidden);
             };
             return {

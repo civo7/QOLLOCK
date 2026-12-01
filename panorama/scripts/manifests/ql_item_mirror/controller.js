@@ -7,10 +7,10 @@
     const Q = QOL, alive = Q.utils.IsPanelValid, now = Q.utils.PerfNowMs;
     N.createController = ctx => {
         let running = false, loop = null, hudOwner = null, model = null;
-        let overlay = null, row = null, overlayParent = null, slots = [], inventoryRoots = [];
+        let overlay = null, row = null, overlayParent = null, slots = [], inventoryOwner = null;
         let sampleSlot = null;
         let nextScanMs = 0, rootLayoutSig = null, rowLayoutSig = null, lastShopOpen = false;
-        const emptyInventory = () => ({ sources: [], slotStates: {}, runtimePanelIds: [],
+        const emptyInventory = () => ({ sources: [], slotStates: {}, runtimePanelIds: new WeakMap(),
             exceptionGroupAssignments: {}, nextSourceId: 0, nextAcquireOrder: 0 });
         let _mirror = emptyInventory();
         const native = N.createSources(() => _mirror);
@@ -51,12 +51,12 @@
         function release() {
             releasePresentation();
             gameplay.reset(); abilities.reset(); native.reset();
-            _mirror = emptyInventory(); inventoryRoots = [];
+            _mirror = emptyInventory(); inventoryOwner = null;
             hudOwner = null; nextScanMs = 0; lastShopOpen = false;
         }
         function ensureOverlay(hud) {
-            const parent = gameplay.resolve(hud) || hud;
-            if (!alive(parent)) return false;
+            const parent = gameplay.resolve(hud);
+            if (!alive(parent)) { releasePresentation(); return false; }
             if (overlayParent !== parent || !alive(overlay) || overlay.GetParent() !== parent ||
                 parent.FindChild("QOLItemMirrorRoot") !== overlay) releasePresentation();
             if (!overlay) {
@@ -117,12 +117,12 @@
                 if (alive(overlay) && overlay.style.visibility !== "collapse") overlay.style.visibility = "collapse";
                 idle(); return;
             }
-            const time = now(), currentRoots = native.inventoryRoots(hud);
-            const rootsChanged = currentRoots.length !== inventoryRoots.length || currentRoots.some((root, i) => root !== inventoryRoots[i]);
-            inventoryRoots = currentRoots;
+            const time = now(), inventory = native.inventoryOwner(hud);
+            const inventoryChanged = inventory !== inventoryOwner;
+            inventoryOwner = inventory;
             let sources = _mirror.sources;
-            if (rootsChanged || shopJustClosed || time >= nextScanMs || sources.some(source => !native.sourceIsCurrent(source, currentRoots))) {
-                const scan = native._buildItemMirrorSourcesMulti(hud, null);
+            if (inventoryChanged || shopJustClosed || time >= nextScanMs || sources.some(source => !native.sourceIsCurrent(source, inventory))) {
+                const scan = native._buildItemMirrorSourcesMulti(inventory, null);
                 nextScanMs = time + (scan.matches.length ? ITEM_MIRROR_PROBE_SCAN_MS : 1500);
                 sources = native._reconcileItemMirrorSourcesMulti(scan.matches);
             }

@@ -25,8 +25,8 @@ format discrimination, integrity and compatibility rules.
 `ql_legacy_compact.js` owns frozen historical tables and binary decoding only;
 its development encoder lives in `scripts/legacy_compact_encoder.js` and is not
 included by runtime XML. Current settings metadata is declared independently.
-Older clients cannot import new `-C` tokens. Old binary codes and existing
-envelope tokens remain readable.
+The importer also reads earlier `-C` codes, old binary codes and existing
+envelope tokens.
 
 ## Legacy parsing and compatibility
 
@@ -40,6 +40,9 @@ the shared in-place compatibility chain used by `MergeConfig`, settings load/sav
 and settings-code import. Import-only language/compass migrations stay in the
 settings adapter where the original schema version is available. Current control
 diagnostics and preserved UI preferences remain separate from HUD merging.
+The settings adapter builds the same normalized candidate for preview and
+apply. Clipboard imports discard the supplied internal test flag and derive
+the active preset marker locally from the candidate settings.
 Settings load uses the same side-effect-free parser rather than a second raw
 envelope merge. Compatibility names delegate to these owners; compact layouts,
 schema/release versions and existing persistent defaults are unchanged.

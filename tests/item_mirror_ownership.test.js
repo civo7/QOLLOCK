@@ -75,9 +75,10 @@ test("Advanced mirror follows a new living HUD and reapplies accepted geometry",
 
 test("Advanced mirror detects a living inventory owner replacement before its periodic scan", () => {
     const e = fixture(); const first = e.buy(); e.start();
-    e.native.stats.SetParent(e.retired);
-    const stats = e.add(e.native.core, "StatsAndModsContainer"), left = e.add(stats, "LowerLeft");
-    const list = e.add(left, "ModsContainer", ["ModsContainer"]);
+    e.native.list.SetParent(e.add(e.native.left, "UnrelatedInventory"));
+    e.clock.advance(130);
+    assert.deepEqual(e.slots(), [], "the displaced inventory cannot supply mirrored items");
+    const list = e.add(e.native.left, "ModsContainer", ["ModsContainer"]);
     e.buy(list, "ModIcon0", "medicBullets", "32");
     e.clock.advance(130);
     assert.equal(text(e.slots()[0]).text, "32");

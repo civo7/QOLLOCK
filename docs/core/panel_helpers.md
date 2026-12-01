@@ -15,7 +15,7 @@ object is exposed as `QOL.core.panel`, `QOL.core.PanelHelpers`, and
 | `delete(panel)`, `deletePanel(panel)` | Schedule `DeleteAsync(0)` on a valid panel; catch deletion errors. |
 | `createOwnedTree()` | Own exclusively QOL-created IDs or fresh anonymous handles through instance-local reconciliation and complete tree retirement. See below. |
 | `createNativeStyleOwner({resetValues, releasePosition, preserveClasses, preserveStyles}?)` | Own attempted native code properties/classes with readback invalidation and retried retirement. Does not create/delete panels or discover sources. See below. |
-| `findHud(preferredRoot)` | Search context/ancestors for Hud; no-argument calls cache real HUD matches per context, never loading-root fallbacks. Can return the context/top root as a fallback, so this alone does not prove active gameplay. |
+| `findHud(preferredRoot)` | Follow the context's ancestors to Hud, or read Hud directly under its document owner. If absent, return the context or document root for loading-state consumers. Gameplay consumers must verify the returned panel is a HUD. |
 | `findRoot(panel?)` | Walk ancestors of the supplied panel, defaulting to the current context; return null on native traversal failure. |
 | `findChild(parent, id)` | Safe native `FindChild` wrapper for direct children. |
 | `findChildByClass(parent, className)` | First valid immediate child with that class; short-circuits indexed native enumeration without allocating a child array or searching descendants. Returns null on a miss or native enumeration failure. It does not cache a generation or select the authoritative parent for the caller. |
@@ -105,13 +105,18 @@ adopts native content. Unlike child reconciliation, fresh creation preserves the
 caller's creation properties and native hit-test defaults, allowing interactive
 controls. `remove(handle)` retires that fresh branch, including descendants moved
 elsewhere. Expected parents, rather than IDs, govern fresh-handle `sweep()` checks.
-`sweep()` releases moved/replaced nodes
-and retries pending asynchronous deletion. It returns whether no recorded node
+`sweep()` releases moved/replaced nodes and retries pending asynchronous deletion.
+Between full sweeps, `sweep(false)` validates live handles, expected parents and
+IDs without enumerating siblings or reissuing pending deletion requests. Callers
+using it still need full sweeps to detect a changed first-ID match.
+The sweep returns whether no recorded node
 was retired during that pass, allowing a caller to invalidate a complete layout
 without running another ancestry scan. Retried deletion of previously retired
 nodes does not invalidate surviving nodes. `clear()` retires all nodes while
 retaining deletion retries. `dispose()` retains failed or pending deletion records
 and schedules cleanup-only retries until the retired handles are destroyed.
+Persistent deletion failures log a warning and back off to a bounded cadence
+that full sweeps cannot bypass.
 Those callbacks never inspect active nodes, derive settings or recreate content;
 reuse of the same owner remains supported. A new instance cannot adopt an ID
 still occupied by a retired tree.
@@ -181,8 +186,9 @@ the canonical border symbol, including for alias parsing. The
 `panoramauiclient.dll` `ClearPropertyFromCode` binding (RVA `0xCD170`) checks for
 an exact stored symbol before removing it. It returns void even when that check
 finds nothing. Clearing a color alias therefore cannot be treated as evidence
-that the override was released. The simulator models this composite boundary;
-the Default-preset bridge regression exercises the resulting stamina cleanup.
+that the override was released. The simulator and native-style-owner regressions
+model this composite boundary. Stamina keeps border geometry in native CSS and
+owns wash tint separately.
 Native rendering still requires a compiled/repacked client check.
 
 Font and margin component setters likewise store one `font` or `margin` code

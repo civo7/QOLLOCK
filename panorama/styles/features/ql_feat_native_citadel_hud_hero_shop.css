@@ -1,5 +1,31 @@
 /* QOLLOCK overrides for citadel_hud_hero_shop.css; loaded after the native baseline. */
 
+/* Keep the shared layout the same at zero and nonzero offsets. Purchase
+ * history remains scrollable inside its own container. */
+CitadelHudHeroShop > #Shop,
+CitadelHudHeroShop > #Shop > #NavPanel
+{
+    overflow: noclip;
+}
+
+/* Keep the native leftward flow's right dock without contributing to it. */
+CitadelHudHeroShop > #Shop > #MainPanel
+{
+    ignore-parent-flow: true;
+    horizontal-align: right;
+}
+
+/* Stats was the first child of the down-flowing navigation panel. */
+CitadelHudHeroShop > #Shop > #NavPanel > #TestPanel
+{
+    ignore-parent-flow: true;
+    horizontal-align: left;
+    vertical-align: top;
+    /* Zero code offsets fall back to this position, including saved profiles. */
+    x: 65px;
+    y: 1px;
+}
+
 CitadelHudHeroShop #RecentPurchasesPanel
 {
 	visibility: collapse;
@@ -303,31 +329,20 @@ CitadelHudHeroShop.simplify_shop_stats_active .hero_stats .GreenUpArrow,CitadelH
 
 /* ── Recent Purchases runtime styles ── */
 
-.shop_recent_purchases_active #NavPanel,
-CitadelHudHeroShop.shop_recent_purchases_active #NavPanel
-{
-	width: 100%;
-}
-
-.shop_recent_purchases_active #HeroScenePanel,
-CitadelHudHeroShop.shop_recent_purchases_active #HeroScenePanel
-{
-	width: 650px;
-    horizontal-align: left;
-}
-
-
 .shop_recent_purchases_active #RecentPurchasesPanel,
 CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesPanel
 {
 	visibility: visible;
 	opacity: 1;
-	margin-left: 110px;
+	margin-left: 20px;
 	ui-scale: 130%;
+	/* The shop's right inset puts its left-aligned navigation offscreen at 16:9. */
+	x: 45px;
+	y: 81px;
 	opacity-brush: gradient(linear, 0% 100%, 0% 100%, from(#ffffff), to(#ffffff00));
-	margin-top: 450px;
-	margin-bottom: 0px;
-	vertical-align: top;
+	margin-top: 0px;
+	margin-bottom: 400px;
+	vertical-align: bottom;
 }
 
 .shop_recent_purchases_active #RecentPurchases,
@@ -340,6 +355,20 @@ CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchases
 CitadelHudHeroShop.shop_recent_purchases_active #RecentPurchasesContainer
 {
 	height: 160px;
+}
+
+#RecentPurchasesPanel.QOLCustomizeRecentPurchasesPreview #RecentPurchasesContainer
+{
+	visibility: collapse;
+}
+
+#QOLCustomizeRecentPurchasesSample
+{
+	width: 100%;
+	height: 160px;
+	flow-children: up;
+	overflow: squish scroll;
+	padding-right: 25px;
 }
 
 .shop_recent_purchases_active #RecentPurchaseHeroImage,
@@ -363,6 +392,7 @@ CitadelHudHeroShop.shop_recent_purchases_active .recentModPurchaserHero
 .shop_recent_purchases_active .recentPurchase .mod_icon,
 CitadelHudHeroShop.shop_recent_purchases_active .recentPurchase .mod_icon
 {
+	visibility: visible;
 	background-image: none;
 	margin: 0px 5px 0px 0px;
 	border-radius: 2px;

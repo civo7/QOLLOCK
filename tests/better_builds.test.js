@@ -113,11 +113,11 @@ function setup() {
     assert.deepEqual(scripts.missing, []);
     for (const { absPath } of scripts.scripts) context.load(absPath);
     assert.deepEqual(context.loadErrors, []);
-    const config = hud.sandbox.global.QOL.buildDefaultConfig();
+    const { QOL: Q, WrapConfigForStorage } = hud.sandbox.global;
+    const config = Q.buildDefaultConfig();
     function configure(value, language = 0) {
-        hud.root.SetAttributeString("Deadlock_Mod_Settings_v1", JSON.stringify({
-            schema: "3.1.9", data: { ...config, ENABLE_BETTER_BUILDS: value, LANGUAGE: language }
-        }));
+        const raw = WrapConfigForStorage({ ...config, ENABLE_BETTER_BUILDS: value, LANGUAGE: language });
+        assert.ok(Q.core.persistence.writeStorageConfigRawToUi(doc.absRoot, raw).acceptedCount);
     }
     function reply(index, answer, part = null) {
         const { p, command } = requests[index];

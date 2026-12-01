@@ -19,6 +19,21 @@ test("owned ID resolvers follow a replaced breadcrumb owner while the retired su
     assert.equal(first.IsValid(), true);
 });
 
+test("a missing breadcrumb target never adopts an unrelated panel, even on a forced refresh", () => {
+    const env = setup(), root = env.add(null, "ResolverRoot");
+    const owner = env.add(root, "Owner");
+    env.add(env.add(root, "Unrelated"), "Target");
+    const resolver = env.Q.panelCache.createIdResolver("Target", { ownerPath: ["Owner"], retryMs: 100 });
+    assert.equal(resolver.resolve(root), null);
+    assert.equal(resolver.resolve(root, true), null);
+    const target = env.add(owner, "Target");
+    env.clock.advance(100);
+    assert.equal(resolver.resolve(root), target);
+    owner.id = "Retired";
+    assert.equal(resolver.resolve(root), null);
+    assert.equal(target.IsValid(), true);
+});
+
 test("owned ID resolvers refresh first-match priority and honor refreshMs zero", () => {
     const env = setup(), root = env.add(null, "ResolverRoot");
     const earlier = env.add(root, "Earlier"), later = env.add(root, "Later");

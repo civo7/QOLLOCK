@@ -33,10 +33,6 @@
             const P = QOL.core.panel;
             const time = QOL.core.time;
             const State = QOL.state;
-            const makeResolver = (id, ownerPath = []) => QOL.panelCache.createIdResolver(id, { ownerPath, retryMs: 1000, refreshMs: 2000 });
-            const topResolver = makeResolver("TopBar");
-            const legacyTopResolver = makeResolver("CitadelHudTopBar");
-            const chargesResolver = makeResolver("RejuvenatorCharges", [{ id: "TopBar", optional: true }]);
             const outputs = new Map();
             let active = false, settings = null, root = null, loop = null, unsubscribe = null;
             let chargeOwner = null, mapOwner = null, midBoss = null, nextMidBossSearch = 0;
@@ -52,8 +48,10 @@
 
             function readSettings() {
                 const cfg = ctx.config.view();
+                const showCapture = Number(cfg.ENABLE_REJUV_HUD) === 1 || Number(cfg.ENABLE_BUFF_HUD) === 1;
                 return {
-                    enabled: ["ENABLE_REJUV_HUD", "ENABLE_BUFF_HUD", "ENABLE_MINIMAP_REJUV_TIMER"].some(key => Number(cfg[key]) === 1)
+                    showCapture,
+                    enabled: showCapture || Number(cfg.ENABLE_MINIMAP_REJUV_TIMER) === 1
                 };
             }
 
@@ -63,17 +61,12 @@
                 if (!previous || Object.keys(next).some(key => previous[key] !== next[key])) State.rejuvState = Object.freeze(next);
             }
 
-            function belongsTo(panel, ancestor) {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === ancestor) return true;
-                    panel = panel.GetParent();
-                }
-                return false;
-            }
+            const isMidBossMarker = panel => P.hasClassToken(panel, "mid_boss") && panel.BHasClass("map_button");
 
             function readSources(now) {
-                const top = topResolver.resolve(root) || legacyTopResolver.resolve(root);
-                const charges = P.isAlive(top) ? chargesResolver.resolve(top) : null;
+                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const top = P.findChild(core, "TopBar");
+                const charges = P.findChild(top, "RejuvenatorCharges");
                 if (charges !== chargeOwner) { chargeOwner = charges; tracker.nativeBuff = false; }
                 const friendly = P.findChild(charges, "RejuvenatorFriendly");
                 const enemy = P.findChild(charges, "RejuvenatorEnemy");
@@ -81,17 +74,23 @@
                 const chargeCount = P.isAlive(friendly) || P.isAlive(enemy)
                     ? Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendly), QOL.getHighestRejuvChargeTokenOnPanel(enemy)) : null;
                 const nativeBuff = P.isAlive(timer) ? timer.BHasClass("has_rejuv") : null;
-                const core = P.findChildByClass(P.findHud(root), "HudCore");
                 const gameplay = P.findChild(core, "gameplay_hud");
                 const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
                 const scope = P.findChild(native, "hud_minimap");
                 if (scope !== mapOwner) { mapOwner = scope; midBoss = null; nextMidBossSearch = 0; }
-                if (midBoss && (!P.isAlive(midBoss) || !belongsTo(midBoss, scope) ||
-                    !midBoss.BHasClass("mid_boss") || !midBoss.BHasClass("map_button"))) { midBoss = null; nextMidBossSearch = 0; }
-                if (now >= nextMidBossSearch) {
+                if (midBoss && (!isMidBossMarker(midBoss) || midBoss.GetParent() !== scope)) { midBoss = null; nextMidBossSearch = 0; }
+                if (P.isAlive(scope) && now >= nextMidBossSearch) {
                     nextMidBossSearch = now + 10000;
-                    midBoss = QOL.utils.FindPanelsByClass(scope, "mid_boss").find(panel => P.isAlive(panel) && panel.BHasClass("map_button")) || null;
+                    // The map snippet creates this marker as a direct renderer child.
+                    midBoss = null;
+                    const count = scope.GetChildCount();
+                    for (let index = 0; index < count; index++) {
+                        const marker = scope.GetChild(index);
+                        if (!isMidBossMarker(marker)) continue;
+                        midBoss = marker;
+                        break;
+                    }
                 }
                 const midBossActive = P.isAlive(midBoss) ? midBoss.BHasClass("midboss_spawned") : null;
                 return { top, chargeCount, nativeBuff, midBossActive };
@@ -181,7 +180,6 @@
             function release() {
                 for (const [key, panel] of outputs) releaseOutput(key, panel);
                 outputs.clear();
-                for (const resolver of [topResolver, legacyTopResolver, chargesResolver]) resolver.reset();
                 chargeOwner = null; mapOwner = null; midBoss = null; nextMidBossSearch = 0;
                 presentation = null;
             }
@@ -217,6 +215,12 @@
                 warning(rejuvHUD, model.rejuvRemaining);
                 if (model.white) { P.setClass(rejuvHUD, "red", true); P.setClass(rejuvHUD, "yellow", false); }
                 warning(resolveOutput("buffHUD", top), model.bridgeRemaining);
+                if (!settings.showCapture) {
+                    releaseOutput("capture", outputs.get("capture"));
+                    outputs.delete("capture");
+                    outputs.delete("captureTime");
+                    return;
+                }
                 const capture = resolveOutput("capture", top);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
                 P.setClass(capture, "pop-in", model.captureMode === "hide");

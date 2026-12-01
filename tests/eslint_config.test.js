@@ -10,7 +10,7 @@ const eslint = new ESLint({ cwd: root });
 const contexts = [
     "panorama/scripts/core/ql_scheduler.js",
     "panorama/scripts/ui/controls.js",
-    "panorama/scripts/tools/qol_dump_tree.js",
+    "panorama/scripts/core/ql_storage_transport.js",
     "panorama/scripts/tools/qollock_smoke_test.js",
     "scripts/validate_compact_schema.js",
     "scripts/native_test_reads.cjs",
@@ -80,6 +80,8 @@ test("ESLint: globals and module syntax stay in their owning contexts", async ()
         ["GetSettingsLanguage();", contexts[0]],
         ["require('node:fs');", contexts[7]],
         ["process.exit(1);", contexts[8]],
+        ["$.Msg('example');", contexts[4]],
+        ["$.Msg('example');", contexts[6]],
         ["$.Msg('example');", contexts[8]],
     ]) {
         assert.ok((await errors(source, filePath)).some(message => message.ruleId === "no-undef"), filePath);

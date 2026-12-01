@@ -162,8 +162,13 @@ Presentation state visibility uses the current settings metadata in
 `ql_customize_data.js`. `captureVisibility(ctx, config)` retains the settings
 snapshot already read by the owner; `visibilityConfig(ctx)` reads it without
 recomputing the model on each tick. `shouldHide(surface, config, root)` observes
-the applicable normal/TAB flag; `visibilityStyles` adds only a collapse override.
+the applicable normal/TAB flag; `visibilityStyles` adds an opacity-zero override
+without collapsing the dynamic native tree. Its caller owns opacity restoration
+through its native-style owner; a separate opacity writer must not claim the
+same panel.
 `bindVisibility(ctx, hooks, update)` owns the scoreboard subscription and cleanup
-while preserving the owner's lifecycle and updater. Apply it once per feature;
-owners with an existing scoreboard subscription reuse that callback. Keep native
+while preserving the owner's lifecycle and updater. Apply it once per feature.
+The binding rechecks state after the native event returns, since global classes
+may update after the notification, and cancels that one-shot on disable.
+Owners with an existing scoreboard subscription reuse that callback. Keep native
 source selection, overlay gates and any opacity-based hiding with the owner.

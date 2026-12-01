@@ -45,11 +45,7 @@
                 const owner = resolver.resolve(root);
                 if (!owner) return null;
                 const left = panelAPI.findChild(owner, "LowerLeft");
-                const native = panelAPI.findChild(left, "ModsContainer");
-                if (native) return native;
-                // Preserve class-based compatibility for layouts not matching
-                // current hud.xml, scoped to the discovered native stats owner.
-                return QOL.utils.FindFirstPanelByClass(owner, "ModsContainer");
+                return panelAPI.findChild(left, "ModsContainer");
             }
 
             function discoverChildren() {

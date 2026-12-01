@@ -56,6 +56,15 @@ test("build ID waits for late native parents and rebinds living shop/LowerLeft g
     assert.equal(native.lower.IsValid(), true); assert.equal(native.source.text, "123 - Example - 1"); stop(e);
 });
 
+test("build ID renders a published title as literal text", () => {
+    const e = setup(), title = '<img src="https://example.invalid/image.png">';
+    e.mount(undefined, "123 - " + title + " - 1");
+    e.feature.onEnable();
+    assert.equal(e.label().text, "Public Build: 123 - " + title);
+    assert.equal(e.label().html, false);
+    stop(e);
+});
+
 test("build ID follows fallback-name replacement and keeps native binding text unchanged", () => {
     const e = setup(), native = e.mount(undefined, "123 - Unknown - 1"); e.feature.onEnable();
     assert.equal(e.label().text, "Public Build: 123 - Native Name");

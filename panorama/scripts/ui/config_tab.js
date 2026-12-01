@@ -25,24 +25,10 @@
     const format = (text, values) => Q.ui.theme.FormatSettingsText(text, values);
     const EXPORT_PREFIX = /^(?:\[QOL-\d+-\d+-\d+\])?\[QOL-\d+-\d+-\d+(?:-C)?\]:/i;
 
-    const getExportPrefix = payload => {
-        const release = Q.VERSION || globalThis.QOL_SCHEMA_SEMVER || "4.0.0";
-        const releaseTag = `QOL-${String(release).replace(/\./g, "-")}`;
-        if (Q.settingsCode?.isPayload?.(payload)) return `[${releaseTag}-C]:`;
-
-        // Original readers validate the JSON token's schema against its envelope.
-        const schema = globalThis.QOL_SCHEMA_SEMVER || release;
-        if (schema === release) return `[${releaseTag}]:`;
-        return `[${releaseTag}][QOL-${String(schema).replace(/\./g, "-")}]:`;
-    };
-
     const getCurrentExportSettingsString = (config) => {
         const conf = config || globalThis.MOD_CONFIG || {};
-        const payload = Q.settingsCode?.serializeForSharing?.(conf) || Q.persistence?.serializeSettings?.(conf) ||
-            (typeof globalThis.SerializeSettings === "function" ? globalThis.SerializeSettings(conf) : "");
-        const encoded = Q.persistence?.toBase64Url?.(payload) ||
-            (typeof globalThis.ToBase64Url === "function" ? globalThis.ToBase64Url(payload) : "");
-        return getExportPrefix(payload) + encoded;
+        const payload = Q.persistence.serializeSettingsCode(conf);
+        return `[QOL-${Q.VERSION.replace(/\./g, "-")}]:${Q.persistence.toBase64Url(payload)}`;
     };
 
     const formatExportSettingsDisplayString = (rawExport) => {
@@ -176,7 +162,6 @@
         if (tooltipText && Q.tooltip) {
             const showTooltip = () => {
                 Q.tooltip.hideTextTooltip?.();
-                Q.tooltip.cancelHide?.();
                 Q.tooltip.showRowTooltip?.(
                     button,
                     "",
@@ -186,7 +171,7 @@
                 );
             };
             const hideTooltip = () => {
-                Q.tooltip.hideTooltipDeferred?.(String(buttonId || "config_section_icon_btn") + "_mouseout");
+                Q.tooltip.hideTooltipDeferred?.(button);
             };
             button.SetPanelEvent("onmouseover", showTooltip);
             button.SetPanelEvent("onmouseout", hideTooltip);
@@ -265,9 +250,9 @@
                 globalThis.CreateRow(list, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
                 globalThis.CreateRow(list, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
                 globalThis.CreateRow(list, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
-                globalThis.CreateRow(list, "Show Testing Tools", "ENABLE_FORCE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Shown");
-                globalThis.CreateRow(list, "Hide Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Hidden");
+                globalThis.CreateRow(list, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
                 globalThis.CreateRow(list, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
+                globalThis.CreateRow(list, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
             }
             return;
         }
@@ -427,6 +412,7 @@
                                 const previousLanguage = typeof globalThis.GetSettingsLanguage === "function"
                                     ? globalThis.GetSettingsLanguage()
                                     : "english";
+                                Q.ui?.presets?.capturePreviousSnapshot?.(importResult.candidateConfig);
                                 const appliedDiag = Q.persistence.applyParsedConfigWithDiagnostics(
                                     importResult.parsedConfig,
                                     importResult.schemaVersion || globalThis.QOL_SCHEMA_SEMVER
@@ -440,6 +426,7 @@
                                 setLocalizedConfigFeedbackMessage("Import: refreshing UI...", "info", 0);
                                 if (isAlive(importHeader)) {
                                     importHeader.text = localize("Import Settings", true);
+                                    if (importHeader.style) importHeader.style.color = null;
                                 }
                                 applyBtn.RemoveClass("FailureState");
                                 applyBtn.AddClass("SuccessState");
@@ -525,9 +512,9 @@
             createRow(cardSystem, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
             createRow(cardSystem, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
             createRow(cardSystem, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
-            createRow(cardSystem, "Show Testing Tools", "ENABLE_FORCE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Shown");
-            createRow(cardSystem, "Hide Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, null, "Always Hidden");
+            createRow(cardSystem, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
             createRow(cardSystem, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
+            createRow(cardSystem, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
         }
     };
 

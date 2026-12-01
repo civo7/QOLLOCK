@@ -60,6 +60,16 @@ function createTestEnvironment() {
             },
             ui: {},
             persistence: {
+                preserveUiOnlySettings: target => {
+                    for (const key of ["DRAG_ENABLED", "AUTO_SAVE_CHANGES", "ENABLE_UPDATE_CHECKER"]) {
+                        if (Object.hasOwn(sandbox.globalThis.MOD_CONFIG, key)) target[key] = sandbox.globalThis.MOD_CONFIG[key];
+                    }
+                    return target;
+                },
+                buildImportCandidate: parsed => ({
+                    candidateConfig: { ...sandbox.globalThis.DEFAULT_CONFIG, ...parsed },
+                    diagnostics: { appliedKeys: Object.keys(parsed).length, clampedKeys: 0, unknownKeys: 0 },
+                }),
                 fromBase64Url: (str) => Buffer.from(str, "base64").toString("binary"),
                 deserializeSettings: () => ({
                     ENABLE_UNSPENT_SOULS: 0,

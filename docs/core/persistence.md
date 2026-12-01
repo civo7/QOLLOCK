@@ -11,6 +11,9 @@ written once. The new `QOL_USER_EDIT_REV` exceeds every selected host's revision
 and the optional floor. The return value retains `raw`, `revision` and attempted
 unique-host `count`, and adds `acceptedCount`, `complete` and per-host `failures`.
 These describe native panel publication, never a durable CEF save.
+After at least one host accepts the payload and revision, the publisher sends
+the HUD a `ClientUI_FireOutput` notification. The event carries a channel tag.
+The receiver reads the accepted values from the panel attributes.
 
 Each host's payload must succeed and match native readback before its revision
 is written. A rejected revision triggers best-effort restoration of the previous

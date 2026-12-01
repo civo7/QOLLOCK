@@ -61,7 +61,11 @@ function cef(env) {
         assert.ok(id);
         bridge._onHtmlTitle(panel, "QOL_RES:" + JSON.stringify({ id, ...response }));
     };
-    return { requests, respond };
+    const acknowledgeChunk = (request, sequence) => {
+        const [, part, total] = request.a;
+        respond(request, { ok: true, _seq: sequence, ...(part + 1 < total ? { savePartAck: part } : {}) });
+    };
+    return { requests, respond, acknowledgeChunk };
 }
 
 async function finishPersonalCapture(env, protocol, start) {
@@ -73,7 +77,7 @@ async function finishPersonalCapture(env, protocol, start) {
             if (request.f === "load") {
                 protocol.respond(request, { ok: true, data: null, _seq: ++sequence });
             } else if (request.f === "saveChunk") {
-                protocol.respond(request, { ok: true, savePartAck: request.a[1], _seq: ++sequence });
+                protocol.acknowledgeChunk(request, ++sequence);
             } else {
                 assert.equal(request.f, "save");
                 protocol.respond(request, { ok: true, _seq: ++sequence });
@@ -111,7 +115,7 @@ test("Apply stays open until every real CEF save chunk is acknowledged", async (
         assert.equal(request.f, "saveChunk");
         chunks.push(Buffer.from(request.a[3], "base64").toString("utf8"));
         assert.equal(env.global.QOL.ui.customize.isRunning(), true, "no premature saved message");
-        protocol.respond(request, { ok: true, savePartAck: request.a[1], _seq: ++sequence });
+        protocol.acknowledgeChunk(request, ++sequence);
     }
     assert.ok(chunks.length > 1);
     assert.equal(JSON.parse(chunks.join("")).data.SOULS_X_OFFSET, 125);
@@ -143,7 +147,7 @@ test("failed CEF save keeps applied settings and supports Retry save without rea
     let sequence = 0;
     for (let index = retryChunks; index < protocol.requests.length; index++) {
         const request = protocol.requests[index];
-        protocol.respond(request, { ok: true, savePartAck: request.a[1], _seq: ++sequence });
+        protocol.acknowledgeChunk(request, ++sequence);
     }
     await finishPersonalCapture(env, protocol, protocol.requests.length);
     assert.equal(env.global.QOL.ui.customize.isRunning(), false);
@@ -438,16 +442,24 @@ test("Apply accepts a valid pending entry without Enter and keeps invalid entrie
     acknowledgeSave(env);
     env.global.QOL.ui.customize.start();
     const input = env.em.FindChildTraverse("QOLCustomize_SOULS_X_OFFSET");
+    const error = input.GetParent().GetParent().FindChildrenWithClassTraverse("QOLCustomizeFieldError")[0];
+    assert.equal(error.visible, false);
+    assert.equal(input._fire("onmouseover"), false, "coordinate errors do not appear as hover tooltips");
     input.text = "not a number";
     activate(env, "QOLCustomizeApply");
     env.clock.advance(300);
     assert.equal(env.global.QOL.ui.customize.isRunning(), true);
     assert.equal(input.BHasClass("Invalid"), true);
+    assert.equal(error.visible, true);
+    assert.equal(error.text, "Enter a number.");
     assert.equal(env.global.MOD_CONFIG.SOULS_X_OFFSET, 0);
-    input.text = "135";
+    input.text = String(env.global.QOL.settingLimits.coordinate + 1);
+    input._fire("oninputsubmit");
+    assert.equal(error.text, "Use a number from -1048576 to 1048576.");
+    input.text = "2135";
     activate(env, "QOLCustomizeApply");
     env.clock.advance(500);
-    assert.equal(env.global.MOD_CONFIG.SOULS_X_OFFSET, 135);
+    assert.equal(env.global.MOD_CONFIG.SOULS_X_OFFSET, 2135);
     assert.equal(env.global.QOL.ui.customize.isRunning(), false);
     clean(env);
 });

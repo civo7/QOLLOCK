@@ -1,0 +1,1577 @@
+/* Settings arcade. */
+
+.ArcadeMinesweeperActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 2px;
+	margin-bottom: 10px;
+	overflow: noclip;
+}
+
+.ArcadeMinesweeperDifficultyRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-bottom: 4px;
+}
+
+.ArcadeMinesweeperDifficultyGroup
+{
+	flow-children: right;
+	vertical-align: center;
+	border-radius: 6px;
+}
+
+.ArcadeMinesweeperFooterRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 10px;
+}
+
+.ArcadeMinesweeperStat
+{
+	color: #cfc9bc;
+	font-size: 13px;
+	font-weight: bold;
+	vertical-align: center;
+	margin-right: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeMinesweeperActionBtn
+{
+	height: 28px;
+	min-width: 92px;
+	padding: 0px 10px;
+	margin-left: 6px;
+	vertical-align: center;
+	border-radius: 5px;
+}
+
+.ArcadeMinesweeperControlBtn
+{
+	height: 28px;
+	min-height: 28px;
+	border-radius: 6px;
+}
+
+.ArcadeMinesweeperActionBtn Label
+{
+	vertical-align: center;
+	horizontal-align: center;
+}
+
+.ArcadeMinesweeperDifficultyBtn
+{
+	margin-left: 2px;
+}
+
+.ArcadeMinesweeperStatusLabel
+{
+	width: 100%;
+	color: #9ea8ab;
+	font-size: 13px;
+	margin-bottom: 10px;
+	text-align: center;
+}
+
+.ArcadeMinesweeperBoard
+{
+	width: 620px;
+	height: 500px;
+	horizontal-align: center;
+	flow-children: down;
+	padding: 6px;
+	border-radius: 8px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 23, 24, 0.76) ), to( rgba(13, 15, 16, 0.66) ) );
+}
+
+.ArcadeMinesweeperRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+}
+
+.ArcadeMinesweeperCell
+{
+	width: 36px;
+	height: 36px;
+	margin: 2px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d3438 ), to( #21262a ) );
+	transition-property: brightness, transform, background-color, border;
+	transition-duration: 0.08s;
+}
+
+.ArcadeMinesweeperCell:hover
+{
+	brightness: 1.1;
+	transform: translateY(-1px);
+}
+
+.ArcadeMinesweeperCell.Revealed
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #1c211f ), to( #171b19 ) );
+	border: 1px solid rgba(102, 204, 153, 0.30);
+}
+
+.ArcadeMinesweeperCell.Flagged
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2d2622 ), to( #221b18 ) );
+	border: 1px solid rgba(255, 206, 120, 0.55);
+}
+
+.ArcadeMinesweeperCell.Mine
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #3b1f1f ), to( #251515 ) );
+	border: 1px solid rgba(255, 122, 122, 0.55);
+}
+
+.ArcadeMinesweeperCell.MineExploded
+{
+	brightness: 1.25;
+	box-shadow: fill rgba(255, 122, 122, 0.40) 0px 0px 10px 0px;
+}
+
+.ArcadeMinesweeperCellLabel
+{
+	width: 100%;
+	text-align: center;
+	vertical-align: center;
+	horizontal-align: center;
+	color: #d8e4de;
+	font-size: 16px;
+	font-weight: bold;
+	text-shadow: 0px 0px 5px rgba(0, 0, 0, 0.6);
+	background-image: none;
+	background-repeat: no-repeat;
+	background-position: 50% 50%;
+	background-size: 74% 74%;
+}
+
+.ArcadeMinesweeperCell.Mine .ArcadeMinesweeperCellLabel,
+.ArcadeMinesweeperCell.MineExploded .ArcadeMinesweeperCellLabel
+{
+	background-image: url("s2r://panorama/images/qollock/bebop_sm_psd_png.vtex");
+	color: transparent;
+	text-shadow: none;
+}
+
+.ArcadeFlappyTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 8px;
+}
+
+.ArcadeFlappyHudRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 0px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.92) ), to( rgba(17, 17, 17, 0.92) ) );
+}
+
+.ArcadeFlappyStat
+{
+	color: #a6b1b4;
+	font-size: 13px;
+	font-weight: bold;
+	margin-left: 8px;
+	margin-right: 8px;
+	text-shadow: none;
+}
+
+.ArcadeFlappyActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 8px;
+}
+
+.ArcadeFlappyControlBtn
+{
+	height: 28px;
+	min-height: 28px;
+	border-radius: 6px;
+}
+
+.ArcadeFlappyStatusLabel
+{
+	width: fit-children;
+	max-width: 90%;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 10px;
+	padding: 4px 10px;
+	border-radius: 5px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.94) ), to( rgba(17, 17, 17, 0.94) ) );
+	color: #cde5db;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeFlappyGameArea
+{
+	width: 680px;
+	height: 500px;
+	horizontal-align: center;
+	border-radius: 8px;
+	border: 0px solid transparent;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	overflow: clip clip;
+}
+
+.ArcadeFlappyPipeLayer
+{
+	width: 100%;
+	height: 100%;
+}
+
+.ArcadeFlappyPipe
+{
+	height: 100%;
+	flow-children: none;
+}
+
+.ArcadeFlappyPipePart
+{
+	horizontal-align: left;
+	background-color: #1f1d1b;
+	background-image: url("s2r://panorama/images/qollock/priest_sm_psd_png.vtex");
+	background-repeat: repeat;
+	background-position: 50% 0%;
+	background-size: 100% 64px;
+	border: 1px solid rgba(15, 30, 24, 0.6);
+}
+
+.ArcadeFlappyBird
+{
+	width: 44px;
+	height: 44px;
+	ignore-parent-flow: true;
+	horizontal-align: left;
+	vertical-align: top;
+	wash-color: #ffffff;
+}
+
+.ArcadeAimTrainerTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 8px;
+}
+
+.ArcadeAimTrainerHudRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 0px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: none;
+	border: 0px solid transparent;
+}
+
+.ArcadeAimTrainerStat
+{
+	color: #a6b1b4;
+	font-size: 13px;
+	font-weight: bold;
+	margin-left: 8px;
+	margin-right: 8px;
+	text-shadow: none;
+}
+
+.ArcadeAimTrainerStatHits
+{
+	color: #66cc99;
+}
+
+.ArcadeAimTrainerStatMisses
+{
+	color: #e06a6a;
+}
+
+.ArcadeAimTrainerStatAccuracy
+{
+	color: #7ca6ff;
+}
+
+.ArcadeAimTrainerActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-bottom: 8px;
+	padding: 0px;
+	overflow: noclip;
+}
+
+.ArcadeAimTrainerDifficultyRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-bottom: 8px;
+}
+
+.ArcadeAimTrainerDifficultyBtn
+{
+	min-width: 82px;
+}
+
+.ArcadeAimTrainerDifficultyBtn.Active
+{
+	border: 0px solid transparent;
+	background-color: gradient( radial, 50% 50%, 0% 0%, 80% 80%, from( #66cc99 ), to( #337755 ) );
+	box-shadow: fill rgba(102, 204, 153, 0.26) 0px 0px 9px 0px;
+}
+
+#ArcadeMinesweeperNewGameBtn,
+#ArcadeAimTrainerNewRunBtn
+{
+	margin-right: 8px;
+}
+
+.ArcadeAimTrainerDifficultyGroup
+{
+	flow-children: right;
+	vertical-align: center;
+	border-radius: 6px;
+}
+
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn
+{
+	margin-left: 2px;
+}
+
+.ArcadeAimTrainerStatusLabel
+{
+	width: fit-children;
+	max-width: 90%;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 10px;
+	padding: 4px 10px;
+	border-radius: 5px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.94) ), to( rgba(17, 17, 17, 0.94) ) );
+	color: #cde5db;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeAimTrainerArea
+{
+	width: 680px;
+	height: 500px;
+	horizontal-align: center;
+	border-radius: 8px;
+	border: 0px solid transparent;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	overflow: clip clip;
+}
+
+.ArcadeAimTrainerTarget
+{
+	ignore-parent-flow: true;
+	horizontal-align: left;
+	vertical-align: top;
+	width: 72px;
+	height: 72px;
+	border-radius: 999px;
+	border: 2px solid rgba(214, 237, 226, 0.86);
+	background-color: none;
+	box-shadow: fill rgba(102, 204, 153, 0.36) 0px 0px 10px 0px;
+	overflow: clip clip;
+	visibility: collapse;
+}
+
+.ArcadeAimTrainerTargetImage
+{
+	width: 100%;
+	height: 100%;
+	horizontal-align: center;
+	vertical-align: center;
+	border-radius: 999px;
+	overflow: clip clip;
+}
+
+.ArcadeAimTrainerTargetInner
+{
+	width: 34%;
+	height: 34%;
+	horizontal-align: center;
+	vertical-align: center;
+	border-radius: 999px;
+	background-color: rgba(245, 244, 234, 0.9);
+}
+
+.ArcadeAimTrainerHint
+{
+	ignore-parent-flow: true;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 8px;
+	color: #d6e8e2aa;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(0, 0, 0, 0.6);
+}
+
+.ArcadeWhackRemTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 8px;
+}
+
+.ArcadeWhackRemActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-bottom: 8px;
+}
+
+.ArcadeAimTrainerControlBtn,
+.ArcadeWhackRemControlBtn
+{
+	height: 28px;
+	min-height: 28px;
+	border-radius: 6px;
+}
+
+#ArcadeWhackRemNewRunBtn
+{
+	margin-left: 0px;
+	margin-right: 10px;
+}
+
+.ArcadeWhackRemArea
+{
+	width: 680px;
+	height: 500px;
+	horizontal-align: center;
+	border-radius: 8px;
+	border: 0px solid transparent;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	overflow: clip clip;
+}
+
+.ArcadeWhackRemHoleLayer
+{
+	width: 100%;
+	height: 100%;
+}
+
+.ArcadeWhackRemHole
+{
+	ignore-parent-flow: true;
+	horizontal-align: left;
+	vertical-align: top;
+	border-radius: 999px;
+	border: 1px solid rgba(34, 34, 32, 0.85);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(17, 17, 17, 0.95) ), to( rgba(10, 10, 10, 0.95) ) );
+	box-shadow: inset rgba(0, 0, 0, 0.55) 0px 2px 8px 0px;
+}
+
+.ArcadeWhackRemTarget
+{
+	ignore-parent-flow: true;
+	horizontal-align: left;
+	vertical-align: top;
+	width: 84px;
+	height: 84px;
+	border-radius: 999px;
+	border: 2px solid rgba(214, 237, 226, 0.86);
+	background-color: none;
+	box-shadow: fill rgba(102, 204, 153, 0.34) 0px 0px 10px 0px;
+	overflow: clip clip;
+	visibility: collapse;
+}
+
+.ArcadeWhackRemTargetImage
+{
+	width: 100%;
+	height: 100%;
+	border-radius: 999px;
+	horizontal-align: center;
+	vertical-align: center;
+	overflow: clip clip;
+}
+
+.ArcadeWhackRemTarget.HitFlashSuccess
+{
+	background-color: rgba(102, 204, 153, 0.86);
+	border: 2px solid rgba(184, 255, 219, 0.95);
+	box-shadow: fill rgba(102, 204, 153, 0.72) 0px 0px 14px 0px;
+}
+
+.ArcadeWhackRemTarget.HitFlashSuccess .ArcadeWhackRemTargetImage
+{
+	wash-color: #7ff2b6;
+	brightness: 1.15;
+}
+
+.ArcadeWhackRemTarget.HitFlashFail
+{
+	background-color: rgba(230, 88, 88, 0.86);
+	border: 2px solid rgba(255, 186, 186, 0.95);
+	box-shadow: fill rgba(230, 88, 88, 0.7) 0px 0px 14px 0px;
+}
+
+.ArcadeWhackRemTarget.HitFlashFail .ArcadeWhackRemTargetImage
+{
+	wash-color: #ff9a9a;
+	brightness: 1.1;
+}
+
+.ArcadeWhackRemStatusLabel
+{
+	width: fit-children;
+	max-width: 90%;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 10px;
+	padding: 4px 10px;
+	border-radius: 5px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.94) ), to( rgba(17, 17, 17, 0.94) ) );
+	color: #cde5db;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeWhackRemHudRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 0px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: none;
+	border: 0px solid transparent;
+}
+
+.ArcadeWhackRemStat
+{
+	color: #a6b1b4;
+	font-size: 13px;
+	font-weight: bold;
+	margin-left: 8px;
+	margin-right: 8px;
+	text-shadow: none;
+}
+
+.ArcadeWhackRemStatHits
+{
+	color: #66cc99;
+}
+
+.ArcadeWhackRemStatMisses
+{
+	color: #e06a6a;
+}
+
+.ArcadeWhackRemStatAccuracy
+{
+	color: #7ca6ff;
+}
+
+.ArcadeWhackRemStatStreak
+{
+	color: #d4dcdf;
+}
+
+.ArcadeBlackjackTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 8px;
+}
+
+.ArcadeBlackjackHeroIcon
+{
+	width: 76px;
+	height: 76px;
+	horizontal-align: center;
+	margin-bottom: 10px;
+	border-radius: 999px;
+	border: 2px solid rgba(214, 237, 226, 0.86);
+	background-color: none;
+	box-shadow: fill rgba(102, 204, 153, 0.36) 0px 0px 10px 0px;
+	overflow: clip clip;
+}
+
+.ArcadeBlackjackHudRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 8px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.92) ), to( rgba(17, 17, 17, 0.92) ) );
+}
+
+.ArcadeBlackjackStat
+{
+	color: #a6b1b4;
+	font-size: 13px;
+	font-weight: bold;
+	margin-left: 8px;
+	margin-right: 8px;
+	text-shadow: none;
+}
+
+.ArcadeBlackjackStatGreen
+{
+	color: #66cc99;
+}
+
+.ArcadeBlackjackStatBlue
+{
+	color: #7ca6ff;
+}
+
+.ArcadeBlackjackActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 6px;
+	margin-bottom: 0px;
+	overflow: noclip;
+}
+
+.ArcadeBlackjackActionRowSecondary
+{
+	margin-top: 14px;
+}
+
+.ArcadeBlackjackControlBtn
+{
+	height: 28px;
+	min-height: 28px;
+	border-radius: 6px;
+	margin-right: 6px;
+}
+
+#ArcadeBlackjackStandBtn
+{
+	margin-right: 0px;
+}
+
+#ArcadeBlackjackStandBtn Label
+{
+	color: #d6dbde;
+	text-shadow: none;
+}
+
+#ArcadeBlackjackNewHandBtn Label,
+#ArcadeBlackjackHitBtn Label
+{
+	horizontal-align: center;
+}
+
+.ArcadeBlackjackArea
+{
+	width: 680px;
+	height: 500px;
+	horizontal-align: center;
+	border-radius: 8px;
+	border: 0px solid transparent;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	padding: 14px 14px 12px 14px;
+	flow-children: none;
+}
+
+.ArcadeBlackjackContent
+{
+	width: 100%;
+	flow-children: down;
+	horizontal-align: center;
+	vertical-align: center;
+}
+
+.ArcadeBlackjackHandRow
+{
+	width: 94%;
+	max-width: 640px;
+	horizontal-align: center;
+	height: fit-children;
+	border-radius: 7px;
+	border: 0px solid transparent;
+	padding: 10px 12px;
+	flow-children: down;
+	background-color: none;
+	margin-bottom: 10px;
+}
+
+.ArcadeBlackjackHandRow.ResultWin
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 39, 30, 0.92) ), to( rgba(13, 24, 19, 0.92) ) );
+	box-shadow: fill rgba(95, 230, 162, 0.16) 0px 0px 12px 0px;
+}
+
+.ArcadeBlackjackHandRow.ResultLoss
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(55, 24, 24, 0.92) ), to( rgba(31, 16, 16, 0.92) ) );
+	box-shadow: fill rgba(225, 110, 110, 0.16) 0px 0px 12px 0px;
+}
+
+#ArcadeBlackjackPlayerRow
+{
+	margin-bottom: 8px;
+}
+
+.ArcadeBlackjackHandTitle
+{
+	width: 100%;
+	text-align: center;
+	horizontal-align: center;
+	color: #cde5db;
+	font-size: 16px;
+	font-weight: bold;
+	text-shadow: none;
+	margin-bottom: 6px;
+}
+
+.ArcadeBlackjackHandCards
+{
+	width: fit-children;
+	max-width: 100%;
+	flow-children: right;
+	horizontal-align: center;
+	vertical-align: top;
+	min-height: 98px;
+	margin-bottom: 8px;
+}
+
+.ArcadeBlackjackHandTotal
+{
+	width: 100%;
+	text-align: center;
+	horizontal-align: center;
+	color: #cde5db;
+	font-size: 13px;
+	font-weight: bold;
+	text-shadow: none;
+}
+
+.ArcadeBlackjackStatusLabel
+{
+	width: fit-children;
+	max-width: 90%;
+	horizontal-align: center;
+	margin-top: 10px;
+	padding: 4px 10px;
+	border-radius: 5px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.94) ), to( rgba(17, 17, 17, 0.94) ) );
+	color: #cde5db;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeBlackjackStatusLabel.ResultWin
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(20, 52, 38, 0.97) ), to( rgba(12, 28, 20, 0.97) ) );
+	border: 1px solid rgba(95, 230, 162, 0.58);
+	color: #d8ffe9;
+	text-shadow: 0px 0px 8px rgba(95, 230, 162, 0.34);
+	box-shadow: fill rgba(95, 230, 162, 0.16) 0px 0px 12px 0px;
+}
+
+.ArcadeBlackjackStatusLabel.ResultLoss
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(63, 24, 24, 0.97) ), to( rgba(34, 16, 16, 0.97) ) );
+	border: 1px solid rgba(225, 110, 110, 0.56);
+	color: #ffd8d8;
+	text-shadow: 0px 0px 8px rgba(225, 110, 110, 0.30);
+	box-shadow: fill rgba(225, 110, 110, 0.16) 0px 0px 12px 0px;
+}
+
+.ArcadeBlackjackStatusLabel.ResultPush
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(35, 40, 47, 0.97) ), to( rgba(22, 26, 30, 0.97) ) );
+	border: 1px solid rgba(167, 181, 192, 0.44);
+	color: #e4ebef;
+	text-shadow: 0px 0px 6px rgba(167, 181, 192, 0.22);
+}
+
+.ArcadeBlackjackCardsEmpty
+{
+	color: #9e978c;
+	font-size: 16px;
+	font-weight: bold;
+	text-shadow: none;
+	vertical-align: center;
+}
+
+.ArcadeBlackjackCard
+{
+	width: 68px;
+	height: 92px;
+	border-radius: 8px;
+	margin-right: 6px;
+	border: 1px solid rgba(157, 172, 178, 0.48);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #2a3238 ), to( #1c2227 ) );
+	box-shadow: fill rgba(0, 0, 0, 0.48) 0px 1px 4px 0px;
+}
+
+.ArcadeBlackjackCard.SuitSpade,
+.ArcadeBlackjackCard.SuitClub
+{
+	color: #edf3f7;
+}
+
+.ArcadeBlackjackCard.SuitHeart,
+.ArcadeBlackjackCard.SuitDiamond
+{
+	color: #ff8d9b;
+}
+
+.ArcadeBlackjackCard.Hidden
+{
+	border: 1px solid rgba(102, 204, 153, 0.42);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #244437 ), to( #1a2d25 ) );
+}
+
+.ArcadeBlackjackCardBack
+{
+	width: 100%;
+	height: 100%;
+	text-align: center;
+	vertical-align: center;
+	horizontal-align: center;
+	font-size: 26px;
+	font-weight: bold;
+	color: #d7ffea;
+	text-shadow: 0px 0px 7px rgba(102, 204, 153, 0.44);
+}
+
+.ArcadeBlackjackCardCorner
+{
+	ignore-parent-flow: true;
+	font-size: 26px;
+	font-weight: bold;
+	text-shadow: none;
+}
+
+.ArcadeBlackjackCardCorner.TopLeft
+{
+	horizontal-align: left;
+	vertical-align: top;
+	margin-top: 2px;
+	margin-left: 4px;
+}
+
+.ArcadeBlackjackCardCorner.BottomRight
+{
+	horizontal-align: right;
+	vertical-align: bottom;
+	margin-right: 4px;
+	margin-bottom: 2px;
+}
+
+.ArcadeBlackjackCardCenter
+{
+	width: 100%;
+	text-align: center;
+	horizontal-align: center;
+	vertical-align: center;
+	font-size: 30px;
+	font-weight: bold;
+	text-shadow: none;
+}
+
+.ArcadeTrainTrackingTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 8px;
+}
+
+.ArcadeTrainTrackingHudRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-top: 8px;
+	margin-bottom: 0px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: none;
+	border: 0px solid transparent;
+}
+
+.ArcadeTrainTrackingStat
+{
+	color: #a6b1b4;
+	font-size: 13px;
+	font-weight: bold;
+	margin-left: 8px;
+	margin-right: 8px;
+	text-shadow: none;
+}
+
+.ArcadeTrainTrackingStatHits
+{
+	color: #66cc99;
+}
+
+.ArcadeTrainTrackingStatMisses
+{
+	color: #e06a6a;
+}
+
+.ArcadeTrainTrackingStatAccuracy
+{
+	color: #7ca6ff;
+}
+
+.ArcadeTrainTrackingStatStreak
+{
+	color: #d4dcdf;
+}
+
+.ArcadeTrainTrackingActionRow
+{
+	width: fit-children;
+	horizontal-align: center;
+	flow-children: right;
+	margin-bottom: 8px;
+	overflow: noclip;
+}
+
+.ArcadeTrainTrackingControlBtn
+{
+	height: 28px;
+	border-radius: 6px;
+}
+
+#ArcadeTrainTrackingNewRunBtn
+{
+	margin-right: 8px;
+}
+
+.ArcadeTrainTrackingDifficultyGroup
+{
+	vertical-align: center;
+	border-radius: 6px;
+}
+
+.ArcadeTrainTrackingDifficultyBtn
+{
+	margin-left: 2px;
+}
+
+.ArcadeTrainTrackingStatusLabel
+{
+	width: fit-children;
+	max-width: 90%;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 10px;
+	padding: 4px 10px;
+	border-radius: 5px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(23, 23, 23, 0.94) ), to( rgba(17, 17, 17, 0.94) ) );
+	color: #cde5db;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(102, 204, 153, 0.2);
+}
+
+.ArcadeTrainTrackingArea
+{
+	width: 680px;
+	height: 500px;
+	horizontal-align: center;
+	border-radius: 8px;
+	border: 0px solid transparent;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #171717 ), to( #111111 ) );
+	overflow: clip clip;
+}
+
+.ArcadeTrainTrackingTarget
+{
+	ignore-parent-flow: true;
+	horizontal-align: left;
+	vertical-align: top;
+	width: 84px;
+	height: 84px;
+	border-radius: 999px;
+	border: 2px solid rgba(214, 237, 226, 0.86);
+	background-color: none;
+	box-shadow: fill rgba(102, 204, 153, 0.34) 0px 0px 10px 0px;
+	overflow: clip clip;
+	transition-property: background-color, border, box-shadow;
+	transition-duration: 0.1s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeTrainTrackingTargetImage
+{
+	width: 100%;
+	height: 100%;
+	border-radius: 999px;
+	horizontal-align: center;
+	vertical-align: center;
+	overflow: clip clip;
+	transition-property: wash-color, brightness;
+	transition-duration: 0.1s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeTrainTrackingTarget.HitFlashSuccess
+{
+	background-color: rgba(102, 204, 153, 0.86);
+	border: 2px solid rgba(184, 255, 219, 0.95);
+	box-shadow: fill rgba(102, 204, 153, 0.72) 0px 0px 14px 0px;
+}
+
+.ArcadeTrainTrackingTarget.HitFlashSuccess .ArcadeTrainTrackingTargetImage
+{
+	wash-color: #7ff2b6;
+	brightness: 1.15;
+}
+
+.ArcadeTrainTrackingTarget.HitFlashFail
+{
+	background-color: rgba(230, 88, 88, 0.86);
+	border: 2px solid rgba(255, 186, 186, 0.95);
+	box-shadow: fill rgba(230, 88, 88, 0.7) 0px 0px 14px 0px;
+}
+
+.ArcadeTrainTrackingTarget.HitFlashFail .ArcadeTrainTrackingTargetImage
+{
+	wash-color: #ff9a9a;
+	brightness: 1.1;
+}
+
+.ArcadeTrainBody
+{
+	ignore-parent-flow: true;
+	width: 78px;
+	height: 24px;
+	margin-top: 10px;
+	margin-left: 10px;
+	border-radius: 4px;
+	border: 1px solid rgba(20, 28, 36, 0.8);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5cb0ff ), to( #3472a6 ) );
+}
+
+.ArcadeTrainCabin
+{
+	ignore-parent-flow: true;
+	width: 22px;
+	height: 16px;
+	margin-top: 6px;
+	margin-left: 64px;
+	border-radius: 3px;
+	border: 1px solid rgba(20, 28, 36, 0.8);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #9ed1ff ), to( #6292bf ) );
+}
+
+.ArcadeTrainWheelRow
+{
+	ignore-parent-flow: true;
+	flow-children: right;
+	margin-top: 33px;
+	margin-left: 16px;
+}
+
+.ArcadeTrainWheel
+{
+	width: 12px;
+	height: 12px;
+	margin-right: 35px;
+	border-radius: 999px;
+	background-color: #12161a;
+	border: 1px solid rgba(210, 220, 230, 0.75);
+}
+
+.ArcadeTrainTrackingHint
+{
+	ignore-parent-flow: true;
+	horizontal-align: center;
+	vertical-align: bottom;
+	margin-bottom: 8px;
+	color: #d6e8e2aa;
+	font-size: 12px;
+	text-shadow: 0px 0px 4px rgba(0, 0, 0, 0.6);
+}
+
+.ArcadeMinesweeperTitle
+{
+	horizontal-align: center;
+	text-align: center;
+	margin-bottom: 10px;
+}
+
+.ArcadeMinesweeperActionBtn
+{
+	background-color: #1f1d1b;
+	border: 0px solid transparent;
+	box-shadow: none;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeMinesweeperControlBtn,
+.ArcadeFlappyControlBtn,
+.ArcadeAimTrainerControlBtn,
+.ArcadeWhackRemControlBtn
+{
+	max-height: 28px;
+	background-color: #1f1d1b;
+	border: 0px solid transparent;
+	box-shadow: none;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeBlackjackControlBtn
+{
+	max-height: 28px;
+	min-width: 108px;
+	background-color: #1f1d1b;
+	border: 0px solid transparent;
+	box-shadow: none;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeTrainTrackingControlBtn
+{
+	min-height: 28px;
+	max-height: 28px;
+	background-color: #1f1d1b;
+	border: 0px solid transparent;
+	box-shadow: none;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeMinesweeperDifficultyBtn,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn,
+.ArcadeTrainTrackingDifficultyBtn,
+#ArcadeBlackjackStandBtn
+{
+	background-color: #1f1d1b;
+	border: 0px solid transparent;
+	box-shadow: none;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	transition-timing-function: ease-in-out;
+}
+
+.ArcadeMinesweeperActionBtn Label
+{
+	text-align: center;
+	color: #9c968c;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+.ArcadeMinesweeperControlBtn Label,
+.ArcadeFlappyControlBtn Label,
+.ArcadeAimTrainerControlBtn Label,
+.ArcadeWhackRemControlBtn Label,
+.ArcadeBlackjackControlBtn Label,
+.ArcadeTrainTrackingControlBtn Label,
+.ArcadeMinesweeperDifficultyBtn Label,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn Label,
+.ArcadeTrainTrackingDifficultyBtn Label
+{
+	color: #9c968c;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+.ArcadeMinesweeperActionBtn:hover
+{
+	transform: translateY(-1px);
+	brightness: 1.05;
+	background-color: #262320;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+.ArcadeMinesweeperControlBtn:hover,
+.ArcadeFlappyControlBtn:hover,
+.ArcadeAimTrainerControlBtn:hover,
+.ArcadeWhackRemControlBtn:hover,
+.ArcadeBlackjackControlBtn:hover,
+.ArcadeTrainTrackingControlBtn:hover,
+.ArcadeMinesweeperDifficultyBtn:hover,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn:hover,
+.ArcadeTrainTrackingDifficultyBtn:hover,
+#ArcadeBlackjackStandBtn:hover
+{
+	brightness: 1.05;
+	background-color: #262320;
+	border: 0px solid transparent;
+	box-shadow: none;
+}
+
+.ArcadeMinesweeperActionBtn:hover Label,
+.ArcadeMinesweeperControlBtn:hover Label,
+.ArcadeFlappyControlBtn:hover Label,
+.ArcadeAimTrainerControlBtn:hover Label,
+.ArcadeWhackRemControlBtn:hover Label,
+.ArcadeBlackjackControlBtn:hover Label,
+.ArcadeTrainTrackingControlBtn:hover Label,
+.ArcadeMinesweeperDifficultyBtn:hover Label,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn:hover Label,
+.ArcadeTrainTrackingDifficultyBtn:hover Label,
+#ArcadeBlackjackStandBtn:hover Label
+{
+	color: #bcb6a6;
+}
+
+#ArcadeMinesweeperNewGameBtn,
+#ArcadeAimTrainerNewRunBtn,
+#ArcadeWhackRemNewRunBtn,
+#ArcadeBlackjackNewHandBtn,
+#ArcadeBlackjackHitBtn
+{
+	min-width: 94px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 0px 8px;
+	border: 1px solid #66cc99;
+	border-radius: 6px;
+	brightness: 1.15;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.16s;
+	transition-timing-function: ease-in-out;
+}
+
+#ArcadeTrainTrackingNewRunBtn
+{
+	min-width: 94px;
+	min-height: 24px;
+	max-height: 24px;
+	padding: 0px 8px;
+	border: 1px solid #66cc99;
+	border-radius: 6px;
+	brightness: 1.15;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+#ArcadeMinesweeperNewGameBtn Label,
+#ArcadeAimTrainerNewRunBtn Label,
+#ArcadeWhackRemNewRunBtn Label
+{
+	color: #0f1512;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+#ArcadeBlackjackNewHandBtn Label,
+#ArcadeBlackjackHitBtn Label
+{
+	text-align: center;
+	color: #0f1512;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+#ArcadeTrainTrackingNewRunBtn Label
+{
+	color: #0f1512;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+}
+
+#ArcadeMinesweeperNewGameBtn:hover,
+#ArcadeAimTrainerNewRunBtn:hover,
+#ArcadeWhackRemNewRunBtn:hover,
+#ArcadeBlackjackNewHandBtn:hover,
+#ArcadeBlackjackHitBtn:hover,
+#ArcadeTrainTrackingNewRunBtn:hover
+{
+	brightness: 1.05;
+	border: 1px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 40, 34, 0.98) ), to( rgba(18, 25, 20, 0.98) ) );
+	box-shadow: fill rgba(102, 204, 153, 0.18) 0px 0px 9px 0px;
+}
+
+#ArcadeMinesweeperNewGameBtn:hover Label,
+#ArcadeAimTrainerNewRunBtn:hover Label,
+#ArcadeWhackRemNewRunBtn:hover Label,
+#ArcadeBlackjackNewHandBtn:hover Label,
+#ArcadeBlackjackHitBtn:hover Label,
+#ArcadeTrainTrackingNewRunBtn:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 7px rgba(95, 230, 162, 0.36);
+}
+
+.ArcadeMinesweeperDifficultyBtn.Active,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn.Active,
+.ArcadeTrainTrackingDifficultyBtn.Active
+{
+	border: 1px solid #66cc99;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+	brightness: 1.15;
+	animation-duration: 3.0s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	box-shadow: fill rgba(0, 0, 0, 0.24) 0px 1px 2px 0px;
+}
+
+.ArcadeMinesweeperDifficultyBtn.Active Label,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn.Active Label,
+.ArcadeTrainTrackingDifficultyBtn.Active Label
+{
+	color: #0f1512;
+	text-shadow: none;
+}
+
+.ArcadeMinesweeperDifficultyGroup,
+.ArcadeAimTrainerDifficultyGroup,
+.ArcadeTrainTrackingDifficultyGroup
+{
+	padding: 0px;
+	background-color: none;
+	box-shadow: none;
+}
+
+.ArcadeMinesweeperDifficultyBtn,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn,
+.ArcadeTrainTrackingDifficultyBtn
+{
+	padding: 2px 8px;
+	border-radius: 4px;
+	min-width: 92px;
+	height: 26px;
+	min-height: 26px;
+	max-height: 26px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+}
+
+.ArcadeMinesweeperDifficultyBtn:first-child,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn:first-child,
+.ArcadeTrainTrackingDifficultyBtn:first-child
+{
+	margin-left: 0px;
+}
+
+.ArcadeMinesweeperDifficultyBtn.Active:hover,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn.Active:hover,
+.ArcadeTrainTrackingDifficultyBtn.Active:hover
+{
+	brightness: 1.12;
+	border: 1px solid #66cc99;
+	box-shadow: fill rgba(102, 204, 153, 0.28) 0px 0px 10px 0px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #5FE6A2 ), to( #A3FFB7 ) );
+}
+
+.ArcadeMinesweeperDifficultyBtn.Active:hover Label,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn.Active:hover Label,
+.ArcadeTrainTrackingDifficultyBtn.Active:hover Label
+{
+	color: #ffffff;
+	text-shadow: 0px 0px 10px rgba(102, 204, 153, 0.55);
+}
+
+.ArcadeMinesweeperActionBtn:active,
+.ArcadeMinesweeperControlBtn:active,
+.ArcadeFlappyControlBtn:active,
+.ArcadeAimTrainerControlBtn:active,
+.ArcadeWhackRemControlBtn:active,
+.ArcadeBlackjackControlBtn:active,
+.ArcadeTrainTrackingControlBtn:active,
+.ArcadeMinesweeperDifficultyBtn:active,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn:active,
+.ArcadeTrainTrackingDifficultyBtn:active,
+#ArcadeBlackjackStandBtn:active,
+#ArcadeMinesweeperNewGameBtn:active,
+#ArcadeAimTrainerNewRunBtn:active,
+#ArcadeWhackRemNewRunBtn:active,
+#ArcadeBlackjackNewHandBtn:active,
+#ArcadeBlackjackHitBtn:active,
+#ArcadeTrainTrackingNewRunBtn:active
+{
+	transform: translateY(1px);
+}
+
+.ArcadeMinesweeperDifficultyGroup,
+.ArcadeAimTrainerDifficultyGroup
+{
+	overflow: noclip;
+	border: 0px solid transparent;
+}
+
+.ArcadeTrainTrackingDifficultyGroup
+{
+	flow-children: right;
+	overflow: noclip;
+	border: 0px solid transparent;
+}
+
+.ArcadeMinesweeperBoard,
+.ArcadeFlappyHudRow,
+.ArcadeBlackjackHudRow
+{
+	border: 0px solid transparent;
+}
+
+.ArcadeBlackjackStatusLabel
+{
+	text-align: center;
+	border: 0px solid transparent;
+}
+
+.ArcadeAimTrainerStatusLabel,
+.ArcadeWhackRemStatusLabel,
+.ArcadeTrainTrackingStatusLabel,
+.ArcadeFlappyStatusLabel
+{
+	ignore-parent-flow: true;
+	text-align: center;
+	border: 0px solid transparent;
+}
+
+.TabItem_Arcade .TabIcon_Arcade
+{
+	width: 13px;
+	height: 13px;
+}
+
+#ArcadeMinesweeperNewGameBtn,
+#ArcadeAimTrainerNewRunBtn,
+#ArcadeWhackRemNewRunBtn,
+#ArcadeBlackjackNewHandBtn,
+#ArcadeBlackjackHitBtn
+{
+	max-width: 94px;
+	animation-name: none;
+}
+
+#ArcadeTrainTrackingNewRunBtn
+{
+	max-width: 94px;
+	transition-property: background-color, border, transform, brightness, box-shadow;
+	transition-duration: 0.16s;
+	transition-timing-function: ease-in-out;
+	animation-name: none;
+}
+
+.ArcadeMinesweeperDifficultyBtn.Active,
+.ArcadeAimTrainerDifficultyGroup .ArcadeAimTrainerDifficultyBtn.Active,
+.ArcadeTrainTrackingDifficultyBtn.Active
+{
+	animation-name: none;
+}
+
+#SettingsWindow .ArcadeMinesweeperActionBtn,
+#SettingsWindow .ArcadeMinesweeperControlBtn,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn,
+#SettingsWindow .ArcadeFlappyControlBtn,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn,
+#SettingsWindow .ArcadeAimTrainerControlBtn,
+#SettingsWindow .ArcadeWhackRemControlBtn,
+#SettingsWindow .ArcadeBlackjackControlBtn,
+#SettingsWindow .ArcadeTrainTrackingControlBtn,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.012) 0px 1px 0px 0px;
+	brightness: 1.0;
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+}
+
+#SettingsWindow .ArcadeMinesweeperActionBtn:hover,
+#SettingsWindow .ArcadeMinesweeperControlBtn:hover,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn:hover,
+#SettingsWindow .ArcadeFlappyControlBtn:hover,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn:hover,
+#SettingsWindow .ArcadeAimTrainerControlBtn:hover,
+#SettingsWindow .ArcadeWhackRemControlBtn:hover,
+#SettingsWindow .ArcadeBlackjackControlBtn:hover,
+#SettingsWindow .ArcadeTrainTrackingControlBtn:hover,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.18) 0px 1px 3px 0px, inset rgba(106, 231, 154, 0.05) 0px 0px 0px 1px;
+	brightness: 1.03;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn.Active,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn.Active,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn.Active
+{
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 31, 29, 0.94) ), to( rgba(14, 18, 16, 0.88) ) );
+	box-shadow: inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(0, 0, 0, 0.14) 0px 1px 4px 0px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .ArcadeMinesweeperActionBtn:active,
+#SettingsWindow .ArcadeMinesweeperControlBtn:active,
+#SettingsWindow .ArcadeMinesweeperDifficultyBtn:active,
+#SettingsWindow .ArcadeFlappyControlBtn:active,
+#SettingsWindow .ArcadeAimTrainerDifficultyBtn:active,
+#SettingsWindow .ArcadeAimTrainerControlBtn:active,
+#SettingsWindow .ArcadeWhackRemControlBtn:active,
+#SettingsWindow .ArcadeBlackjackControlBtn:active,
+#SettingsWindow .ArcadeTrainTrackingControlBtn:active,
+#SettingsWindow .ArcadeTrainTrackingDifficultyBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}

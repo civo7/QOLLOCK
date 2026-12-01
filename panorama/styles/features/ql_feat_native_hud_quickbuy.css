@@ -33,6 +33,8 @@
 	horizontal-align: left;
 	margin-left: 450px;
 	margin-bottom: 96px;
+	/* The 70px native item is centered inside the 90px HudMini. */
+	transform: translateX(10px);
 	visibility: collapse;
 }
 

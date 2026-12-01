@@ -51,6 +51,27 @@ test("preset Preview delivers full settings to the real HUD without canonical pu
     assert.deepEqual(e.clock.errors, []);
 });
 
+test("HUD restores canonical settings when the first draft expires during delivery", () => {
+    const e = setup();
+    const q = e.hud.sandbox.global.QOL, hud = e.hud.root;
+    const stamp = q.core.persistence.getConfigChangeStamp(q.core.persistence.getUIRoot());
+    hud.AddClass("QOLCustomizeActive");
+    q.presentation.preview.writePreset(hud, { SOULS_X_OFFSET: 125 }, "first", stamp);
+    const load = q.core.ConfigAdapter.loadFromFlat;
+    q.core.ConfigAdapter.loadFromFlat = (config, ...args) => {
+        load(config, ...args);
+        if (config.SOULS_X_OFFSET === 125) hud.SetAttributeString("QOL_CUSTOMIZE_LEASE", "0");
+    };
+
+    e.clock.advance(1);
+    assert.equal(offset(e), 125, "the ConfigStore received the draft before expiry was detected");
+    assert.equal(q.presentation.preview.ack(hud), "");
+    e.clock.advance(250);
+    assert.equal(offset(e), 0);
+    assert.equal(hud.BHasClass("QOLCustomizeLiveHud"), false);
+    assert.deepEqual(e.clock.errors, []);
+});
+
 test("HUD replacement retires a living old owner's lease and preview chrome", () => {
     const e = setup(), q = e.global.QOL;
     open(e);
@@ -83,17 +104,20 @@ test("competing visual tools cannot replace a preset lease; they work again afte
     assert.deepEqual(e.clock.errors, []);
 });
 
-test("personal preset Load exposes the same live preview without writing its saved snapshot", async () => {
+test("Restore previous exposes the same live preview without mutating backup storage", async () => {
     const e = setup(), g = e.global, q = g.QOL;
     const disk = new Map();
     q.core.storageBridge = {
         load: async key => disk.get(key) ?? null,
         save: async (key, value) => { disk.set(key, value); }
     };
-    await q.ui.presets.savePersonalPreset("My HUD", { ...g.MOD_CONFIG, SOULS_X_OFFSET: 180 });
+    g.MOD_CONFIG.SOULS_X_OFFSET = 180;
+    q.ui.presets.applyPresetByName("Default");
+    await require("node:timers/promises").setImmediate();
+    assert.equal(g.MOD_CONFIG.SOULS_X_OFFSET, 0);
     q.ui.presets.renderPresetsTab(e.list);
     await require("node:timers/promises").setImmediate();
-    e.list.FindChildrenWithClassTraverse("PersonalPresetLoad").at(-1).activate();
+    e.list.FindChildTraverse("PreviousPresetRestoreBtn").activate();
     e.clock.advance(20);
     const before = JSON.stringify([...disk]);
     click(e, "ConfigDiffPreviewBtn");

@@ -55,6 +55,22 @@ test("current settings fields have no mutable dependency on legacy tables", () =
     assert.equal(g.QOL.persistence.serializeSettings(g.MOD_CONFIG).charAt(0), "{");
 });
 
+test("shared imports ignore internal flags and preview the configuration that will be saved", () => {
+    const { global: g } = load();
+    const config = { ...g.MOD_CONFIG, ACTIVE_PRESET_NAME: "x".repeat(8192),
+        QOLLOCK_DEV_CORE_ROOT_TEST_MODE: 1, ENABLE_UNSPENT_SOULS: 1, TOP_BAR_SCALE: 1.17 };
+    const code = g.QOL.ui.configTab.getCurrentExportSettingsString(config);
+    const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code);
+    assert.equal(imported.ok, true);
+    assert.equal(imported.candidateConfig.ACTIVE_PRESET_NAME, "");
+    assert.equal(imported.candidateConfig.QOLLOCK_DEV_CORE_ROOT_TEST_MODE, 0);
+    assert.equal(imported.candidateConfig.ENABLE_UNSPENT_SOULS, undefined);
+    assert.equal(imported.candidateConfig.TOP_BAR_SCALE, 1.17);
+    g.QOL.persistence.applyParsedConfigWithDiagnostics(imported.parsedConfig, imported.schemaVersion);
+    g.SaveAndSync();
+    assert.deepEqual(g.MOD_CONFIG, imported.candidateConfig);
+});
+
 test("current sharing, migrations and import diagnostics do not read historical binary metadata", () => {
     const { global: g, hud } = load();
     for (const realm of [g, hud.sandbox.global]) {

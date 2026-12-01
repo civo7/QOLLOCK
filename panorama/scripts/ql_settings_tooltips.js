@@ -1,69 +1,35 @@
-// =============================================================================
-// QOLLOCK — panorama/scripts/ql_settings_tooltips.js
-// =============================================================================
-// Clean, robust ES6 rewrite of the settings floating tooltip subsystem.
-// OWNS: Floating tooltip panel, row hover show/hide, layout-safe positioning,
-//       perf impact calculation helpers, created-by/voice metadata helpers.
-// DOES NOT OWN: Tab layouts, declarative renderer, window shell, config persistence.
-// =============================================================================
-
+// Floating settings tooltips and the metadata used by settings controls.
 (() => {
     "use strict";
 
-    const Q = (typeof globalThis !== "undefined" && globalThis.QOL)
-        ? globalThis.QOL
-        : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
-
-    // -------------------------------------------------------------------------
-    // Constants
-    // -------------------------------------------------------------------------
+    const Q = globalThis.QOL;
+    const P = Q.core.panel;
+    const isAlive = QOL_UTILS.IsPanelValid;
+    const tree = P.createOwnedTree();
+    const ID = "QOLSettingsRowFloatingTooltip";
+    const THEME_CLASS = "QOLSettingsTooltipThemeActive";
     const TIER_NONE = "none";
     const TIER_LOW = "low";
     const TIER_MEDIUM = "medium";
     const TIER_HIGH = "high";
-
     const TIER_ORDER = { none: 0, low: 1, medium: 2, high: 3 };
     const TIER_LABELS = { none: "None", low: "Low", medium: "Medium", high: "High" };
 
-    const COLD_HOVER_DELAY_SEC = 0.08;
-    const DEFER_HIDE_SEC = 0.06;
-    const WARM_RECENT_MS = 250;
-    const SCROLL_SUPPRESS_MS = 250;
-    const TRACK_INTERVAL_SEC = 0.03;
+    const SHOW_DELAY = 80;
+    const HIDE_DELAY = 60;
+    const WARM_TIME = 250;
+    const SCROLL_QUIET_TIME = 250;
+    const TRACK_INTERVAL = 30;
     const GAP = 8;
-    const EDGE_MARGIN = 8;
+    const SCROLL_PROPERTIES = ["scrolloffset_y", "actualscrolloffset_y", "scrolloffsetY", "ScrollOffsetY"];
+    const MOTION_FIELDS = ["anchorY", "listY", "hostY", "thumbY"];
 
-    const THEME_CLASS = "QOLSettingsTooltipThemeActive";
-
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
-    let _panel = null;
-    let _bodyLabel = null;
-    let _perfPrefixLabel = null;
-    let _perfValueLabel = null;
-    let _creatorPrefixLabel = null;
-    let _creatorValueLabel = null;
-    let _voiceAuthorPrefixLabel = null;
-    let _voiceAuthorValueLabel = null;
-    let _voiceActorPrefixLabel = null;
-    let _voiceActorValueLabel = null;
-
-    let _activeAnchor = null;
-    let _lastVisibleTime = 0;
-    let _suppressUntilMs = 0;
-    let _lastAnchorLocalY = NaN;
-    let _lastListScrollY = NaN;
-    let _lastHostScrollY = NaN;
-    let _lastThumbScrollY = NaN;
-    let _lastX = NaN;
-    let _lastY = NaN;
-    let _hoverCursorY = NaN;
-
-    // -------------------------------------------------------------------------
-    // Utilities
-    // -------------------------------------------------------------------------
-    const isAlive = QOL_UTILS.IsPanelValid;
+    let owner = null;
+    let panel = null;
+    let hover = null;
+    let pending = null;
+    let lastVisible = -Infinity;
+    let suppressUntil = 0;
 
     const localize = (text, keepRaw = true) => {
         if (!text) return "";
@@ -72,752 +38,347 @@
         return String(text);
     };
 
-    const getHost = () => {
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : null;
-        if (!ctx) return null;
-        const win = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null;
-        return (win && isAlive(win.GetParent?.())) ? win.GetParent() : ctx;
-    };
-
-    const captureCursorY = () => {
-        try {
-            const gameUi = (typeof GameUI !== "undefined") ? GameUI : (typeof globalThis !== "undefined" ? globalThis.GameUI : null);
-            if (gameUi && typeof gameUi.GetCursorPosition === "function") {
-                const c = gameUi.GetCursorPosition();
-                if (c && typeof c.y === "number" && isFinite(c.y) && c.y > 0) {
-                    return c.y;
-                }
-            }
-        } catch (_) {}
-        return NaN;
-    };
-
-    const readCursorY = () => {
-        if (isFinite(_hoverCursorY) && _hoverCursorY > 0) {
-            return _hoverCursorY;
+    const scrollOffset = node => {
+        if (!isAlive(node)) return null;
+        for (const key of SCROLL_PROPERTIES) {
+            const value = Number(node[key]);
+            if (Number.isFinite(value) && value !== 0) return value;
         }
-        return captureCursorY();
+        const offset = Number(node.GetScrollOffset?.()?.[1]);
+        return Number.isFinite(offset) && offset !== 0 ? offset : null;
     };
 
-    const readPanelScrollOffsetY = (panel) => {
-        if (!isAlive(panel)) return 0;
-        try {
-            const sy0 = Number(panel.scrolloffset_y);
-            if (isFinite(sy0) && sy0 !== 0) return sy0;
-        } catch (_) {}
-        try {
-            const syA = Number(panel.actualscrolloffset_y);
-            if (isFinite(syA) && syA !== 0) return syA;
-        } catch (_) {}
-        try {
-            const sy1 = Number(panel.scrolloffsetY);
-            if (isFinite(sy1) && sy1 !== 0) return sy1;
-        } catch (_) {}
-        try {
-            const sy2 = Number(panel.ScrollOffsetY);
-            if (isFinite(sy2) && sy2 !== 0) return sy2;
-        } catch (_) {}
-        try {
-            if (typeof panel.GetScrollOffset === "function") {
-                const so = panel.GetScrollOffset();
-                if (so && so.length >= 2) {
-                    const sy3 = Number(so[1]);
-                    if (isFinite(sy3) && sy3 !== 0) return sy3;
-                }
-            }
-        } catch (_) {}
-        return 0;
+    const offset = (node, root, axis) => {
+        const read = axis === "x" ? globalThis.GetPanelXOffsetWithinAncestor : globalThis.GetPanelYOffsetWithinAncestor;
+        return Number(read?.(node, root)) || 0;
     };
 
-    const getListScrollOffsetY = (list) => {
-        if (!isAlive(list)) return 0;
-        const direct = readPanelScrollOffsetY(list);
-        if (isFinite(direct) && direct > 0) return direct;
+    const pointY = point => {
+        const y = Array.isArray(point) ? point[1] : point?.y;
+        return Number.isFinite(y) && Math.abs(y) < 100000 ? y : null;
+    };
 
+    function cursorY() {
+        try { return pointY(globalThis.GameUI?.GetCursorPosition?.()); }
+        catch (_) { return null; }
+    }
+
+    function visualY(anchor, context) {
         try {
-            let thumb = null;
-            const scrollBar = list.FindChildTraverse ? list.FindChildTraverse("VerticalScrollBar") : null;
-            if (scrollBar && scrollBar.FindChildTraverse) {
-                thumb = scrollBar.FindChildTraverse("ScrollThumb");
-            }
-            if (!thumb && list.FindChildTraverse) {
-                thumb = list.FindChildTraverse("ScrollThumb");
-            }
-            if (!thumb && list.FindChildrenWithClassTraverse) {
-                const thumbs = list.FindChildrenWithClassTraverse("ScrollThumb");
-                if (thumbs && thumbs.length > 0) thumb = thumbs[0];
-            }
-
-            if (isAlive(thumb)) {
-                let sty = Number(thumb.actualyoffset);
-                if (!isFinite(sty)) sty = Number(thumb.scrolloffset_y);
-                if (!isFinite(sty)) sty = Number(thumb.actualscrolloffset_y);
-                if (!isFinite(sty) && typeof globalThis.GetPanelYOffsetWithinAncestor === "function") {
-                    sty = Number(globalThis.GetPanelYOffsetWithinAncestor(thumb, scrollBar || list));
-                }
-                const barH = Number(scrollBar?.actuallayoutheight) || Number(list.actuallayoutheight) || 500;
-                const thumbH = Number(thumb.actuallayoutheight) || 40;
-                const track = Math.max(1, barH - thumbH);
-                if (isFinite(sty) && sty > 0 && track > 0) {
-                    let contentH = 0;
-                    if (typeof list.Children === "function") {
-                        const kids = list.Children();
-                        for (let i = 0; i < kids.length; i++) {
-                            const k = kids[i];
-                            if (k && k.id !== "VerticalScrollBar" && k.id !== "HorizontalScrollBar") {
-                                const kh = Number(k.actuallayoutheight);
-                                if (isFinite(kh) && kh > contentH) contentH = kh;
-                            }
-                        }
-                    }
-                    const listH = Number(list.actuallayoutheight) || 500;
-                    if (contentH > listH) {
-                        const ratio = Math.max(0, Math.min(1, sty / track));
-                        return ratio * (contentH - listH);
-                    }
-                }
-            }
-        } catch (_) {}
-        return 0;
-    };
-
-    const getAncestorOffset = (panel, ancestor, axis) => {
-        if (!isAlive(panel) || !isAlive(ancestor)) return 0;
-        if (axis === "x" && typeof globalThis.GetPanelXOffsetWithinAncestor === "function") {
-            return Number(globalThis.GetPanelXOffsetWithinAncestor(panel, ancestor)) || 0;
-        }
-        if (axis === "y" && typeof globalThis.GetPanelYOffsetWithinAncestor === "function") {
-            return Number(globalThis.GetPanelYOffsetWithinAncestor(panel, ancestor)) || 0;
-        }
-        return 0;
-    };
-
-    const isDescendantOf = (panel, ancestor) => {
-        if (!isAlive(panel) || !isAlive(ancestor)) return false;
-        let cur = panel;
-        let guard = 0;
-        while (cur && guard < 64) {
-            if (cur === ancestor) return true;
-            if (typeof cur.GetParent !== "function") break;
-            cur = cur.GetParent();
-            guard++;
-        }
-        return false;
-    };
-
-    const getVisualAnchorY = (anchor, list, host) => {
-        if (!isAlive(anchor)) return NaN;
-
+            const position = pointY(anchor.GetPositionWithinAncestor?.(context));
+            if (position !== null) return position;
+        } catch (_) { /* This context may only expose window coordinates. */ }
         try {
-            if (typeof anchor.GetPositionWithinAncestor === "function" && isAlive(host)) {
-                const p = anchor.GetPositionWithinAncestor(host);
-                if (p && typeof p.y === "number" && isFinite(p.y)) return p.y;
-                if (Array.isArray(p) && isFinite(p[1])) return p[1];
-            }
-        } catch (_) {}
-        try {
-            if (typeof anchor.GetPositionWithinWindow === "function") {
-                const p = anchor.GetPositionWithinWindow();
-                if (p && typeof p.y === "number" && isFinite(p.y)) return p.y;
-                if (Array.isArray(p) && isFinite(p[1])) return p[1];
-            }
-        } catch (_) {}
+            const top = pointY(anchor.GetPositionWithinWindow?.());
+            const origin = pointY(context.GetPositionWithinWindow?.());
+            if (top !== null && origin !== null) return top - origin;
+        } catch (_) { /* Use layout offsets when native geometry is unavailable. */ }
+        return null;
+    }
 
-        const cursorY = readCursorY();
-        if (_activeAnchor === anchor && isFinite(cursorY) && cursorY > 0) {
-            const anchorH = Number(anchor.actuallayoutheight) || 40;
-            return cursorY - (anchorH * 0.5);
+    // Keep the native scrollbar lookup inside the current list. The thumb is
+    // also a motion signal when Panorama does not expose a list scroll offset.
+    function scrollSample(request, now) {
+        const { anchor, list, contentHost, context } = request;
+        if (list && now >= request.nextThumbCheck) {
+            request.nextThumbCheck = now + SCROLL_QUIET_TIME;
+            request.bar = list.FindChildTraverse("VerticalScrollBar");
+            request.thumb = isAlive(request.bar) ? request.bar.FindChildTraverse("ScrollThumb") : null;
         }
+        return {
+            anchorY: visualY(anchor, context),
+            listY: scrollOffset(list),
+            hostY: scrollOffset(contentHost),
+            thumbY: isAlive(request.thumb) ? Number(request.thumb.actualyoffset) || 0 : null
+        };
+    }
 
-        const layoutY = getAncestorOffset(anchor, host, "y");
-        if (!isFinite(layoutY)) return NaN;
+    function estimatedScroll(request, thumbY) {
+        const { list, bar, thumb } = request;
+        if (!(thumbY > 0) || !isAlive(bar) || !isAlive(thumb)) return 0;
+        const height = list.actuallayoutheight;
+        const track = bar.actuallayoutheight - thumb.actuallayoutheight;
+        if (!(height > 0 && track > 0)) return 0;
 
-        if (isAlive(list) && isDescendantOf(anchor, list)) {
-            const scrollOffset = getListScrollOffsetY(list);
-            return layoutY - scrollOffset;
+        let contentHeight = height;
+        for (const child of list.Children()) {
+            if (child !== bar && child.id !== "HorizontalScrollBar") {
+                contentHeight = Math.max(contentHeight, Number(child.actuallayoutheight) || 0);
+            }
         }
+        return Math.min(1, thumbY / track) * (contentHeight - height);
+    }
 
-        return layoutY;
+    const scale = (context, axis, dimension) => {
+        const nativeScale = context["actualuiscale_" + axis];
+        if (nativeScale > 0 && Number.isFinite(nativeScale)) return nativeScale;
+        const actual = context["actuallayout" + dimension];
+        const desired = context["desiredlayout" + dimension];
+        return actual > 0 && desired > 0 ? actual / desired : 1;
     };
 
-    const isPanelVisibleInList = (anchor, list, host) => {
-        if (!isAlive(anchor)) return false;
-        if (!isAlive(list)) return true;
-
-        const anchorHeight = Number(anchor.actuallayoutheight);
-        const listHeight = Number(list.actuallayoutheight);
-        if (!isFinite(anchorHeight) || !isFinite(listHeight) || listHeight <= 0) return true;
-
-        const listY = getAncestorOffset(list, host, "y");
-        if (!isFinite(listY)) return true;
-
-        const cursorY = readCursorY();
-        if (isFinite(cursorY) && cursorY > 0) {
-            return (cursorY >= listY - 4 && cursorY <= listY + listHeight + 4);
+    function anchorCenter(request) {
+        const { anchor, list, context, sample, hoverY } = request;
+        const height = Number(anchor.actuallayoutheight) || 40;
+        const listY = list ? offset(list, context, "y") - (sample.hostY ?? 0) : 0;
+        const listHeight = Number(list?.actuallayoutheight);
+        let top = sample.anchorY;
+        if (top === null) {
+            top = offset(anchor, context, "y");
+            if (list && hoverY !== null && sample.listY === null && sample.hostY === null) {
+                top = hoverY - height / 2;
+            } else if (list) {
+                top -= (sample.hostY ?? 0) + (sample.listY ?? estimatedScroll(request, sample.thumbY));
+            } else {
+                top -= sample.hostY ?? 0;
+            }
         }
+        if (listHeight > 0 && (top + height <= listY || top >= listY + listHeight)) return null;
+        if (listHeight > 0 && hoverY !== null && (hoverY < listY - 4 || hoverY > listY + listHeight + 4)) return null;
+        if (request.recheckCursor && request.trigger === anchor && hoverY !== null &&
+            (hoverY < top - 4 || hoverY > top + height + 4)) return null;
+        return list && hoverY !== null ? hoverY : top + height / 2;
+    }
 
-        const visualAnchorY = getVisualAnchorY(anchor, list, host);
-        if (!isFinite(visualAnchorY)) return true;
+    function position(request, centerY) {
+        const { anchor, context, window } = request;
+        const box = request.inWindow ? window : anchor;
+        const boxX = offset(box, context, "x");
+        const right = boxX + (Number(box.actuallayoutwidth) || (request.inWindow ? 720 : 580)) + GAP;
+        const tipWidth = Number(panel.actuallayoutwidth) || 280;
+        const tipHeight = Number(panel.actuallayoutheight) || 90;
+        const maxX = (Number(context.actuallayoutwidth) || 1920) - tipWidth - GAP;
+        let rightLimit = maxX;
+        const friends = P.findChild(context, "RightSide");
+        if (isAlive(friends) && friends.actuallayoutwidth > 0) {
+            const friendsX = offset(friends, context, "x");
+            if (friendsX > right - GAP) rightLimit = Math.min(rightLimit, friendsX - tipWidth - GAP);
+        }
+        const left = boxX - tipWidth - GAP;
+        let x = right;
+        if (right > rightLimit) x = left >= GAP ? left : request.inWindow ? boxX + 160 : right;
+        x = Math.max(GAP, Math.min(maxX, x));
 
-        if ((visualAnchorY + anchorHeight <= listY + 2) || (visualAnchorY >= listY + listHeight - 2)) {
-            return false;
+        const windowY = isAlive(window) ? offset(window, context, "y") : 0;
+        const windowHeight = isAlive(window) ? Number(window.actuallayoutheight) || 720 : Infinity;
+        const minY = Math.max(GAP, windowY + GAP);
+        const maxY = Math.min(Number(context.actuallayoutheight) || 1080, windowY + windowHeight) - tipHeight - GAP;
+        const y = Math.max(minY, Math.min(maxY, centerY - tipHeight / 2));
+        const styleX = Math.round(x / scale(context, "x", "width")) + "px";
+        const styleY = Math.round(y / scale(context, "y", "height")) + "px";
+        if (request.x !== styleX) { panel.style.x = styleX; request.x = styleX; }
+        if (request.y !== styleY) { panel.style.y = styleY; request.y = styleY; }
+    }
+
+    function node(parent, type, suffix, cls) {
+        const child = tree.child(parent, type, ID + suffix);
+        if (!isAlive(child)) return null;
+        P.setClass(child, cls, true);
+        return child.BHasClass(cls) ? child : null;
+    }
+
+    function paint(request) {
+        const { bodyText, perfTier, createdBy, options } = request;
+        panel = node(request.context, "Panel", "", "QOLCustomRowTooltip");
+        if (!panel) return false;
+
+        const body = node(panel, "Label", "Text", "QOLCustomRowTooltipText");
+        if (!body) return false;
+        body.text = localize(bodyText);
+
+        const tier = normalizePerfTier(perfTier);
+        const author = String(options?.voiceMeta?.author || "").trim();
+        const actor = String(options?.voiceMeta?.voiceActor || "").trim();
+        const creator = String(createdBy || "").trim();
+        const voice = !!(author || actor);
+        const rows = [
+            ["Perf", "Perf", "FPS Impact:", getPerfDisplayLabel(tier)],
+            ["Creator", "Creator", "Created By:", creator],
+            ["VoiceMetaAuthor", "VoiceMeta", "Author:", author],
+            ["VoiceMetaActor", "VoiceMeta", "Voice Actor:", actor]
+        ];
+        for (const [id, group, caption, text] of rows) {
+            const row = node(panel, "Panel", id + "Row", "QOLCustomRowTooltip" + group + "Row");
+            if (!row) return false;
+            const prefix = node(row, "Label", id + "Prefix", "QOLCustomRowTooltip" + group + "Prefix");
+            const value = node(row, "Label", id + "Value", "QOLCustomRowTooltip" + id + "Value");
+            if (!prefix || !value) return false;
+            prefix.text = localize(caption);
+            value.text = text;
+        }
+        panel.SetHasClass("NoBody", !body.text);
+        panel.SetHasClass("NoPerf", !perfTier || perfTier === "hidden" || perfTier === "suppress");
+        panel.SetHasClass("NoCreator", !creator || voice);
+        panel.SetHasClass("NoVoiceMeta", !voice);
+        panel.SetHasClass("NoVoiceMetaAuthor", !author);
+        panel.SetHasClass("NoVoiceMetaActor", !actor);
+        panel.SetHasClass("FooterSaveWarningTooltip", !!options?.footerSaveWarning);
+        for (const key of Object.keys(TIER_ORDER)) {
+            panel.SetHasClass("Perf" + TIER_LABELS[key], tier === key);
         }
         return true;
+    }
+
+    function scope(anchor, context, window) {
+        let list = null;
+        let contentHost = null;
+        let inWindow = false;
+        let depth = 0;
+        for (let node = anchor; isAlive(node) && depth++ < 64; node = node.GetParent()) {
+            if (node === context) return { list, contentHost, inWindow };
+            if (node.visible === false || node.BHasClass("Hidden")) return null;
+            if (node.id === "SettingsWindow") {
+                if (node !== window) return null;
+                inWindow = true;
+            }
+            if (node.id === "SettingsList") list = node;
+            if (node.id === "SettingsContentHost") contentHost = node;
+        }
+        return null;
+    }
+
+    const isVisible = () => isAlive(panel) && panel.BHasClass("Visible");
+    const hidePanel = () => {
+        if (isVisible()) {
+            P.setClass(panel, "Visible", false);
+            lastVisible = Date.now();
+        }
     };
 
-    // -------------------------------------------------------------------------
-    // Tooltip DOM Management
-    // -------------------------------------------------------------------------
-    const P = Q.core.panel;
-    const tooltipTree = P.createOwnedTree();
-    const deadlines = new Map();
-    let lifetimeOwner = null;
-    const cancelTask = kind => {
-        const task = deadlines.get(kind);
-        deadlines.delete(kind);
-        if (task && task.handle !== null) { try { $.CancelScheduled(task.handle); } catch (_) {} }
-    };
-    const currentOwner = () => {
-        try {
-            const context = $.GetContextPanel();
-            return { context, host: getHost(), window: P.findTraverse(context, "SettingsWindow") };
-        } catch (_) { return { context: null, host: null, window: null }; }
-    };
-    const sameOwner = (a, b) => a && b && a.context === b.context && a.host === b.host && a.window === b.window;
-    const currentScope = owner => owner && isAlive(owner.context) && isAlive(owner.host) && sameOwner(owner, currentOwner());
-    const anchorInScope = (anchor, owner) => {
-        try {
-            if (!isAlive(anchor) || !isDescendantOf(anchor, owner.context)) return false;
-            for (let node = anchor, depth = 0; isAlive(node) && depth < 64; node = node.GetParent(), depth++) {
-                if (node.id === "SettingsWindow") return node === owner.window;
-                if (node === owner.context) return true;
-            }
-        } catch (_) {}
-        return false;
-    };
-    const retireTooltip = () => {
-        P.setClass(_panel, "Visible", false);
-        tooltipTree.clear();
-        _panel = _bodyLabel = _perfPrefixLabel = _perfValueLabel = _creatorPrefixLabel = _creatorValueLabel = null;
-        _voiceAuthorPrefixLabel = _voiceAuthorValueLabel = _voiceActorPrefixLabel = _voiceActorValueLabel = null;
-    };
-    const bindOwner = () => {
-        const next = currentOwner();
-        if (!sameOwner(lifetimeOwner, next)) {
-            hideRowTooltip(); retireTooltip(); lifetimeOwner = next;
-            _lastVisibleTime = 0;
-            _suppressUntilMs = 0;
+    function cancelPending() {
+        const task = pending;
+        pending = null;
+        if (task) {
+            try { $.CancelScheduled(task.handle); } catch (_) { /* Stale callbacks check identity. */ }
         }
-        return currentScope(next) ? lifetimeOwner : null;
-    };
-    const scheduleTask = (kind, delay, callback, anchor = null) => {
-        cancelTask(kind);
-        const owner = lifetimeOwner;
-        if (!currentScope(owner)) return;
+    }
+
+    function hideRowTooltip() {
+        hover = null;
+        cancelPending();
+        hidePanel();
+    }
+
+    function retire() {
+        hideRowTooltip();
+        tree.clear();
+        panel = null;
+        owner = null;
+        lastVisible = -Infinity;
+        suppressUntil = 0;
+    }
+
+    const suppressForMs = ms => { suppressUntil = Date.now() + Math.max(0, Number(ms) || 0); };
+    const isSuppressed = () => Date.now() < suppressUntil;
+    const cancelHide = () => { if (hover) hover.leaveAt = null; };
+
+    function schedule(request, delay) {
         const task = { handle: null };
-        deadlines.set(kind, task);
-        try { task.handle = $.Schedule(delay, () => {
-            if (deadlines.get(kind) !== task) return;
-            deadlines.delete(kind);
-            if (lifetimeOwner !== owner) return;
-            if (!currentScope(owner) || (anchor && !anchorInScope(anchor, owner))) {
-                hideRowTooltip(); retireTooltip(); lifetimeOwner = null; return;
-            }
-            try { callback(); }
-            catch (error) {
-                hideRowTooltip(); retireTooltip();
-                QOL_UTILS.WarnLog("settings", "tooltip failed: " + (error?.message || String(error)));
-            }
-        }); } catch (error) {
-            deadlines.delete(kind);
-            hideRowTooltip(); retireTooltip();
-            QOL_UTILS.WarnLog("settings", "tooltip schedule failed: " + (error?.message || String(error)));
-        }
-    };
-    const ensureTooltipPanel = () => {
-        const owner = bindOwner();
-        if (!owner) return null;
-        tooltipTree.sweep();
-        let ready = true;
-        const node = (type, suffix, parent, cls) => {
-            const panel = tooltipTree.child(parent, type, "QOLSettingsRowFloatingTooltip" + suffix);
-            if (!isAlive(panel)) { ready = false; return null; }
-            P.setClass(panel, cls, true);
-            if (!panel.BHasClass(cls)) ready = false;
-            return panel;
-        };
+        pending = task;
+        task.handle = $.Schedule(delay / 1000, () => {
+            if (pending !== task || hover !== request) return;
+            pending = null;
+            update(request);
+        });
+    }
+
+    function update(request) {
         try {
-            _panel = node("Panel", "", owner.host, "QOLCustomRowTooltip");
-            if (!_panel) return null;
-            _bodyLabel = node("Label", "Text", _panel, "QOLCustomRowTooltipText");
-            const perf = node("Panel", "PerfRow", _panel, "QOLCustomRowTooltipPerfRow");
-            _perfPrefixLabel = node("Label", "PerfPrefix", perf, "QOLCustomRowTooltipPerfPrefix");
-            _perfValueLabel = node("Label", "PerfValue", perf, "QOLCustomRowTooltipPerfValue");
-            const creator = node("Panel", "CreatorRow", _panel, "QOLCustomRowTooltipCreatorRow");
-            _creatorPrefixLabel = node("Label", "CreatorPrefix", creator, "QOLCustomRowTooltipCreatorPrefix");
-            _creatorValueLabel = node("Label", "CreatorValue", creator, "QOLCustomRowTooltipCreatorValue");
-            const author = node("Panel", "VoiceMetaAuthorRow", _panel, "QOLCustomRowTooltipVoiceMetaRow");
-            _voiceAuthorPrefixLabel = node("Label", "VoiceMetaAuthorPrefix", author, "QOLCustomRowTooltipVoiceMetaPrefix");
-            _voiceAuthorValueLabel = node("Label", "VoiceMetaAuthorValue", author, "QOLCustomRowTooltipVoiceMetaAuthorValue");
-            const actor = node("Panel", "VoiceMetaActorRow", _panel, "QOLCustomRowTooltipVoiceMetaRow");
-            _voiceActorPrefixLabel = node("Label", "VoiceMetaActorPrefix", actor, "QOLCustomRowTooltipVoiceMetaPrefix");
-            _voiceActorValueLabel = node("Label", "VoiceMetaActorValue", actor, "QOLCustomRowTooltipVoiceMetaActorValue");
-        } catch (_) { ready = false; }
-        if (!ready) { P.setClass(_panel, "Visible", false); return null; }
-        return _panel;
-    };
-
-    const positionTooltip = (anchor) => {
-        if (!isAlive(_panel) || !isAlive(anchor)) return;
-        const host = _panel.GetParent ? _panel.GetParent() : null;
-        if (!isAlive(host)) return;
-
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-
-        // Resolve SettingsWindow and SettingsList: first traverse upward from anchor, then fallback to ctx
-        let settingsWin = null;
-        let settingsList = null;
-        let cur = anchor;
-        let guard = 0;
-        while (cur && isAlive(cur) && guard < 32) {
-            if (!settingsList && cur.id === "SettingsList") settingsList = cur;
-            if (cur.id === "SettingsWindow") {
-                settingsWin = cur;
-                break;
+            const { anchor, context, window } = request;
+            if (context !== $.GetContextPanel() || window !== P.findChild(context, "SettingsWindow")) {
+                retire();
+                return;
             }
-            cur = cur.GetParent ? cur.GetParent() : null;
-            guard++;
-        }
-        if (!settingsWin && ctx) {
-            settingsWin = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null;
-        }
-        if (!settingsList && ctx) {
-            settingsList = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null;
-        }
-
-        const isInsideWindow = isAlive(settingsWin) && (anchor === settingsWin || isDescendantOf(anchor, settingsWin));
-
-        const hostW = Number(host.actuallayoutwidth) || 1920;
-        const hostH = Number(host.actuallayoutheight) || 1080;
-        const tipW = Number(_panel.actuallayoutwidth) || 280;
-        const tipH = Number(_panel.actuallayoutheight) || 90;
-
-        const anchorX = getAncestorOffset(anchor, host, "x");
-        let visualAnchorY = getVisualAnchorY(anchor, settingsList, host);
-        if (!isFinite(visualAnchorY)) {
-            visualAnchorY = getAncestorOffset(anchor, host, "y");
-        }
-        const anchorW = Number(anchor.actuallayoutwidth) || 580;
-        const anchorH = Number(anchor.actuallayoutheight) || 40;
-
-        let winX = NaN;
-        let winY = NaN;
-        let winW = NaN;
-        let winH = NaN;
-
-        if (isAlive(settingsWin)) {
-            winX = getAncestorOffset(settingsWin, host, "x");
-            winY = getAncestorOffset(settingsWin, host, "y");
-            winW = Number(settingsWin.actuallayoutwidth) || 720;
-            winH = Number(settingsWin.actuallayoutheight) || 720;
-        }
-
-        // Check obstacles on the right: Friends list (#RightSide)
-        let rightBoundary = hostW - EDGE_MARGIN;
-        const rightSide = ctx ? ctx.FindChildTraverse?.("RightSide") : null;
-        if (isAlive(rightSide) && Number(rightSide.actuallayoutwidth) > 0) {
-            const rx = getAncestorOffset(rightSide, host, "x");
-            if (isFinite(rx) && rx > (winX + (winW || 0))) {
-                rightBoundary = Math.min(rightBoundary, rx - EDGE_MARGIN);
-            }
-        }
-
-        let xRight, xLeft;
-        if (isInsideWindow && isFinite(winX) && winW > 0) {
-            xRight = Math.round(winX + winW + GAP);
-            xLeft = Math.round(winX - tipW - GAP);
-        } else {
-            xRight = Math.round(anchorX + anchorW + GAP);
-            xLeft = Math.round(anchorX - tipW - GAP);
-        }
-
-        const spaceRight = rightBoundary - (isInsideWindow && isFinite(winX) && winW > 0 ? (winX + winW) : (anchorX + anchorW));
-        const spaceLeft = (isInsideWindow && isFinite(winX)) ? winX : anchorX;
-
-        let x;
-        if (spaceRight >= (tipW + GAP)) {
-            // Tier 1: Fits cleanly to the right
-            x = xRight;
-        } else if (spaceLeft >= (tipW + GAP)) {
-            // Tier 2: Fits cleanly to the left (standard in 1080p / 16:10 open void)
-            x = xLeft;
-        } else {
-            // Tier 3: Inside safe zone over label, away from scrollbar
-            if (isFinite(winX)) {
-                x = Math.max(EDGE_MARGIN, winX + 160);
-            } else {
-                x = Math.max(EDGE_MARGIN, Math.min(hostW - tipW - EDGE_MARGIN, xRight));
-            }
-        }
-
-        // Vertical centering on row, clamped strictly within SettingsWindow bounds
-        let anchorCenterY;
-        const cursorY = readCursorY();
-        if (isFinite(cursorY) && cursorY > 0 && isAlive(settingsList) && isDescendantOf(anchor, settingsList)) {
-            anchorCenterY = cursorY;
-        } else {
-            anchorCenterY = visualAnchorY + (anchorH * 0.5);
-        }
-        const targetY = Math.round(anchorCenterY - (tipH * 0.5));
-
-        let yMin = EDGE_MARGIN;
-        let yMax = Math.max(yMin, Math.round(hostH - tipH - EDGE_MARGIN));
-
-        if (isFinite(winY) && isFinite(winH) && winH > 0) {
-            yMin = Math.max(yMin, Math.round(winY + 8));
-            yMax = Math.min(yMax, Math.round(winY + winH - tipH - 8));
-            if (yMax < yMin) yMax = yMin;
-        }
-
-        const y = Math.max(yMin, Math.min(yMax, targetY));
-
-        if (
-            isFinite(_lastX) &&
-            isFinite(_lastY) &&
-            Math.abs(_lastX - x) < 0.5 &&
-            Math.abs(_lastY - y) < 0.5
-        ) {
-            return;
-        }
-
-        _lastX = x;
-        _lastY = y;
-        if (_panel.style) {
-            let hostScaleX = 1.0;
-            let hostScaleY = 1.0;
-            if (typeof host.actualuiscale_x === "number" && isFinite(host.actualuiscale_x) && host.actualuiscale_x > 0) {
-                hostScaleX = host.actualuiscale_x;
-            } else {
-                const actW = Number(host.actuallayoutwidth);
-                const desW = Number(host.desiredlayoutwidth);
-                if (isFinite(actW) && actW > 0 && isFinite(desW) && desW > 0) {
-                    hostScaleX = actW / desW;
-                }
-            }
-            if (typeof host.actualuiscale_y === "number" && isFinite(host.actualuiscale_y) && host.actualuiscale_y > 0) {
-                hostScaleY = host.actualuiscale_y;
-            } else {
-                const actH = Number(host.actuallayoutheight);
-                const desH = Number(host.desiredlayoutheight);
-                if (isFinite(actH) && actH > 0 && isFinite(desH) && desH > 0) {
-                    hostScaleY = actH / desH;
-                }
+            const current = scope(anchor, context, window);
+            if (!current || !isAlive(request.trigger) || request.trigger.visible === false ||
+                anchor.GetParent() !== request.parent || current.list !== request.list ||
+                current.contentHost !== request.contentHost || current.inWindow !== request.inWindow) {
+                retire();
+                return;
             }
 
-            const styleX = Math.round(x / hostScaleX);
-            const styleY = Math.round(y / hostScaleY);
+            const now = Date.now();
+            if (request.leaveAt !== null) {
+                if (now >= request.leaveAt) hideRowTooltip();
+                else schedule(request, request.leaveAt - now);
+                return;
+            }
 
-            _panel.style.x = `${styleX}px`;
-            _panel.style.y = `${styleY}px`;
-        }
-    };
+            const sample = scrollSample(request, now);
+            const previous = request.sample;
+            if (previous && MOTION_FIELDS.some(key =>
+                Math.abs((previous[key] ?? 0) - (sample[key] ?? 0)) >= 1)) {
+                suppressForMs(SCROLL_QUIET_TIME);
+                hidePanel();
+                request.recheckCursor = !!request.list;
+            }
+            request.sample = sample;
+            if (isSuppressed() || now < request.showAt) {
+                schedule(request, Math.min(TRACK_INTERVAL, Math.max(request.showAt, suppressUntil) - now));
+                return;
+            }
 
-    // -------------------------------------------------------------------------
-    // Scroll Snapshot & Dynamic Motion Tracking
-    // -------------------------------------------------------------------------
-    const readScrollSnapshot = () => {
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        if (!ctx) return { listY: 0, hostY: 0, thumbY: 0 };
-        let settingsList = null;
-        try { settingsList = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null; } catch (_) {}
-        let settingsContentHost = null;
-        try { settingsContentHost = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsContentHost") : null; } catch (_) {}
-
-        let thumbY = 0;
-        if (settingsList) {
-            try {
-                let thumb = null;
-                const scrollBar = settingsList.FindChildTraverse ? settingsList.FindChildTraverse("VerticalScrollBar") : null;
-                if (scrollBar && scrollBar.FindChildTraverse) {
-                    thumb = scrollBar.FindChildTraverse("ScrollThumb");
-                }
-                if (!thumb && settingsList.FindChildTraverse) {
-                    thumb = settingsList.FindChildTraverse("ScrollThumb");
-                }
-                if (!thumb && settingsList.FindChildrenWithClassTraverse) {
-                    const thumbs = settingsList.FindChildrenWithClassTraverse("ScrollThumb");
-                    if (thumbs && thumbs.length > 0) thumb = thumbs[0];
-                }
-                if (isAlive(thumb)) {
-                    let sty = Number(thumb.actualyoffset);
-                    if (!isFinite(sty)) sty = Number(thumb.scrolloffset_y);
-                    if (!isFinite(sty)) sty = Number(thumb.actualscrolloffset_y);
-                    if (!isFinite(sty) && typeof globalThis.GetPanelYOffsetWithinAncestor === "function") {
-                        sty = Number(globalThis.GetPanelYOffsetWithinAncestor(thumb, scrollBar || settingsList));
-                    }
-                    if (isFinite(sty)) thumbY = sty;
-                }
-            } catch (_) {}
-        }
-
-        return {
-            listY: readPanelScrollOffsetY(settingsList),
-            hostY: readPanelScrollOffsetY(settingsContentHost),
-            thumbY: isFinite(thumbY) ? thumbY : 0
-        };
-    };
-
-    const primeScrollSnapshot = () => {
-        const snap = readScrollSnapshot();
-        _lastListScrollY = Number(snap.listY);
-        _lastHostScrollY = Number(snap.hostY);
-        _lastThumbScrollY = Number(snap.thumbY);
-
-        const host = getHost();
-        let curY = NaN;
-        if (isAlive(_activeAnchor) && isAlive(host)) {
-            const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-            const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
-            curY = getVisualAnchorY(_activeAnchor, settingsList, host);
-        }
-        _lastAnchorLocalY = curY;
-    };
-
-    const didScrollChange = () => {
-        const snap = readScrollSnapshot();
-        const listY = isFinite(Number(snap.listY)) ? Number(snap.listY) : 0;
-        const hostY = isFinite(Number(snap.hostY)) ? Number(snap.hostY) : 0;
-        const thumbY = isFinite(Number(snap.thumbY)) ? Number(snap.thumbY) : 0;
-
-        let changed = false;
-        if (isFinite(_lastListScrollY) && Math.abs(listY - _lastListScrollY) >= 1) changed = true;
-        if (isFinite(_lastHostScrollY) && Math.abs(hostY - _lastHostScrollY) >= 1) changed = true;
-        if (isFinite(_lastThumbScrollY) && Math.abs(thumbY - _lastThumbScrollY) >= 1) changed = true;
-
-        _lastListScrollY = listY;
-        _lastHostScrollY = hostY;
-        _lastThumbScrollY = thumbY;
-
-        return changed;
-    };
-
-    const stopTracking = () => cancelTask("track");
-
-    const tickTracking = () => {
-        if (!tooltipTree.sweep()) { hideRowTooltip(); return; }
-        if (!isVisible()) return;
-        const anchor = _activeAnchor;
-        if (!isAlive(anchor)) {
-            hideRowTooltip();
-            return;
-        }
-
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
-        let curY = NaN;
-        if (isAlive(host)) {
-            curY = getVisualAnchorY(anchor, settingsList, host);
-        }
-
-        const anchorMoved = isFinite(_lastAnchorLocalY) && isFinite(curY) && Math.abs(curY - _lastAnchorLocalY) >= 1;
-        const scrollChanged = didScrollChange();
-
-        if (anchorMoved || scrollChanged) {
-            suppressForMs(SCROLL_SUPPRESS_MS);
-            hideRowTooltip();
-            return;
-        }
-
-        if (settingsList && isDescendantOf(anchor, settingsList)) {
-            if (!isPanelVisibleInList(anchor, settingsList, host)) {
+            if (request.painted && !tree.sweep(false)) {
+                retire();
+                return;
+            }
+            if (request.recheckCursor && request.trigger === anchor) request.hoverY = cursorY();
+            const centerY = anchorCenter(request);
+            request.recheckCursor = false;
+            if (centerY === null) {
                 hideRowTooltip();
                 return;
             }
-        }
-
-        positionTooltip(anchor);
-        scheduleTask("track", TRACK_INTERVAL_SEC, tickTracking, _activeAnchor);
-    };
-
-    const ensureTracking = () => {
-        if (deadlines.has("track")) return;
-        scheduleTask("track", TRACK_INTERVAL_SEC, tickTracking, _activeAnchor);
-    };
-
-    // -------------------------------------------------------------------------
-    // Show / Hide Lifecycle
-    // -------------------------------------------------------------------------
-    const cancelHide = () => cancelTask("hide");
-    const cancelShow = () => cancelTask("show");
-
-    const isVisible = () => {
-        if (!isAlive(_panel) || !_panel.BHasClass) return false;
-        try { return !!_panel.BHasClass("Visible"); } catch (_) { return false; }
-    };
-
-    const hideRowTooltip = () => {
-        cancelShow();
-        cancelHide();
-        stopTracking();
-        cancelTask("settle");
-        _activeAnchor = null;
-        _hoverCursorY = NaN;
-        _lastX = NaN;
-        _lastY = NaN;
-        if (isAlive(_panel)) {
-            P.setClass(_panel, "Visible", false);
-            _lastVisibleTime = Date.now();
-        }
-    };
-
-    const hideTooltipDeferred = (_reason) => {
-        cancelShow();
-        cancelHide();
-        scheduleTask("hide", DEFER_HIDE_SEC, () => {
-            hideRowTooltip();
-        });
-    };
-
-    const renderTooltip = (anchor, perfTier, bodyText, createdBy, options) => {
-        cancelHide();
-        const panel = ensureTooltipPanel();
-        if (!panel || !isAlive(anchor)) return;
-
-        _activeAnchor = anchor;
-        if (!isFinite(_hoverCursorY)) {
-            _hoverCursorY = captureCursorY();
-        }
-        const bodyLine = localize(bodyText, true);
-        const creatorName = String(createdBy || "").trim();
-        const tier = normalizePerfTier(perfTier);
-
-        const voiceMeta = options?.voiceMeta || null;
-        const voiceAuthor = String(voiceMeta?.author || "").trim();
-        const voiceActor = String(voiceMeta?.voiceActor || "").trim();
-        const isVoiceMode = (voiceAuthor.length > 0 || voiceActor.length > 0);
-
-        _bodyLabel.text = bodyLine;
-        _perfPrefixLabel.text = localize("FPS Impact:", true);
-        _perfValueLabel.text = getPerfDisplayLabel(tier);
-        _creatorPrefixLabel.text = localize("Created By:", true);
-        _creatorValueLabel.text = creatorName;
-        _voiceAuthorPrefixLabel.text = localize("Author:", true);
-        _voiceAuthorValueLabel.text = voiceAuthor;
-        _voiceActorPrefixLabel.text = localize("Voice Actor:", true);
-        _voiceActorValueLabel.text = voiceActor;
-
-        const hasPerf = !!(perfTier && perfTier !== "hidden" && perfTier !== "suppress");
-        panel.SetHasClass("NoBody", bodyLine.length === 0);
-        panel.SetHasClass("NoPerf", !hasPerf);
-        panel.SetHasClass("NoCreator", creatorName.length === 0 || isVoiceMode);
-        panel.SetHasClass("VoiceMetaMode", isVoiceMode);
-        panel.SetHasClass("NoVoiceMeta", !isVoiceMode);
-        panel.SetHasClass("NoVoiceMetaAuthor", voiceAuthor.length === 0);
-        panel.SetHasClass("NoVoiceMetaActor", voiceActor.length === 0);
-        panel.SetHasClass("FooterSaveWarningTooltip", !!options?.footerSaveWarning);
-
-        panel.SetHasClass("PerfNone", tier === TIER_NONE);
-        panel.SetHasClass("PerfLow", tier === TIER_LOW);
-        panel.SetHasClass("PerfMedium", tier === TIER_MEDIUM);
-        panel.SetHasClass("PerfHigh", tier === TIER_HIGH);
-
-        positionTooltip(anchor);
-        panel.SetHasClass("Visible", true);
-        primeScrollSnapshot();
-        ensureTracking();
-
-        // Frame 0 layout settle check
-        scheduleTask("settle", 0.0, () => {
-            if (_activeAnchor === anchor && isVisible()) {
-                positionTooltip(anchor);
+            if (!request.painted) {
+                if (!paint(request)) {
+                    hideRowTooltip();
+                    return;
+                }
+                request.painted = true;
             }
-        }, anchor);
-    };
-
-    const executeShow = (...args) => {
-        try { renderTooltip(...args); }
-        catch (error) {
-            hideRowTooltip(); retireTooltip();
+            position(request, centerY);
+            if (!isVisible()) {
+                panel.SetHasClass("Visible", true);
+                if (!isVisible()) throw Error("tooltip visibility did not apply");
+            }
+            schedule(request, TRACK_INTERVAL);
+        } catch (error) {
+            retire();
             QOL_UTILS.WarnLog("settings", "tooltip failed: " + (error?.message || String(error)));
         }
-    };
+    }
 
-    const showRowTooltip = (anchor, _perfText, bodyText, perfTier, createdBy, options) => {
-        const owner = bindOwner();
-        if (!owner || !anchorInScope(anchor, owner)) return;
-
+    function showRowTooltip(anchor, _perfText, bodyText, perfTier, createdBy, options) {
+        const context = $.GetContextPanel();
+        const window = P.findChild(context, "SettingsWindow");
+        if (owner?.context !== context || owner?.window !== window) retire();
+        const binding = scope(anchor, context, window);
+        if (!binding) return;
         if (!hasMeaningfulContent(perfTier, bodyText, createdBy, options)) {
             hideRowTooltip();
             return;
         }
 
-        _activeAnchor = anchor;
-        _hoverCursorY = captureCursorY();
+        cancelPending();
+        owner = { context, window };
+        const now = Date.now();
+        const warm = options?.immediate || isVisible() || now - lastVisible < WARM_TIME;
+        const trigger = options?.trigger ?? anchor;
+        hover = {
+            ...binding, context, window, anchor, parent: anchor.GetParent(), trigger,
+            hoverY: binding.list && trigger === anchor ? cursorY() : null, bodyText, perfTier, createdBy, options,
+            showAt: warm ? now : now + SHOW_DELAY, leaveAt: null, nextThumbCheck: now
+        };
+        update(hover);
+    }
 
-        const host = getHost();
-        const ctx = $.GetContextPanel ? $.GetContextPanel() : host;
-        const settingsList = ctx ? ctx.FindChildTraverse?.("SettingsList") : null;
-        if (settingsList && isDescendantOf(anchor, settingsList)) {
-            if (!isPanelVisibleInList(anchor, settingsList, host)) return;
-        }
+    function hideTooltipDeferred(trigger) {
+        if (!hover || (trigger && trigger !== hover.trigger)) return;
+        hover.leaveAt = Date.now() + HIDE_DELAY;
+        cancelPending();
+        update(hover);
+    }
 
-        // Establish scroll baseline at the moment hover begins
-        primeScrollSnapshot();
-
-        // If suppressed from active scrolling, wait until suppression expires rather than dropping the hover forever
-        if (isSuppressed()) {
-            cancelShow();
-            const delaySec = Math.max(COLD_HOVER_DELAY_SEC, ((_suppressUntilMs - Date.now()) / 1000) + 0.02);
-            scheduleTask("show", delaySec, () => {
-                if (!isAlive(anchor) || isSuppressed()) return;
-                if (didScrollChange()) {
-                    suppressForMs(SCROLL_SUPPRESS_MS);
-                    return;
-                }
-                if (settingsList && isDescendantOf(anchor, settingsList)) {
-                    if (!isPanelVisibleInList(anchor, settingsList, host)) return;
-                }
-                executeShow(anchor, perfTier, bodyText, createdBy, options);
-            }, anchor);
-            return;
-        }
-
-        cancelHide();
-        const isWarm = isVisible() || ((Date.now() - _lastVisibleTime) < WARM_RECENT_MS);
-        if (options?.immediate || isWarm) {
-            cancelShow();
-            executeShow(anchor, perfTier, bodyText, createdBy, options);
-        } else {
-            cancelShow();
-            scheduleTask("show", COLD_HOVER_DELAY_SEC, () => {
-                if (!isAlive(anchor) || isSuppressed()) return;
-                if (didScrollChange()) {
-                    suppressForMs(SCROLL_SUPPRESS_MS);
-                    return;
-                }
-                if (settingsList && isDescendantOf(anchor, settingsList)) {
-                    if (!isPanelVisibleInList(anchor, settingsList, host)) return;
-                }
-                executeShow(anchor, perfTier, bodyText, createdBy, options);
-            }, anchor);
-        }
-    };
-
-    // -------------------------------------------------------------------------
-    // Suppression
-    // -------------------------------------------------------------------------
-    const suppressForMs = (ms) => {
-        const val = Number(ms) || 0;
-        _suppressUntilMs = Date.now() + Math.max(0, val);
-    };
-
-    const isSuppressed = () => Date.now() < _suppressUntilMs;
-
-    // -------------------------------------------------------------------------
-    // Text Tooltips & Theme
-    // -------------------------------------------------------------------------
     const setThemeActive = (isActive) => {
         const ctx = $.GetContextPanel ? $.GetContextPanel() : null;
         let root = ctx;
@@ -1024,7 +585,6 @@
         const author = getSectionCreatedBy(titleName);
         const desc = getSectionDescriptionOverride(tabName, titleName, fallbackDesc || "");
         titleRow.SetPanelEvent("onmouseover", () => {
-            cancelHide();
             const info = buildSectionPerfLine(titleRow, enableConfigId, enableType, enableOptions);
             const tier = info.tier || TIER_NONE;
             const localizedDesc = localize(desc);
@@ -1035,7 +595,7 @@
             showRowTooltip(titleRow, "", localizedDesc, tier, author);
         });
         titleRow.SetPanelEvent("onmouseout", () => {
-            hideTooltipDeferred("section_mouseout");
+            hideTooltipDeferred(titleRow);
         });
     };
 
@@ -1045,7 +605,7 @@
     Q.tooltip = {
         showRowTooltip,
         hideRowTooltip,
-        dispose() { hideRowTooltip(); retireTooltip(); tooltipTree.dispose(); lifetimeOwner = null; },
+        dispose() { retire(); tree.dispose(); },
         hideTooltipDeferred,
         cancelHide,
         isVisible,

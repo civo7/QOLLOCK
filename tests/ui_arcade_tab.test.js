@@ -127,14 +127,14 @@ test("ui/arcade_tab: exports public API on QOL.ui.arcadeTab and globalThis", () 
     assert.ok(arcadeApi, "QOL.ui.arcadeTab should be defined");
     assert.strictEqual(typeof arcadeApi.render, "function");
     assert.strictEqual(typeof arcadeApi.renderArcadeTab, "function");
-    assert.strictEqual(typeof arcadeApi.renderMogTab, "function");
+    assert.strictEqual(arcadeApi.renderMogTab, undefined);
     assert.strictEqual(typeof arcadeApi.createArcadeGameRow, "function");
     assert.ok(Array.isArray(arcadeApi.ARCADE_GAMES));
     assert.ok(Array.isArray(arcadeApi.ARCADE_DEFAULT_DIFFICULTY_OPTIONS));
 
     assert.ok(Array.isArray(env.sandbox.globalThis.ARCADE_DEFAULT_DIFFICULTY_OPTIONS));
     assert.strictEqual(typeof env.sandbox.globalThis.RenderArcadeTabContent, "function");
-    assert.strictEqual(typeof env.sandbox.globalThis.RenderMogTabContent, "function");
+    assert.strictEqual(env.sandbox.globalThis.RenderMogTabContent, undefined);
 });
 
 test("ui/arcade_tab: createArcadeGameRow builds row and triggers game launch", () => {
@@ -184,22 +184,5 @@ test("ui/arcade_tab: renderArcadeTab builds all game setting rows and 6 game car
     assert.strictEqual(gameRows.length, 6, "Should render 6 arcade games");
 
     assert.ok(env.registeredTabs.has("Arcade"));
-    assert.ok(env.registeredTabs.has("MOG"));
-});
-
-test("ui/arcade_tab: renderMogTab constructs MOG community card and website button", () => {
-    const env = createTestEnvironment();
-    const arcadeApi = env.sandbox.QOL.ui.arcadeTab;
-    const list = env.doc.create("Panel", { id: "SettingsList" });
-
-    arcadeApi.renderMogTab(list);
-
-    const mogCard = list.FindChildrenWithClassTraverse("MogTabNoteWrap")[0];
-    assert.ok(mogCard, "MOG hero card should be rendered");
-
-    const linkBtn = list.FindChildrenWithClassTraverse("MogTabSiteLink")[0];
-    assert.ok(linkBtn, "MOG website link button should exist");
-
-    linkBtn.activate();
-    assert.ok(env.dispatchedEvents.some((e) => e.eventName === "ExternalBrowserGoToURL" && e.arg === "https://moglock.gg"));
+    assert.strictEqual(env.registeredTabs.has("MOG"), false);
 });

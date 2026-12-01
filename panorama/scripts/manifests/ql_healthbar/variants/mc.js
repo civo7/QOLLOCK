@@ -72,15 +72,7 @@
             retryMs: 400, ownerPath: ['QOLHealthbarGeometry']
         });
         const IsPanelValid = P.isAlive;
-        function belongs(panel, root) {
-            try {
-                for (let depth = 0; depth < 64 && P.isAlive(panel); depth++) {
-                    if (panel === root) return true;
-                    panel = panel.GetParent();
-                }
-            } catch (_) {}
-            return false;
-        }
+        const belongs = (panel, root) => P.isWithin(panel, root);
 
 
         function ownStyle(panel, property, value) {
@@ -118,7 +110,7 @@
         // ── Minecraft Healthbar ──
 
         function readSources(root) {
-            const heartsRoot = rootResolver.resolve(healthResolver.resolve(root) || root);
+            const heartsRoot = rootResolver.resolve(healthResolver.resolve(root));
             const canvas = P.isAlive(heartsRoot) ? heartsRoot.GetParent() : null;
             if (!P.isAlive(canvas)) return null;
             const heartsBox = P.findChild(heartsRoot, "MinecraftHeartsContainer");
@@ -203,7 +195,7 @@
             if (IsPanelValid(runtimeRoot) && belongs(runtimeRoot, contextRoot) &&
                 (!QOL.core.hud.isInHideout(contextRoot) || QOL.core.hud.isGameplayHudShown(contextRoot)) &&
                 sourceGeneration.every(panel => !panel || belongs(panel, runtimeRoot)) &&
-                sources && rootResolver.resolve(healthResolver.resolve(contextRoot) || contextRoot) === sources.heartsRoot) return true;
+                sources && rootResolver.resolve(healthResolver.resolve(contextRoot)) === sources.heartsRoot) return true;
             McResetRuntime();
             return false;
         }
@@ -658,23 +650,10 @@
             }
         }
 
-        function McReadHealthValues(hudRoot) {
-            const numbers = sources && sources.nativeNumbers || P.findChild(hudRoot, "HealthRegenAndTotal");
-            const group = U.FindFirstPanelByClass(numbers, "healthContainer");
-            function label(className, outputId, ids) {
-                const native = U.FindFirstPanelByClass(group || numbers, className);
-                if (P.isAlive(native)) return native;
-                const candidates = U.FindPanelsByClass(hudRoot, className) || [];
-                const candidate = candidates.find(panel => P.isAlive(panel) && panel.id !== outputId);
-                if (candidate) return candidate;
-                for (const id of ids) {
-                    const panel = P.findTraverse(hudRoot, id);
-                    if (P.isAlive(panel)) return panel;
-                }
-                return P.findTraverse(hudRoot, outputId);
-            }
-            const current = label("currentHealthLabel", "currentHealthOverHearts", ["currentHealthLabel", "current_health"]);
-            const total = label("totalHealthLabel", "totalHealthOverHearts", ["totalHealthLabel", "max_health"]);
+        function McReadHealthValues() {
+            const group = P.findChildByClass(sources.nativeNumbers, "healthContainer");
+            const current = P.findChildByClass(group, "currentHealthLabel");
+            const total = P.findChildByClass(group, "totalHealthLabel");
             if (!P.isAlive(current) || !P.isAlive(total)) return null;
             const parse = panel => {
                 const text = String(panel.text || "").replace(/[^0-9]/g, "");
@@ -698,40 +677,22 @@
             return { deferredDamage: deferredDamage, trueCurrentHealth: trueCurrentHealth, healingHealth: healingHealth, currentHalfSegments: currentHalfSegments, effectiveHalfSegments: effectiveHalfSegments, hasIncomingHeal: hasIncomingHeal };
         }
 
-        function McReadCharges(root) {
-            const native = QOL.presentation.findPath(root, stamina.path);
-            const dash = P.isAlive(native) ? native.GetParent() : null;
-            if (P.hasClassToken(dash, "ability_element_charges") && dash.paneltype === "Citadel_AbilityHUDElement_Dash") {
-                const charges = U.FindPanelsByClass(native, "charge");
-                if (charges.length) return charges;
-            }
-            // Prefer the live crosshair; a settings preview must not become the
-            // player's stamina source. The class/ID pair is verified native markup.
-            const crosshair = P.findTraverse(root, "crosshair");
-            const search = P.isAlive(crosshair) ? crosshair : root;
-            const elements = U.FindPanelsByClass(search, "ability_element_charges") || [];
-            let fallback = null;
-            for (const element of elements) {
-                const container = element.id === "charges_container" ? element : P.findTraverse(element, "charges_container");
-                const charges = U.FindPanelsByClass(container, "charge");
-                if (!charges.length) continue;
-                // The debugger capture distinguishes native dash from ability charges.
-                if (element.paneltype === "Citadel_AbilityHUDElement_Dash") return charges;
-                if (!fallback) fallback = charges;
-            }
-            if (fallback) return fallback;
-            const direct = P.findTraverse(search, "charges_container");
-            return U.FindPanelsByClass(direct, "charge");
-        }
-
         function McParseChargesForHunger(root) {
-            const activeCharges = McReadCharges(root).filter(charge => charge.BHasClass("has_charge"));
+            const dash = QOL.presentation.resolve(stamina, root);
+            if (!P.hasClassToken(dash, "ability_element_charges") || dash.paneltype !== "Citadel_AbilityHUDElement_Dash") return null;
+            const container = P.findChild(dash, "charges_container");
+            if (!P.isAlive(container)) return null;
+            const activeCharges = [];
+            for (let i = 0, count = container.GetChildCount(); i < count; i++) {
+                const charge = container.GetChild(i);
+                if (P.hasClassToken(charge, "charge") && charge.BHasClass("has_charge")) activeCharges.push(charge);
+            }
             const maxCharges = activeCharges.length;
             if (!maxCharges) return null;
             const maxAngle = MC_CHARGE_MAX_ANGLES[maxCharges] || 26;
             let totalChargeValue = 0;
             for (const charge of activeCharges) {
-                const foreground = U.FindFirstPanelByClass(charge, "charge_fg");
+                const foreground = P.findChildByClass(charge, "charge_fg");
                 if (!foreground) continue;
                 if (foreground.BHasClass("finished")) { totalChargeValue += 1; continue; }
                 const clip = String(foreground.style.clip || "");
@@ -808,7 +769,7 @@
             // Sample data belongs to this renderer; native labels stay untouched.
             const hud = P.findHud(root), core = P.findChildByClass(hud, "HudCore");
             const preview = QOL.presentation.preview.selected(hud, "healthbar");
-            const health = McReadHealthValues(hudRoot) || (preview ? { currentHealth: 750, totalHealth: 1000 } : null);
+            const health = McReadHealthValues() || (preview ? { currentHealth: 750, totalHealth: 1000 } : null);
             if (!health) return null;
             const hp = McComputeHealthState(health.currentHealth, health.totalHealth, hudRoot, nowMs);
             refreshModifierSources(core);

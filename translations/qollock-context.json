@@ -1895,24 +1895,6 @@
     "section": "",
     "group": ""
   },
-  "Dump Tree": {
-    "breadcrumb": "Dev / Testing & Diagnostics",
-    "tab": "Dev",
-    "section": "Testing & Diagnostics",
-    "group": ""
-  },
-  "Dump the live panel tree to the console log for the offline profiler. Requires HUD context; save your console log afterwards.": {
-    "breadcrumb": "Dev / Testing & Diagnostics",
-    "tab": "Dev",
-    "section": "Testing & Diagnostics",
-    "group": ""
-  },
-  "Dumped to console log": {
-    "breadcrumb": "Settings",
-    "tab": "Settings",
-    "section": "",
-    "group": ""
-  },
   "Duration": {
     "breadcrumb": "Shop / Quick Buy",
     "tab": "Shop",
@@ -3899,12 +3881,6 @@
     "section": "Performance",
     "group": ""
   },
-  "Panel Tree Dump": {
-    "breadcrumb": "Dev / Testing & Diagnostics",
-    "tab": "Dev",
-    "section": "Testing & Diagnostics",
-    "group": ""
-  },
   "Paste and apply an exported settings string": {
     "breadcrumb": "Settings",
     "tab": "Settings",
@@ -3921,12 +3897,6 @@
     "breadcrumb": "Dev / Performance",
     "tab": "Dev",
     "section": "Performance",
-    "group": ""
-  },
-  "Perform a dry run of the build storage pipeline (switch hero, open shop, open popup) and dump tree to console. Requires HUD context.": {
-    "breadcrumb": "Dev / Testing & Diagnostics",
-    "tab": "Dev",
-    "section": "Testing & Diagnostics",
     "group": ""
   },
   "Performance": {
@@ -4472,12 +4442,6 @@
   "Request a custom feature or preset": {
     "breadcrumb": "Support",
     "tab": "Support",
-    "section": "",
-    "group": ""
-  },
-  "Request failed": {
-    "breadcrumb": "Settings",
-    "tab": "Settings",
     "section": "",
     "group": ""
   },

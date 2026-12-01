@@ -14,20 +14,32 @@ readback and retains rejected cleanup, including after disable, without requirin
 another settings change. Stopped hooks and temporary loading roots cannot resume
 shop presentation.
 
-Offsets retain their existing paired-margin units, and scale applies to the
-native `MainPanel`. Default geometry and opacity release code overrides so native
-training-page layout, simplified-shop CSS and shop animation remain authoritative.
+Offsets retain their stored units, and scale applies to the native `MainPanel`.
+Default geometry and opacity release code overrides so training-page margins,
+simplified-shop CSS and shop animation remain authoritative. The shop stylesheet
+keeps MainPanel out of the native leftward flow at all settings, retaining its
+right dock. Shop and NavPanel use the same clipping policy before, during and
+after edits; they do not relayout when a panel first moves away from defaults.
+Shop Stats has independent presentation on `Shop/NavPanel/TestPanel`; its frame
+measures the three native stat components rather than the full-height container.
+The stylesheet keeps it outside the navigation flow at all settings. The same
+owner handles late or replaced stats panels and releases code styles on disable.
+Shop Stats and Recent Purchases take their baseline coordinates from the shop
+stylesheet when a saved axis is zero. Nonzero axes override that coordinate
+through their respective presentation owners.
 The owner preserves the native content and navigation hierarchy. Hero-scene,
 shop-stat and quickbuy root flags use the complete HUD configuration projection;
 the existing enhanced-quickbuy toggle is declared here so config load/export keeps
 that mode alongside its preview count and click-to-notify setting. Shop event
 bursts share one managed deferred refresh, cancelled with the discovery poll on
 disable.
+The Quickbuy companion sends a notification only after the native chat target
+matches the team localization key or its localized text.
 
 Permanent shop stat children remain declared in `citadel_hud_hero_shop.xml`.
 Their container at `Shop/NavPanel/TestPanel` owns independent position, scale
-and opacity. The shop manifest releases those overrides when stats are disabled,
-the settings return to defaults, or the native container is replaced.
+and opacity. The shop manifest releases neutral code overrides and clears them
+when stats are disabled or the native container is replaced.
 Their normal appearance follows the shop's existing `gShopOpen` listener through
 `CitadelHudHeroShop.gShopOpen` selectors; armor/tech/weapon component XML copies
 are unnecessary. Native component layouts keep their detail-view listeners and
@@ -76,3 +88,6 @@ config load/export, event bursts and disable/re-enable through the production
 registry. Shop CSS, quickbuy companion and Customize-corner regressions complement
 those checks. Native shop composition, training-page margins, animation, preview
 binding and input still require maintainer compilation/repacking and client checks.
+On 16:9, 16:10 and 21:9, move and resize each of the three shop surfaces from
+defaults, then reset it. Compare the other two panels before and after each edit
+and verify that the purchase list still scrolls.

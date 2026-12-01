@@ -41,7 +41,6 @@
             if (found && found.name) return found.name;
         }
         if (raw === "Config") return "Settings";
-        if (raw === "MOG") return "MOGLOCK";
         return raw;
     }
 
@@ -89,7 +88,6 @@
             case "Customize": return "s2r://panorama/images/qollock/customize_nav_icon.vsvg";
             case "Presets": return "s2r://panorama/images/icons/icon_player.vsvg";
             case "Console": return "s2r://panorama/images/icons/icon_feedback.vsvg";
-            case "MOG": return "s2r://panorama/images/icons/properties/armor_alt.vsvg";
             case "Arcade": return "s2r://panorama/images/icons/properties/condition_burn.vsvg";
             case "Crosshair": return "s2r://panorama/images/icons/properties/range_aoe.vsvg";
             case "Healthbar": return "s2r://panorama/images/icons/properties/health.vsvg";
@@ -97,7 +95,6 @@
             case "Minimap": return "s2r://panorama/images/icons/icon_report.vsvg";
             case "Shop": return "s2r://panorama/images/icons/icon_cart.vsvg";
             case "Audio": return "s2r://panorama/images/qollock/audio_nav_icon.vsvg";
-            case "UI": return "s2r://panorama/images/icons/icon_reorder.vsvg";
             case "Overlay": return "s2r://panorama/images/icons/icon_graph.vsvg";
             default: return "";
         }

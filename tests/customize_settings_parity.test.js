@@ -1,9 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
 const { parseStyle } = require("../scripts/trace_style_sources");
+const { readStyleSource } = require("./helpers/style_source");
 const load = require("./load_settings_environment");
 
 function setup(id, language = 0) {
@@ -132,6 +132,9 @@ test("Customize launcher pairs shortcuts in catalog order and keeps odd groups h
         if (!expected.has(group)) expected.set(group, []);
         expected.get(group).push("QOLCustomizeLaunch_" + element.id);
     }
+    for (const id of ["statlocker", "bridgeBuffLeft", "bridgeBuffRight", "testingTools", "menuLayout", "screenLayout", "deathGames", "reminderCaptions"]) {
+        assert.equal(host.FindChildTraverse("QOLCustomizeLaunch_" + id), null, id);
+    }
     const sections = host.Children().filter(panel => panel.BHasClass("QOLCustomizeSection"));
     assert.equal(sections.length, expected.size);
     let index = 0;
@@ -155,7 +158,7 @@ test("Customize launcher pairs shortcuts in catalog order and keeps odd groups h
 test("Customize tab shortcuts open feature scopes, including Quick Buy", () => {
     const env = load(), g = env.global;
     g.QOL.ui.window.setOpen(true); env.clock.advance(500);
-    for (const id of ["healthbar", "topBar", "quickbuy", "keyboard", "testingTools"]) {
+    for (const id of ["healthbar", "topBar", "quickbuy", "keyboard", "minimapLocation"]) {
         g.QOL.ui.window.setActiveTabAndRefresh("Customize"); env.clock.advance(300);
         const shortcut = env.em.FindChildTraverse("QOLCustomizeLaunch_" + id);
         assert.ok(shortcut, id);
@@ -230,7 +233,7 @@ test("keyboard Reset preserves functional layout through Save while resetting it
 
 test("native Customize popup IDs and options have QOL styles outside overlay ancestry", () => {
     const file = path.resolve(__dirname, "../panorama/styles/ql_settings.css");
-    const rules = parseStyle(fs.readFileSync(file, "utf8"), file).rules;
+    const rules = parseStyle(readStyleSource("panorama/styles/ql_settings.css"), file).rules;
     const declarations = selector => rules.filter(rule => rule.selector.split(",").some(item => item.trim() === selector))
         .flatMap(rule => rule.declarations);
     for (const key of ["HEALTHBAR_TYPE", "KEYBOARD_OVERLAY_THEME", "KEYBOARD_OVERLAY_LAYOUT", "AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE"]) {

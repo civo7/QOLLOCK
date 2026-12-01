@@ -2,7 +2,153 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHud } = require("../scripts/simulator");
-const loadSettings = require("./load_settings_environment");
+const load = require("./load_settings_environment");
+
+test("Shop Customize exposes independent stats geometry, history, reset and saved exchange", () => {
+    const e = load(), Q = e.global.QOL;
+    Q.ui.window.setOpen(true); e.clock.advance(500);
+    const add = (parent, id, classes = []) => parent.addChild(e.doc.create("Panel", { id, classes }));
+    const core = add(e.hud.root, "", ["HudCore"]);
+    const shop = add(add(core, "CitadelHudHeroShop"), "Shop");
+    const main = add(shop, "MainPanel"), nav = add(shop, "NavPanel");
+    const stats = add(nav, "TestPanel");
+    Object.assign(stats, { actuallayoutwidth: 650, actuallayoutheight: 1080 });
+    for (const [index, id] of ["HeroStatsWeapon", "HeroStatsArmor", "HeroStatsTech"].entries()) {
+        Object.assign(add(stats, id), { actuallayoutwidth: 650, actuallayoutheight: 160, actualyoffset: index * 160 });
+    }
+    const find = id => e.em.FindChildTraverse(id);
+    assert.equal(Q.ui.customize.start(null, { elementId: "shop" }), true);
+    assert.ok(find("QOLCustomizeSelect_recentPurchases"), "shop section includes purchases");
+    assert.ok(find("QOLCustomizeSelect_shopStats"), "shop section includes native stats");
+    find("QOLCustomizeSelect_shopStats")._fire("onactivate");
+    find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    assert.equal(find("QOLCustomize_SHOP_STATS_X_OFFSET").text, "0");
+    assert.equal(find("QOLCustomize_SHOP_STATS_Y_OFFSET").text, "0");
+    assert.equal(find("QOLCustomizeFrame_shopStats").style.height, "480px", "exclude empty full-height owner space");
+    const edit = (suffix, value) => {
+        const input = find("QOLCustomize_SHOP_STATS_" + suffix); assert.ok(input, suffix);
+        input.text = String(value); input._fire("oninputsubmit");
+    };
+    edit("X_OFFSET", 83); edit("Y_OFFSET", -42); edit("SCALE", 135); edit("OPACITY", 47);
+    e.clock.advance(1200);
+    assert.equal(stats.style.x, "83px"); assert.equal(stats.style.y, "42px");
+    assert.equal(stats.style.uiScale, "135%"); assert.equal(stats.style.opacity, "0.47");
+    assert.equal(main.style.x, undefined);
+    assert.equal(e.global.MOD_CONFIG.SHOP_STATS_X_OFFSET, 0);
+    find("QOLCustomizeReset")._fire("onactivate"); e.clock.advance(1200);
+    assert.equal(stats.style.x, undefined); assert.equal(stats.style.y, undefined); assert.equal(stats.style.uiScale, undefined);
+    find("QOLCustomizeUndo")._fire("onactivate"); e.clock.advance(1200);
+    assert.equal(stats.style.x, "83px");
+    find("QOLCustomizeCancel")._fire("onactivate"); e.clock.advance(1200);
+    assert.equal(stats.style.x, undefined); assert.equal(stats.style.opacity, undefined);
+    Q.ui.customize.start(null, { elementId: "shopStats" });
+    find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    edit("X_OFFSET", 83); edit("SCALE", 135);
+    find("QOLCustomizeApply")._fire("onactivate"); e.clock.advance(1200);
+    const imported = Q.ui.modal.tryApplyImportStringWithDiagnostics(Q.ui.configTab.getCurrentExportSettingsString());
+    assert.equal(imported.ok, true); assert.equal(imported.candidateConfig.SHOP_STATS_X_OFFSET, 83);
+    assert.equal(imported.candidateConfig.SHOP_STATS_SCALE, 135);
+    assert.equal(Q.settings.normalize("SHOP_STATS_X_OFFSET", "invalid"), null);
+    assert.equal(Q.settings.normalize("SHOP_STATS_OPACITY", -1), 0);
+    stats.SetParent(add(e.hud.root, "RetiredStats"));
+    const replacement = add(nav, "TestPanel"); e.clock.advance(2200);
+    assert.equal(stats.style.x, undefined); assert.equal(replacement.style.x, "83px");
+    assert.equal(replacement.style.uiScale, "135%");
+    e.hud.sandbox.global.QOL.core.FeatureRegistry.disable("ql_heroshop");
+    assert.equal(replacement.style.x, undefined); assert.equal(replacement.style.uiScale, undefined);
+    e.hud.sandbox.global.QOL.core.FeatureRegistry.enable("ql_heroshop"); e.clock.advance(1200);
+    assert.equal(replacement.style.x, "83px"); assert.equal(replacement.style.uiScale, "135%");
+    assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
+
+test("shop Customize moves and scales each surface without switching the shared layout", () => {
+    const e = load(), Q = e.global.QOL;
+    Q.ui.window.setOpen(true); e.clock.advance(500);
+    const add = (parent, id, classes = []) => parent.addChild(e.doc.create("Panel", { id, classes }));
+    const core = add(e.hud.root, "", ["HudCore"]);
+    const shop = add(add(core, "CitadelHudHeroShop"), "Shop");
+    const nav = add(shop, "NavPanel");
+    const main = add(shop, "MainPanel"), stats = add(nav, "TestPanel"), purchases = add(nav, "RecentPurchasesPanel");
+    add(stats, "HeroStatsWeapon"); add(purchases, "RecentPurchasesContainer");
+    e.hud.root.AddClass("gShopOpen");
+    const persistence = Q.core.persistence;
+    persistence.writeStorageConfigRawToUi(persistence.getUIRoot(), e.global.WrapConfigForStorage({
+        ...e.global.MOD_CONFIG, SHOP_STATS_X_OFFSET: 0, SHOP_STATS_Y_OFFSET: 0,
+        RECENT_PURCHASES_PANEL_X_OFFSET: 0, RECENT_PURCHASES_PANEL_Y_OFFSET: 0
+    }));
+    e.global.SyncConfigFromStorage(); e.clock.advance(800);
+    for (const panel of [stats, purchases]) {
+        // The simulator does not apply CSS. Saved zeros must leave its anchor in control.
+        assert.equal(panel.style.x, undefined);
+        assert.equal(panel.style.y, undefined);
+    }
+    assert.equal(Q.ui.customize.start(null, { elementId: "shop" }), true);
+    const find = id => e.em.FindChildTraverse(id);
+    const select = id => find("QOLCustomizeSelect_" + id)._fire("onactivate");
+    const edit = (key, value) => {
+        const input = find("QOLCustomize_" + key);
+        input.text = String(value); input._fire("oninputsubmit");
+    };
+    select("shopStats"); find("QOLCustomize_ENABLE_SHOP_STATS")._fire("onactivate");
+    select("recentPurchases"); find("QOLCustomize_ENABLE_SHOP_RECENT_PURCHASES")._fire("onactivate");
+    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_X_OFFSET").text, "0");
+    assert.equal(find("QOLCustomize_RECENT_PURCHASES_PANEL_Y_OFFSET").text, "0");
+    e.clock.advance(1200);
+    const geometry = panel => [panel.style.x, panel.style.y, panel.style.uiScale, panel.style.ignoreParentFlow];
+    const layout = () => [e.hud.root.BHasClass("qol_free_shop_placement"), ...[shop, nav].map(geometry)];
+    const baseline = layout();
+    for (const [id, panel, x, y, scale, renderedScale] of [
+        ["shop", main, "SHOP_OFFSET_X", "SHOP_OFFSET_Y", "SHOP_SCALE", "150%"],
+        ["shopStats", stats, "SHOP_STATS_X_OFFSET", "SHOP_STATS_Y_OFFSET", "SHOP_STATS_SCALE", "150%"],
+        ["recentPurchases", purchases, "RECENT_PURCHASES_PANEL_X_OFFSET", "RECENT_PURCHASES_PANEL_Y_OFFSET", "RECENT_PURCHASES_PANEL_SCALE", "195%"]
+    ]) {
+        select(id);
+        const otherPanels = [main, stats, purchases].filter(other => other !== panel);
+        const otherGeometry = otherPanels.map(geometry);
+        edit(x, 120); edit(y, -80); edit(scale, 150);
+        e.clock.advance(1200);
+        assert.deepEqual(layout(), baseline, `${id} leaves shared placement unchanged`);
+        assert.deepEqual(otherPanels.map(geometry), otherGeometry, `${id} leaves the other owners alone`);
+        assert.deepEqual(geometry(panel), ["120px", "80px", renderedScale, undefined]);
+        edit(x, 0); edit(y, 0); edit(scale, 100);
+        e.clock.advance(1200);
+        assert.deepEqual(layout(), baseline);
+        assert.deepEqual(geometry(panel), [undefined, undefined, undefined, undefined]);
+        assert.deepEqual(otherPanels.map(geometry), otherGeometry);
+    }
+    find("QOLCustomizeCancel")._fire("onactivate");
+    assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
+
+for (const hideout of [false, true]) test(`Recent Purchases draft reaches the shop owner (hideout=${hideout})`, () => {
+    const e = load(), Q = e.global.QOL;
+    Q.ui.window.setOpen(true); e.clock.advance(500);
+    const add = (parent, id, classes = []) => parent.addChild(e.doc.create("Panel", { id, classes }));
+    const core = add(e.hud.root, "", ["HudCore"]);
+    const shop = add(add(core, "CitadelHudHeroShop"), "Shop");
+    const nav = add(shop, "NavPanel");
+    const purchases = add(nav, "RecentPurchasesPanel");
+    add(purchases, "RecentPurchasesContainer");
+    Object.assign(purchases, { actuallayoutwidth: 468, actuallayoutheight: 345 });
+    if (hideout) e.hud.root.AddClass("connectedToHideout");
+    e.hud.root.AddClass("gShopOpen");
+    assert.equal(Q.ui.customize.start(null, { elementId: "recentPurchases" }), true);
+    const find = id => e.em.FindChildTraverse(id);
+    const edit = (key, value) => {
+        const input = find("QOLCustomize_" + key); assert.ok(input, key);
+        input.text = String(value); input._fire("oninputsubmit");
+    };
+    find("QOLCustomize_ENABLE_SHOP_RECENT_PURCHASES")._fire("onactivate");
+    edit("RECENT_PURCHASES_PANEL_X_OFFSET", 120);
+    edit("RECENT_PURCHASES_PANEL_Y_OFFSET", 80);
+    e.clock.advance(1200);
+    assert.equal(purchases.style.x, "120px");
+    assert.equal(purchases.style.y, "-80px");
+    find("QOLCustomizeCancel")._fire("onactivate"); e.clock.advance(1200);
+    assert.equal(purchases.style.x, undefined);
+    assert.equal(purchases.style.y, undefined);
+    assert.deepEqual(e.clock.errors, []); assert.deepEqual(e.doc.eventErrors, []);
+});
 
 test("Customize binds purchases in the verified navigation owner before a same-ID shop content child", () => {
     const hud = createHud({ inHideout: false }); hud.assertLoaded();
@@ -26,7 +172,7 @@ test("Customize binds purchases in the verified navigation owner before a same-I
 });
 
 test("Shop Stats and in-shop Quick Buy apply separate geometry and release replaced or closed surfaces", () => {
-    const { global: g, hud, clock } = loadSettings();
+    const { global: g, hud, clock } = load();
     const { $ } = hud.sandbox.global;
     const add = (parent, id, className = "") => {
         const panel = $.CreatePanel("Panel", parent, id);

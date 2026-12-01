@@ -27,16 +27,17 @@
             function readModel() {
                 const cfg = ctx.config.view(), number = key => QOL.settings.readNumber(key, cfg[key]);
                 const offset = number("CUSTOM_HITMARKER_OFFSET"), thickness = number("CUSTOM_HITMARKER_THICKNESS");
-                const shadow = QOL.utils.IsCfgEnabled(cfg, "ENABLE_CUSTOM_HITMARKER_SHADOW") ? "0px 0px 3px rgba(0, 0, 0, 0.6)" : "none";
+                const outline = QOL.utils.IsCfgEnabled(cfg, "ENABLE_CUSTOM_HITMARKER_SHADOW") ? "fill #000000df 0px 0px 1px 2px" : "";
                 const glow = !QOL.utils.IsCfgEnabled(cfg, "ENABLE_CUSTOM_HITMARKER_HIDE_GLOW");
                 const plans = [false, true].map(crit => {
                     const width = number(crit ? "CUSTOM_HITMARKER_CRIT_SIZE" : "CUSTOM_HITMARKER_SIZE");
                     const color = P.resolvePaletteColor(cfg[crit ? "CUSTOM_HITMARKER_CRIT_COLOR" : "CUSTOM_HITMARKER_COLOR"]) || (crit ? "yellow" : "white");
+                    const shadow = [outline, crit && glow ? "fill #ff0000 0px 0px 10px 0px" : ""].filter(Boolean).join(", ") || "none";
                     // Match the native four corner transforms without letting a
                     // customized normal value cascade into the critical marker.
                     return [[45, -1, -1], [-45, 1, -1], [-45, -1, 1], [45, 1, 1]].map(([angle, x, y]) => ({
                         width: width + "px", height: thickness + "px", backgroundColor: color,
-                        boxShadow: crit && glow ? "0px 0px 10px red" : shadow,
+                        boxShadow: shadow,
                         transform: "rotateZ(" + angle + "deg) translateX(" + x * offset + "px) translateY(" + y * offset + "px)"
                     }));
                 });

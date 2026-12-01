@@ -8,7 +8,12 @@ Rejuvenator phase state have separate owners. Crate positions come from
 It is an authoring input rather than a loaded HUD script.
 Crates belong to the native `hud_minimap` render surface so native zoom,
 rotation and flip apply to their reference coordinates. Tunnels retain their
-viewport anchor. Crates and tough crates follow their toggles throughout the match.
+viewport anchor. The viewport is `minimap_container`; its renderer is reached
+through its direct child `HudMinimapContainer`. Discovery retries that path if
+either native panel has yet to mount. Crates and tough crates follow their
+toggles throughout the match.
+The tunnel texture retains its source artwork; a native rectangular clip excludes
+the unused top/bottom credit bands without resizing or shifting the map paths.
 Crate container and marker rules load through the native minimap stylesheet.
 Both reference owners suppress their overlays in hideout and Street Brawl in
 their runtime paths, so inline visibility cannot defeat the mode gate.
@@ -26,31 +31,14 @@ steps remain owned by the current settings catalog; default and codec IDs are
 unchanged. No per-point panel implementation remains active.
 
 The separate `ql_minimap_loot` owner adds static tough-crate, healing-snack,
-statue, localized district-name and numbered route layers. Their source is
-`ql_minimap_loot_data.js`; this is a reference map, with no live loot availability
+statue and localized district-name layers. Their source is
+`ql_minimap_loot_data.js`; this is a reference map with no live loot availability
 tracking. Discovery follows direct native owner breadcrumbs and waits when they
-are absent. A positive native Midtown class is required for these new layers.
-Native district tokens supply HUD translations, independently of the settings
-language. Routes follow their toggle throughout the match; appearance settings never
-move the map-relative coordinates. Opacity and visibility changes reuse the
-created groups and images. Marker size switches images without recreating panels;
-names and routes retain their existing individual text/stroke panels.
-Marker and route scale changes refresh only their
-affected geometry, including hidden groups before reveal; district-name selection
-retires only the name group. Disable/replacement retires all owned children.
-
-Route strokes use one owned panel per nonempty straight leg with a shared white
-dash texture, tinted by lane. Native background repetition clips the last tile
-at the leg endpoint. The tile period is a fraction of the leg width, preserving
-map-relative dash lengths and gaps while its height follows the pixel route
-scale. Native renderer resizing, zoom, rotation and flip therefore continue to
-position the strokes; numbered stops retain their individual loot-text
-orientation classes. The native CSS background-size, background-position and
-background-repeat contracts are exposed in the current client, including
-percentage sizes and repeat-x. After maintainer compile/repack, check dash
-spacing, endpoints, lane colors and stop numbers in Base/Alt/Tab, both icon-size
-modes and native zoom levels. Offline geometry checks do not establish texture
-filtering, native rendering or FPS gains.
+are absent. These layers require the native Midtown class. District tokens supply
+HUD translations independently of the settings language. Opacity and visibility
+reuse existing groups and images. Marker size selects prepared images and
+updates district text geometry. District-name selection retires only the name
+group. Disable and replacement retire all owned children.
 
 The ordinary-crate and loot roots request an offscreen native composition layer
 and its persistent cache through creation properties. Native inspection confirmed
@@ -61,8 +49,8 @@ component does not establish a layer for an otherwise opaque reference root.
 Only the two static reference trees request this composition. Native moving map
 content and tunnels are not included in either tree; individual markers do not
 request their own composition layers.
-Images own the point coordinates; remaining text and route children still own
-their geometry and localization. Each category keeps its original setting gate.
+Images own the point coordinates. District labels retain their own geometry and
+localization. Each category keeps its original setting gate.
 
 Both feature instances expose a diagnostic-only `diagnostics.begin()` lease to
 the minimap investigation runner. The lease has `apply(controls)`, `snapshot()`
@@ -100,9 +88,12 @@ Draw-over-UI behavior uses a stacking override without reparenting
 `minimap_persp`. The native location labels inherit their district/building
 dialog variables through the HUD hierarchy and resolve as `INVALID` if that
 listener is moved. Tab state comes from the stationary HUD scoreboard listener.
-Scoreboard toggle is a refresh trigger, not a boolean state payload. Deferred
-refreshes belong to the feature Scheduler task group so disable cancels them;
-event subscriptions still require explicit removal.
+The native `GlobalClassChanged` notification for `gDetailView` triggers an Alt
+refresh through App, alongside the scoreboard toggle for Tab. Geometry and
+fixed-icon timer placement read current native classes after these notifications,
+with Alt taking precedence. Deferred refreshes belong to each feature's
+Scheduler task group so disable cancels them. The normal minimap reconciliation
+cadence also recovers missed notifications and late or replaced sources.
 
 The feature's `geometry.js` owns scoped native-panel discovery and its style
 records. Base, Alt and Tab use the same viewport geometry path; replacement
@@ -115,10 +106,14 @@ rejected retirement remains retryable after disable. Created tunnel and crate
 trees retain their separate created-child lifecycle. The renderer's minimalist
 class has one native owner rather than parallel discovery and render writers.
 
-Content discovery also observes replacements of `canvas`, legacy `map_render`
-and the background images inside `MinimapBackgroundTest` in an unchanged
-viewport. Minimalist opacity fades those images individually, preserving the
+Content discovery observes replacements of `canvas` while tint is enabled
+and replacements of legacy `map_render` and the background images while the
+minimalist treatment is active in Base, Alt or Tab. Both content paths stay inside
+`MinimapBackgroundTest` and use immediate children.
+An active diagnostic lease can inspect those targets independently. Minimalist
+opacity applies the same fade to those images in every view, preserving the
 native surface/underground/tunnel opacity gates and the sibling canvas/effects.
+The whole viewport has its own opacity control in each view.
 Previous living native targets release their
 owned tint/opacity overrides and range class; tunnel and crate panels belong to the
 current anchor generation. Missing native sources are retried without treating
@@ -133,8 +128,9 @@ native-ranges contrast still requires an actual target; its release control
 removes the same class. After compile/repack, verify range circles with enlarged
 Base/Alt/Tab maps and doorway recasts; offline checks do not compute native CSS.
 
-Settings are derived in lifecycle hooks; the active poll samples native view
-state without rebuilding the configuration model. Stopped settings/event hooks
+Settings are derived in lifecycle hooks; enabling Alt zoom does not increase
+the reconciliation cadence. The loot owner reuses already-built groups after
+the ownership sweep confirms they are still attached. Stopped settings/event hooks
 cannot recreate presentation or polling. Current HUD replacement releases the
 previous presentation, and temporary loading roots cannot own map overlays.
 Alt/Tab offsets retain their existing one-sided margin units: center alignment
@@ -167,19 +163,23 @@ the large zoom surface must not be replaced by a viewport-sized square. Turning
 Fixed Icon Size off releases the viewport width/height overrides and class so
 the native pixel dimensions apply again.
 
-`minimap_persp` is a non-square native host for location text and edge UI. Both
-icon modes keep its native dimensions and unit scale, with `noclip` allowing the
-square viewport to grow beyond it. Magnifying that taller host can let screen
-height constrain one axis before the other. Ordinary mode instead applies
-`ui-scale` to the square viewport; fixed-icon mode changes its dimensions.
+`minimap_persp` hosts the viewport, location text and edge UI. Both icon modes
+keep the host at unit scale and set minimum layout dimensions that cover the
+configured viewport and native bottom padding. This gives the native pointer
+path room for the enlarged map and keeps larger native dimensions in effect.
+Ordinary mode applies `ui-scale` to the square viewport. Fixed-icon mode changes
+its dimensions.
 Both paths neutralize the viewport's native scale and insets, align its bottom
 right corner in Base, and center it in Alt/Tab. Switching icon modes therefore
 keeps the same map size and anchor. The viewport retains native clipping, and
 disable releases the owned geometry without changing saved sizes or offsets.
 Configured Base/Alt/Tab opacity applies to the square viewport, including its map
-overlays. The smaller native host remains opaque: native alpha composition clips
+overlays. The native host remains opaque: native alpha composition clips
 an enlarged viewport to that host's bounds even with `noclip`. Location labels
-and hints outside the viewport retain their native opacity. Check translucent
+and hints outside the viewport retain their native opacity when the map is
+faded. State hiding also suppresses the separate location label and releases
+that override without changing the native district gate. Check translucent
 views as well as fully opaque views after repacking.
-Check markers, click targets, range circles, Alt/Tab switching and reset in the
-repacked client.
+In the repacked client, ping the visible edges and corners of an enlarged map in
+Base, Alt and Tab with each icon mode. Check that the marker lands at the clicked
+point. Also check range circles, Alt/Tab switching and reset.

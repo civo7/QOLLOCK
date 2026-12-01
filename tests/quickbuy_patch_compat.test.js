@@ -68,10 +68,7 @@ test("quick-buy styles extend refreshed native resources without stale toggle se
     const baseOpenQueue = ruleBody(base, ".gShopOpen #CitadelHudQuickbuy.gQuickbuyShopShowQueue .QuickbuyQueueOuter");
     assert.match(baseOpenQueue, /opacity:\s*1;/);
 
-    // Valve owns mini-card dimensions. Keep checking the selectors we extend,
-    // without rejecting a native resource refresh merely for resizing the card.
-    ruleBody(base, "#HudMini");
-    ruleBody(base, "#HudMini #HudMiniContents");
+    // Valve owns mini-card dimensions. QOLLOCK aligns its price badge to them.
     for (const rule of cssRules(css)) {
         if (rule.selectors.some((selector) => /#HudMini(?:\s|$)/.test(selector))) {
             assert.doesNotMatch(rule.body, /(?:^|;)\s*(?:width|height)\s*:/,
@@ -84,6 +81,17 @@ test("quick-buy styles extend refreshed native resources without stale toggle se
     assert.match(enhancedMini, /horizontal-align:\s*left;/,
         "enhanced first card shares left-aligned HUD coordinates with its companion previews");
     assert.match(previews, /horizontal-align:\s*left;/);
+
+    const price = ruleBody(css, "#QuickbuyNextSoulsNeeded");
+    const width = rule => Number(/\bwidth:\s*(\d+)px;/.exec(rule)[1]);
+    const nativeInset = (width(ruleBody(base, "#HudMini")) - width(ruleBody(base, "#HudMini #HudMiniContents"))) / 2;
+    assert.match(price, new RegExp("transform:\\s*translateX\\(" + nativeInset + "px\\);"));
+    for (const prefix of ["", ".hud_shift_active "]) {
+        const enhanced = prefix + "#CitadelHudQuickbuy.enhanced_quickbuy_active ";
+        const rules = cssRules(css);
+        assert.ok(rules.some(rule => rule.selectors.includes(enhanced + ".HudQuickbuyElement") &&
+            rule.selectors.includes(enhanced + "#QuickbuyNextSoulsNeeded") && /margin-left:/.test(rule.body)));
+    }
 
     const narrowBuyQueue = ruleBody(css, ".support_4_3_active .gShopOpen #QuickbuyQueue");
     const narrowSellQueue = ruleBody(css, ".support_4_3_active .gShopOpen #QuickbuySellQueue");

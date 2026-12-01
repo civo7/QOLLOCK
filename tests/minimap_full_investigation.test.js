@@ -17,7 +17,7 @@ function setup() {
         { id: "hud_minimap", classes: ["HudMinimap", "dl_midtown"] }]) parent = parent.addChild(hud.doc.create("Panel", props));
     $.CreatePanel("Panel", $.CreatePanel("Panel", parent, "MinimapBackgroundTest"), "canvas");
     const baseline = { ...Q.core.ConfigAdapter.exportToFlat(), ENABLE_MINIMAP_CRATE_OVERLAY: 1, ENABLE_MINIMAP_TOUGH_CRATES: 1,
-        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1, ENABLE_MINIMAP_CRATE_ROUTES: 1,
+        ENABLE_MINIMAP_HEALING_SNACKS: 1, ENABLE_MINIMAP_STATUES: 1,
         MINIMAP_CAMP_NAMES: 1, ENABLE_MINIMAP_REM_TUNNELS: 1 };
     Q.core.ConfigAdapter.loadFromFlat(baseline); hud.clock.advance(1200);
     return { hud, Q, $, renderer: parent, baseline };
@@ -29,7 +29,7 @@ test("full minimap plan declares all causal branches with independently ordered 
     const plan = Q.core.MinimapInvestigation.createPlan();
     for (const id of ["sham", "owners-runtime", "owners-loot", "owners-both", "polls-runtime", "polls-loot", "polls-both",
         "sweep-runtime", "sweep-loot", "sweep-both", "static-crates", "static-loot", "static-both", "polls-hidden",
-        "layer-tough", "layer-snacks", "layer-statues", "layer-names", "layer-routes", "layer-tunnel",
+        "layer-tough", "layer-snacks", "layer-statues", "layer-names", "layer-tunnel",
         "geometry", "decoration", "presentation", "retention", "cache-layer", "cache-none",
         "native-renderer", "native-maprender", "native-backgrounds", "native-canvas", "native-ranges", "geometry-placement", "geometry-viewport"]) {
         assert.ok(plan.conditions.some(condition => condition.id === id), id + " must ship in the same plan");
@@ -39,9 +39,9 @@ test("full minimap plan declares all causal branches with independently ordered 
         assert.ok(new Set(blocks.map(block => block.order.join(""))).size > 1, "order must be balanced across independent blocks");
     }
     assert.throws(() => Q.core.MinimapInvestigation.createPlan(["invented-condition"]), /unknown/);
-    assert.deepEqual(Array.from(Q.core.MinimapInvestigation.createPlan(["layer-routes"]).conditions, row => row.id), ["sham", "layer-routes"]);
-    assert.deepEqual(Array.from(Q.core.MinimapInvestigation.createPlan(["layer-routes"]).blocks, row => row.conditionId),
-        ["sham", "layer-routes", "sham", "layer-routes", "sham", "layer-routes"]);
+    assert.deepEqual(Array.from(Q.core.MinimapInvestigation.createPlan(["layer-names"]).conditions, row => row.id), ["sham", "layer-names"]);
+    assert.deepEqual(Array.from(Q.core.MinimapInvestigation.createPlan(["layer-names"]).blocks, row => row.conditionId),
+        ["sham", "layer-names", "sham", "layer-names", "sham", "layer-names"]);
 });
 
 test("absent/inactive native targets are explicitly unexercised rather than measured as zero cost", () => {
@@ -94,7 +94,7 @@ test("the complete default plan finishes every declared block or explicit inacti
     hud.clock.advanceBy(1801000, 10000);
     assert.equal(result.reason, "complete");
     const plan = packets.get("context").plan;
-    assert.equal(plan.conditions.length, 37);
+    assert.equal(plan.conditions.length, 36);
     for (const block of plan.blocks) {
         const sampled = windows.filter(window => window.trial === block.trial);
         assert.ok(sampled.length === 4 || packets.has("block-" + block.trial + "-skip"), block.conditionId + " missing/invalid");
@@ -110,7 +110,7 @@ test("native-first selected suite emits declared coverage and state proofs witho
     $.FrameTime = () => { throw Error("UI cadence must not choose or measure this suite"); };
     const packets = new Map(), sentAt = new Map(), windows = [];
     let result;
-    Q.core.MinimapInvestigation.start({ root: hud.root, baseline, selectedIds: ["polls-both", "static-crates", "layer-routes"],
+    Q.core.MinimapInvestigation.start({ root: hud.root, baseline, selectedIds: ["polls-both", "static-crates", "layer-names"],
         onPacket: (id, value) => { packets.set(id, value); sentAt.set(id, hud.clock.now()); }, onWindow: value => windows.push(value), onComplete: value => { result = value; }
     });
     hud.clock.advanceBy(180000, 10000);

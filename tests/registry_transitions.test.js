@@ -32,6 +32,20 @@ test("diagnostic error totals survive successful hooks, poll streak resets and o
     assert.equal(registry.getErrorTotals()[id], 3);
 });
 
+test("successful settings changes do not reset the consecutive poll error limit", () => {
+    const { registry, store, bus } = setup();
+    const id = "poll_errors";
+    registry.register({ id, settings: [{ key: "COLOR", type: "number", default: 0 }],
+        create: () => ({ onEnable() {}, onSettingsChanged() {} }) });
+    registry.enable(id);
+    for (let i = 0; i < 9; i++) bus.emit("scheduler:error", { featureId: id });
+    assert.equal(registry.isEnabled(id), true);
+    store.set(id, "COLOR", 1);
+    bus.emit("scheduler:error", { featureId: id });
+    assert.equal(registry.isEnabled(id), false);
+    assert.equal(registry.getErrorTotals()[id], 10);
+});
+
 test("registry inspection follows completed instance transitions through reentrant hooks", () => {
     const { registry, bus } = setup();
     const id = "transition_inspection", snapshots = [];

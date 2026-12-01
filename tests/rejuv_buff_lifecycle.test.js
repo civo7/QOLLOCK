@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { hudCore, gameClock } = require("./native_hud_fixture");
 const { createHud } = require("../scripts/simulator");
 
 function createCaptureHarness() {
@@ -9,9 +10,10 @@ function createCaptureHarness() {
     hud.assertLoaded();
     const Q = hud.sandbox.global.QOL;
     const $ = hud.sandbox.global.$;
+    Q.core.App.shutdown();
 
-    const topBar = $.CreatePanel("Panel", hud.root, "TopBar");
-    const gameTime = $.CreatePanel("Label", topBar, "GameTime");
+    const topBar = $.CreatePanel("Panel", hudCore($, hud.root), "TopBar");
+    const gameTime = gameClock($, topBar);
     gameTime.text = "20:00";
 
     const charges = $.CreatePanel("Panel", topBar, "RejuvenatorCharges");

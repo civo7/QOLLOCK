@@ -124,7 +124,9 @@ function CanonicalizeQuickbuyItemName(itemNameText){
 		.replace(/\s+/g,' ')
 		.replace(/^\s+|\s+$/g,'');
 
-	if(QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName])return QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName];
+	if (Object.prototype.hasOwnProperty.call(QUICKBUY_ITEM_NAME_ALIASES, normalizedItemName)) {
+		return QUICKBUY_ITEM_NAME_ALIASES[normalizedItemName];
+	}
 	return normalizedItemName;
 }
 
@@ -148,7 +150,7 @@ function GetQuickbuySellQueueSoulsCredit(quickbuySellQueueEntries){
 function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,quickbuySellQueueEntries){
 	let adjustedQuickbuyTotalSoulsCost=0;
 	let runningQuickbuySoulsCost=0;
-	let componentPurchasePoolByName={};
+	const componentPurchasePoolByName = Object.create(null);
 	let availableSoulsAmount=currentSoulsAmount+GetQuickbuySellQueueSoulsCredit(quickbuySellQueueEntries);
 	let queueIndex=0,componentIndex=0;
 
@@ -205,7 +207,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const EVENT_REFRESH_SECONDS = 0.05;
     const CHAT_COOLDOWN_MS = 1000;
     const CHAT_RETRY_DELAYS = [0, 0.008, 0.012, 0.016, 0.032];
-    const QUICKBUY_RECIPE_COMPONENTS = {};
+    const QUICKBUY_RECIPE_COMPONENTS = Object.create(null);
     const ICON_CLASSES = ['hasAbility', 'isWeapon', 'isArmor', 'isTech', 'isTier0', 'isTier5',
         'HideModTierLabel', 'isEnhanced', 'hasUpgradeLevel', 'isCorrupted', 'isActiveItem',
         'Locked', 'unowned', 'owned', 'newSlotUnlocked', 'IsNewItem'];
@@ -237,7 +239,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 
     function childClass(panel, name) {
         if (!isAlive(panel)) return null;
-        for (let i = 0; i < panel.GetChildCount(); i++) {
+        const count = panel.GetChildCount();
+        for (let i = 0; i < count; i++) {
             const candidate = panel.GetChild(i);
             if (isAlive(candidate) && candidate.BHasClass(name)) return candidate;
         }
@@ -248,12 +251,11 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const hud = owner?.id === 'Hud' ? owner : child(owner, 'Hud');
         const core = childClass(hud || owner, 'HudCore');
         const parent = child(child(core, 'StatsAndModsContainer'), 'LowerLeft');
-        return { parent, panel: child(parent, 'CitadelHudQuickbuy') || child(hud, 'CitadelHudQuickbuy') || child(owner, 'CitadelHudQuickbuy') };
+        return { core, parent, panel: child(parent, 'CitadelHudQuickbuy') || child(hud, 'CitadelHudQuickbuy') || child(owner, 'CitadelHudQuickbuy') };
     }
 
     function preferred(owner, id) {
         // These paths are from hud.xml, hud_quickbuy.xml and hud_quickbuy_entry.xml.
-        if (id === 'CitadelHudQuickbuy') return nativeHost(owner).panel;
         if (id === 'QuickbuyQueue' || id === 'QuickbuySellQueue') return child(childClass(owner, 'QuickbuyQueueOuter'), id);
         if (/^QuickbuyUpcomingPreview[2-5]$/.test(id)) return child(child(owner, 'QuickbuyUpcomingPreviewContainer'), id);
         if (/^QuickbuyPreview[2-5]Entry$/.test(id)) return child(childClass(owner, 'QuickbuyUpcomingMini'), id);
@@ -463,17 +465,17 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         try { current = $.GetContextPanel(); } catch (_) { shutdown(); return false; }
         if (!isAlive(current)) { shutdown(); return false; }
         const chain = ancestors(current), currentRoot = chain[chain.length - 1];
-        const currentHost = chain.find(panel => panel.id === 'CitadelHudQuickbuy') || resolve(currentRoot, 'CitadelHudQuickbuy');
+        const native = nativeHost(currentRoot);
+        const currentHost = chain.find(panel => panel.id === 'CitadelHudQuickbuy') || native.panel;
         // Prefer the current direct host; old living contexts must not keep
         // mutating an orphan when the native owner has moved to another host.
-        const native = nativeHost(currentRoot);
         if (currentHost && ((native.parent && native.panel !== currentHost) || (native.panel && native.panel !== currentHost))) { shutdown(); return false; }
         if (context !== current || host !== currentHost || root !== currentRoot) {
             generation++; cancelTasks(); sweep(true); lookups = new WeakMap();
             context = current; host = currentHost; root = currentRoot;
             lastShopOpen = false; notifyEnabled = false;
         }
-        return true;
+        return native;
     }
 
     function collect(owner) {
@@ -496,12 +498,10 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         });
     }
 
-    function readSouls() {
-        for (const panel of ancestors(context)) {
-            const amount = resolve(panel, 'CurrentGoldAmount');
-            if (amount) return ParseQuickbuySoulsCost(resolve(amount, 'hudCurGoldLabel')?.text || '');
-        }
-        return 0;
+    function readSouls(lowerLeft) {
+        const gold = child(child(lowerLeft, 'gold_and_ap_container'), 'hudGoldContainer');
+        const amount = child(gold, 'CurrentGoldAmount');
+        return ParseQuickbuySoulsCost(child(amount, 'hudCurGoldLabel')?.text || '');
     }
 
     function money(panel, color) {
@@ -552,10 +552,10 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function chatSources() {
-        const chat = resolve(root, 'Chat');
-        const controls = child(chat, 'ChatControls') || chat;
-        const input = resolve(controls, 'ChatInput') || resolve(root, 'ChatInput');
-        const target = resolve(controls, 'ChatTargetLabel');
+        const chat = child(nativeHost(root).core, 'Chat');
+        const controls = child(chat, 'ChatControls');
+        const input = child(controls, 'ChatInput');
+        const target = child(controls, 'ChatTargetLabel');
         return { chat, input, target };
     }
 
@@ -572,19 +572,23 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         if (!allowed()) return;
         const clean = String(message || '').replace(/["\r\n;]/g, ' ').trim();
         if (!clean) return;
+        const teamKey = '#citadel_chat_placeholder_team';
+        const teamText = $.Localize(teamKey).trim();
         lastChatSubmitMs = now;
         cancelTasks('chat'); cancelTasks('focus');
         $.DispatchEvent('CitadelConCommand', 'say_chat_team');
         function attempt(index, readyCount) {
             const { chat, input, target } = chatSources();
             const targetText = String(target?.text || '').trim();
-            const ready = isAlive(input) && isAlive(target) && targetText && targetText !== '#citadel_chat_placeholder' && !targetText.includes('(ALL)');
+            const ready = isAlive(input) && isAlive(target) &&
+                (targetText === teamKey || (teamText && targetText === teamText));
             if (ready) {
                 if (readyCount < 1 && index < CHAT_RETRY_DELAYS.length - 1) {
                     schedule(() => attempt(index + 1, readyCount + 1), CHAT_RETRY_DELAYS[index + 1], 'chat', allowed); return;
                 }
-                const submit = () => { input.text = clean; $.DispatchEvent('CitadelChatInputSubmitted', input); input.text = ''; };
-                try { submit(); } catch (_) { $.DispatchEvent('SetInputFocus', input); submit(); }
+                input.text = clean;
+                try { $.DispatchEvent('CitadelChatInputSubmitted', input); }
+                finally { input.text = ''; }
                 closeChat(input, chat); return;
             }
             if (index < CHAT_RETRY_DELAYS.length - 1) schedule(() => attempt(index + 1, 0), CHAT_RETRY_DELAYS[index + 1], 'chat', allowed);
@@ -612,7 +616,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             }
             if (canNotify) {
                 const message = 'Need ' + String(Math.max(0, Math.floor(needed))).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' more for ' + (entry.itemName || 'item');
-                panelEvent(notify, 'onactivate', () => sendChat(message, panel, queue), message,
+                panelEvent(notify, 'onactivate', () => sendChat(message, panel, queue), 'notify',
                     () => belongsTo(notify, panel) && resolve(panel, 'NotifyButton', true) === notify);
             }
         }
@@ -643,12 +647,16 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function renderPreviews(entries, count) {
+        if (entries.length < 2 || count < 2) return;
+        const container = child(context, 'QuickbuyUpcomingPreviewContainer');
         for (const slot of quickbuyUpcomingPreviewSlots) {
-            const panel = resolve(context, slot.rootId), entry = slot.queueIndex < count ? entries[slot.queueIndex] : null;
-            const target = resolve(panel, slot.entryPanelId) || resolve(context, slot.entryPanelId);
-            cls(panel, 'HasPreviewItem', !!entry); cls(panel, 'CanAffordUpcoming', !!entry && entry.remainingSoulsCost <= 0);
-            text(resolve(panel, slot.soulsLabelId) || resolve(context, slot.soulsLabelId), entry?.remainingSoulsCost || 0);
-            renderIcon(resolve(target, 'ModIcon'), entry ? resolve(entry.itemPanel, 'ModIcon') : null, entry?.itemName || '');
+            const entry = entries[slot.queueIndex];
+            if (!entry || slot.queueIndex >= count) break;
+            const panel = child(container, slot.rootId);
+            const target = child(childClass(panel, 'QuickbuyUpcomingMini'), slot.entryPanelId);
+            cls(panel, 'HasPreviewItem', true); cls(panel, 'CanAffordUpcoming', entry.remainingSoulsCost <= 0);
+            text(child(childClass(panel, 'QuickbuyUpcomingPreviewSoulsNeeded'), slot.soulsLabelId), entry.remainingSoulsCost);
+            renderIcon(resolve(target, 'ModIcon'), resolve(entry.itemPanel, 'ModIcon'), entry.itemName);
         }
     }
 
@@ -657,7 +665,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         cancelPoll();
         let pollSeconds = POLL_SECONDS;
         try {
-            if (!discover()) return;
+            const native = discover();
+            if (!native) return;
             frame++;
             const model = readModel();
             const active = model.enhanced || model.notify;
@@ -669,14 +678,15 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             const entries = active ? readEntries(queue) : [];
             if (model.enhanced && entries.length && !model.hideout) pollSeconds = ACTIVE_POLL_SECONDS;
             const sales = active ? collect(sellQueue).map(panel => ({ itemPanel: panel, sellSoulsCredit: Math.floor(ParseQuickbuySoulsCost(resolve(panel, 'ModCost')?.text || '') / 2) })) : [];
-            const total = BuildQuickbuyQueueCostProgress(entries, readSouls(), sales);
+            const total = BuildQuickbuyQueueCostProgress(entries, entries.length ? readSouls(native.parent) : 0, sales);
             text(resolve(context, 'QuickbuyShopTotalCostLabel'), total);
             text(resolve(context, 'QuickbuyNextSoulsNeededLabel'), entries[0]?.remainingSoulsCost || 0);
             if (active) {
                 renderEntries(entries, queue, model);
                 for (const sale of sales) { bindDrag(sale.itemPanel, sellQueue); bindDrag(resolve(sale.itemPanel, 'ReorderButton'), sellQueue, true); }
             }
-            renderPreviews(entries, model.count);
+            // Unseen slots are retired by the same sweep as replaced preview panels.
+            if (model.enhanced) renderPreviews(entries, model.count);
             sweep();
         } catch (e) { $.Msg('[QOLLock][QuickBuy] update: ' + String(e)); }
         finally {

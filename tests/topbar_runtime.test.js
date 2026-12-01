@@ -32,6 +32,25 @@ function publish(env, values) {
 }
 
 const changed = { TOP_BAR_X_OFFSET: 100, TOP_BAR_Y_OFFSET: -80, TOP_BAR_SCALE: 0.8, TOP_BAR_OPACITY: 0.5 };
+
+test("topbar checks ancestor visibility only while it can suppress a geometry override", () => {
+    const env = setup();
+    const check = env.Q.isHudVisibleForTopBarRuntime;
+    let checks = 0;
+    env.Q.isHudVisibleForTopBarRuntime = (...args) => { checks++; return check(...args); };
+    env.clock.advance(1500);
+    assert.equal(checks, 0);
+    publish(env, changed);
+    assert.ok(checks > 0);
+    expectChanged(env.top);
+    publish(env, { HUD_TOP_BAR_ENABLED: 0 });
+    const before = checks;
+    env.clock.advance(1500);
+    assert.equal(checks, before);
+    assert.equal(env.top.style.visibility, "collapse");
+    assert.equal(env.top.style.x, undefined);
+});
+
 function expectChanged(top) {
     assert.equal(top.style.x, "100px");
     assert.equal(top.style.y, "80px");
@@ -82,9 +101,10 @@ test("topbar: replacement panel receives unchanged settings and defaults release
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("topbar: hideout settings and Default preset update the live bar", () => {
+test("topbar: hideout preview settings and Default preset update the live bar", () => {
     const env = setup();
     env.root.AddClass("InHideout");
+    env.root.AddClass("QOLCustomizeActive");
     env.root.AddClass("ShowEscapeMenu");
     publish(env, changed);
     expectChanged(env.top);
@@ -95,6 +115,21 @@ test("topbar: hideout settings and Default preset update the live bar", () => {
     env.root.RemoveClass("ShowEscapeMenu");
     env.clock.advance(1000);
     for (const key of ["x", "y", "uiScale", "opacity"]) assert.equal(env.top.style[key], undefined);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("topbar: main hideout releases custom alpha before native blue wash can be revealed", () => {
+    const env = setup();
+    publish(env, changed); expectChanged(env.top);
+    env.root.AddClass("connectedToHideout"); env.root.AddClass("InHideout");
+    env.clock.advance(600);
+    for (const key of ["x", "y", "uiScale", "opacity"]) assert.equal(env.top.style[key], undefined);
+    env.root.RemoveClass("InHideout"); env.clock.advance(600);
+    expectChanged(env.top);
+    env.root.AddClass("InHideout"); env.root.AddClass("QOLCustomizeActive"); env.clock.advance(600);
+    expectChanged(env.top);
+    env.root.RemoveClass("QOLCustomizeActive"); env.clock.advance(600);
+    assert.equal(env.top.style.opacity, undefined);
     assert.deepEqual(env.clock.errors, []);
 });
 
@@ -136,6 +171,7 @@ test("topbar: scaling releases native squish policy and restores it on reset or 
 test("top and bottom offset row reset and Default preset overwrite a stale native offset", () => {
     const env = setup();
     env.root.AddClass("InHideout");
+    env.root.AddClass("QOLCustomizeActive");
     const rows = [];
     for (const [panel, prefix] of [[env.top, "TOP_BAR"], [env.bottom, "BOTTOM_BAR"]]) {
         panel.ClearPropertyFromCode = name => {

@@ -22,7 +22,7 @@ function capture(noise = 0, drift = false, keyboard = false, selected = keyboard
             };
         }
     }
-    hud.root.SetAttributeString("QOL_DiagRequest", "fps_config_103_" + (keyboard ? selected : "key-enable-compass"));
+    hud.sandbox.global.QOL.bridge.requestDiagnostic(hud.root, "fps_config_103_" + (keyboard ? selected : "key-enable-compass"));
     const combined = selected.includes("revert-minimap-keyboard") && selected.includes("revert-other-settings");
     Q.core.App.syncDiagnosticState(hud.root, hud.clock.now()); hud.clock.advanceBy(selected === "keyboard" ? 210000 : combined ? 170000 : 100000, 1000);
     const markers = hud.sandbox.messages.filter(line => line.startsWith("[QOLLOCK:NativeFPS] ")).map(line => JSON.parse(line.slice(20)));

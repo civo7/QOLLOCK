@@ -4,8 +4,8 @@
 (() => {
     "use strict";
     const Q = QOL, P = Q.core.panel;
-    let resolvers = null, observation = null, observationLoop = null;
-    let parsedText = null, parsedSeconds = 0;
+    let observation = null, observationLoop = null;
+    let parsedText = null, parsedSeconds = null;
     const listeners = [];
 
     function formatSeconds(seconds) {
@@ -13,38 +13,31 @@
         const minutes = Math.floor(total / 60), remainder = total % 60;
         return `${minutes}:${remainder < 10 ? "0" : ""}${remainder}`;
     }
-    function parseClockSeconds(text) {
-        if (!text || typeof text !== "string") return 0;
+    function parseClock(text) {
+        if (!text || typeof text !== "string") return null;
         const match = text.match(/(\d+):(\d{1,2})/);
-        if (!match) return 0;
+        if (!match) return null;
         const minutes = parseInt(match[1], 10) || 0;
         let seconds = parseInt(match[2], 10) || 0;
         if (seconds > 59) seconds %= 60;
         return minutes * 60 + seconds;
     }
-    function scope(preferred) { return P.isAlive(preferred) ? preferred : P.findHud($.GetContextPanel()); }
-    function discover() {
-        // PanelCache loads after core/time; definitions are used after HUD boot.
-        if (!resolvers && Q.panelCache) resolvers = {
-            top: Q.panelCache.createIdResolver("TopBar", { ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }] }),
-            clock: Q.panelCache.createIdResolver("GameTime", { ownerPath: [{ className: "GameClock" }] }),
-            fallback: Q.panelCache.createIdResolver("GameTime")
-        };
-        return resolvers;
+    const parseClockSeconds = text => parseClock(text) ?? 0;
+    function scope(preferred) {
+        if (P.isAlive(preferred) && (preferred.id === "TopBar" || preferred.paneltype === "CitadelHudTopBar")) return preferred;
+        return P.findHud(preferred || $.GetContextPanel());
     }
     function readObservation(preferred) {
-        const source = scope(preferred), cache = discover();
-        if (!P.isAlive(source) || !cache) return { source, bar: null, label: null, seconds: 0 };
-        const bar = source.id === "TopBar" || source.paneltype === "CitadelHudTopBar" ? source : cache.top.resolve(source) || source;
-        // Retain a root clock during native construction, then prefer the native
-        // TopBar clock as soon as it arrives. Neither path adopts an old live label.
-        const label = cache.clock.resolve(bar) || (bar !== source ? cache.fallback.resolve(source) : null);
-        let seconds = 0;
+        const source = scope(preferred);
+        const bar = source?.id === "TopBar" || source?.paneltype === "CitadelHudTopBar" ? source :
+            P.findChild(P.findChildByClass(source, "HudCore"), "TopBar");
+        const label = P.findChild(P.findChildByClass(bar, "GameClock"), "GameTime");
+        let seconds = null;
         if (P.isAlive(label)) {
             try {
                 const text = label.text;
                 if (text !== parsedText) {
-                    const value = parseClockSeconds(text);
+                    const value = parseClock(text);
                     parsedText = text; parsedSeconds = value;
                 }
                 seconds = parsedSeconds;
@@ -52,7 +45,7 @@
         }
         return { source, bar, label, seconds };
     }
-    const readGameTime = preferred => readObservation(preferred).seconds;
+    const readGameTime = preferred => readObservation(preferred).seconds ?? 0;
 
     function sampleGameSecond() {
         const next = readObservation();
@@ -61,7 +54,7 @@
         observation = next;
         for (const entry of listeners.slice()) {
             if (!listeners.includes(entry)) continue;
-            try { entry.callback(next.seconds); }
+            try { entry.callback(next.seconds ?? 0); }
             catch (error) { $.Msg(`[QOLLock][WARN][GameTime] listener threw: ${error?.message || error}`); }
         }
     }
@@ -76,15 +69,15 @@
             if (!listeners.length) {
                 if (observationLoop) observationLoop.stop();
                 observationLoop = observation = null;
-                if (resolvers) for (const resolver of Object.values(resolvers)) resolver.reset();
             }
         };
     }
-    function readObservedGameTime(preferred) {
+    function readObservedGameTimeSample(preferred) {
         const current = scope(preferred);
-        return observation && (current === observation.source || current === observation.bar) ? observation.seconds : readGameTime(current);
+        return observation && (current === observation.source || current === observation.bar) ? observation.seconds : readObservation(current).seconds;
     }
-    Q.core.time = { formatSeconds, parseClockSeconds, readGameTime, readObservedGameTime, subscribeGameSecond,
+    const readObservedGameTime = preferred => readObservedGameTimeSample(preferred) ?? 0;
+    Q.core.time = { formatSeconds, parseClockSeconds, readGameTime, readObservedGameTime, readObservedGameTimeSample, subscribeGameSecond,
         getGameSecondsForUrn: readGameTime };
     Object.assign(Q, { getGameSecondsForUrn: readGameTime, parseClockSeconds, formatSeconds });
     $.Msg("[QOLLock] core/ql_time: attached to QOL.core.time");

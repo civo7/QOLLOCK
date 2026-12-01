@@ -1,0 +1,1915 @@
+/* Support hero, CTA and credits layout. Shared credit plaque skins live in tiles.css. */
+
+.SideNavCreatorLabel
+{
+	horizontal-align: center;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.9px;
+	text-align: center;
+	margin-bottom: 5px;
+}
+
+.SideNavCoffeeBtn
+{
+	width: 100%;
+	padding: 6px 8px;
+	margin-bottom: 8px;
+}
+
+.SideNavCoffeeBtn Label
+{
+	font-size: 11px;
+}
+
+#TabButton_Support:not(.Active) Label
+{
+	padding-left: 2px;
+	animation-duration: 1.8s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.FooterSupportTab .TabLabel
+{
+	letter-spacing: 0.7px;
+}
+
+.FooterSupportTab,
+.FooterSupportTab:not(.Active)
+{
+	background-color: none;
+}
+
+.FooterSupportTab:not(.Active) Label
+{
+	padding: 5px;
+	animation-duration: 1.8s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.QOLCustomRowTooltipCreatorRow
+{
+	width: 100%;
+	flow-children: right;
+	margin-top: 6px;
+}
+
+.QOLCustomRowTooltipCreatorPrefix
+{
+	font-weight: normal;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+.QOLCustomRowTooltipCreatorValue
+{
+	margin-left: 4px;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.45px;
+	text-align: left;
+	text-transform: none;
+}
+
+.QOLCustomRowTooltip.NoCreator .QOLCustomRowTooltipCreatorRow
+{
+	visibility: collapse;
+}
+
+.ThanksMessage
+{
+	horizontal-align: center;
+	width: 100%;
+	font-size: 12px;
+	margin-bottom: 0px;
+	text-transform: none;
+	line-height: 16px;
+	text-align: center;
+	animation-duration: 3.2s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.SpecialThanksHeading
+{
+	horizontal-align: center;
+	width: 100%;
+	font-size: 14px;
+	margin-bottom: 1px;
+	text-transform: uppercase;
+	letter-spacing: 0.7px;
+	text-align: center;
+	animation-duration: 3.2s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.SupportTabText
+{
+	width: 100%;
+	text-align: left;
+	margin-bottom: 4px;
+}
+
+.SupportTabLeadText
+{
+	color: #d4dcdf;
+	margin-bottom: 7px;
+}
+
+.SupportTabText:hover
+{
+	color: #c7d0d2;
+}
+
+.SupportTabContactText
+{
+	margin-top: 4px;
+	color: #c7d0d2;
+}
+
+.SupportTabDiscordIconBtn
+{
+	align: left center;
+	horizontal-align: left;
+	vertical-align: center;
+	margin-top: 4px;
+	margin-right: 0px;
+	margin-left: 0px;
+}
+
+.SupportTabInlineContactRow
+{
+	width: 100%;
+	flow-children: right;
+	horizontal-align: left;
+	vertical-align: center;
+	margin-top: 6px;
+	margin-bottom: 2px;
+}
+
+.SupportTabIssueDiscordRow
+{
+	width: 100%;
+	flow-children: right;
+	horizontal-align: center;
+	vertical-align: center;
+	margin-top: 2px;
+	margin-bottom: 2px;
+}
+
+.SupportTabIssueHelpText
+{
+	width: 100%;
+	text-align: left;
+	horizontal-align: left;
+}
+
+.SupportTabCard
+{
+	width: 100%;
+	flow-children: down;
+	margin-bottom: 8px;
+}
+
+.SupportIntroCard
+{
+	margin-bottom: 7px;
+}
+
+#SupportIntroCard .SupportThanksIntro
+{
+	margin-top: 0px;
+	margin-bottom: 6px;
+}
+
+#SupportIntroCard .SupportIntroSubtitle
+{
+	line-height: 17px;
+}
+
+#SupportIntroCard #SupportTabInlineContactRow .SupportTabContactText
+{
+	margin-top: 0px;
+	margin-bottom: 0px;
+	line-height: 17px;
+}
+
+.SupportRatesCard
+{
+	margin-bottom: 8px;
+}
+
+.SupportTabActionsRow
+{
+	width: 100%;
+	flow-children: right;
+	horizontal-align: left;
+	margin-top: 20px;
+	margin-bottom: 20px;
+}
+
+.SupportTabThanksBlock
+{
+	width: 100%;
+	flow-children: down;
+	horizontal-align: left;
+	margin-top: 6px;
+	margin-bottom: 0px;
+	padding-top: 8px;
+	padding-bottom: 8px;
+}
+
+.SupportThanksIntro
+{
+	margin-top: 0px;
+	margin-bottom: 6px;
+	animation-name: none;
+}
+
+#SupportTabThanksBlock .ThanksMessage
+{
+	text-shadow: none;
+}
+
+#SupportIssuesCard .SupportTabText,
+#SupportTabThanksBlock .SupportTabText
+{
+	text-align: center;
+	horizontal-align: center;
+}
+
+.CreatorNameLabel
+{
+	horizontal-align: center;
+	color: #5e5953;
+	font-size: 14px;
+	margin-bottom: 8px;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	text-align: center;
+}
+
+.CoffeeBtnStyle
+{
+	horizontal-align: center;
+	padding: 8px 26px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #66cc9966 ), to( #3d8b6660 ) );
+	border-radius: 4px;
+	transition-property: background-color, transform, brightness, box-shadow;
+	transition-duration: 0.18s;
+	animation-duration: 2.16s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.CoffeeBtnStyle:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( #73d8a6aa ), to( #4fa97d8a ) );
+}
+
+.CoffeeBtnStyle Label
+{
+	color: #66cc99;
+	font-size: 15px;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.AvailableModalCoffeeRow
+{
+	width: 100%;
+	flow-children: right;
+	horizontal-align: center;
+	margin-top: 10px;
+}
+
+.SupportTabActionsRow .CoffeeBtnStyle,
+.AvailableModalCoffeeBtn
+{
+	horizontal-align: center;
+}
+
+#SupportIntroCard .SupportTabText
+{
+	line-height: 17px;
+	margin-top: 0px;
+	margin-bottom: 4px;
+	text-align: left;
+	horizontal-align: left;
+}
+
+#SupportIntroCard .SupportIntroBodyText
+{
+	min-height: 30px;
+	max-height: 30px;
+	line-height: 30px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+}
+
+#SupportIntroCard .SupportIntroSubtitle
+{
+	text-align: center;
+	horizontal-align: center;
+	margin-top: 0px;
+	margin-bottom: 6px;
+}
+
+#SupportIntroCard #SupportTabInlineContactRow
+{
+	margin-top: 0px;
+	margin-bottom: 4px;
+}
+
+#SupportIntroCard .SupportTabIssueHelpText
+{
+	line-height: 17px;
+	margin-top: 0px;
+	margin-bottom: 4px;
+}
+
+.SupportIntroBottomActionRow
+{
+	width: 100%;
+	flow-children: right;
+	margin-top: 8px;
+}
+
+.SupportIntroActionRow
+{
+	width: 100%;
+	flow-children: down;
+	horizontal-align: left;
+	min-height: 30px;
+	max-height: 30px;
+	margin-top: 0px;
+	margin-bottom: 0px;
+	vertical-align: bottom;
+}
+
+#SupportIntroCard .SupportIntroActionText
+{
+	width: fit-children;
+	min-width: 0px;
+	max-width: fit-children;
+	min-height: 30px;
+	max-height: 30px;
+	line-height: 30px;
+	white-space: nowrap;
+	text-overflow: shrink;
+	margin-right: 1px;
+	vertical-align: bottom;
+	margin-bottom: 0px;
+}
+
+#SupportIntroCard .SupportInlineSentenceLabel
+{
+	font-size: 13px;
+	font-weight: normal;
+	letter-spacing: 0.2px;
+	color: #d7dde0;
+	text-shadow: 0px 0px 4px rgba(255, 255, 255, 0.18);
+	text-transform: none;
+	vertical-align: bottom;
+}
+
+#SupportIntroCard .SupportInlineTextLinkLabel
+{
+	font-size: 13px;
+	font-weight: normal;
+	letter-spacing: 0.2px;
+	color: #66cc99;
+	text-shadow: 0px 0px 8px rgba(102, 204, 153, 0.62);
+	text-transform: none;
+	vertical-align: bottom;
+}
+
+#SupportTabThanksBlock
+{
+	padding-top: 6px;
+	padding-bottom: 4px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroup
+{
+	width: 100%;
+	flow-children: down;
+	margin-top: 4px;
+	margin-bottom: 8px;
+}
+
+#SupportTabThanksBlock .SupportThanksGroupTitle
+{
+	width: 100%;
+	color: #8fa59b;
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: normal;
+	letter-spacing: 1.5px;
+	text-transform: uppercase;
+	text-shadow: none;
+	margin: 0px 0px 4px 0px;
+	text-align: center;
+	horizontal-align: center;
+}
+
+#SupportCtaGrid .SupportCtaRow
+{
+	width: 100%;
+	flow-children: right;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	margin: 0px 0px 8px 0px;
+	overflow: noclip;
+}
+
+#SupportCtaGrid .SupportCtaBtnSlot
+{
+	width: 49%;
+	min-width: 49%;
+	max-width: 49%;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	overflow: noclip;
+}
+
+#SupportCtaGrid .SupportCtaBtn
+{
+	width: 100%;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	margin: 0px;
+	padding: 8px 10px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 252, 244, 0.05);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 32, 34, 0.94) ), to( rgba(16, 18, 20, 0.90) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px;
+	transition-property: brightness, border, background-color;
+	transition-duration: 0.14s;
+	transition-timing-function: ease-out;
+}
+
+#SupportCtaGrid .SupportCtaRowGap
+{
+	width: 2%;
+	min-width: 2%;
+	max-width: 2%;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+}
+
+#SupportCtaGrid .SupportCtaBtn:hover
+{
+	brightness: 1.04;
+	border: 1px solid rgba(106, 231, 154, 0.12);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(32, 37, 39, 0.96) ), to( rgba(18, 21, 23, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px;
+}
+
+#SupportCtaGrid .SupportCtaBtn:active
+{
+	brightness: 0.96;
+}
+
+#SupportCtaGrid .SupportCtaBtnPrimary
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(26, 38, 30, 0.96) ), to( rgba(12, 18, 14, 0.94) ) );
+	border: 1px solid rgba(106, 231, 154, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px;
+}
+
+#SupportCtaGrid .SupportCtaBtnPrimary:hover
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(30, 44, 35, 0.98) ), to( rgba(14, 22, 17, 0.96) ) );
+	border: 1px solid rgba(106, 231, 154, 0.30);
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 2px 0px;
+}
+
+.FooterSupportTab.Active
+{
+	animation-duration: 4.0s;
+}
+
+.SupportTabText
+{
+	color: #b5c2c8;
+}
+
+.FooterSupportTab,
+.FooterSupportTab:not(.Active)
+{
+	border: 0px solid transparent;
+	border-left: 0px solid transparent;
+	box-shadow: none;
+}
+
+.CoffeeBtnStyle
+{
+	border: 0px solid transparent;
+	animation-name: none;
+	box-shadow: none;
+}
+
+.CoffeeBtnStyle:hover
+{
+	border: 0px solid transparent;
+}
+
+.TabItem_Support .TabIcon_Support
+{
+	width: 13px;
+	height: 13px;
+}
+
+.FooterSupportTab.Active
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(28, 32, 30, 0.86) ), to( rgba(16, 18, 17, 0.62) ) );
+}
+
+.CoffeeBtnStyle Label
+{
+	text-shadow: none;
+	animation-name: none;
+}
+
+.SpecialThanksHeading
+{
+	color: #d8dcd2;
+}
+
+.ThanksMessage
+{
+	color: #b8bcb2;
+}
+
+#TabButton_Support:not(.Active) Label
+{
+	overflow: noclip;
+	color: #a8aba2;
+	text-shadow: none;
+	animation-name: none;
+}
+
+#TabButton_Support:not(.Active):hover Label
+{
+	color: #d8dcd2;
+	text-shadow: none;
+}
+
+.FooterSupportTab:not(.Active):hover Label
+{
+	color: #d8dcd2;
+}
+
+.SideNavCreatorLabel
+{
+	color: #878072;
+}
+
+.FooterSupportTab.Active
+{
+	border: 0px solid transparent;
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 2px 10px 0px;
+}
+
+.FooterSupportTab
+{
+	border-radius: 3px;
+}
+
+.FooterSupportTab Label,
+.FooterSupportTab:not(.Active) Label
+{
+	text-shadow: none;
+	animation-name: none;
+	color: #838780;
+}
+
+.FooterSupportTab.Active Label
+{
+	color: #e4ede6;
+	text-shadow: none;
+}
+
+.SupportTabCard
+{
+	border: 1px solid rgba(220, 225, 220, 0.06);
+	border-radius: 3px;
+}
+
+.FooterSupportTab.Active
+{
+	brightness: 1.0;
+	animation-name: none;
+	border-left: 2px solid rgba(106, 231, 154, 0.48);
+}
+
+.FooterSupportTab
+{
+	margin-right: 2px;
+	overflow: noclip;
+	animation-name: none;
+}
+
+.SpecialThanksHeading
+{
+	text-shadow: none;
+	animation-name: none;
+	font-family: oracle;
+}
+
+.SupportTabText,
+.SupportTabLeadText,
+.SupportTabContactText,
+.SupportTabIssueHelpText,
+.ThanksMessage
+{
+	font-family: oracle;
+}
+
+.FooterSupportTab .TabLabel
+{
+	font-size: 13px;
+}
+
+.ThanksMessage
+{
+	text-shadow: none;
+	animation-name: none;
+	letter-spacing: 0.5px;
+}
+
+.SupportTabCard
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 25, 27, 0.82) ), to( rgba(12, 13, 14, 0.66) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 8px 18px 0px;
+	padding: 14px 16px;
+}
+
+.SupportTabText
+{
+	text-shadow: none;
+	animation-name: none;
+	font-size: 13px;
+	line-height: 19px;
+	letter-spacing: 0.45px;
+}
+
+.SupportTabContactText,
+.SupportTabIssueHelpText
+{
+	font-size: 13px;
+	line-height: 19px;
+	letter-spacing: 0.45px;
+}
+
+.SupportTabLeadText
+{
+	line-height: 19px;
+	letter-spacing: 0.45px;
+	font-size: 15px;
+}
+
+.CoffeeBtnStyle:hover
+{
+	brightness: 1.06;
+	transform: none;
+	box-shadow: fill rgba(106, 231, 154, 0.12) 0px 0px 8px 0px;
+}
+
+.CoffeeBtnStyle:active
+{
+	brightness: 0.94;
+	transform: translateY(1px);
+}
+
+.FooterSupportTab:hover Label
+{
+	font-family: oracle;
+	color: #e4ebe7;
+	text-shadow: none;
+}
+
+#SupportIntroCard .SupportHeroBody
+{
+	text-align: left;
+	horizontal-align: left;
+	line-height: 18px;
+	min-height: 0px;
+	max-height: none;
+	margin-top: 0px;
+	margin-bottom: 3px;
+	white-space: normal;
+}
+
+.SupportHeroCard,
+.SupportCtaCard
+{
+	padding: 14px 16px;
+	margin-bottom: 8px;
+}
+
+.SupportCtaBtn
+{
+	flow-children: down;
+}
+
+.SupportCtaBtn:active
+{
+	brightness: 0.94;
+}
+
+.SupportCtaBtnTitle
+{
+	color: #eef4f6;
+}
+
+.SupportCtaBtnHint
+{
+	margin-top: 0px;
+}
+
+.SupportCtaBtn:hover .SupportCtaBtnTitle
+{
+	color: #e4ebe7;
+	text-shadow: none;
+}
+
+.SupportCtaBtn:hover .SupportCtaBtnHint
+{
+	color: #b5c2c8;
+	text-shadow: none;
+}
+
+.SupportPrimaryActionRow
+{
+	width: 100%;
+	flow-children: down;
+	margin-top: 4px;
+	margin-bottom: 10px;
+}
+
+.SupportCtaBtnTitle
+{
+	font-weight: bold;
+}
+
+.SupportCtaBtnHint
+{
+	width: 100%;
+	letter-spacing: 0.2px;
+}
+
+#SupportIntroCard.SupportTabCard,
+#SupportCtaSection.SupportTabCard,
+#SupportTabThanksBlock.SupportTabCard
+{
+	box-shadow: none;
+	background-color: none;
+	border: 0px;
+	border-radius: 0px;
+}
+
+#SupportIntroCard.SupportHeroCard
+{
+	padding: 6px 2px 2px 2px;
+}
+
+#SupportCtaSection.SupportCtaCard
+{
+	padding: 4px 2px 6px 2px;
+}
+
+#SupportTabThanksBlock.SupportTabThanksBlock
+{
+	padding: 8px 2px 4px 2px;
+}
+
+#SupportCtaGrid,
+.SupportCtaGrid
+{
+	width: 100%;
+	flow-children: down;
+	overflow: noclip;
+}
+
+.SupportCtaRow
+{
+	width: 100%;
+	flow-children: right;
+	height: 58px;
+	min-height: 58px;
+	max-height: 58px;
+	margin-top: 0px;
+	margin-bottom: 6px;
+	overflow: noclip;
+}
+
+#SupportCtaGrid .SupportCtaRow:last-child,
+.SupportCtaGrid .SupportCtaRow:last-child
+{
+	margin-bottom: 0px;
+}
+
+.SupportCtaBtn
+{
+	transition-property: brightness, box-shadow, border;
+	transition-duration: 0.16s;
+	transition-timing-function: ease-out;
+	width: fill-parent-flow(1.0);
+	height: 58px;
+	min-height: 58px;
+	max-height: 58px;
+	padding: 8px 10px;
+	margin-right: 6px;
+	border-radius: 3px;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 32, 34, 0.92) ), to( rgba(16, 18, 20, 0.86) ) );
+	border: 1px solid rgba(255, 252, 244, 0.045);
+	box-shadow: fill rgba(106, 231, 154, 0.01) 0px 0px 7px 0px;
+	overflow: noclip;
+}
+
+.SupportCtaRow .SupportCtaBtn:last-child
+{
+	margin-right: 0px;
+}
+
+.SupportCtaBtnContent
+{
+	width: 100%;
+	height: 100%;
+	flow-children: right;
+}
+
+.SupportCtaBtnIcon
+{
+	width: 26px;
+	height: 26px;
+	vertical-align: center;
+	margin-top: 0px;
+	margin-right: 11px;
+	wash-color: #d7e0e5;
+	img-shadow: 0px 0px 0px 0px transparent;
+	opacity: 0.92;
+}
+
+.SupportCtaBtnText
+{
+	width: fill-parent-flow(1.0);
+	height: 100%;
+	flow-children: down;
+	vertical-align: center;
+}
+
+.SupportCtaBtn:hover
+{
+	brightness: 1.04;
+	border: 1px solid rgba(106, 231, 154, 0.10);
+	box-shadow: fill rgba(106, 231, 154, 0.05) 0px 0px 7px 0px;
+}
+
+.SupportCtaBtnTitle
+{
+	font-family: oracle;
+	letter-spacing: 0.45px;
+	margin-bottom: 2px;
+	height: 16px;
+	max-height: 16px;
+	white-space: nowrap;
+	text-overflow: shrink;
+}
+
+.SupportCtaBtnHint
+{
+	font-family: oracle;
+	color: #b8c2c8;
+	height: 30px;
+	max-height: 30px;
+}
+
+.SupportCtaBtnPrimary
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(26, 38, 30, 0.94) ), to( rgba(12, 18, 14, 0.92) ) );
+	border: 1px solid rgba(106, 231, 154, 0.24);
+	box-shadow: fill rgba(106, 231, 154, 0.10) 0px 0px 8px 0px;
+}
+
+.SupportCtaBtnPrimary .SupportCtaBtnTitle
+{
+	color: #c9f5dd;
+	text-shadow: none;
+}
+
+.SupportCtaBtnPrimary .SupportCtaBtnHint
+{
+	color: #94b9a4;
+}
+
+.SupportCtaBtnPrimary .SupportCtaBtnIcon
+{
+	wash-color: #c9f5dd;
+	opacity: 1;
+}
+
+.SupportCtaBtnPrimary:hover
+{
+	brightness: 1.06;
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(32, 48, 38, 0.96) ), to( rgba(14, 22, 17, 0.94) ) );
+	border: 1px solid rgba(106, 231, 154, 0.42);
+	box-shadow: fill rgba(106, 231, 154, 0.18) 0px 0px 12px 0px;
+}
+
+.SupportCtaBtnPrimary:hover .SupportCtaBtnTitle
+{
+	color: #e4ffee;
+	text-shadow: none;
+}
+
+.SupportCtaBtnPrimary:hover .SupportCtaBtnHint
+{
+	color: #b8d6c6;
+}
+
+.SupportCtaBtn:hover .SupportCtaBtnIcon
+{
+	wash-color: #eef4f6;
+	opacity: 1;
+}
+
+.SupportPrimaryActionRow
+{
+	visibility: collapse;
+	margin: 0px;
+	padding: 0px;
+}
+
+.SupportHeroBulletList
+{
+	width: 100%;
+}
+
+.SupportHeroBullet
+{
+	width: 100%;
+	vertical-align: center;
+}
+
+.SupportHeroBulletMarker
+{
+	width: 6px;
+	min-width: 6px;
+	max-width: 6px;
+	height: 6px;
+	min-height: 6px;
+	max-height: 6px;
+	border-radius: 2px;
+	background-color: rgba(106, 231, 154, 0.55);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	margin-top: 6px;
+	margin-right: 12px;
+	vertical-align: top;
+}
+
+.SupportHeroBulletLabel
+{
+	width: fill-parent-flow(1.0);
+	font-size: 14px;
+	line-height: 20px;
+	color: #c6cfd3;
+	letter-spacing: 0.25px;
+	white-space: normal;
+	text-overflow: noclip;
+	text-shadow: none;
+}
+
+.SupportCtaBtnTitle
+{
+	text-transform: uppercase;
+	text-shadow: none;
+	font-size: 14px;
+}
+
+.SupportCtaBtnHint
+{
+	text-shadow: none;
+	white-space: normal;
+	text-overflow: noclip;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.SupportThanksRule
+{
+	min-height: 1px;
+	margin-top: 2px;
+}
+
+#SupportIntroCard.SupportHeroCard
+{
+	margin-bottom: 4px;
+}
+
+.SupportHeroBulletList
+{
+	flow-children: down;
+	margin-top: 2px;
+	margin-bottom: 0px;
+}
+
+.SupportHeroBullet
+{
+	flow-children: right;
+	min-height: 20px;
+	margin-bottom: 4px;
+}
+
+#SupportCtaSection.SupportCtaCard
+{
+	padding-top: 3px;
+	padding-bottom: 4px;
+	margin-bottom: 4px;
+}
+
+#SupportTabThanksBlock.SupportTabThanksBlock
+{
+	padding-top: 4px;
+	padding-bottom: 1px;
+	margin-top: 4px;
+}
+
+.SupportThanksRule
+{
+	horizontal-align: center;
+	width: 100%;
+	height: 1px;
+	max-height: 1px;
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(106, 231, 154, 0.0) ), color-stop( 0.5, rgba(106, 231, 154, 0.28) ), color-stop( 1.0, rgba(106, 231, 154, 0.0) ) );
+	margin-bottom: 8px;
+}
+
+#SupportTabThanksBlock .SupportThanksIntro,
+#SupportTabThanksBlock .ThanksMessage
+{
+	font-size: 14px;
+	horizontal-align: center;
+	text-align: center;
+	line-height: 21px;
+	color: #b6c0c4;
+	margin-bottom: 10px;
+}
+
+.SupportCtaBtnIconDiscord
+{
+	width: 28px;
+	height: 28px;
+	wash-color: none;
+	opacity: 1.0;
+}
+
+.QOLCustomRowTooltipCreatorValue
+{
+	font-family: oracle;
+}
+
+.QOLCustomRowTooltipCreatorPrefix
+{
+	font-family: oracle;
+	font-size: 11px;
+	letter-spacing: 0.7px;
+	text-shadow: none;
+	color: #8f9ba0;
+}
+
+.QOLCustomRowTooltipCreatorValue
+{
+	text-shadow: none;
+	color: #9af0c0;
+}
+
+.SupportTabText:hover,
+.FooterSupportTab:not(.Active):hover Label
+{
+	text-shadow: none;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid
+{
+	width: 100%;
+	flow-children: down;
+	overflow: noclip;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaRow
+{
+	width: 100%;
+	flow-children: right;
+	horizontal-align: center;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	margin: 0px 0px 8px 0px;
+	overflow: noclip;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaRow:last-child
+{
+	margin-bottom: 0px;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtnSlot
+{
+	width: 312px;
+	min-width: 312px;
+	max-width: 312px;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	flow-children: down;
+	overflow: noclip;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaRowGap
+{
+	width: 10px;
+	min-width: 10px;
+	max-width: 10px;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtn
+{
+	width: 100%;
+	min-width: 312px;
+	max-width: 312px;
+	height: 60px;
+	min-height: 60px;
+	max-height: 60px;
+	margin: 0px;
+	padding: 8px 10px;
+	overflow: noclip;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtnContent
+{
+	width: 100%;
+	height: 100%;
+	flow-children: right;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtnText
+{
+	width: fill-parent-flow(1.0);
+	height: 100%;
+	flow-children: down;
+	vertical-align: center;
+}
+
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtnTitle,
+#SettingsWindow #SupportCtaSection #SupportCtaGrid .SupportCtaBtnHint
+{
+	width: 100%;
+}
+
+#SettingsWindow.SettingsThemeCream .FooterSupportTab.Active Label
+{
+	color: #9d642c;
+	text-shadow: 0px 0px 6px rgba(157, 100, 44, 0.20);
+}
+
+#SettingsWindow.SettingsThemeKitten .FooterSupportTab.Active Label
+{
+	color: #ff9ad6;
+	text-shadow: 0px 0px 8px rgba(255, 154, 214, 0.32);
+}
+
+#SettingsWindow.SettingsThemeEmo .FooterSupportTab.Active Label
+{
+	color: #ff3045;
+	text-shadow: 0px 0px 8px rgba(255, 47, 67, 0.30);
+}
+
+#SettingsWindow.SettingsThemeOcean .FooterSupportTab.Active Label
+{
+	color: #72d7ff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.28);
+}
+
+#SettingsWindow.SettingsThemePsycho .FooterSupportTab.Active Label
+{
+	color: #008a5a;
+	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.16);
+}
+
+#SettingsWindow .SupportCtaBtn
+{
+	border: 1px solid rgba(210, 218, 214, 0.055);
+	border-radius: 3px;
+	brightness: 1.0;
+}
+
+#SettingsWindow .SupportCtaBtn:hover
+{
+	border: 1px solid rgba(106, 231, 154, 0.14);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(24, 30, 28, 0.98) ), to( rgba(14, 18, 16, 0.95) ) );
+	brightness: 1.03;
+	transform: translateY(-1px);
+}
+
+#SettingsWindow .SupportCtaBtn:active
+{
+	brightness: 0.96;
+	transform: translateY(0px);
+}
+
+#SettingsWindow .SupportCtaBtnTitle,
+#SettingsWindow .SupportCtaBtnHint
+{
+	font-family: oracle;
+	text-shadow: none;
+}
+
+#SettingsWindow.SettingsThemeCream .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 252, 239, 0.84) ), to( rgba(224, 190, 139, 0.58) ) );
+	border-color: rgba(88, 57, 27, 0.20);
+	box-shadow: fill rgba(88, 57, 27, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 250, 253, 0.84) ), to( rgba(232, 143, 199, 0.56) ) );
+	border-color: rgba(174, 42, 126, 0.20);
+	box-shadow: fill rgba(174, 42, 126, 0.08) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(27, 25, 27, 0.92) ), to( rgba(8, 8, 10, 0.88) ) );
+	border-color: rgba(255, 47, 67, 0.20);
+	box-shadow: fill rgba(0, 0, 0, 0.20) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(19, 64, 89, 0.90) ), to( rgba(5, 22, 36, 0.86) ) );
+	border-color: rgba(126, 220, 255, 0.20);
+	box-shadow: fill rgba(0, 18, 31, 0.18) 0px 1px 6px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(255, 255, 255, 0.86) ), to( rgba(205, 220, 211, 0.58) ) );
+	border-color: rgba(31, 48, 40, 0.20);
+	box-shadow: fill rgba(31, 48, 40, 0.06) 0px 1px 6px 0px;
+}
+
+#SettingsWindow .SupportCtaBtn
+{
+	transition-property: brightness, border, background-color, box-shadow, transform;
+	transition-duration: 0.12s;
+	transition-timing-function: ease-out;
+	border-color: rgba(106, 231, 154, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(33, 45, 39, 0.98) ), to( rgba(15, 21, 18, 0.94) ) );
+	box-shadow: fill rgba(106, 231, 154, 0.055) 0px 0px 10px 0px, inset rgba(255, 255, 255, 0.05) 0px 1px 0px 0px;
+}
+
+#SettingsWindow .SupportCtaBtn:hover
+{
+	border-color: rgba(106, 231, 154, 0.24);
+	box-shadow: fill rgba(106, 231, 154, 0.075) 0px 0px 10px 0px, inset rgba(106, 231, 154, 0.07) 0px 0px 0px 1px;
+}
+
+#SettingsWindow.SettingsThemeCream .SupportCtaBtn
+{
+	color: #3c2713;
+}
+
+#SettingsWindow.SettingsThemeKitten .SupportCtaBtn
+{
+	color: #3f1636;
+}
+
+#SettingsWindow.SettingsThemePsycho .SupportCtaBtn
+{
+	color: #18241e;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(210, 218, 214, 0.055);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(22, 26, 25, 0.96) ), to( rgba(13, 16, 15, 0.92) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, inset rgba(255, 255, 255, 0.012) 0px 1px 0px 0px;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(210, 218, 214, 0.095);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(25, 29, 28, 0.98) ), to( rgba(15, 18, 17, 0.94) ) );
+	box-shadow: fill rgba(0, 0, 0, 0.16) 0px 1px 3px 0px, inset rgba(255, 255, 255, 0.018) 0px 1px 0px 0px;
+	brightness: 1.025;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn
+{
+	border-color: rgba(132, 141, 255, 0.20);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(31, 34, 58, 0.98) ), color-stop( 0.62, rgba(20, 23, 39, 0.95) ), to( rgba(13, 15, 27, 0.94) ) );
+	box-shadow: inset rgba(216, 220, 255, 0.035) 0px 1px 0px 0px, inset rgba(132, 141, 255, 0.07) 0px 0px 0px 1px, fill rgba(88, 101, 242, 0.10) 0px 0px 10px 0px;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn:hover
+{
+	border-color: rgba(169, 175, 255, 0.36);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(39, 43, 75, 1.0) ), color-stop( 0.60, rgba(25, 29, 52, 0.98) ), to( rgba(15, 18, 33, 0.96) ) );
+	box-shadow: inset rgba(235, 237, 255, 0.05) 0px 1px 0px 0px, inset rgba(169, 175, 255, 0.12) 0px 0px 0px 1px, fill rgba(88, 101, 242, 0.20) 0px 0px 14px 0px;
+	brightness: 1.04;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(106, 231, 154, 0.30);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 43, 34, 0.98) ), to( rgba(11, 19, 14, 0.94) ) );
+	box-shadow: inset rgba(190, 255, 217, 0.045) 0px 1px 0px 0px, inset rgba(106, 231, 154, 0.10) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.14) 0px 0px 12px 0px;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(129, 255, 179, 0.46);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 56, 43, 1.0) ), to( rgba(13, 24, 17, 0.98) ) );
+	box-shadow: inset rgba(225, 255, 237, 0.06) 0px 1px 0px 0px, inset rgba(129, 255, 179, 0.16) 0px 0px 0px 1px, fill rgba(106, 231, 154, 0.28) 0px 0px 16px 0px;
+	brightness: 1.06;
+}
+
+#TabButton_Support
+{
+	overflow: noclip;
+}
+
+#SettingsWindow .SupportCtaBtnIconDiscord
+{
+	wash-color: #858cff;
+	img-shadow: 0px 0px 8px rgba(88, 101, 242, 0.22);
+}
+
+#SettingsWindow #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #a9afff;
+	img-shadow: 0px 0px 10px rgba(88, 101, 242, 0.32);
+}
+
+#SettingsWindow.SettingsThemeCream .SupportCtaBtnIconDiscord
+{
+	wash-color: #9d642c;
+	img-shadow: 0px 0px 8px rgba(157, 100, 44, 0.22);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #c9823b;
+	img-shadow: 0px 0px 10px rgba(157, 100, 44, 0.32);
+}
+
+#SettingsWindow.SettingsThemeKitten .SupportCtaBtnIconDiscord
+{
+	wash-color: #ff71c5;
+	img-shadow: 0px 0px 8px rgba(255, 113, 197, 0.24);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #ff9ad6;
+	img-shadow: 0px 0px 10px rgba(255, 113, 197, 0.34);
+}
+
+#SettingsWindow.SettingsThemeEmo .SupportCtaBtnIconDiscord
+{
+	wash-color: #ff3045;
+	img-shadow: 0px 0px 8px rgba(255, 48, 69, 0.24);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #ff5f6f;
+	img-shadow: 0px 0px 10px rgba(255, 48, 69, 0.34);
+}
+
+#SettingsWindow.SettingsThemeOcean .SupportCtaBtnIconDiscord
+{
+	wash-color: #72d7ff;
+	img-shadow: 0px 0px 8px rgba(114, 215, 255, 0.24);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #a1e7ff;
+	img-shadow: 0px 0px 10px rgba(114, 215, 255, 0.34);
+}
+
+#SettingsWindow.SettingsThemePsycho .SupportCtaBtnIconDiscord
+{
+	wash-color: #008a5a;
+	img-shadow: 0px 0px 7px rgba(0, 138, 90, 0.18);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaDiscordBtn:hover .SupportCtaBtnIconDiscord
+{
+	wash-color: #14a875;
+	img-shadow: 0px 0px 9px rgba(0, 138, 90, 0.26);
+}
+
+#SettingsWindow.SettingsThemeCream .SupportHeroBulletMarker
+{
+	background-color: rgba(157, 100, 44, 0.58);
+	border-color: rgba(255, 246, 222, 0.20);
+}
+
+#SettingsWindow.SettingsThemeKitten .SupportHeroBulletMarker
+{
+	background-color: rgba(255, 154, 214, 0.62);
+	border-color: rgba(255, 236, 249, 0.20);
+}
+
+#SettingsWindow.SettingsThemeEmo .SupportHeroBulletMarker
+{
+	background-color: rgba(255, 47, 67, 0.64);
+	border-color: rgba(255, 159, 171, 0.18);
+}
+
+#SettingsWindow.SettingsThemeOcean .SupportHeroBulletMarker
+{
+	background-color: rgba(114, 215, 255, 0.64);
+	border-color: rgba(218, 247, 255, 0.20);
+}
+
+#SettingsWindow.SettingsThemePsycho .SupportHeroBulletMarker
+{
+	background-color: rgba(0, 138, 90, 0.50);
+	border-color: rgba(7, 61, 45, 0.18);
+}
+
+#SettingsWindow.SettingsThemeCream .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(157, 100, 44, 0.0) ), color-stop( 0.5, rgba(157, 100, 44, 0.34) ), color-stop( 1.0, rgba(157, 100, 44, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeKitten .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 154, 214, 0.0) ), color-stop( 0.5, rgba(255, 154, 214, 0.34) ), color-stop( 1.0, rgba(255, 154, 214, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeEmo .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(255, 47, 67, 0.0) ), color-stop( 0.5, rgba(255, 47, 67, 0.34) ), color-stop( 1.0, rgba(255, 47, 67, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemeOcean .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(114, 215, 255, 0.0) ), color-stop( 0.5, rgba(114, 215, 255, 0.34) ), color-stop( 1.0, rgba(114, 215, 255, 0.0) ) );
+}
+
+#SettingsWindow.SettingsThemePsycho .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(0, 138, 90, 0.0) ), color-stop( 0.5, rgba(0, 138, 90, 0.26) ), color-stop( 1.0, rgba(0, 138, 90, 0.0) ) );
+}
+
+.FooterSupportTab:not(.Active),
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtnPrimary,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtnPrimary,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtnPrimary,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtnPrimary,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtnPrimary
+{
+	animation-name: none;
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #a9afff;
+	text-shadow: 0px 0px 7px rgba(88, 101, 242, 0.22);
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(169, 175, 255, 0.78);
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #c8ccff;
+	text-shadow: 0px 0px 8px rgba(88, 101, 242, 0.30);
+}
+
+#SettingsWindow #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(200, 204, 255, 0.88);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #c9823b;
+	text-shadow: 0px 0px 7px rgba(157, 100, 44, 0.22);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(201, 130, 59, 0.78);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #e0a35f;
+	text-shadow: 0px 0px 8px rgba(157, 100, 44, 0.30);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(224, 163, 95, 0.86);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #ff71c5;
+	text-shadow: 0px 0px 7px rgba(255, 113, 197, 0.24);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(255, 113, 197, 0.76);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #ff9ad6;
+	text-shadow: 0px 0px 8px rgba(255, 113, 197, 0.32);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(255, 154, 214, 0.86);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #ff3045;
+	text-shadow: 0px 0px 7px rgba(255, 48, 69, 0.24);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(255, 95, 111, 0.76);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #ff5f6f;
+	text-shadow: 0px 0px 8px rgba(255, 48, 69, 0.32);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(255, 129, 142, 0.86);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #72d7ff;
+	text-shadow: 0px 0px 7px rgba(114, 215, 255, 0.24);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(114, 215, 255, 0.76);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #a1e7ff;
+	text-shadow: 0px 0px 8px rgba(114, 215, 255, 0.32);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(161, 231, 255, 0.86);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnTitle
+{
+	color: #008a5a;
+	text-shadow: 0px 0px 5px rgba(0, 138, 90, 0.14);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn .SupportCtaBtnHint
+{
+	color: rgba(0, 108, 72, 0.76);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnTitle
+{
+	color: #14a875;
+	text-shadow: 0px 0px 6px rgba(0, 138, 90, 0.20);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn:hover .SupportCtaBtnHint
+{
+	color: rgba(20, 120, 86, 0.84);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtn,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(157, 100, 44, 0.22);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(80, 58, 35, 0.98) ), color-stop( 0.58, rgba(45, 34, 23, 0.96) ), to( rgba(24, 18, 14, 0.96) ) );
+	box-shadow: inset rgba(255, 246, 222, 0.060) 0px 1px 0px 0px, inset rgba(157, 100, 44, 0.10) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.08) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtn,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(255, 154, 214, 0.24);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(86, 38, 70, 0.98) ), color-stop( 0.58, rgba(50, 26, 44, 0.96) ), to( rgba(26, 15, 25, 0.96) ) );
+	box-shadow: inset rgba(255, 236, 249, 0.065) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.11) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.08) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtn,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(255, 47, 67, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(72, 24, 30, 0.98) ), color-stop( 0.58, rgba(34, 16, 20, 0.97) ), to( rgba(13, 9, 11, 0.98) ) );
+	box-shadow: inset rgba(255, 159, 171, 0.052) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.11) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.08) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtn,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(114, 215, 255, 0.25);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(28, 70, 90, 0.98) ), color-stop( 0.58, rgba(18, 44, 61, 0.97) ), to( rgba(10, 20, 30, 0.98) ) );
+	box-shadow: inset rgba(218, 247, 255, 0.058) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.11) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.08) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtn,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaCommissionBtn,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaChangeLogBtn
+{
+	border-color: rgba(0, 138, 90, 0.20);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(227, 244, 235, 0.98) ), color-stop( 0.58, rgba(197, 224, 210, 0.98) ), to( rgba(170, 204, 186, 0.98) ) );
+	box-shadow: inset rgba(255, 255, 255, 0.20) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.09) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.06) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(201, 130, 59, 0.42);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(95, 69, 42, 0.99) ), to( rgba(38, 28, 18, 0.97) ) );
+	box-shadow: inset rgba(255, 246, 222, 0.080) 0px 1px 0px 0px, inset rgba(201, 130, 59, 0.16) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.16) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(255, 154, 214, 0.44);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(104, 46, 84, 0.99) ), to( rgba(42, 22, 38, 0.97) ) );
+	box-shadow: inset rgba(255, 236, 249, 0.085) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.17) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.16) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(255, 47, 67, 0.46);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(88, 28, 35, 0.99) ), to( rgba(24, 12, 15, 0.98) ) );
+	box-shadow: inset rgba(255, 159, 171, 0.070) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.17) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.17) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(114, 215, 255, 0.46);
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(34, 84, 108, 0.99) ), to( rgba(12, 28, 39, 0.98) ) );
+	box-shadow: inset rgba(218, 247, 255, 0.075) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.17) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.16) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaSupportBtn
+{
+	border-color: rgba(0, 138, 90, 0.34);
+	box-shadow: inset rgba(255, 255, 255, 0.28) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.14) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.12) 0px 0px 12px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtn:hover,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaDiscordBtn:hover,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(201, 130, 59, 0.42);
+	box-shadow: inset rgba(255, 246, 222, 0.085) 0px 1px 0px 0px, inset rgba(201, 130, 59, 0.16) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.14) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtn:hover,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaDiscordBtn:hover,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(255, 154, 214, 0.45);
+	box-shadow: inset rgba(255, 236, 249, 0.090) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.17) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.14) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtn:hover,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaDiscordBtn:hover,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(255, 47, 67, 0.46);
+	box-shadow: inset rgba(255, 159, 171, 0.070) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.17) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.15) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtn:hover,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaDiscordBtn:hover,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(114, 215, 255, 0.46);
+	box-shadow: inset rgba(218, 247, 255, 0.080) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.17) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.14) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtn:hover,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaDiscordBtn:hover,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaCommissionBtn:hover,
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaChangeLogBtn:hover
+{
+	border-color: rgba(0, 138, 90, 0.32);
+	box-shadow: inset rgba(255, 255, 255, 0.25) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.14) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.10) 0px 0px 10px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(224, 163, 95, 0.58);
+	box-shadow: inset rgba(255, 246, 222, 0.11) 0px 1px 0px 0px, inset rgba(224, 163, 95, 0.22) 0px 0px 0px 1px, fill rgba(157, 100, 44, 0.24) 0px 0px 16px 0px;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(255, 184, 229, 0.60);
+	box-shadow: inset rgba(255, 236, 249, 0.12) 0px 1px 0px 0px, inset rgba(255, 154, 214, 0.24) 0px 0px 0px 1px, fill rgba(255, 116, 199, 0.24) 0px 0px 16px 0px;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(255, 95, 111, 0.62);
+	box-shadow: inset rgba(255, 159, 171, 0.095) 0px 1px 0px 0px, inset rgba(255, 47, 67, 0.24) 0px 0px 0px 1px, fill rgba(255, 47, 67, 0.25) 0px 0px 16px 0px;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(161, 231, 255, 0.62);
+	box-shadow: inset rgba(218, 247, 255, 0.11) 0px 1px 0px 0px, inset rgba(114, 215, 255, 0.24) 0px 0px 0px 1px, fill rgba(83, 202, 255, 0.24) 0px 0px 16px 0px;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaSupportBtn:hover
+{
+	border-color: rgba(0, 138, 90, 0.48);
+	box-shadow: inset rgba(255, 255, 255, 0.34) 0px 1px 0px 0px, inset rgba(0, 138, 90, 0.20) 0px 0px 0px 1px, fill rgba(0, 138, 90, 0.16) 0px 0px 13px 0px;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid #SupportCtaSupportBtn,
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid #SupportCtaSupportBtn,
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid #SupportCtaSupportBtn,
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid #SupportCtaSupportBtn
+{
+	brightness: 1.045;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid #SupportCtaSupportBtn
+{
+	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(238, 251, 243, 0.99) ), to( rgba(193, 224, 207, 0.98) ) );
+	brightness: 1.045;
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtnTitle
+{
+	color: #ffe8bd;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtnTitle
+{
+	color: #ffe5f5;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtnTitle
+{
+	color: #ffd3d8;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtnTitle
+{
+	color: #d9f7ff;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtnTitle
+{
+	color: #073d2d;
+	text-shadow: 0px 1px 1px rgba(255, 255, 255, 0.30);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtnHint
+{
+	color: rgba(255, 232, 189, 0.70);
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtnHint
+{
+	color: rgba(255, 229, 245, 0.70);
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtnHint
+{
+	color: rgba(255, 211, 216, 0.70);
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtnHint
+{
+	color: rgba(217, 247, 255, 0.70);
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtnHint
+{
+	color: rgba(7, 61, 45, 0.70);
+}
+
+#SettingsWindow.SettingsThemeCream #SupportCtaGrid .SupportCtaBtnIcon
+{
+	wash-color: #f0c073;
+}
+
+#SettingsWindow.SettingsThemeKitten #SupportCtaGrid .SupportCtaBtnIcon
+{
+	wash-color: #ff9ad6;
+}
+
+#SettingsWindow.SettingsThemeEmo #SupportCtaGrid .SupportCtaBtnIcon
+{
+	wash-color: #ff3045;
+}
+
+#SettingsWindow.SettingsThemeOcean #SupportCtaGrid .SupportCtaBtnIcon
+{
+	wash-color: #72d7ff;
+}
+
+#SettingsWindow.SettingsThemePsycho #SupportCtaGrid .SupportCtaBtnIcon
+{
+	wash-color: #008a5a;
+}
+
+#SettingsWindow.SettingsThemeMunfins .FooterSupportTab.Active Label
+{
+	color: #b99cff;
+	text-shadow: 0px 0px 8px rgba(97, 19, 253, 0.44);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportThanksRule
+{
+	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(97, 19, 253, 0.02) ), color-stop( 0.50, rgba(97, 19, 253, 0.52) ), to( rgba(97, 19, 253, 0.02) ) );
+	box-shadow: fill rgba(97, 19, 253, 0.18) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportCtaBtn
+{
+	background-color: gradient( linear, 0% 0%, 100% 100%, from( rgba(21, 16, 34, 0.92) ), to( rgba(5, 4, 8, 0.90) ) );
+	border-color: rgba(97, 19, 253, 0.26);
+	box-shadow: inset rgba(190, 157, 255, 0.10) 0px 1px 0px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportCtaBtn:hover
+{
+	border-color: rgba(142, 93, 255, 0.62);
+	box-shadow: inset rgba(217, 204, 255, 0.16) 0px 1px 0px 0px, fill rgba(97, 19, 253, 0.23) 0px 0px 14px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportCtaBtnTitle
+{
+	color: #f2edff;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportCtaBtnHint
+{
+	color: rgba(242, 237, 255, 0.68);
+}
+
+#SettingsWindow.SettingsThemeMunfins .SupportHeroBulletMarker
+{
+	wash-color: #8e5dff;
+	img-shadow: 0px 0px 8px rgba(97, 19, 253, 0.36);
+}

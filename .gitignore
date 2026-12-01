@@ -19,14 +19,11 @@ tests/__pycache__/
 # Local backup/restore scratch folders (if created inside repo)
 _restore_*/
 backup_*/
-scripts/qollock_pipeline.ps1
 memory
 plans
 .claude/
 .fallow/
 mostrecentlogs.txt
-tools/local_chat_translation/.venv/
-tools/local_chat_translation/__pycache__/
 
 # Self-build tool runtime artifacts (build_mod/build_mod.ps1 stays tracked)
 build_mod/data/

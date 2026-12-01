@@ -20,6 +20,20 @@ One existing compatibility probe remains explicitly unverified: `$.RegisterForUn
 
 `HTMLTitle` was added with exact-name evidence from `strings_dump/panoramauiclient.dll.strings.txt:1752` on 2026-09-26. The extractor now includes this name when present in that dump; previously it loaded but ignored this DLL's strings. The rest of the registry retains its original extraction metadata. Registry generation via `scripts/extract_game_api.js` is a maintainer task using local game data; CI never runs it.
 
+`ClientUI_FireOutput` has exact-name evidence in the installed Deadlock
+`client.dll`. The string dispatch and unhandled listener signatures follow the
+[UMM integration](https://xaohs.github.io/universal-mod-manager/authors/integration/).
+The simulator models the broadcast between the HUD and Escape Menu realms.
+
+`GlobalClassChanged` comes from GameTracking-Deadlock's
+`game/citadel/bin/win64/client_strings.txt` at `55463416`. In the installed
+`client.dll` (SHA-256 `4b24981cef32b0ef862aff29f77197ac7857b4dbe7bbfb839dee33b45a655375`),
+the registration at RVA `0x1b2c45` has two arguments. The `gDetailView` update
+at `0x5eed4f` calls the global-class setter, which updates listeners and dispatches
+the untargeted event at `0x1ac860f`. The event's symbol argument is marshalled as
+a JavaScript string and the second argument is a boolean. App uses the class
+name as a filter; consumers read current panel state after notification.
+
 `CitadelColorPickerColorChanged` was added on 2026-10-13 with exact ASCII-name
 evidence at byte offset 45853624 in the installed `client.dll`. Its RGB callback
 and `HexValue`/`TextEntryChanged` seeding follow HP Bars v2 in

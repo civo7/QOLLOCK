@@ -241,5 +241,6 @@ test("presets: renderPresetsTab builds preset grid and controls", () => {
     assert.ok(titles.length > 0, "Section title should be rendered");
     assert.ok(grids.length > 0, "Preset grid should be rendered");
     assert.ok(!hintRow, "Community request link is removed");
-    assert.ok(container.FindChildTraverse("PersonalPresetsSection"));
+    assert.ok(container.FindChildTraverse("PreviousPresetSection"));
+    assert.equal(container.FindChildTraverse("PersonalPresetsSection"), null);
 });

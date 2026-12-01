@@ -45,7 +45,8 @@ for (const scenario of cases) {
         old.panel.AddClass("qol-hidden");
         const currentRoot = env.add(null, "Hud", [], "CitadelHud"), current = env.native(currentRoot);
         env.$.GetContextPanel = () => currentRoot; env.clock.advance(1200);
-        assert.equal(old.panel.style.x, "0px"); assert.equal(old.panel.style.opacity, "0.40");
+        assert.equal(old.panel.style.x, "0px");
+        assert.equal(old.panel.style.opacity, scenario.id === "ql_souls" ? "0.40" : "1.00");
         assert.equal(old.panel.BHasClass("qol-hidden"), true);
         assert.equal(current.panel.style.x, "60px"); assert.equal(current.panel.style.opacity, "0.40");
         if (scenario.scale) assert.equal(current.panel.style.uiScale, scenario.scale);

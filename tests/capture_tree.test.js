@@ -151,6 +151,11 @@ test("legacy aggregate audits retain counted duplicate IDs and advertise absent 
     const result = auditCapture({ kind: "summary", panels: 20, root: "Hud", byId: { same: 15 }, end: { idsCapped: true } },
         [{ file: "fixture.js", text: 'root.FindChild("same"); root.BHasClass("class-unknown");' }]);
     assert.equal(result.dependencies.find(r => r.token === "same").occurrences, 15);
+    const classDependency = result.dependencies.find(r => r.token === "class-unknown");
+    assert.equal(classDependency.status, "UNAVAILABLE");
+    assert.equal(classDependency.occurrences, null);
+    assert.equal(result.summary.notObserved, 0);
+    assert.equal(result.summary.unavailable, 1);
     assert.equal(result.fidelity.classCoverage, "unavailable");
     assert.ok(result.notes.some(n => n.includes("capped")));
 });
@@ -237,7 +242,8 @@ test("class trace retains its first matching panel and separates identical IDs u
 
 test("before/after comparisons reject different captures, configuration, warmup, coverage and callback failures", () => {
     const run = { meta: { modelFingerprint: "model", treeSource: "captured", treeFingerprint: "tree-state", configMode: "defaults", configFingerprint: "cfg", warmupMs: 8000,
-        captureFidelity: { fingerprint: "tree" } }, enabledEnd: ["ql_a"], callbackErrors: [], registryErrorsEnd: {} };
+        captureFidelity: { fingerprint: "tree" } }, enabledEnd: ["ql_a"], callbackErrors: [], registryErrorsEnd: {},
+        effectiveConfig: { startFingerprint: "effective", endFingerprint: "effective" } };
     assert.deepEqual(comparisonIssues(run, run), []);
     for (const key of ["configFingerprint", "warmupMs", "treeSource", "treeFingerprint"]) {
         const other = { ...run, meta: { ...run.meta, [key]: "different" } };

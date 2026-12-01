@@ -30,17 +30,19 @@ at a bounded interval; a root change or `force` bypasses that deadline. Optional
 `refreshMs` and `retryMs` are runtime timing controls, not persistent settings.
 Native access failures return null and remain retryable.
 
-`ownerPath` supplies verified direct-child breadcrumbs before generic discovery.
+`ownerPath` supplies an authoritative direct-child path, including an empty
+path when the root owns the target directly.
 Steps are ID strings or `{className}` selectors of immediate children. An
 `{id, optional: true}` step can account for a known outer wrapper; a step naming
 the current panel is already satisfied. The final ID is searched directly under
-the selected owner. Check the path every call to follow native replacements and
-prefer the current layout over a retained fallback handle. Missing paths still
-use the lifecycle-aware descendant fallback with bounded missing-result retries.
+the selected owner. The path is checked every call to follow replacements even
+while the old owner is alive. A miss returns null, including on forced reads.
+Use a resolver without `ownerPath` only for an explicitly scoped descendant
+lookup whose supplied root is the narrowest verified owner.
 Do not infer mandatory paths from the absence of panels in a single capture.
 
 Call `reset()` on disable and invalidate caller-owned style/content signatures
 when the resolved handle changes. The resolver neither restores styles nor
 proves player identity. Supply breadcrumbs only from verified source/captures;
-the fallback parent comes from the observed panel. An absent panel remains a conditional discovery
-case; no panel IDs should be removed based on a missing capture.
+an absent panel remains a conditional discovery case. A missing capture alone
+does not establish that a panel ID is obsolete.

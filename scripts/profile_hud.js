@@ -34,6 +34,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
 const { inspectCapture, comparisonIssues } = require("./capture_tree.js");
 
@@ -58,6 +59,20 @@ function num(v, name) {
     return n;
 }
 
+function parseConfigOverrides(value) {
+    const result = Object.create(null);
+    for (const item of value.split(",")) {
+        const eq = item.indexOf("=");
+        const key = (eq < 0 ? item : item.slice(0, eq)).trim();
+        const raw = eq < 0 ? "1" : item.slice(eq + 1).trim();
+        if (!/^[A-Z][A-Z0-9_]*$/.test(key) || !raw) throw new Error(`invalid setting override: ${item}`);
+        const n = Number(raw);
+        if (!Number.isNaN(n) && !Number.isFinite(n)) throw new Error("setting override must be finite: " + key);
+        result[key] = Number.isNaN(n) ? raw : n;
+    }
+    return result;
+}
+
 function fmt(n) {
     if (n === 0) return "0";
     if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1) + "M";
@@ -76,27 +91,50 @@ function rate(count, seconds) {
     return count / seconds;
 }
 
-function collectProfile(h, seconds) {
-    const registryState = () => h.sandbox.evalJson(`({
-        enabled: QOL.core.FeatureRegistry.getEnabledIds(),
-        errors: QOL.core.FeatureRegistry.getErrorCounts()
-    })`);
-    const start = registryState();
+function collectProfile(h, seconds, observe) {
+    const readState = () => {
+        const state = h.sandbox.evalJson(`({
+            enabled: QOL.core.FeatureRegistry.getEnabledIds(),
+            errors: QOL.core.FeatureRegistry.getErrorCounts(),
+            flat: typeof State !== "undefined" ? State.lastConfig : null,
+            owners: QOL.core.ConfigStore?.exportAll?.() ?? null
+        })`);
+        const { flat, owners } = state;
+        // The input envelope can be normalized differently by two revisions.
+        // Compare the HUD's flat view and every real feature bucket, including
+        // hidden/shared settings. Object insertion order is immaterial.
+        const config = flat && owners ? JSON.stringify({ flat, owners }, (_, value) => {
+            if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+            return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+        }) : null;
+        const effectiveConfigFingerprint = config && crypto.createHash("sha256").update(config).digest("hex");
+        return { enabled: state.enabled, errors: state.errors, effectiveConfigFingerprint };
+    };
+    const start = readState();
+    const observedStart = observe?.();
     const snapshot = h.measure(seconds * 1000);
-    const end = registryState();
+    const end = readState();
+    const observedEnd = observe?.();
     const callbackErrors = h.clock.errors.map(e => ({ atMs: e.at, message: e.error.message }));
     const eventErrors = h.doc.eventErrors.map(e => ({ panel: e.panel, name: e.name, message: e.error.message }));
     const issues = [];
     if (callbackErrors.length || h.wrapperErrors.count || eventErrors.length) issues.push("callback failures observed (including warm-up)");
     if (Object.values(start.errors).some(n => n > 0) || Object.values(end.errors).some(n => n > 0)) issues.push("registry error streak at sample boundary");
     if (h.meta.unsupportedCalls.length) issues.push("unsupported simulator calls");
+    if (snapshot.total.styleWriteFailures) issues.push("modeled style mutations threw (including errors caught inside production)");
+    if (!h.meta.wrappedScheduler) issues.push("missing Scheduler attribution");
+    if (!h.meta.wrappedLoops) issues.push("missing named schedule attribution");
+    if (!start.effectiveConfigFingerprint || !end.effectiveConfigFingerprint) issues.push("missing effective HUD configuration");
+    else if (start.effectiveConfigFingerprint !== end.effectiveConfigFingerprint) issues.push("effective HUD configuration changed during sample");
     if (JSON.stringify([...start.enabled].sort()) !== JSON.stringify([...end.enabled].sort())) issues.push("enabled feature coverage changed during sample");
     return {
         meta: h.meta, tree: { panels: h.tree.panels, notes: h.tree.notes }, snapshot,
         enabledStart: start.enabled, enabledEnd: end.enabled,
         registryErrorsStart: start.errors, registryErrorsEnd: end.errors,
+        effectiveConfig: { startFingerprint: start.effectiveConfigFingerprint, endFingerprint: end.effectiveConfigFingerprint },
+        ...(observe ? { observations: { start: observedStart, end: observedEnd } } : {}),
         callbackErrors, eventErrors,
-        validity: { issues, scope: "Observed counts only; error-free runs do not establish output equivalence or native performance. Enabled coverage is sampled at boundaries." },
+        validity: { issues, scope: "Observed counts only; error-free runs do not establish output equivalence or native performance. Enabled coverage and effective config are sampled at boundaries." },
         investigations: {
             scope: "Candidates for source/client investigation, not defects or proof of unnecessary work. Read keys pool all panels by owner/kind/property; no same-panel repetition or cache opportunity is established. Only documented instrumented operations are counted.",
             repeatedReads: snapshot.reads.filter(r => r.count > 1),
@@ -143,9 +181,13 @@ function report(snap, meta, tree, opts) {
         ["Children requests", total.childrenRequests, "explicit API requests; no native cost weight"],
         ["  child references returned", total.childrenReturnedReferences, "includes repeated references; not search visits"],
         ["GetChild requested slots", total.getChildRequests, "includes missing slots; not search visits"],
+        ["  GetChild references returned", total.getChildReturnedReferences, "successful explicit results; not search visits"],
         ["GetChildCount requests", total.getChildCountRequests, "explicit API requests; see meta.enumerationCoverage"],
+        ["GetParent requests", total.getParentRequests, "explicit ancestry reads"],
+        ["IsValid requests", total.isValidRequests, "explicit panel-handle validation"],
         ["style writes — value CHANGED", total.styleWritesChanged, "native layout cost unmeasured"],
         ["style writes — value IDENTICAL", total.styleWritesRedundant, "redundant model assignments"],
+        ["style mutations that threw", total.styleWriteFailures, "counted among modeled attempts above; invalidates comparison"],
         ["class writes — CHANGED", total.classWritesChanged, "native style cost unmeasured"],
         ["class writes — same membership", total.classWritesRedundant, "native setter behavior unmeasured"],
         ["style property reads", total.styleReads, "string-key getters only; native cost unmeasured"],
@@ -178,6 +220,12 @@ function report(snap, meta, tree, opts) {
         "nodes/s".padStart(9),
         "find/s".padStart(7),
         "miss/s".padStart(7),
+        "kids/s".padStart(7),
+        "slot/s".padStart(7),
+        "hit/s".padStart(7),
+        "count/s".padStart(7),
+        "par/s".padStart(7),
+        "valid/s".padStart(7),
         "styleR".padStart(7),
         "classR".padStart(7),
         "propR".padStart(7),
@@ -197,6 +245,12 @@ function report(snap, meta, tree, opts) {
             fmt(rate(r.traverseNodes + r.classTraverseNodes, secs)).padStart(9),
             fmt(rate(r.traverseCalls + r.classTraverseCalls, secs)).padStart(7),
             fmt(rate(r.traverseMisses, secs)).padStart(7),
+            fmt(rate(r.childrenReturnedReferences, secs)).padStart(7),
+            fmt(rate(r.getChildRequests, secs)).padStart(7),
+            fmt(rate(r.getChildReturnedReferences, secs)).padStart(7),
+            fmt(rate(r.getChildCountRequests, secs)).padStart(7),
+            fmt(rate(r.getParentRequests, secs)).padStart(7),
+            fmt(rate(r.isValidRequests, secs)).padStart(7),
             fmt(rate(r.styleReads, secs)).padStart(7),
             fmt(rate(r.classReads, secs)).padStart(7),
             fmt(rate(r.propertyReads, secs)).padStart(7),
@@ -211,6 +265,8 @@ function report(snap, meta, tree, opts) {
     }
     out.push("");
     out.push("  All columns are rates/s. R = covered reads; cb = wrapper entries; ±/= = changed/identical model assignment; new = panels created.");
+    out.push("  kids = Children results; slot/hit = GetChild requests/results; count = GetChildCount requests.");
+    out.push("  par = GetParent requests; valid = IsValid requests.");
     out.push("  Identical assignments and repeated reads may be required for ownership/native feedback; counts do not prove waste.");
 
     out.push("", "REPEATED READ CANDIDATES — raw request counts, not redundant reads or native cost");
@@ -266,11 +322,14 @@ function compareReport(cur, prev, opts) {
 
     const keys = [
         ["historical heuristic/s", "costPerSec"],
-        ["tree nodes/s", "traverseNodes"],
+        ["tree nodes/s", (s) => (s.total.traverseNodes + s.total.classTraverseNodes) / s.seconds],
         ["Children requests/s", "childrenRequests"],
         ["child references/s", "childrenReturnedReferences"],
         ["GetChild slots/s", "getChildRequests"],
+        ["GetChild results/s", "getChildReturnedReferences"],
         ["GetChildCount requests/s", "getChildCountRequests"],
+        ["GetParent requests/s", "getParentRequests"],
+        ["IsValid requests/s", "isValidRequests"],
         ["misses/s", "traverseMisses"],
         ["style changed/s", "styleWritesChanged"],
         ["style redundant/s", "styleWritesRedundant"],
@@ -286,8 +345,8 @@ function compareReport(cur, prev, opts) {
     ];
     out.push(`  ${"metric".padEnd(24)} ${"before".padStart(11)} ${"after".padStart(11)}  change`);
     for (const [label, key] of keys) {
-        const b = key === "costPerSec" ? prev.total.costPerSec : prev.total[key] / prev.seconds;
-        const a = key === "costPerSec" ? cur.total.costPerSec : cur.total[key] / cur.seconds;
+        const read = typeof key === "function" ? key : key === "costPerSec" ? s => s.total.costPerSec : s => s.total[key] / s.seconds;
+        const b = read(prev), a = read(cur);
         out.push(`  ${label.padEnd(24)} ${fmt(b).padStart(11)} ${fmt(a).padStart(11)}  ${delta(a, b)}`);
     }
 
@@ -322,13 +381,15 @@ function compareReport(cur, prev, opts) {
 }
 
 function main() {
-    const options = new Set(["seconds", "top", "healthbar", "json", "save", "compare", "enable", "tree", "defaults"]);
+    const options = new Set(["seconds", "warmup", "top", "healthbar", "json", "save", "compare", "enable", "tree", "defaults"]);
     for (const value of process.argv.slice(2)) {
         if (value.startsWith("--") && !options.has(value.slice(2))) throw new Error("unknown option: " + value);
     }
     const seconds = Number(arg("seconds", 10));
     const top = num(arg("top", 20), "top");
-    const healthbar = num(arg("healthbar", 0), "healthbar");
+    const healthbar = arg("healthbar", null);
+    const warmupMs = 1000 * num(arg("warmup", 8), "warmup");
+    if (warmupMs < 0 || !Number.isFinite(warmupMs)) throw new Error("--warmup must be nonnegative and finite");
     const wantJson = has("json");
     const saveName = arg("save", null);
     const compareName = arg("compare", null);
@@ -339,19 +400,9 @@ function main() {
 
     // --enable KEY[=VALUE][,KEY...] — force config keys the maximal config leaves
     // alone. Bare KEY means 1, which is what a toggle needs.
-    const overrides = { HEALTHBAR_TYPE: healthbar };
+    const overrides = healthbar === null ? {} : { HEALTHBAR_TYPE: num(healthbar, "healthbar") };
     const enableArg = arg("enable", null);
-    if (enableArg) {
-        for (const part of String(enableArg).split(",")) {
-            const spec = part.trim();
-            if (!spec) continue;
-            const eq = spec.indexOf("=");
-            const key = eq === -1 ? spec : spec.slice(0, eq).trim();
-            const raw = eq === -1 ? "1" : spec.slice(eq + 1).trim();
-            const parsed = Number(raw);
-            overrides[key] = Number.isNaN(parsed) ? raw : parsed;
-        }
-    }
+    if (enableArg !== null) Object.assign(overrides, parseConfigOverrides(enableArg));
 
     // --tree <json> needs a full per-panel dump from import_tree_dump.js.
     // The usual Dev Panel aggregate contains counts but no ancestry, so it
@@ -380,7 +431,7 @@ function main() {
     }
 
     const h = createProfiledHud({
-        warmupMs: 8000,
+        warmupMs,
         configOverrides: overrides,
         capturedTree,
         enableAll: !has("defaults"),
@@ -452,7 +503,7 @@ function main() {
     }
 }
 
-module.exports = { collectProfile, report, compareReport };
+module.exports = { collectProfile, report, compareReport, parseConfigOverrides };
 
 if (require.main === module) {
     try { main(); } catch (error) { process.stderr.write("[profiler] FATAL: " + error.message + "\n"); process.exitCode = 2; }
