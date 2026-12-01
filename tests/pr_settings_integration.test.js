@@ -5,7 +5,7 @@ const load = require("./load_settings_environment");
 
 test("new native-default features round-trip changed settings through both realms and production buckets", () => {
     const e = load(), g = e.global, Q = e.hud.sandbox.global.QOL;
-    const changes = { AMMO_CURRENT_FONT_STYLE: 2, AMMO_TOTAL_FONT_STYLE: 3, ENABLE_BETTER_DISABLED_ABILITIES: 1,
+    const changes = { AMMO_CURRENT_FONT_STYLE: 2, AMMO_TOTAL_FONT_STYLE: 4, ENABLE_BETTER_DISABLED_ABILITIES: 1,
         ENABLE_CUSTOM_HITMARKER: 1, CUSTOM_HITMARKER_SIZE: 31, CUSTOM_HITMARKER_CRIT_SIZE: 12,
         CUSTOM_HITMARKER_THICKNESS: 5, CUSTOM_HITMARKER_OFFSET: 17, CUSTOM_HITMARKER_COLOR: 0x1112233,
         CUSTOM_HITMARKER_CRIT_COLOR: 0x1000000, ENABLE_CUSTOM_HITMARKER_SHADOW: 1, ENABLE_CUSTOM_HITMARKER_HIDE_GLOW: 1 };

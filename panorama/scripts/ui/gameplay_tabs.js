@@ -214,8 +214,8 @@
         }
         if (createRow) {
             createRow(list, "Color", "AMMO_TEXT_COLOR", "palette", null, null, null, palette, "Choose a preset text color for the ammo display.");
-            for (const [label, key] of [["Current Font", "AMMO_CURRENT_FONT_STYLE"], ["Max Font", "AMMO_TOTAL_FONT_STYLE"]]) {
-                createRow(list, label, key, "dropdown", null, null, null, Q.settings.get(key).options.map(([value, label]) => ({ value, label })));
+            for (const [label, key, desc] of [["Current Font", "AMMO_CURRENT_FONT_STYLE", "Use a different font for the current ammo number."], ["Max Font", "AMMO_TOTAL_FONT_STYLE", "Use a different font for the max ammo number."]]) {
+                createRow(list, label, key, "dropdown", null, null, null, Q.settings.get(key).options.map(([value, label]) => ({ value, label })), desc);
             }
         }
 
