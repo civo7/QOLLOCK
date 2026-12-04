@@ -828,7 +828,7 @@
     // payload plus a tag, so literal black differs from native/default (0).
     const CUSTOM_RGB_TAG = 0x1000000;
     const CUSTOM_RGB_MAX = 0x1ffffff;
-    const customColorKeys = new Set(["ITEMS_WASH_COLOR", "STAMINA_CHARGE_COLOR", "AMMO_TEXT_COLOR",
+    const customColorKeys = new Set(["ITEMS_WASH_COLOR", "STAMINA_CHARGE_COLOR", "AMMO_TEXT_COLOR", "AMMO_VISUAL_COLOR",
         "BOTTOM_BAR_WASH_COLOR", "KEYBOARD_OVERLAY_WASH_COLOR", "PLAYER_HEALTHBAR_ACCENT_COLOR", "MINIMAP_ICON_COLOR",
         "CUSTOM_HITMARKER_COLOR", "CUSTOM_HITMARKER_CRIT_COLOR"]);
     exports.SupportsCustomColor = key => customColorKeys.has(key);

@@ -358,7 +358,7 @@ test("all gameplay entry buttons open their declared element and full Customize 
             assert.equal(Q.ui.customize.isRunning(), true, id);
             const frames = env.em.FindChildrenWithClassTraverse("QOLCustomizeFrame");
             const family = id === "ammo" || id === "shop";
-            assert.equal(frames.length, id === "shop" ? 4 : id === "ammo" ? 3 : 1, id);
+            assert.equal(frames.length, id === "shop" ? 4 : id === "ammo" ? 4 : 1, id);
             assert.ok(frames.some(frame => frame.id === "QOLCustomizeFrame_" + id));
             assert.equal(env.em.FindChildTraverse("QOLCustomizeCatalog").visible, family);
             activate(env, "QOLCustomizeCancel"); env.clock.advance(300);
@@ -454,18 +454,25 @@ test("section resets include moved values, nested active items and newly added s
     clean(env);
 });
 
-test("Ammo scope permits both digit owners and rejects unrelated settings atomically", () => {
+test("Ammo scope permits digit owners and the Ammo Visual and rejects unrelated settings atomically", () => {
     const env = setup(), Q = env.global.QOL;
     const ammo = Q.presentation.elements.find(element => element.id === "ammo");
     const items = Q.presentation.elements.find(element => element.id === "items");
     const session = Q.ui.customizeSession.create(env.doc.root, env.hud.root, env.em.FindChildTraverse("SettingsWindow"), ammo);
     assert.equal(session.selection("ammoCurrent"), true);
     assert.equal(session.selection("ammoMax"), true);
+    assert.equal(session.selection("ammoVisual"), true);
     assert.equal(session.edit({ AMMO_CURRENT_X_OFFSET: 70, ITEMS_X_OFFSET: 90 }), false);
     assert.deepEqual(Object.keys(session.snapshot()), []);
     assert.equal(session.reset(items), false);
-    assert.equal(session.edit({ AMMO_CURRENT_X_OFFSET: 70, AMMO_MAX_Y_OFFSET: -25, AMMO_TOTAL_SCALE: 150 }), true);
+    assert.equal(session.edit({ AMMO_CURRENT_X_OFFSET: 70, AMMO_MAX_Y_OFFSET: -25, AMMO_TOTAL_SCALE: 150,
+        AMMO_VISUAL_X_OFFSET: 14, AMMO_VISUAL_SCALE: 120, AMMO_VISUAL_STYLE: 1,
+        AMMO_VISUAL_COLOR: env.global.QOL_UTILS.EncodeHexColor("#124578") }), true);
     assert.equal(session.reset(ammo), true);
+    assert.equal(session.value("AMMO_VISUAL_X_OFFSET"), 0);
+    assert.equal(session.value("AMMO_VISUAL_SCALE"), 100);
+    assert.equal(session.value("AMMO_VISUAL_STYLE"), 0);
+    assert.equal(session.value("AMMO_VISUAL_COLOR"), 0);
     assert.equal(session.value("AMMO_CURRENT_X_OFFSET"), 0);
     assert.equal(session.value("AMMO_MAX_Y_OFFSET"), 0);
     assert.equal(session.value("AMMO_TOTAL_SCALE"), 100);
