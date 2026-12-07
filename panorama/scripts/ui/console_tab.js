@@ -6,6 +6,7 @@
 //              Runtime slider state & execution for minimap engine cvars,
 //              Runtime buttongroup state for statistics / hitmarkers cvars,
 //              Console notes hero card and section reset actions,
+//              Export Commands box (latest command per Console tab setting),
 //              Console tab rendering and window registration.
 // DOES NOT OWN: Mod config persistence (runtime cvars are not saved in MOD_CONFIG),
 //               Settings window lifecycle (handled by ui/window.js).
@@ -129,6 +130,56 @@
     ];
 
     // =========================================================================
+    // Export Commands
+    // =========================================================================
+    // Every Console tab control runs its command through runConsoleCommand, so
+    // the newest command sent for each Console tab setting is what the export
+    // box shows. Only settings the user has changed are listed; untouched ones
+    // are left out so pasting the export never overwrites values the user never set.
+
+    const EXPORT_COMMAND_OPTION_LISTS = [
+        HITMARKERS_RUNTIME_OPTIONS,
+        SHOW_MEMORY_RUNTIME_OPTIONS,
+        SHOW_POSITION_RUNTIME_OPTIONS,
+        SHOW_TICK_RUNTIME_OPTIONS,
+        SHOW_FPS_RUNTIME_OPTIONS,
+        SHOW_FRAME_RUNTIME_OPTIONS
+    ];
+
+    const getCommandName = (commandText) => String(commandText).trim().split(/\s+/)[0];
+
+    // Console tab command names in tab order: hitmarkers, minimap sliders, statistics.
+    const EXPORT_COMMAND_NAMES = [
+        getCommandName(HITMARKERS_RUNTIME_OPTIONS[0].command),
+        ...RUNTIME_SLIDER_DEFS.map((def) => def.command),
+        ...EXPORT_COMMAND_OPTION_LISTS.slice(1).map((options) => getCommandName(options[0].command))
+    ];
+
+    const latestCommandByName = {};
+    let exportTextEntry = null;
+
+    function getExportCommandsText() {
+        const lines = [];
+        for (const name of EXPORT_COMMAND_NAMES) {
+            if (latestCommandByName[name]) lines.push(`${latestCommandByName[name]};`);
+        }
+        return lines.join("\n");
+    }
+
+    function refreshExportBox() {
+        const isAlive = Q.core?.panel?.isAlive;
+        if (!exportTextEntry || (isAlive && !isAlive(exportTextEntry))) return;
+        exportTextEntry.text = getExportCommandsText();
+    }
+
+    function recordExportedCommand(commandText) {
+        const name = getCommandName(commandText);
+        if (!EXPORT_COMMAND_NAMES.includes(name)) return;
+        latestCommandByName[name] = String(commandText).trim();
+        refreshExportBox();
+    }
+
+    // =========================================================================
     // ConCommand Dispatch
     // =========================================================================
 
@@ -136,10 +187,11 @@
         if (!commandText || commandText.length === 0) return false;
         try {
             $.DispatchEvent("CitadelConCommand", commandText);
-            return true;
         } catch (_) {
             return false;
         }
+        recordExportedCommand(commandText);
+        return true;
     }
 
     function runConsoleCommandBestEffort(commandText) {
@@ -254,6 +306,56 @@
         return noteWrap;
     }
 
+    function createExportCommandsCard(list) {
+        const card = $.CreatePanel("Panel", list, "ConsoleExportCard");
+        card.AddClass("ConfigTabCard");
+
+        const header = (typeof globalThis.CreateSectionTitle === "function")
+            ? globalThis.CreateSectionTitle(card, "Export Commands")
+            : null;
+        const createIconButton = Q.ui.configTab?.createSectionInlineIconButton;
+        const copyBtn = (typeof createIconButton === "function")
+            ? createIconButton(
+                header,
+                "ConsoleCopyBtn",
+                "s2r://panorama/images/icons/icon_copy.vsvg",
+                "Copy these console commands to clipboard."
+            )
+            : null;
+
+        const textEntry = $.CreatePanel("TextEntry", card, "ConsoleExportTextEntry");
+        textEntry.AddClass("ConfigTextEntry");
+        textEntry.multiline = true;
+        textEntry.maxchars = 1000000;
+        textEntry.text = getExportCommandsText();
+        textEntry.SetPanelEvent("onfocus", () => {
+            if (typeof textEntry.SelectAll === "function") textEntry.SelectAll();
+        });
+        exportTextEntry = textEntry;
+
+        if (copyBtn) {
+            copyBtn.SetPanelEvent("onactivate", () => {
+                const commandsText = getExportCommandsText();
+                textEntry.text = commandsText;
+                const copyToClipboard = Q.ui.configTab?.tryCopyTextToClipboard;
+                const copied = (typeof copyToClipboard === "function") && copyToClipboard(commandsText, textEntry);
+                copyBtn.SetHasClass("SuccessState", copied);
+                copyBtn.SetHasClass("FailureState", !copied);
+                $.Schedule(copied ? 0.6 : 0.5, () => {
+                    if (copyBtn.IsValid()) {
+                        copyBtn.RemoveClass("SuccessState");
+                        copyBtn.RemoveClass("FailureState");
+                    }
+                });
+            });
+        }
+
+        const divider = $.CreatePanel("Panel", list, "ConsoleDividerAfterExport");
+        divider.AddClass("ConfigTabDivider");
+        divider.AddClass("RowSeparator");
+        return card;
+    }
+
     function renderConsoleTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
@@ -274,6 +376,9 @@
 
         // 1. Console Notes Hero Card
         if (!globalThis.gSearchCollectMode) createConsoleNotesCard(list);
+
+        // 1b. Export Commands box
+        if (!globalThis.gSearchCollectMode) createExportCommandsCard(list);
 
         // 2. General Section (Hitmarkers)
         createTitle(list, "General");
@@ -331,6 +436,8 @@
         resetSectionRuntimeRows,
         render: renderConsoleTab,
         createConsoleNotesCard,
+        createExportCommandsCard,
+        getExportCommandsText,
         HITMARKERS_RUNTIME_OPTIONS,
         SHOW_MEMORY_RUNTIME_OPTIONS,
         SHOW_POSITION_RUNTIME_OPTIONS,
