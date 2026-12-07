@@ -6,8 +6,8 @@ does not introduce a second configuration format or a gameplay renderer.
 Gameplay section headers also expose Customize for their declared surface. These
 entries call the same editor with `start(onStop, {elementId})`. A scoped session
 creates only that element's frame and inspector and hides the full catalog.
-Ammo opens its family frame plus Current and Max Ammo, with a catalog limited
-to those three selections.
+Ammo opens its family frame plus Current Ammo, Max Ammo and Ammo Visual, with a
+catalog limited to those four selections.
 Shop opens MainPanel, Shop Stats and Recent Purchases as independent selections.
 The session key whitelist rejects edits and resets belonging to other elements. Unknown IDs
 fail before opening or changing HUD state.

@@ -1,6 +1,6 @@
 {
   "repository": "SteamTracking/GameTracking-Deadlock",
-  "commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd",
+  "commit": "39b80b69e0c36139faef4cceb71abf2f9303db44",
   "files": {
     "layout/ability_hud_elements/element_progress_bar_text.xml": {
       "blob": "50a5460022136433f1701043d9430aac11798f4b",
@@ -399,12 +399,12 @@
       "base_commit": "3e41d1b1f0e5d618857da005aef1e8aec5a657ca"
     },
     "styles/citadel_shop_mods_build.css": {
-      "blob": "956a35b66c7639211feddc17f076f71d03701417",
+      "blob": "72fc50ad0501f43012a4702f235d05f6849733da",
       "destination": "panorama/styles/base/citadel_shop_mods_build.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "71465fd98f8d4b39ae066ad0f379470581c87212961d58acd5d9c3fbdbc03153",
-      "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b"
+      "local_sha256": "6f6c9892853fde7066cab54d24d00f3a857510a680478fbbb1d8ece15da48f47",
+      "base_commit": "39b80b69e0c36139faef4cceb71abf2f9303db44"
     },
     "styles/citadel_shop_mods_build_category.css": {
       "blob": "a5173e3f0265f798304c7f50c7d518efcd0e3a44",
@@ -706,5 +706,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "f809c490121a1f3bca1f2d8157d0f213f916bb08c9a6c5203f7f8541b4cbf1f3"
+  "fingerprint": "048c8d6a7541d3d37daa3e12f43cb1102b9e3756b1c8d3230f5226e28d177220"
 }

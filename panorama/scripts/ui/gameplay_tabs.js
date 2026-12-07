@@ -213,6 +213,8 @@
             createSliderRow(list, "Rotate Magazine", "AMMO_CLIP_ANGLE", "angle_0_360", "Rotate the ammo magazine visualiser.", true);
         }
         if (createRow) {
+            createRow(list, "Visual Style", "AMMO_VISUAL_STYLE", "dropdown", null, null, null, Q.settings.get("AMMO_VISUAL_STYLE").options.map(([value, label]) => ({ value, label })), "Choose the ammo visual's look: the default curved ring or a flat bar.");
+            createRow(list, "Visual Color", "AMMO_VISUAL_COLOR", "palette", null, null, null, palette, "Choose a preset color for the ammo visual, independent from the ammo text color.");
             createRow(list, "Color", "AMMO_TEXT_COLOR", "palette", null, null, null, palette, "Choose a preset text color for the ammo display.");
             for (const [label, key] of [["Current Font", "AMMO_CURRENT_FONT_STYLE"], ["Max Font", "AMMO_TOTAL_FONT_STYLE"]]) {
                 createRow(list, label, key, "dropdown", null, null, null, Q.settings.get(key).options.map(([value, label]) => ({ value, label })));
