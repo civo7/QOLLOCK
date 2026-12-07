@@ -21,6 +21,7 @@ function createTestEnvironment() {
     const settingsWin = doc.create("Panel", { id: "SettingsWindow" });
     rootPanel.addChild(settingsWin);
 
+    const copiedTexts = [];
     let registeredTabName = null;
     let registeredTabRenderer = null;
     const dispatchedEvents = [];
@@ -55,6 +56,17 @@ function createTestEnvironment() {
                 },
             },
             ui: {
+                configTab: {
+                    createSectionInlineIconButton: (titleLabel, id) => {
+                        const btn = mockDollar.CreatePanel("Button", titleLabel.GetParent(), id);
+                        btn.AddClass("SectionTitleActionBtn");
+                        return btn;
+                    },
+                    tryCopyTextToClipboard: (text) => {
+                        copiedTexts.push(text);
+                        return true;
+                    },
+                },
                 window: {
                     registerTabRenderer: (name, fn) => {
                         registeredTabName = name;
@@ -65,6 +77,12 @@ function createTestEnvironment() {
         },
         globalThis: {
             LocalizeSettingsText: (t) => t,
+            CreateSectionTitle: (parent, title) => {
+                const head = mockDollar.CreatePanel("Panel", parent, "");
+                const lbl = mockDollar.CreatePanel("Label", head, "");
+                lbl.text = title;
+                return lbl;
+            },
             CreateRuntimeSectionTitle: (parent, title) => {
                 const p = mockDollar.CreatePanel("Panel", parent, "");
                 const lbl = mockDollar.CreatePanel("Label", p, "");
@@ -101,6 +119,7 @@ function createTestEnvironment() {
         doc,
         rootPanel,
         dispatchedEvents,
+        copiedTexts,
         getRegisteredTab: () => ({ name: registeredTabName, renderer: registeredTabRenderer }),
     };
 }
@@ -166,4 +185,71 @@ test("ui/console_tab: render constructs full console tab with minimap sliders an
     const reg = env.getRegisteredTab();
     assert.strictEqual(reg.name, "Console");
     assert.strictEqual(typeof reg.renderer, "function");
+});
+
+function renderExportBox(env) {
+    const consoleApi = env.sandbox.QOL.ui.consoleTab;
+    const list = env.doc.create("Panel", { id: "SettingsList" });
+    consoleApi.render(list);
+    const entry = list.FindChildrenWithClassTraverse("ConfigTextEntry")[0];
+    assert.ok(entry, "Export Commands text box should render in the Console tab");
+    return { consoleApi, list, entry };
+}
+
+test("ui/console_tab: export box starts empty and lists only commands that were sent", () => {
+    const env = createTestEnvironment();
+    const { consoleApi, entry } = renderExportBox(env);
+
+    assert.strictEqual(entry.text, "");
+
+    consoleApi.runConsoleCommand("citadel_minimap_unit_click_radius 350");
+    assert.strictEqual(entry.text, "citadel_minimap_unit_click_radius 350;");
+});
+
+test("ui/console_tab: export box keeps the newest value per setting in tab order", () => {
+    const env = createTestEnvironment();
+    const { consoleApi, entry } = renderExportBox(env);
+
+    consoleApi.runConsoleCommand("cl_showfps 1");
+    consoleApi.runConsoleCommand("citadel_minimap_unit_click_radius 350");
+    consoleApi.runConsoleCommand("citadel_minimap_unit_click_radius 425");
+
+    assert.strictEqual(entry.text, "citadel_minimap_unit_click_radius 425;\ncl_showfps 1;");
+});
+
+test("ui/console_tab: export box ignores commands that are not Console tab settings", () => {
+    const env = createTestEnvironment();
+    const { consoleApi, entry } = renderExportBox(env);
+
+    consoleApi.runConsoleCommand("some_other_cvar 1");
+    assert.strictEqual(entry.text, "");
+});
+
+test("ui/console_tab: export box does not record a command whose dispatch failed", () => {
+    const env = createTestEnvironment();
+    const { consoleApi, entry } = renderExportBox(env);
+    env.sandbox.$.DispatchEvent = () => { throw new Error("dispatch failed"); };
+
+    assert.strictEqual(consoleApi.runConsoleCommand("cl_showfps 1"), false);
+    assert.strictEqual(entry.text, "");
+});
+
+test("ui/console_tab: export box content survives re-rendering the tab", () => {
+    const env = createTestEnvironment();
+    const first = renderExportBox(env);
+    first.consoleApi.runConsoleCommand("citadel_minimap_player_width 8.5");
+
+    const second = renderExportBox(env);
+    assert.strictEqual(second.entry.text, "citadel_minimap_player_width 8.5;");
+});
+
+test("ui/console_tab: copy button copies the current commands text", () => {
+    const env = createTestEnvironment();
+    const { consoleApi, list } = renderExportBox(env);
+    consoleApi.runConsoleCommand("citadel_minimap_unit_click_radius 350");
+
+    const copyBtn = list.FindChildrenWithClassTraverse("SectionTitleActionBtn")[0];
+    assert.ok(copyBtn, "copy button should render in the Export Commands header");
+    copyBtn.activate();
+    assert.deepStrictEqual(env.copiedTexts, ["citadel_minimap_unit_click_radius 350;"]);
 });
