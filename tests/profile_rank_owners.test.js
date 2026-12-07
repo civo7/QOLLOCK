@@ -68,8 +68,8 @@ function row(env, name, hero = "") {
     const overlay = env.add(contents, "RankPredictionBadgeOverlay", [], "Image");
     return { entry, contents, nameLabel, heroLabel, account, base, overlay };
 }
-function card(env, account, companions = false, heroName = "") {
-    const panel = env.add(env.hud.doc.absRoot, "", [], "CitadelProfileCard");
+function card(env, account, companions = false, heroName = "", parent = env.hud.doc.absRoot) {
+    const panel = env.add(parent, "", [], "CitadelProfileCard");
     const mini = env.add(panel, "MiniProfileContainer");
     const foreground = env.add(env.add(mini, "ContentsMain"), "ContentsMainForeground");
     const owner = env.add(foreground, "AccountID");
@@ -318,6 +318,61 @@ test("rank card publishes without onload or a document scan and native image fai
     env.config({ SHOW_RANK: 0 }); env.hud.clock.advance(50);
     env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(4000);
     assert.equal(list.account.text, "-", "timed-out cards retain the existing failed-row sentinel");
+});
+
+function menuCard(env, manager, hero, shownName) {
+    const menu = env.add(manager, "", [], "CitadelContextMenuPlayer");
+    const current = card(env, "", false, hero, menu);
+    const area = env.add(env.add(current.owner.GetParent(), "CardHeader"), "AccountArea");
+    env.text(area, "UserName", shownName);
+    return { menu, ...current };
+}
+
+test("probe cards hide their own menu and delete it after the result without dismissing", () => {
+    const env = fixture(), list = row(env, "Alice", "Infernus");
+    const manager = env.add(env.hud.root, "ContextMenuManager");
+    const menus = [];
+    let dismissals = 0;
+    env.hud.sandbox.onEvent("DismissAllContextMenus", () => dismissals++);
+    env.hud.sandbox.onEvent("Activated", () => menus.push(menuCard(env, manager, "Infernus", "Alice")));
+    env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
+    env.hud.clock.advance(250);
+    assert.equal(menus.length, 1);
+    const probe = menus[0];
+    assert.equal(probe.menu.style.opacity, "0");
+    assert.equal(probe.menu.hittest, false); assert.equal(probe.menu.hittestchildren, false);
+    const before = dismissals;
+    probe.binding.text = "321"; probe.sandbox.global.$.ShowRankCardLoaded();
+    env.hud.clock.advance(500);
+    assert.equal(list.account.text, "321");
+    assert.equal(probe.menu.IsValid(), false, "the hidden probe menu deletes itself");
+    assert.equal(dismissals, before, "a self-hidden probe card does not dismiss the user's menus");
+    assert.equal(env.hud.doc.absRoot.GetAttributeString("qol_sr_probe_hidden", ""), "");
+    assert.deepEqual(env.hud.clock.errors, []);
+});
+
+test("a card showing another player is shown again, except for bot rows", () => {
+    const env = fixture(), user = row(env, "Alice", "Infernus");
+    const manager = env.add(env.hud.root, "ContextMenuManager");
+    const menus = [];
+    env.hud.sandbox.onEvent("Activated", () => menus.push(menuCard(env, manager, "Haze", "Bob")));
+    env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
+    env.hud.clock.advance(450);
+    assert.equal(menus[0].menu.style.opacity, "1", "the user's own card is not kept hidden");
+    assert.equal(menus[0].menu.hittest, true);
+    env.hud.clock.advance(4000);
+    assert.equal(user.account.text, "-");
+    assert.equal(menus[0].menu.IsValid(), true, "the user's menu is not deleted");
+
+    const bot = row(env, "Vindicta", "Vindicta");
+    env.hud.clock.advance(800);
+    const botMenu = menus.at(-1);
+    assert.notEqual(botMenu, menus[0]);
+    assert.equal(botMenu.menu.style.opacity, "0", "a bot row's card stays hidden");
+    env.hud.clock.advance(4000);
+    assert.equal(bot.account.text, "-");
+    assert.equal(botMenu.menu.IsValid(), false);
+    assert.deepEqual(env.hud.clock.errors, []);
 });
 
 test("rank shutdown invalidates an in-flight probe and supports late scoreboard rows", () => {
