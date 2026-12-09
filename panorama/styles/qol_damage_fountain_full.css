@@ -2174,15 +2174,12 @@
 
 .damage_fountain_active .HudIndicatorText
 {
-    padding: 200px 0px 10px 100px;
-    padding: 20px 0px 10px 40px;
     padding: 10px 40px;
     width: fit-children;
     height: fit-children;
     horizontal-align: center;
     vertical-align: center;
     text-align: center;
-    font-family: sansMono;
     font-family: oracle;
 }
 

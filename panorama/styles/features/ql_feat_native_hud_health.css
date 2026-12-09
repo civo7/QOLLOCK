@@ -40,7 +40,6 @@
 	height: 100%;
 	flow-children: right;
 	vertical-align: center;
-	visibility: visible;
 	horizontal-align: right;
 	transform: translateY(-2px);
 	visibility: collapse;
@@ -85,7 +84,6 @@
 	font-weight: bold;
 	padding-left: 6px;
 	margin-top: 0px;
-	color: colorFriendly;
 	color: #ffffff;
 	vertical-align: center;
 	transition-property: color, text-shadow;
@@ -330,7 +328,6 @@
 
 .colored_healthbar_active #shield_bar .ProgressBarLeft
 {
-	background-color: courageBrightColor;
 	background-color: QOL_HEALTHBAR_SHIELD_GREEN;
 }
 
@@ -410,8 +407,6 @@
 
 .colored_healthbar_active #health_bar .ProgressBarLeft
 {
-	background-color: colorLocalHealthbar;
-	background-color: #00FF99;
 	background-color: #FFEFD7;
 	background-size: cover;
 	background-image: url("s2r://panorama/images/hud/healthbar/healthbar_fill_texture_png.vtex");
@@ -1221,7 +1216,6 @@
 	font-weight: bold;
 	padding-left: 6px;
 	margin-top: 0px;
-	color: colorFriendly;
 	color: #ffffff;
 	vertical-align: center;
 	transition-property: color, text-shadow;

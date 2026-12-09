@@ -19,8 +19,7 @@
 .disable_damage_report_active .HudDamageReport.Compact,
 .disable_damage_report_active .HudDamageReport.gScoreboardOpen,
 .disable_damage_report_active .dead .HudDamageReport,
-.disable_damage_report_active .spec_mode .HudDamageReport,
-.disable_damage_report_active .HudDamageReport *
+.disable_damage_report_active .spec_mode .HudDamageReport
 {
     visibility: collapse;
     opacity: 0;
