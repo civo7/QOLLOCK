@@ -1,9 +1,16 @@
-// OWNS: Unsecured amount/icon/text mirror and component-size presentation.
-// DOES NOT OWN: Native soul labels, their feedback classes or decay tracking.
-// Offsets retain their established convention: X right, Y down from the saved native baseline.
-// Native hud.xml places StatsAndModsContainer and gameplay_hud under HudCore.
+// OWNS: Unsecured amount/icon/text mirror with cached source labels.
 (() => {
     "use strict";
+    const MISS_BACKOFF_MS = 1000;
+
+    function parseSouls(valueText) {
+        const raw = String(valueText || "").replace(/,/g, "").trim().toLowerCase();
+        const suffix = raw.slice(-1);
+        const mult = suffix === "k" ? 1000 : suffix === "m" ? 1000000 : suffix === "b" ? 1000000000 : 1;
+        const num = parseFloat(raw) * mult;
+        return Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
+    }
+
     QOL.core.FeatureRegistry.register({
         id: "ql_better_unsecured_hud",
         enableKey: "ENABLE_BETTER_UNSECURED",
@@ -23,8 +30,10 @@
             const P = QOL.core.panel;
             const tree = P.createOwnedTree();
             const presentation = P.createNativeStyleOwner();
-            let running = false, loop = null, rootOwner = null, model = null, overlay = null;
-            let mirror = null, icon = null, text = null;
+            let running = false, loop = null, rootOwner = null, model = null;
+            let overlay = null, mirror = null, icon = null, text = null;
+            let statsCache = null, containerCache = null, sourceCache = null, nativeLabelCache = null;
+            let nextScanMs = 0;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -40,61 +49,66 @@
                     fontSize: Math.max(1, Math.round(14 * scale / 100)) + "px",
                     styles: {
                         ...(opacity !== 1 ? { opacity: opacity.toFixed(2) } : {}),
-                        marginLeft: "115px", marginBottom: "130px",
+                        marginLeft: "115px",
+                        marginBottom: "130px",
                         x: Math.round(x - QOL_DEFAULT_CONFIG.UNSECURED_SOULS_HUD_X_OFFSET) + "px",
                         y: Math.round(y - QOL_DEFAULT_CONFIG.UNSECURED_SOULS_HUD_Y_OFFSET) + "px"
                     }
                 };
             }
 
-            function parseSouls(valueText) {
-                const raw = String(valueText || "").replace(/,/g, "").trim().toLowerCase();
-                const suffix = raw.slice(-1);
-                const multiplier = suffix === "k" ? 1000 : suffix === "m" ? 1000000 : suffix === "b" ? 1000000000 : 1;
-                const number = parseFloat(raw) * multiplier;
-                return Number.isFinite(number) ? Math.max(0, Math.round(number)) : 0;
-            }
-
             function release(resetRoot = true) {
                 presentation.clear();
                 tree.clear();
-                overlay = null; mirror = null; icon = null; text = null;
+                overlay = mirror = icon = text = null;
+                statsCache = containerCache = sourceCache = nativeLabelCache = null;
+                nextScanMs = 0;
                 if (resetRoot) rootOwner = null;
             }
 
+            function resolveSources(root, now) {
+                if (P.isAlive(statsCache) && P.isAlive(containerCache) && P.isAlive(sourceCache)) return true;
+                if (now < nextScanMs) return false;
+                nextScanMs = now + MISS_BACKOFF_MS;
+                const core = P.findChildByClass(root, "HudCore");
+                statsCache = P.findChild(core, "StatsAndModsContainer");
+                const gold = P.findChild(P.findChild(statsCache, "LowerLeft"), "gold_and_ap_container");
+                const body = P.findChild(gold, "hudGoldContainer");
+                containerCache = P.findChildByClass(body, "hudDeathGoldContainer");
+                sourceCache = P.findChild(containerCache, "hudDeathGoldLabel");
+                nativeLabelCache = P.findChild(containerCache, "hudUnsecuredLabel");
+                return P.isAlive(statsCache) && P.isAlive(containerCache);
+            }
+
             function ensureOverlay(parent) {
-                tree.sweep();
-                if (!P.isAlive(parent)) { release(false); return false; }
-                if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
-                    release(false);
-                }
+                if (P.isAlive(overlay) && P.isAlive(icon) && P.isAlive(mirror) && P.isAlive(text)) return true;
+                presentation.clear();
+                tree.clear();
+                if (!P.isAlive(parent)) return false;
                 overlay = tree.child(parent, "Panel", "QOLBetterUnsecuredOverlay");
                 if (!P.isAlive(overlay)) return false;
                 icon = tree.child(overlay, "Panel", "QOLBetterUnsecuredMirrorIcon");
                 mirror = tree.child(overlay, "Label", "QOLBetterUnsecuredMirrorLabel");
                 text = tree.child(overlay, "Label", "QOLBetterUnsecuredMirrorText");
-                for (const child of [icon, mirror, text]) {
-                    if (!P.isAlive(child)) return false;
-                }
+                if (!P.isAlive(icon) || !P.isAlive(mirror) || !P.isAlive(text)) return false;
                 P.setClass(mirror, "death_penalty_gold", true);
                 return true;
             }
 
             function update() {
-                if (!running) return;
+                if (!running || !model) return;
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
                 const preview = QOL.presentation.preview.selected(root, "unsecuredSouls");
-                const core = P.findChildByClass(root, "HudCore");
-                const stats = P.findChild(core, "StatsAndModsContainer");
-                const gold = P.findChild(P.findChild(stats, "LowerLeft"), "gold_and_ap_container");
-                const body = P.findChild(gold, "hudGoldContainer");
-                const container = P.findChildByClass(body, "hudDeathGoldContainer");
-                if (!container && !preview) { release(false); return; }
-                const source = P.findChild(container, "hudDeathGoldLabel");
-                if (!ensureOverlay(stats)) return;
-                const sourceText = P.hasClassToken(source, "death_penalty_gold") && typeof source.text === "string" ? source.text : "";
+                const now = QOL.utils.PerfNowMs();
+                resolveSources(root, now);
+                if (!P.isAlive(containerCache) && !preview) {
+                    if (P.isAlive(overlay)) P.setClass(overlay, "qol-hidden", true);
+                    return;
+                }
+                if (!ensureOverlay(statsCache)) return;
+                const sourceText = P.isAlive(sourceCache) && P.hasClassToken(sourceCache, "death_penalty_gold") && typeof sourceCache.text === "string" ? sourceCache.text : "";
                 const hasAmount = parseSouls(sourceText) > 0;
                 const shown = hasAmount || preview;
                 P.setClass(overlay, "qol-hidden", !shown);
@@ -103,20 +117,14 @@
                 P.setClass(icon, "qol-hidden", !model.showIcon);
                 P.setClass(text, "qol-hidden", !model.showText);
                 P.setClass(mirror, "qol-hidden", false);
-                const nativeText = P.findChild(container, "hudUnsecuredLabel");
-                const caption = nativeText && typeof nativeText.text === "string" && nativeText.text ? nativeText.text : "UNSECURED";
+                const caption = P.isAlive(nativeLabelCache) && typeof nativeLabelCache.text === "string" && nativeLabelCache.text ? nativeLabelCache.text : "UNSECURED";
                 if (text.text !== caption) text.text = caption;
-                // The selected editor sample belongs only to this mirror; the
-                // game-owned amount, feedback classes and decay state stay native.
                 const amountText = hasAmount ? sourceText : "100";
                 if (mirror.text !== amountText) mirror.text = amountText;
                 QOL.utils.SetStyleIfChanged(mirror, "fontSize", model.fontSize);
             }
 
-            function refreshSettings() {
-                model = readModel();
-                update();
-            }
+            function refreshSettings() { model = readModel(); nextScanMs = 0; update(); }
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
@@ -128,21 +136,15 @@
                 onDisable() {
                     running = false;
                     if (loop) { loop.stop(); loop = null; }
-                    release();
-                    model = null;
-                    tree.dispose();
+                    release(); model = null; tree.dispose();
                 }
             }, update);
         },
         test() {
-            try {
-                const gp = QOL.core.panel.findTraverse($.GetContextPanel(), "gameplay_hud");
-                if (!gp) return null;
-                return { passed: true, name: "Gameplay HUD exists for unsecured overlay", message: "",
-                    assertions: [{ passed: true, name: "gameplay_hud panel exists" }] };
-            } catch (e) {
-                return { passed: false, name: "Better unsecured HUD check", message: e.message || String(e) };
-            }
+            const gp = QOL.core.panel.findTraverse($.GetContextPanel(), "gameplay_hud");
+            if (!gp) return null;
+            return { passed: true, name: "Gameplay HUD exists for unsecured overlay", message: "",
+                assertions: [{ passed: true, name: "gameplay_hud panel exists" }] };
         }
     });
 })();

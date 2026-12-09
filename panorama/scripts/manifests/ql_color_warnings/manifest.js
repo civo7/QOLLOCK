@@ -1,87 +1,129 @@
-// OWNS: Self and top-bar health warning colors, pulse phases and native source binding.
-// DOES NOT OWN: Native health values, healthbar geometry or shared runtime state.
+// OWNS: Self and top-bar health warning colors with cached panel handles.
 (() => {
     "use strict";
     const Q = QOL, P = Q.core.panel, U = Q.utils;
+    const MISS_BACKOFF_MS = 1000;
     const channels = {
-        self: { enabled: "ENABLE_COLORED_HEALTHBAR", warnings: ["ENABLE_COLOR_WARNING_25", "ENABLE_COLOR_WARNING_65", "ENABLE_COLOR_WARNING_75"],
-            base: U.COLORED_HEALTHBAR_COLOR_WHITE, mid: U.COLORED_HEALTHBAR_COLOR_ORANGE,
-            pulse: U.COLORED_HEALTHBAR_COLOR_RED, dark: U.COLORED_HEALTHBAR_COLOR_DARK_RED },
-        enemy: { enabled: "ENABLE_ENEMY_COLORED_HEALTHBAR", warnings: ["ENABLE_TOPBAR_ENEMY_HP_WARNING_25", "ENABLE_TOPBAR_ENEMY_HP_WARNING_65", "ENABLE_TOPBAR_ENEMY_HP_WARNING_75"],
-            base: [255, 86, 86], mid: [255, 123, 0], pulse: [225, 97, 97], dark: [85, 28, 28] },
-        ally: { enabled: "ENABLE_ALLY_COLORED_HEALTHBAR", warnings: ["ENABLE_TOPBAR_ALLY_HP_WARNING_25", "ENABLE_TOPBAR_ALLY_HP_WARNING_65", "ENABLE_TOPBAR_ALLY_HP_WARNING_75"],
-            base: U.COLORED_HEALTHBAR_COLOR_WHITE, mid: U.COLORED_HEALTHBAR_COLOR_ORANGE,
-            pulse: U.COLORED_HEALTHBAR_COLOR_RED, dark: U.COLORED_HEALTHBAR_COLOR_DARK_RED }
+        self: {
+            enabled: "ENABLE_COLORED_HEALTHBAR",
+            warnings: ["ENABLE_COLOR_WARNING_25", "ENABLE_COLOR_WARNING_65", "ENABLE_COLOR_WARNING_75"],
+            base: U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_WHITE),
+            mid: U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_ORANGE),
+            pulse: U.COLORED_HEALTHBAR_COLOR_RED,
+            dark: U.COLORED_HEALTHBAR_COLOR_DARK_RED
+        },
+        enemy: {
+            enabled: "ENABLE_ENEMY_COLORED_HEALTHBAR",
+            warnings: ["ENABLE_TOPBAR_ENEMY_HP_WARNING_25", "ENABLE_TOPBAR_ENEMY_HP_WARNING_65", "ENABLE_TOPBAR_ENEMY_HP_WARNING_75"],
+            base: U.ToRgbString([255, 86, 86]),
+            mid: U.ToRgbString([255, 123, 0]),
+            pulse: [225, 97, 97],
+            dark: [85, 28, 28]
+        },
+        ally: {
+            enabled: "ENABLE_ALLY_COLORED_HEALTHBAR",
+            warnings: ["ENABLE_TOPBAR_ALLY_HP_WARNING_25", "ENABLE_TOPBAR_ALLY_HP_WARNING_65", "ENABLE_TOPBAR_ALLY_HP_WARNING_75"],
+            base: U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_WHITE),
+            mid: U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_ORANGE),
+            pulse: U.COLORED_HEALTHBAR_COLOR_RED,
+            dark: U.COLORED_HEALTHBAR_COLOR_DARK_RED
+        }
     };
-    for (const channel of Object.values(channels)) {
-        channel.base = U.ToRgbString(channel.base);
-        channel.mid = U.ToRgbString(channel.mid);
-    }
     const yellow = U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_YELLOW);
     const thresholds = [U.COLORED_HEALTHBAR_LOW_HP_THRESHOLD, U.COLORED_HEALTHBAR_MID_HP_THRESHOLD, U.COLORED_HEALTHBAR_HIGH_HP_THRESHOLD];
-    const readModel = cfg => Object.fromEntries(Object.entries(channels).map(([name, channel]) => {
-        const warnings = channel.warnings.map(key => U.IsCfgEnabled(cfg, key));
-        return [name, { enabled: U.IsCfgEnabled(cfg, channel.enabled) || warnings.some(Boolean), warnings }];
-    }));
-    const createPulse = () => {
-        let value = 0, direction = 1;
+    const teamIds = ["TeamFriendly", "TeamEnemy"];
+    const healthClipRe = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%?\s*\)$/i;
+
+    function readModel(cfg) {
+        const out = {};
+        for (const [name, ch] of Object.entries(channels)) {
+            const warnings = ch.warnings.map(k => U.IsCfgEnabled(cfg, k));
+            out[name] = { enabled: U.IsCfgEnabled(cfg, ch.enabled) || warnings.some(Boolean), warnings };
+        }
+        return out;
+    }
+
+    function createPulse() {
+        let value = 0, dir = 1;
         return {
             advance() {
-                value = Math.max(0, Math.min(1, value + direction * U.COLORED_HEALTHBAR_PULSE_STEP));
-                if (value === 1) direction = -1;
-                else if (value === 0) direction = 1;
+                value = Math.max(0, Math.min(1, value + dir * U.COLORED_HEALTHBAR_PULSE_STEP));
+                if (value === 1) dir = -1;
+                else if (value === 0) dir = 1;
             },
-            reset() { value = 0; direction = 1; },
-            color(channel, model, percent) {
-                if (model.warnings[0] && percent <= thresholds[0]) return U.ToRgbString(U.BlendRgb(channel.pulse, channel.dark, value));
-                if (model.warnings[1] && percent <= thresholds[1]) return channel.mid;
-                if (model.warnings[2] && percent <= thresholds[2]) return yellow;
-                return channel.base;
+            reset() { value = 0; dir = 1; },
+            color(ch, m, pct) {
+                if (m.warnings[0] && pct <= thresholds[0]) return U.ToRgbString(U.BlendRgb(ch.pulse, ch.dark, value));
+                if (m.warnings[1] && pct <= thresholds[1]) return ch.mid;
+                if (m.warnings[2] && pct <= thresholds[2]) return yellow;
+                return ch.base;
             }
         };
-    };
-    const createPresentation = () => {
+    }
+
+    function readClipText(fill) {
+        let clip = "";
+        try { clip = String(fill.style.clip || ""); } catch (_) {}
+        if (!clip) {
+            const attr = U.SafeGetAttribute(fill, "style", "");
+            clip = /clip\s*:\s*([^;]+)/i.exec(attr)?.[1] || "";
+        }
+        return clip.replace(/;+$/, "").trim();
+    }
+
+    function readTopbarPercent(entry) {
+        const clip = readClipText(entry.fill);
+        if (entry.clip !== clip) {
+            const m = healthClipRe.exec(clip);
+            entry.clip = clip;
+            entry.percent = m && Number(m[1]) <= 100 ? 100 - Number(m[1]) : NaN;
+        }
+        return entry.percent;
+    }
+
+    function resolveTopbarFill(slot) {
+        const details = P.findChild(slot, "PlayerDetailsContainer");
+        const hero = P.findChild(details, "HeroContents");
+        const inner = P.findChildByClass(hero, "HeroInnerContent");
+        return P.findChild(P.findChild(P.findChild(inner, "HealthBar"), "HealthBar_Contents"), "HealthBar_Fill");
+    }
+
+    function scanRoster(roster) {
+        const entries = [];
+        const count = roster.GetChildCount();
+        for (let i = 0; i < count; i++) {
+            const slot = roster.GetChild(i);
+            if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer") continue;
+            const fill = resolveTopbarFill(slot);
+            if (P.isAlive(fill)) entries.push({ slot, fill, clip: undefined, percent: NaN });
+        }
+        return entries;
+    }
+
+    function createSelfWarnings() {
+        const pulse = createPulse();
         const owner = P.createNativeStyleOwner();
-        return {
-            render(desired) {
-                owner.retain(desired.keys());
-                for (const [panel, styles] of desired) owner.apply(panel, styles);
-            },
-            release() { owner.clear(); }
-        };
-    };
-    const OWNER_ORDER_CHECK_MS = 500;
-    const bindChild = id => {
-        let panel = null, nextOrderCheck = 0;
-        return (owner, now, force) => {
-            if (!owner) { panel = null; return null; }
-            if (force || now >= nextOrderCheck || !P.isAlive(panel) || panel.GetParent() !== owner || panel.id !== id) {
-                panel = P.findChild(owner, id);
-                nextOrderCheck = now + OWNER_ORDER_CHECK_MS;
-            }
-            return panel;
-        };
-    };
-    const createSelfWarnings = () => {
-        const pulse = createPulse(), presentation = createPresentation();
-        const gameplay = bindChild("gameplay_hud"), health = bindChild("health_and_abilities_container");
-        let container = null;
-        const release = () => {
-            presentation.release();
+        let src = null, nextScanMs = 0;
+
+        function release() {
+            owner.clear();
             pulse.reset();
-            container = null;
-            gameplay(null); health(null);
-        };
-        const readSources = (core, now, force) => {
-            const current = health(gameplay(core, now, force), now, force);
-            if (current !== container) {
-                presentation.release();
-                pulse.reset();
-                container = current;
+            src = null; nextScanMs = 0;
+        }
+
+        function resolve(hudRoot, now, force) {
+            if (!force && src && P.isAlive(src.container) && (P.isAlive(src.fill) || P.isAlive(src.currentHealth))) {
+                return src;
             }
-            if (!P.isAlive(container)) return null;
-            // Shipped canvas and captured native layout have the same local
-            // owners; the native number group is inside HealthBarContent.
+            if (!force && now < nextScanMs) return null;
+            nextScanMs = now + MISS_BACKOFF_MS;
+            const core = P.findChildByClass(hudRoot, "HudCore");
+            const container = P.findChild(P.findChild(core, "gameplay_hud"), "health_and_abilities_container");
+            if (!P.isAlive(container)) {
+                if (src) release();
+                return null;
+            }
+            if (src && src.container !== container) { owner.clear(); pulse.reset(); }
             const canvas = P.findChild(container, "QOLHealthbarGeometry") || container;
             const content = P.findChild(canvas, "HealthBarContent");
             const regen = P.findChild(canvas, "HealthRegenAndTotal") || P.findChild(content, "HealthRegenAndTotal");
@@ -91,154 +133,135 @@
             const bars = P.findChild(content, "hud_health_bars");
             const border = P.findChildByClass(P.findChildByClass(bars, "health_bar_line"), "health_bar_border");
             const bar = P.findChild(border, "health_bar");
-            return { currentHealth, totalHealth, bar, fill: P.findChild(bar, "health_bar_Left") };
-        };
-        const readPercent = sources => {
-            const current = parseInt(P.readTextDeep(sources.currentHealth, 0).replace(/[^0-9]/g, ""), 10);
-            const total = parseInt(P.readTextDeep(sources.totalHealth, 0).replace(/[^0-9]/g, ""), 10);
-            if (Number.isFinite(current) && Number.isFinite(total) && total > 0) return current / total * 100;
-            const progress = P.isAlive(sources.fill) ? sources.bar : null;
-            const value = Number(progress?.value), max = Number(progress?.max);
-            return Number.isFinite(value) && Number.isFinite(max) && max > 0 ? value / max * 100 : NaN;
-        };
+            const fill = P.findChild(bar, "health_bar_Left");
+            src = { container, currentHealth, totalHealth, bar, fill };
+            return src;
+        }
+
+        function readPercent(s) {
+            const cur = parseInt(P.readTextDeep(s.currentHealth, 0).replace(/[^0-9]/g, ""), 10);
+            const tot = parseInt(P.readTextDeep(s.totalHealth, 0).replace(/[^0-9]/g, ""), 10);
+            if (Number.isFinite(cur) && Number.isFinite(tot) && tot > 0) return cur / tot * 100;
+            const progress = P.isAlive(s.fill) ? s.bar : null;
+            const val = Number(progress?.value), max = Number(progress?.max);
+            return Number.isFinite(val) && Number.isFinite(max) && max > 0 ? val / max * 100 : NaN;
+        }
+
         return {
-            update(core, model, now, force) {
-                if (!model.enabled) { release(); return; }
-                const sources = readSources(core, now, force);
-                const percent = sources ? readPercent(sources) : NaN;
-                if (!Number.isFinite(percent)) { presentation.release(); return; }
-                if (model.warnings[0] && percent <= thresholds[0]) pulse.advance();
-                const color = pulse.color(channels.self, model, Math.max(0, Math.min(100, percent)));
-                const desired = new Map();
-                // Tint render leaves, not wrappers whose scaled/rotated children
-                // extend beyond their layout bounds. Group washes flatten them.
-                // Native .healthMid switches background-color to green (#00994D),
-                // which zeroes red/orange washColor multiplication unless held neutral.
-                if (P.isAlive(sources.fill)) desired.set(sources.fill, { washColor: color, backgroundColor: "#FFEFD7" });
-                if (P.isAlive(sources.currentHealth)) desired.set(sources.currentHealth, { color });
-                presentation.render(desired);
+            update(hudRoot, m, now, force) {
+                if (!m.enabled) { release(); return; }
+                const s = resolve(hudRoot, now, force);
+                const pct = s ? readPercent(s) : NaN;
+                if (!Number.isFinite(pct)) { owner.clear(); return; }
+                if (m.warnings[0] && pct <= thresholds[0]) pulse.advance();
+                const color = pulse.color(channels.self, m, Math.max(0, Math.min(100, pct)));
+                const keep = [];
+                if (P.isAlive(s.fill)) {
+                    keep.push(s.fill);
+                    owner.apply(s.fill, { washColor: color, backgroundColor: "#FFEFD7" });
+                }
+                if (P.isAlive(s.currentHealth)) {
+                    keep.push(s.currentHealth);
+                    owner.apply(s.currentHealth, { color });
+                }
+                owner.retain(keep);
             },
             release
         };
-    };
-    // Native top-bar player XML and the November 27 Debugger show a full-size
-    // masked panel. The native clip removes the missing health from the top.
-    // Panorama C++ often leaves panel.style.clip empty and exposes it only on the style attribute.
-    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%?\s*\)$/i;
-    const readClipText = fill => {
-        let clip = "";
-        try { clip = String(fill.style.clip || ""); } catch (_) {}
-        if (!clip) {
-            const attribute = U.SafeGetAttribute(fill, "style", "");
-            clip = /clip\s*:\s*([^;]+)/i.exec(attribute)?.[1] || "";
-        }
-        return clip.replace(/;+$/, "").trim();
-    };
-    const readTopbarPercent = entry => {
-        const clip = readClipText(entry.fill);
-        if (entry.clip !== clip) {
-            const match = healthClip.exec(clip);
-            entry.clip = clip;
-            entry.percent = match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
-        }
-        return entry.percent;
-    };
-    const teamIds = ["TeamFriendly", "TeamEnemy"];
-    const rosterOf = team => P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
-    const resolveFill = slot => {
-        const details = P.findChild(slot, "PlayerDetailsContainer");
-        const hero = P.findChild(details, "HeroContents");
-        const inner = P.findChildByClass(hero, "HeroInnerContent");
-        return P.findChild(P.findChild(P.findChild(inner, "HealthBar"), "HealthBar_Contents"), "HealthBar_Fill");
-    };
-    const rosterFills = roster => {
-        const entries = [];
-        for (const slot of roster.Children()) {
-            if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer") continue;
-            const fill = resolveFill(slot);
-            if (fill) entries.push({ slot, fill, clip: undefined, percent: NaN });
-        }
-        return entries;
-    };
-    // Check the short owner chain while sampling. Rediscover first-child
-    // ordering and late slots periodically even when all cached handles live.
-    const isBound = ({ slot, fill }, roster) => {
-        if (!P.isAlive(slot) || slot.GetParent() !== roster || !P.isAlive(fill) || fill.id !== "HealthBar_Fill") return false;
-        const contents = fill.GetParent();
-        const bar = contents?.GetParent();
-        const inner = bar?.GetParent();
-        const hero = inner?.GetParent();
-        const details = hero?.GetParent();
-        return contents?.id === "HealthBar_Contents" && bar?.id === "HealthBar" && inner?.BHasClass("HeroInnerContent") &&
-            hero?.id === "HeroContents" && details?.id === "PlayerDetailsContainer" && details.GetParent() === slot;
-    };
-    const createTopbarWarnings = () => {
-        const presentation = createPresentation();
-        const top = bindChild("TopBar"), teamContainer = bindChild("TeamsContainer");
+    }
+
+    function createTopbarWarnings() {
+        const owner = P.createNativeStyleOwner();
         const pulses = { enemy: createPulse(), ally: createPulse() };
+        let teamsPanel = null, nextTeamsScan = 0;
         const rosters = new Map();
-        const release = () => {
-            presentation.release();
+
+        function release() {
+            owner.clear();
             pulses.enemy.reset();
             pulses.ally.reset();
             rosters.clear();
-            top(null); teamContainer(null);
-        };
+            teamsPanel = null; nextTeamsScan = 0;
+        }
+
+        function resolveTeams(hudRoot, now, force) {
+            if (!force && P.isAlive(teamsPanel)) return teamsPanel;
+            if (!force && now < nextTeamsScan) return null;
+            nextTeamsScan = now + MISS_BACKOFF_MS;
+            const core = P.findChildByClass(hudRoot, "HudCore");
+            teamsPanel = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
+            return teamsPanel;
+        }
+
         return {
-            update(core, model, now, force) {
-                if (!model.enemy.enabled && !model.ally.enabled) { release(); return; }
-                const teams = teamContainer(top(core, now, force), now, force);
+            update(hudRoot, m, now, force) {
+                if (!m.enemy.enabled && !m.ally.enabled) { release(); return; }
+                const teams = resolveTeams(hudRoot, now, force);
+                if (!P.isAlive(teams)) { owner.clear(); return; }
                 const values = { enemy: [], ally: [] };
                 for (const id of teamIds) {
-                    const team = P.findChild(teams, id);
-                    const enemy = team && team.BHasClass("enemy"), ally = team && team.BHasClass("friend");
+                    let cached = rosters.get(id);
+                    if (force || !cached || !P.isAlive(cached.team) || !P.isAlive(cached.roster)) {
+                        const team = P.findChild(teams, id);
+                        const roster = P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
+                        if (!P.isAlive(team) || !P.isAlive(roster)) { rosters.delete(id); continue; }
+                        cached = { team, roster, count: -1, entries: [] };
+                        rosters.set(id, cached);
+                    }
+                    const enemy = cached.team.BHasClass("enemy");
+                    const ally = cached.team.BHasClass("friend");
                     const name = enemy ? "enemy" : "ally";
-                    if (enemy === ally || !model[name].enabled) { rosters.delete(id); continue; }
-                    const roster = rosterOf(team);
-                    if (!roster) { rosters.delete(id); continue; }
-                    let binding = rosters.get(id);
-                    if (force || binding?.roster !== roster || now >= binding.nextScan ||
-                        !binding.entries.every(entry => isBound(entry, roster))) {
-                        const entries = rosterFills(roster);
-                        binding = { roster, entries, nextScan: now + (entries.length ? 1200 : 2000) };
-                        rosters.set(id, binding);
+                    if (enemy === ally || !m[name].enabled) continue;
+                    const count = cached.roster.GetChildCount();
+                    if (count !== cached.count || cached.entries.some(e => !P.isAlive(e.fill))) {
+                        cached.entries = scanRoster(cached.roster);
+                        cached.count = count;
                     }
-                    for (const entry of binding.entries) {
-                        const percent = readTopbarPercent(entry);
-                        if (Number.isFinite(percent)) values[name].push({ panel: entry.fill, percent });
+                    for (let i = 0; i < cached.entries.length; i++) {
+                        const pct = readTopbarPercent(cached.entries[i]);
+                        if (Number.isFinite(pct)) values[name].push({ panel: cached.entries[i].fill, percent: pct });
                     }
                 }
-                const desired = new Map();
+                const keep = [];
                 for (const name of ["enemy", "ally"]) {
-                    const channelModel = model[name], pulse = pulses[name];
-                    if (channelModel.enabled) {
-                        if (channelModel.warnings[0] && values[name].some(value => value.percent <= thresholds[0])) pulse.advance();
-                        for (const value of values[name]) desired.set(value.panel, { backgroundColor: pulse.color(channels[name], channelModel, value.percent) });
-                    } else pulse.reset();
+                    const cm = m[name], p = pulses[name];
+                    if (cm.enabled) {
+                        if (cm.warnings[0] && values[name].some(v => v.percent <= thresholds[0])) p.advance();
+                        for (let i = 0; i < values[name].length; i++) {
+                            const v = values[name][i];
+                            keep.push(v.panel);
+                            owner.apply(v.panel, { backgroundColor: p.color(channels[name], cm, v.percent) });
+                        }
+                    } else {
+                        p.reset();
+                    }
                 }
-                presentation.render(desired);
+                owner.retain(keep);
             },
             release
         };
-    };
+    }
 
     Q.core.FeatureRegistry.register({
         id: "ql_color_warnings",
-        enableKeys: Object.values(channels).flatMap(channel => [channel.enabled, ...channel.warnings]),
+        enableKeys: Object.values(channels).flatMap(ch => [ch.enabled, ...ch.warnings]),
         enabledByDefault: false,
-        settings: Object.values(channels).flatMap(channel => [channel.enabled, ...channel.warnings]).map(key => ({ key, type: "toggle" })),
+        settings: Object.values(channels).flatMap(ch => [ch.enabled, ...ch.warnings]).map(key => ({ key, type: "toggle" })),
         create(ctx) {
             const self = createSelfWarnings(), topbar = createTopbarWarnings();
-            let model = null, loop = null;
-            const update = force => {
+            let model = null, loop = null, root = null;
+
+            function update(force) {
                 const hud = P.findHud($.GetContextPanel());
+                if (hud !== root) { self.release(); topbar.release(); root = hud; }
                 if (!model || !P.isAlive(hud)) { self.release(); topbar.release(); return; }
-                const core = P.findChildByClass(hud, "HudCore");
                 const now = U.PerfNowMs();
-                self.update(core, model.self, now, force);
-                topbar.update(core, model, now, force);
-            };
-            const refresh = () => { model = readModel(ctx.config.view()); update(true); };
+                self.update(hud, model.self, now, force);
+                topbar.update(hud, model, now, force);
+            }
+
+            function refresh() { model = readModel(ctx.config.view()); update(true); }
+
             return {
                 onEnable() {
                     refresh();
@@ -247,11 +270,9 @@
                 },
                 onSettingsChanged: refresh,
                 onDisable() {
-                    if (loop) loop.stop();
-                    loop = null;
-                    self.release();
-                    topbar.release();
-                    model = null;
+                    if (loop) { loop.stop(); loop = null; }
+                    self.release(); topbar.release();
+                    model = root = null;
                 }
             };
         },
@@ -259,8 +280,8 @@
             const core = P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore");
             const teams = P.findChild(P.findChild(core, "TopBar"), "TeamsContainer");
             for (const id of teamIds) {
-                const roster = rosterOf(P.findChild(teams, id));
-                if (roster && rosterFills(roster).some(entry => Number.isFinite(readTopbarPercent(entry)))) {
+                const roster = P.findChild(P.findChild(P.findChild(teams, id), "PlayerContents"), "PlayersContainer");
+                if (roster && scanRoster(roster).some(e => Number.isFinite(readTopbarPercent(e)))) {
                     return { passed: true, name: "Top-bar health clip found", message: "",
                         assertions: [{ passed: true, name: "Native roster fill has a readable health clip" }] };
                 }

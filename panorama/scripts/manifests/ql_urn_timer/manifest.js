@@ -1,14 +1,12 @@
-// OWNS: Rift warning/cooldown model and the QOL RiftTimer overlay.
-// DOES NOT OWN: Native capture-point classes, minimap, match clock or topbar.
-// Native hud.xml/hud_minimap.xml and the October 3 capture verify marker owners.
+// OWNS: Rift warning/cooldown model and the QOL RiftTimer overlay (1 Hz, cached).
 (() => {
     "use strict";
     const FEATURE_ID = "ql_urn_timer";
-    // Game-version-dependent timings, retained from the July 2026 CVar contract.
     const INITIAL_DELAY = 12 * 60 + 20;
     const RESPAWN_INTERVAL = 7 * 60;
     const EARLY_WARNING = 20;
     const SPAWN_JITTER = 60;
+    const MODES = ["warning", "active", "idle"];
 
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
@@ -17,10 +15,11 @@
         settings: [{ key: "ENABLE_URN_TIMER", type: "toggle" }],
         create(ctx) {
             const P = QOL.core.panel;
-            const tree = P.createOwnedTree();
             const time = QOL.core.time;
-            let active = false, enabled = false, loop = null, unsubscribe = null;
-            let root = null, overlay = null, label = null, parent = null;
+            const tree = P.createOwnedTree();
+            let active = false, enabled = false, unsubscribe = null;
+            let root = null, networthParent = null, overlay = null, label = null;
+            let cachedMinimap = null, cachedMapCount = -1, captureButtons = [];
             let state = resetModel();
 
             function resetModel() {
@@ -31,55 +30,67 @@
                 if (P.isAlive(overlay) && overlay.visible !== false) overlay.visible = false;
             }
 
-            function retireOverlay() {
+            function release() {
                 hideOverlay();
                 if (P.isAlive(overlay)) {
-                    for (const mode of ["warning", "active", "idle"]) P.setClass(overlay, "rift_" + mode, false);
+                    for (const m of MODES) P.setClass(overlay, "rift_" + m, false);
                 }
                 tree.clear();
+                overlay = label = networthParent = null;
+                cachedMinimap = null; cachedMapCount = -1; captureButtons = [];
             }
 
-            function release() {
-                retireOverlay();
-                overlay = null; label = null; parent = null;
-            }
-
-            function readSource(core) {
-                const gameplay = P.findChild(core, "gameplay_hud");
-                const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
-                const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
-                const minimap = P.findChild(native, "hud_minimap");
-                if (!P.isAlive(minimap)) return { warning: false, active: false };
-                let isActive = false;
+            function readSource(hudRoot) {
+                const minimap = QOL.core.hud.getMinimapPanels(hudRoot).minimap;
+                if (!P.isAlive(minimap)) {
+                    cachedMinimap = null; cachedMapCount = -1; captureButtons = [];
+                    return { warning: false, active: false };
+                }
                 const count = minimap.GetChildCount();
-                for (let index = 0; index < count; index++) {
-                    const button = minimap.GetChild(index);
-                    if (!P.hasClassToken(button, "capture_point") || !button.BHasClass("map_button")) continue;
-                    // A warning button wins over an unrelated active capture point.
-                    if (button.BHasClass("koth_warning")) return { warning: true, active: false };
-                    if (button.BHasClass("active")) isActive = true;
+                if (minimap !== cachedMinimap || count !== cachedMapCount) {
+                    cachedMinimap = minimap;
+                    cachedMapCount = count;
+                    captureButtons = [];
+                    for (let i = 0; i < count; i++) {
+                        const child = minimap.GetChild(i);
+                        if (P.isAlive(child) && P.hasClassToken(child, "capture_point") && child.BHasClass("map_button")) {
+                            captureButtons.push(child);
+                        }
+                    }
+                }
+                let isActive = false;
+                for (let i = 0; i < captureButtons.length; i++) {
+                    const btn = captureButtons[i];
+                    if (!P.isAlive(btn)) continue;
+                    if (btn.BHasClass("koth_warning")) return { warning: true, active: false };
+                    if (btn.BHasClass("active")) isActive = true;
                 }
                 return { warning: false, active: isActive };
             }
 
             function deriveModel(gameSec, source) {
-                if (state.gameSec >= 0 && (gameSec + 5 < state.gameSec || (state.gameSec > 30 && gameSec <= 2))) state = resetModel();
+                if (state.gameSec >= 0 && (gameSec + 5 < state.gameSec || (state.gameSec > 30 && gameSec <= 2))) {
+                    state = resetModel();
+                }
                 state.gameSec = gameSec;
                 if (!state.accumulator) {
                     const cycles = Math.max(0, Math.floor((gameSec - INITIAL_DELAY) / RESPAWN_INTERVAL));
                     state.accumulator = INITIAL_DELAY + cycles * RESPAWN_INTERVAL;
                 }
-                const previousMode = state.mode;
+                const prev = state.mode;
                 if (source.warning) {
-                    if (previousMode !== "warning") state.warningAt = gameSec;
+                    if (prev !== "warning") state.warningAt = gameSec;
                     state.mode = "warning";
-                } else if (source.active) state.mode = "active";
-                else {
+                } else if (source.active) {
+                    state.mode = "active";
+                } else {
                     state.mode = "idle";
-                    if (previousMode === "warning" || previousMode === "active") {
+                    if (prev === "warning" || prev === "active") {
                         state.accumulator += RESPAWN_INTERVAL;
                         state.warningAt = 0;
-                    } else if (gameSec > state.accumulator + SPAWN_JITTER) state.accumulator += RESPAWN_INTERVAL;
+                    } else if (gameSec > state.accumulator + SPAWN_JITTER) {
+                        state.accumulator += RESPAWN_INTERVAL;
+                    }
                 }
                 let text = "ACTIVE";
                 if (state.mode === "warning") {
@@ -93,45 +104,38 @@
                 return { mode: state.mode, text };
             }
 
-            function ensureOverlay(core) {
-                tree.sweep();
+            function ensureOverlay(hudRoot) {
+                if (P.isAlive(overlay) && P.isAlive(label) && P.isAlive(networthParent)) return true;
+                tree.clear();
+                const core = P.findChildByClass(hudRoot, "HudCore");
                 const top = P.findChild(core, "TopBar");
-                const currentParent = P.findChildByClass(top, "TeamNetworth");
-                if (parent !== currentParent || (overlay && (!P.isAlive(overlay) || overlay.GetParent() !== currentParent))) {
-                    retireOverlay(); overlay = null; label = null; parent = currentParent;
-                }
-                if (!P.isAlive(currentParent)) return false;
-                const previous = overlay;
-                overlay = tree.child(currentParent, "Panel", "RiftTimer", { "class": "RiftTimer" });
+                networthParent = P.findChildByClass(top, "TeamNetworth");
+                if (!P.isAlive(networthParent)) return false;
+                overlay = tree.child(networthParent, "Panel", "RiftTimer", { "class": "RiftTimer" });
                 if (!P.isAlive(overlay)) return false;
-                if (previous !== overlay) hideOverlay();
+                hideOverlay();
                 const icon = tree.child(overlay, "Panel", "RiftTimerRiftIcon", { "class": "RiftTimerRiftIcon" });
                 label = tree.child(overlay, "Label", "RiftTimerLabel", { "class": "RiftTimerLabel" });
                 return P.isAlive(icon) && P.isAlive(label);
-            }
-
-            function render(model) {
-                if (label.text !== model.text) label.text = model.text;
-                for (const mode of ["warning", "active", "idle"]) P.setClass(overlay, "rift_" + mode, model.mode === mode);
-                if (overlay.visible !== true) overlay.visible = true;
             }
 
             function update() {
                 if (!active) return;
                 const currentRoot = P.findHud($.GetContextPanel());
                 if (currentRoot !== root) { release(); root = currentRoot; state = resetModel(); }
-                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { release(); state = resetModel(); return; }
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) {
+                    release(); state = resetModel(); return;
+                }
                 if (!enabled || QOL.core.hud.isInHideout(root)) {
-                    tree.sweep();
-                    hideOverlay(); state = resetModel();
-                    return;
+                    hideOverlay(); state = resetModel(); return;
                 }
                 const gameSec = time.readObservedGameTime(root);
-                if (gameSec <= 0) { tree.sweep(); hideOverlay(); return; }
-                const core = P.findChildByClass(root, "HudCore");
-                const model = deriveModel(gameSec, readSource(core));
-                if (ensureOverlay(core)) render(model);
-                else hideOverlay();
+                if (gameSec <= 0) { hideOverlay(); return; }
+                const model = deriveModel(gameSec, readSource(root));
+                if (!ensureOverlay(root)) { hideOverlay(); return; }
+                if (label.text !== model.text) label.text = model.text;
+                for (const m of MODES) P.setClass(overlay, "rift_" + m, model.mode === m);
+                if (overlay.visible !== true) overlay.visible = true;
             }
 
             function refreshSettings() {
@@ -144,13 +148,12 @@
                     active = true;
                     enabled = Number(ctx.config.view().ENABLE_URN_TIMER) === 1;
                     unsubscribe = time.subscribeGameSecond(update, 1);
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, FEATURE_ID);
+                    update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
                     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-                    if (loop) { loop.stop(); loop = null; }
                     release(); root = null; state = resetModel();
                     tree.dispose();
                 }

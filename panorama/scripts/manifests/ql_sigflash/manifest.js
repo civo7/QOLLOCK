@@ -1,80 +1,88 @@
-// OWNS: Signature icon flash class and a per-slot press/deadline latch.
-// DOES NOT OWN: Ability cooldown, binding state or native signature content.
-// Sources: hud.xml, hud_abilities.xml, hud_ability_icon.xml and debugger signature ancestry.
+// OWNS: Signature icon flash class with cached abilities & slot panels.
 (() => {
     "use strict";
+    const FLASH_CLASS = "qol_signature_cooldown_pressed";
+    const FLASH_MS = 220;
+    const MISS_BACKOFF_MS = 1000;
+
     QOL.core.FeatureRegistry.register({
         id: "ql_sigflash",
         enableKey: "ENABLE_PASSIVE_COOLDOWN",
         enabledByDefault: false,
-        settings: [
-            { key: "ENABLE_PASSIVE_COOLDOWN", type: "toggle" }
-        ],
+        settings: [{ key: "ENABLE_PASSIVE_COOLDOWN", type: "toggle" }],
         create(ctx) {
-            const panelAPI = QOL.core.panel;
-            const flashClass = "qol_signature_cooldown_pressed";
-            const flashMs = 220;
-            const resolver = QOL.panelCache.createIdResolver("hud_signature", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+            const P = QOL.core.panel;
+            const sigResolver = QOL.panelCache.createIdResolver("hud_signature", {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
+                retryMs: MISS_BACKOFF_MS
             });
-            const slots = [];
-            for (let index = 1; index <= 4; index++) slots.push({
-                id: "slot_signature_" + index,
-                icon: null, binding: null, pressed: false, until: 0,
-                bindingResolver: QOL.panelCache.createIdResolver("ability_binding_component", {
-                    ownerPath: ["button_container", { className: "ability_key_container" }]
-                })
-            });
-            let signaturePanel = null;
-            let enabled = false;
-            let loop = null;
+            const slots = [1, 2, 3, 4].map(i => ({
+                id: "slot_signature_" + i,
+                icon: null,
+                binding: null,
+                pressed: false,
+                until: 0,
+                nextScanMs: 0
+            }));
+            let signaturePanel = null, abilitiesPanel = null;
+            let enabled = false, loop = null;
 
             function releaseSlot(slot) {
-                panelAPI.setClass(slot.icon, flashClass, false);
+                P.setClass(slot.icon, FLASH_CLASS, false);
                 slot.icon = slot.binding = null;
                 slot.pressed = false;
                 slot.until = 0;
-                slot.bindingResolver.reset();
+                slot.nextScanMs = 0;
             }
 
             function release() {
-                for (const slot of slots) releaseSlot(slot);
-                signaturePanel = null;
-                resolver.reset();
+                for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
+                signaturePanel = abilitiesPanel = null;
+                sigResolver.reset();
             }
 
-            function discoverSlot(slot, abilities) {
-                const icon = panelAPI.findChild(abilities, slot.id);
-                const binding = slot.bindingResolver.resolve(icon);
+            function ensureSlot(slot, abilities, now) {
+                if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) return true;
+                if (now < slot.nextScanMs) return false;
+                slot.nextScanMs = now + MISS_BACKOFF_MS;
+                const icon = P.findChild(abilities, slot.id);
+                const btn = P.findChild(icon, "button_container");
+                const keyContainer = P.findChildByClass(btn, "ability_key_container");
+                const binding = P.findChild(keyContainer, "ability_binding_component");
                 if (icon !== slot.icon || binding !== slot.binding) {
-                    panelAPI.setClass(slot.icon, flashClass, false);
+                    P.setClass(slot.icon, FLASH_CLASS, false);
                     slot.icon = icon;
                     slot.binding = binding;
                     slot.pressed = false;
                     slot.until = 0;
                 }
-                return panelAPI.isAlive(icon) && panelAPI.isAlive(binding);
+                return P.isAlive(icon) && P.isAlive(binding);
             }
 
             function update() {
                 if (!enabled) return;
-                const current = resolver.resolve($.GetContextPanel());
+                const current = sigResolver.resolve($.GetContextPanel());
                 if (current !== signaturePanel) {
-                    for (const slot of slots) releaseSlot(slot);
+                    for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                     signaturePanel = current;
+                    abilitiesPanel = null;
                 }
-                if (!signaturePanel) return;
-                const abilities = panelAPI.findChild(panelAPI.findChildByClass(signaturePanel, "hud_abilities"), "abilities");
+                if (!P.isAlive(signaturePanel)) return;
+                if (!P.isAlive(abilitiesPanel)) {
+                    abilitiesPanel = P.findChild(P.findChildByClass(signaturePanel, "hud_abilities"), "abilities");
+                    if (!P.isAlive(abilitiesPanel)) return;
+                }
                 const now = Date.now();
-                for (const slot of slots) {
-                    if (!discoverSlot(slot, abilities)) continue;
-                    const cooling = panelAPI.hasClassToken(slot.icon, "cooling_down") || panelAPI.hasClassToken(slot.icon, "ability_not_ready");
-                    const pressed = panelAPI.hasClassToken(slot.binding, "IsPressed") || panelAPI.hasClassToken(slot.binding, "DownActivated");
-                    if (cooling && pressed && !slot.pressed) slot.until = now + flashMs;
+                for (let i = 0; i < slots.length; i++) {
+                    const slot = slots[i];
+                    if (!ensureSlot(slot, abilitiesPanel, now)) continue;
+                    const cooling = P.hasClassToken(slot.icon, "cooling_down") || P.hasClassToken(slot.icon, "ability_not_ready");
+                    const pressed = P.hasClassToken(slot.binding, "IsPressed") || P.hasClassToken(slot.binding, "DownActivated");
+                    if (cooling && pressed && !slot.pressed) slot.until = now + FLASH_MS;
                     slot.pressed = pressed;
                     const active = slot.until > now;
                     if (!cooling && !active) slot.until = 0;
-                    panelAPI.setClass(slot.icon, flashClass, active);
+                    P.setClass(slot.icon, FLASH_CLASS, active);
                 }
             }
 
@@ -99,11 +107,9 @@
             };
         },
         test() {
-            try {
-                const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "hud_signature");
-                if (!panel) return null;
-                return { passed: true, name: "Signature flash panel exists", message: "", assertions: [{ passed: true, name: "hud_signature panel exists" }] };
-            } catch (e) { return { passed: false, name: "Sigflash panel check", message: (e && e.message ? e.message : String(e)) }; }
+            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "hud_signature");
+            if (!panel) return null;
+            return { passed: true, name: "Signature flash panel exists", message: "", assertions: [{ passed: true, name: "hud_signature panel exists" }] };
         }
     });
 })();
