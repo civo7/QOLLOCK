@@ -1,35 +1,69 @@
-// OWNS: One context-local typed cache and instance-local native ID resolvers.
-// DOES NOT OWN: Feature selection, presentation, schedules or shared runtime State.
-// HUD-only include after utilities/state; legacy access names delegate here.
+// =============================================================================
+// QOLLOCK — ql_panelcache.js
+// =============================================================================
+// OWNS: Simple live-handle panel cache and ID resolvers.
+// Rule: If the cached panel is valid (IsValid), return it in O(1) — zero DOM walks.
+//       On miss, back off for retryMs before searching again.
+// =============================================================================
+
 (() => {
     "use strict";
-    const valid = QOL_UTILS.IsPanelValid, validList = QOL_UTILS.IsPanelListValid;
-    const panels = new Map(), lists = new Map(), data = new Map(), resolved = new Map();
-    function clearKey(key) { panels.delete(key); lists.delete(key); data.delete(key); resolved.delete(key); }
-    function within(panel, owner) {
+
+    const valid = QOL_UTILS.IsPanelValid;
+    const validList = QOL_UTILS.IsPanelListValid;
+    const panels = new Map();
+    const lists = new Map();
+    const data = new Map();
+
+    function walkPath(searchRoot, ownerPath, id) {
         try {
-            for (let depth = 0; depth < 64 && valid(panel); depth++) {
-                if (panel === owner) return true;
-                panel = panel.GetParent();
+            let owner = searchRoot;
+            for (let s = 0; s < ownerPath.length; s++) {
+                const step = ownerPath[s];
+                const stepId = typeof step === "string" ? step : step.id;
+                if (stepId && owner.id === stepId) continue;
+                let child = null;
+                if (stepId) {
+                    child = owner.FindChild ? owner.FindChild(stepId) : null;
+                } else if (step.className && owner.GetChildCount) {
+                    const count = owner.GetChildCount();
+                    for (let i = 0; i < count; i++) {
+                        const candidate = owner.GetChild(i);
+                        if (valid(candidate) && candidate.BHasClass && candidate.BHasClass(step.className)) {
+                            child = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (!valid(child)) {
+                    if (step.optional) continue;
+                    return null;
+                }
+                owner = child;
             }
-        } catch (_) {}
-        return false;
+            const found = owner.FindChild ? owner.FindChild(id) : null;
+            return valid(found) ? found : null;
+        } catch (_) {
+            return null;
+        }
     }
+
     const cache = {
         getPanel(key) {
             const panel = panels.get(key);
             if (valid(panel)) return panel;
-            panels.delete(key); resolved.delete(key); return null;
+            panels.delete(key);
+            return null;
         },
         setPanel(key, panel) {
-            resolved.delete(key);
             if (valid(panel)) panels.set(key, panel);
             else panels.delete(key);
         },
         getList(key) {
             const list = lists.get(key);
             if (validList(list)) return list;
-            lists.delete(key); return null;
+            lists.delete(key);
+            return null;
         },
         setList(key, list) {
             if (Array.isArray(list)) lists.set(key, list);
@@ -39,85 +73,80 @@
         setData: (key, value) => { data.set(key, value); },
         sweep() {
             let swept = 0;
-            for (const [key, panel] of panels) if (!valid(panel)) { panels.delete(key); resolved.delete(key); swept++; }
+            for (const [key, panel] of panels) if (!valid(panel)) { panels.delete(key); swept++; }
             for (const [key, list] of lists) if (!validList(list)) { lists.delete(key); swept++; }
             return swept;
         },
-        clear() { panels.clear(); lists.clear(); data.clear(); resolved.clear(); },
+        clear() {
+            panels.clear();
+            lists.clear();
+            data.clear();
+        },
         resolve(parent, key, id) {
-            if (!valid(parent)) { clearKey(key); return null; }
-            const owner = resolved.get(key);
-            let panel = owner && owner.parent === parent && owner.id === id ? panels.get(key) : null;
-            if (!valid(panel) || !within(panel, parent)) panel = null;
-            if (panel) {
-                try {
-                    // A native child may have been replaced while its old handle
-                    // remains in a retired container within the same root.
-                    const current = panel.GetParent().FindChild(id);
-                    if (current !== panel) panel = null;
-                } catch (_) { panel = null; }
-            }
-            if (!panel) {
-                try { panel = parent.FindChildTraverse(id); } catch (_) { panel = null; }
-                if (!valid(panel)) panel = null;
-                if (panel) panels.set(key, panel); else panels.delete(key);
-                resolved.set(key, { parent, id });
-            }
-            return panel;
+            if (!valid(parent)) { panels.delete(key); return null; }
+            let panel = panels.get(key);
+            if (valid(panel)) return panel;
+            try { panel = parent.FindChildTraverse ? parent.FindChildTraverse(id) : null; } catch (_) { panel = null; }
+            if (valid(panel)) { panels.set(key, panel); return panel; }
+            panels.delete(key);
+            return null;
         },
         createIdResolver(id, options = {}) {
-            const refreshMs = options.refreshMs === undefined ? 5000 : Math.max(0, Number(options.refreshMs) || 0);
             const retryMs = options.retryMs === undefined ? 1000 : Math.max(0, Number(options.retryMs) || 0);
-            const ownerPath = options.ownerPath;
-            let root = null, parent = null, panel = null, nextSearchMs = 0, nextRetryMs = 0;
-            function reset() { root = parent = panel = null; nextSearchMs = nextRetryMs = 0; }
-            function preferred(searchRoot) {
-                try {
-                    let owner = searchRoot;
-                    for (const step of ownerPath) {
-                        const stepId = typeof step === "string" ? step : step.id;
-                        if (stepId && owner.id === stepId) continue;
-                        let child = null;
-                        if (stepId) child = owner.FindChild(stepId);
-                        else if (step.className) {
-                            const count = owner.GetChildCount();
-                            for (let i = 0; i < count; i++) {
-                                const candidate = owner.GetChild(i);
-                                if (valid(candidate) && candidate.BHasClass(step.className)) { child = candidate; break; }
-                            }
-                        }
-                        if (!valid(child)) { if (step.optional) continue; return null; }
-                        owner = child;
-                    }
-                    const current = owner.FindChild(id);
-                    return valid(current) ? current : null;
-                } catch (_) { return null; }
+            const ownerPath = Array.isArray(options.ownerPath) ? options.ownerPath : null;
+            let root = null;
+            let panel = null;
+            let nextRetryMs = 0;
+
+            function reset() {
+                root = null;
+                panel = null;
+                nextRetryMs = 0;
             }
+
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                // Breadcrumbs also detect a new owner while the old one lives.
-                // Native source discovery never broadens this declared scope.
-                if (ownerPath) return preferred(root);
+                if (!force && valid(panel)) return panel;
+
                 const now = Date.now();
                 if (!force && !panel && now < nextRetryMs) return null;
-                if (!force && panel && now < nextSearchMs && within(parent, root)) {
-                    try { const child = parent.FindChild(id); if (valid(child)) { panel = child; return panel; } } catch (_) {}
+
+                if (ownerPath) {
+                    panel = walkPath(root, ownerPath, id);
+                } else {
+                    try {
+                        const found = root.FindChildTraverse ? root.FindChildTraverse(id) : null;
+                        panel = valid(found) ? found : null;
+                    } catch (_) {
+                        panel = null;
+                    }
                 }
-                try { panel = root.FindChildTraverse(id); if (!valid(panel)) panel = null; parent = panel ? panel.GetParent() : null; }
-                catch (_) { panel = parent = null; }
-                nextSearchMs = now + refreshMs; nextRetryMs = panel ? 0 : now + retryMs; return panel;
+                nextRetryMs = panel ? 0 : now + retryMs;
+                return panel;
             }
+
             return { resolve, reset };
         }
     };
+
     QOL.panelCache = cache;
-    Object.assign(QOL, { getPanel: cache.getPanel, setPanel: cache.setPanel, getList: cache.getList, setList: cache.setList,
-        getData: cache.getData, setData: cache.setData, panelCacheSweep: cache.sweep, panelCacheClear: cache.clear,
-        panelCacheResolve: cache.resolve, getCachedPanel: cache.getPanel, resolveCachedPanel: cache.resolve,
-        clearPanelCache: cache.clear, sweepStalePanelCache: cache.sweep });
+    Object.assign(QOL, {
+        getPanel: cache.getPanel,
+        setPanel: cache.setPanel,
+        getList: cache.getList,
+        setList: cache.setList,
+        getData: cache.getData,
+        setData: cache.setData,
+        panelCacheSweep: cache.sweep,
+        panelCacheClear: cache.clear,
+        panelCacheResolve: cache.resolve,
+        getCachedPanel: cache.getPanel,
+        resolveCachedPanel: cache.resolve,
+        clearPanelCache: cache.clear,
+        sweepStalePanelCache: cache.sweep
+    });
     QOL.setCachedPanel = (key, value) => {
-        clearKey(key);
         if (Array.isArray(value)) cache.setList(key, value);
         else cache.setPanel(key, value);
     };

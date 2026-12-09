@@ -50,7 +50,7 @@
     const isStreetBrawl = (root) => {
         const now = Date.now ? Date.now() : (new Date()).getTime();
         const hud = findHud(root || $.GetContextPanel());
-        if (!root && hud === _lastStreetBrawlHud && (now - _lastStreetBrawlCheckMs < 2000)) {
+        if (hud && hud === _lastStreetBrawlHud && (now - _lastStreetBrawlCheckMs < 2000)) {
             return _lastStreetBrawlResult;
         }
 
@@ -105,7 +105,7 @@
             }
         } catch (_) {}
 
-        if (!root) {
+        if (hud) {
             _lastStreetBrawlHud = hud;
             _lastStreetBrawlCheckMs = now;
             _lastStreetBrawlResult = result;
@@ -318,12 +318,46 @@
         return panel;
     };
 
-    const ensureMinimapOverlayAnchor = root => {
-        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
+    let _minimapHud = null;
+    let _minimapCache = null;
+    let _minimapNextRetryMs = 0;
+
+    const getMinimapPanels = (root) => {
+        const hud = findHud(root || $.GetContextPanel());
+        if (!isAlive(hud)) {
+            _minimapHud = null;
+            _minimapCache = null;
+            _minimapNextRetryMs = 0;
+            return null;
+        }
+        if (hud === _minimapHud && _minimapCache && isAlive(_minimapCache.host) && isAlive(_minimapCache.renderer)) {
+            return _minimapCache;
+        }
+        const now = Date.now();
+        if (hud === _minimapHud && !_minimapCache && now < _minimapNextRetryMs) return null;
+        _minimapHud = hud;
+        const core = _panelHelpers.findChildByClass(hud, "HudCore");
         const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
         const clamp = _panelHelpers.findChildByClass(gameplay, "clamp_width");
         const host = _panelHelpers.findChild(clamp, "minimap_persp");
-        return _panelHelpers.findChild(host, "minimap_container") || host;
+        if (!isAlive(host)) {
+            _minimapCache = null;
+            _minimapNextRetryMs = now + 500;
+            return null;
+        }
+        const location = _panelHelpers.findChild(host, "minimap_location");
+        const container = _panelHelpers.findChild(host, "minimap_container");
+        const frame = _panelHelpers.findChild(container, "minimap_frame");
+        const nativeContainer = _panelHelpers.findChild(container, "HudMinimapContainer");
+        const renderer = _panelHelpers.findChild(nativeContainer, "hud_minimap");
+        _minimapCache = { host, location, container, frame, nativeContainer, renderer };
+        _minimapNextRetryMs = isAlive(renderer) ? 0 : now + 500;
+        return _minimapCache;
+    };
+
+    const ensureMinimapOverlayAnchor = (root) => {
+        const m = getMinimapPanels(root);
+        return m ? (m.container || m.host) : null;
     };
 
     const ensurePanelClassCache = (cacheObj, panel) => {
@@ -875,10 +909,12 @@
         setPanelClassCached,
         setPanelClassIfChanged,
         isCombatSignalActive,
+        getMinimapPanels,
         applyRootClasses,
         refreshRootClasses: (root) => {
             const target = root || findHud();
-            return applyRootClasses(target, Q.core.ConfigAdapter.exportToFlat(), QOL_UTILS.PerfNowMs(), isInHideout(target));
+            const cfg = Q.core.ConfigStore ? Q.core.ConfigStore.view() : {};
+            return applyRootClasses(target, cfg, QOL_UTILS.PerfNowMs(), isInHideout(target));
         },
         getPanelClassTokens,
         panelHasClassToken,

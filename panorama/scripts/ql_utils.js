@@ -123,8 +123,15 @@
 
     /**
      * Check if a panel or any ancestor has the given class.
+     * Uses native C++ BAscendantHasClass when available (O(1) V8->C++ crossing).
      */
     function HasClassInHierarchy(panel, className) {
+        if (!IsPanelValid(panel) || !className) return false;
+        try {
+            if (typeof panel.BAscendantHasClass === "function") {
+                return Boolean(panel.BAscendantHasClass(className));
+            }
+        } catch (_) {}
         return FindAncestorWithClass(panel, className) !== null;
     }
     exports.HasClassInHierarchy = HasClassInHierarchy;
