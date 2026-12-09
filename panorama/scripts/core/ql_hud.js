@@ -79,7 +79,7 @@
                     const core = _panelHelpers.findChildByClass(hud, "HudCore");
                     const topBar = _panelHelpers.findChild(core, "TopBar");
                     const sb = _panelHelpers.findChild(topBar, "StretBrawlContainer");
-                    if (isAlive(sb) && (sb.visible || sb.BHasClass("visible") || sb.style?.visibility === "visible")) {
+                    if (isAlive(sb) && (sb.BHasClass("visible") || sb.style?.visibility === "visible")) {
                         result = true;
                     } else {
                         const gpHud = _panelHelpers.findChild(core, "gameplay_hud");

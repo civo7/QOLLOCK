@@ -18,7 +18,7 @@
             const time = QOL.core.time;
             const tree = P.createOwnedTree();
             let active = false, enabled = false, unsubscribe = null;
-            let root = null, networthParent = null, overlay = null, label = null;
+            let root = null, networthParent = null, overlay = null, label = null, overlayVisible = null;
             let cachedMinimap = null, cachedMapCount = -1, captureButtons = [];
             let state = resetModel();
 
@@ -27,7 +27,10 @@
             }
 
             function hideOverlay() {
-                if (P.isAlive(overlay) && overlay.visible !== false) overlay.visible = false;
+                if (P.isAlive(overlay) && overlayVisible !== false) {
+                    overlay.visible = false;
+                    overlayVisible = false;
+                }
             }
 
             function release() {
@@ -37,6 +40,7 @@
                 }
                 tree.clear();
                 overlay = label = networthParent = null;
+                overlayVisible = null;
                 cachedMinimap = null; cachedMapCount = -1; captureButtons = [];
             }
 
@@ -135,7 +139,10 @@
                 if (!ensureOverlay(root)) { hideOverlay(); return; }
                 if (label.text !== model.text) label.text = model.text;
                 for (const m of MODES) P.setClass(overlay, "rift_" + m, model.mode === m);
-                if (overlay.visible !== true) overlay.visible = true;
+                if (overlayVisible !== true) {
+                    overlay.visible = true;
+                    overlayVisible = true;
+                }
             }
 
             function refreshSettings() {

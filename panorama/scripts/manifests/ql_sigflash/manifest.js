@@ -59,8 +59,22 @@
                 return P.isAlive(icon) && P.isAlive(binding);
             }
 
+            function syncLoop(wanted) {
+                if (wanted) {
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update() {
-                if (!enabled) return;
+                if (!enabled) { syncLoop(false); return; }
+                const hud = P.findHud($.GetContextPanel());
+                if (P.isAlive(hud) && QOL.core.hud.isInHideout(hud)) {
+                    release(); syncLoop(false); return;
+                }
+                syncLoop(true);
                 const current = sigResolver.resolve($.GetContextPanel());
                 if (current !== signaturePanel) {
                     for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
@@ -94,12 +108,13 @@
 
             return {
                 onEnable() {
+                    ctx.events.on("engine:game_state_changed", update);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    syncLoop(false);
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     release();
                     enabled = false;

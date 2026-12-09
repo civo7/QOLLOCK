@@ -251,26 +251,40 @@
             const self = createSelfWarnings(), topbar = createTopbarWarnings();
             let model = null, loop = null, root = null;
 
+            function syncLoop(wanted) {
+                if (wanted) {
+                    // rate-exempt: warning pulses retain their native 0.16s update cadence.
+                    if (!loop) loop = Q.core.Scheduler.createPollLoop(() => update(false), 0.16, ctx.id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update(force) {
                 const hud = P.findHud($.GetContextPanel());
                 if (hud !== root) { self.release(); topbar.release(); root = hud; }
-                if (!model || !P.isAlive(hud)) { self.release(); topbar.release(); return; }
+                if (!model || !P.isAlive(hud) || QOL.core.hud.isInHideout(hud)) {
+                    self.release(); topbar.release(); syncLoop(false); return;
+                }
+                syncLoop(true);
                 const now = U.PerfNowMs();
                 self.update(hud, model.self, now, force);
                 topbar.update(hud, model, now, force);
             }
 
+            function onStateChanged() { update(true); }
             function refresh() { model = readModel(ctx.config.view()); update(true); }
 
             return {
                 onEnable() {
+                    ctx.events.on("engine:game_state_changed", onStateChanged);
                     refresh();
-                    // rate-exempt: warning pulses retain their native 0.16s update cadence.
-                    loop = Q.core.Scheduler.createPollLoop(() => update(false), 0.16, ctx.id);
                 },
                 onSettingsChanged: refresh,
                 onDisable() {
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", onStateChanged);
+                    syncLoop(false);
                     self.release(); topbar.release();
                     model = root = null;
                 }

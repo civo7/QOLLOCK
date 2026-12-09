@@ -335,6 +335,7 @@
 
         function McCheckModifierActive(name) {
             for (const owner of modifierSources) {
+                if (!P.isAlive(owner) || owner.GetChildCount() === 0) continue;
                 for (const label of U.FindPanelsByClass(owner, "modifier_name")) {
                     const text = label.text || "";
                     if (text.toUpperCase().includes(name)) return true;
@@ -614,25 +615,32 @@
         // Source: ProgressBarWithMiddle native parents in hud_health.xml and
         // their .ProgressBarMiddle children in native hud_health.css. Historical
         // guessed "*_Middle" IDs are not a Panorama contract.
-        function readPendingFraction(hudRoot, id) {
+        let lastXpReadMs = 0, lastXpValue = { percent: null, level: null };
+        function readPendingFraction(hudRoot, id, nowMs) {
             let entry = pendingCache.get(id);
             if (!entry || !P.isAlive(entry.bar) || !P.isAlive(entry.middle)) {
                 const bar = P.findChild(sources && sources.barBorder, id);
                 const middle = P.findChildByClass(bar, "ProgressBarMiddle");
-                entry = { bar, middle };
+                entry = { bar, middle, nextMs: 0, value: 0 };
                 pendingCache.set(id, entry);
             }
             const { bar, middle } = entry;
             if (!P.isAlive(bar) || !P.isAlive(middle)) return 0;
+            const now = Number(nowMs) || 0;
+            if (now > 0 && now < entry.nextMs) return entry.value;
+            entry.nextMs = now + 100;
             const part = Number(middle.actuallayoutheight);
             const whole = Number(bar.actuallayoutheight);
-            if (part >= 0 && whole > 0) return Math.max(0, Math.min(1, part / whole));
+            if (part >= 0 && whole > 0) {
+                entry.value = Math.max(0, Math.min(1, part / whole));
+                return entry.value;
+            }
             const height = String(middle.style && middle.style.height || "");
-            if (height.endsWith("%")) return Math.max(0, Math.min(1, parseFloat(height) / 100 || 0));
-            return 0;
+            entry.value = height.endsWith("%") ? Math.max(0, Math.min(1, parseFloat(height) / 100 || 0)) : 0;
+            return entry.value;
         }
-        function McParseDeferredDamage(hudRoot) { return readPendingFraction(hudRoot, "pending_incoming_damage"); }
-        function McParseIncomingHeal(hudRoot) { return readPendingFraction(hudRoot, "pending_incoming_heal"); }
+        function McParseDeferredDamage(hudRoot, nowMs) { return readPendingFraction(hudRoot, "pending_incoming_damage", nowMs); }
+        function McParseIncomingHeal(hudRoot, nowMs) { return readPendingFraction(hudRoot, "pending_incoming_heal", nowMs); }
 
         function renderArmor(amount) {
             const box = sources && sources.armorBox, parent = sources && sources.armor;
@@ -649,13 +657,20 @@
                 if (![row, slot, backer, fill].every(P.isAlive)) throw new Error("Minecraft armor creation failed");
                 row.AddClass("HeartsRow"); slot.AddClass("HeartSlot"); slot.AddClass("ArmorHeart");
                 backer.AddClass("HeartContainer"); fill.AddClass("HeartFill");
-                armorHearts.push({ row, slot, backer, fill });
+                armorHearts.push({ row, slot, backer, fill, rowVisible: null, slotVisible: null });
             }
             for (let i = 0; i < armorHearts.length; i++) {
-                const { row, slot, backer, fill } = armorHearts[i];
+                const heart = armorHearts[i];
+                const { row, slot, backer, fill } = heart;
                 const visible = i < count, half = visible && i === count - 1 && halfSegments % 2 === 1;
-                if (i % MC_HEARTS_PER_ROW === 0 && row.visible !== visible) row.visible = visible;
-                if (slot.visible !== visible) slot.visible = visible;
+                if (i % MC_HEARTS_PER_ROW === 0 && heart.rowVisible !== visible) {
+                    row.visible = visible;
+                    heart.rowVisible = visible;
+                }
+                if (heart.slotVisible !== visible) {
+                    slot.visible = visible;
+                    heart.slotVisible = visible;
+                }
                 P.setClass(slot, "half", half);
                 if (!visible) continue;
                 setImage(backer, "s2r://panorama/images/minecraft/" + (half ? "armor_half_empty" : "armor_empty") + "_8x_png.vtex");
@@ -762,7 +777,12 @@
             }
         }
 
-        function readExperience(core) {
+        function readExperience(core, nowMs) {
+            const now = Number(nowMs) || 0;
+            if (xpCache && P.isAlive(xpCache.fill) && P.isAlive(xpCache.label) && now > 0 && now < lastXpReadMs) {
+                return lastXpValue;
+            }
+            lastXpReadMs = now + 250;
             if (!xpCache || !P.isAlive(xpCache.fill) || !P.isAlive(xpCache.label)) {
                 const lower = P.findChild(P.findChild(core, "StatsAndModsContainer"), "LowerLeft");
                 const gold = P.findChild(lower, "gold_and_ap_container");
@@ -781,7 +801,8 @@
                 percent = Math.max(0, Math.min(100, Math.round(height / MC_SOULS_BAR_MAX_HEIGHT_PX * 100)));
             }
             if (P.isAlive(label)) level = String(parseInt(String(label.text || "").replace(/[^0-9]/g, ""), 10) || 0);
-            return { percent, level };
+            lastXpValue = { percent, level };
+            return lastXpValue;
         }
 
         function McUpdateAnimationState(currentHalfSegments, effectiveHalfSegments, hasIncomingHeal) {
@@ -827,8 +848,8 @@
             }
             const bars = sources && sources.bars;
             return { ...health, ...hp, afflicted: state.mcLastModifierResult,
-                armor: P.isAlive(bars) && bars.BHasClass("ratKingArmorActive") ? readPendingFraction(hudRoot, "ratking_armor_bar") * health.totalHealth : 0,
-                barrier: readBarrier(hudRoot), experience: readExperience(core),
+                armor: P.isAlive(bars) && bars.BHasClass("ratKingArmorActive") ? readPendingFraction(hudRoot, "ratking_armor_bar", nowMs) * health.totalHealth : 0,
+                barrier: readBarrier(hudRoot), experience: readExperience(core, nowMs),
                 hunger: McParseChargesForHunger(root),
                 hasRejuvenator: P.isAlive(bars) && bars.BHasClass("HasRejuvenator") };
         }

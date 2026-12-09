@@ -51,7 +51,7 @@
             nextLabelRetryMs = 0;
             return null;
         }
-        if (source === cachedSource && P.isAlive(cachedLabel)) return cachedLabel;
+        if ((source === cachedSource || source === cachedBar) && P.isAlive(cachedLabel)) return cachedLabel;
 
         const now = Date.now();
         if (source === cachedSource && !cachedLabel && now < nextLabelRetryMs) return null;

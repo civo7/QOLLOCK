@@ -39,15 +39,24 @@
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
         });
         let cachedHealth = null, anchor = null, portrait = null, hero = "", styleSig = null;
+        let portraitVisible = null, nextHeroCheckMs = 0;
 
         function reset() {
-            if (U.IsPanelValid(portrait)) portrait.visible = false;
+            if (U.IsPanelValid(portrait) && portraitVisible !== false) portrait.visible = false;
             P.delete(portrait);
             cachedHealth = anchor = portrait = null;
             hero = "";
             styleSig = null;
+            portraitVisible = null;
+            nextHeroCheckMs = 0;
             resolver.reset();
             probe.reset();
+        }
+
+        function setPortraitVisible(visible) {
+            if (!U.IsPanelValid(portrait) || portraitVisible === visible) return;
+            portrait.visible = visible;
+            portraitVisible = visible;
         }
 
         function resolveAnchor(health) {
@@ -70,26 +79,33 @@
             if (!U.IsPanelValid(currentAnchor)) return;
             if (!U.IsPanelValid(portrait)) {
                 portrait = P.create("Image", currentAnchor, "QOLFGPortrait");
-                hero = ""; styleSig = null;
+                hero = ""; styleSig = null; portraitVisible = null; nextHeroCheckMs = 0;
                 if (!portrait) return;
                 portrait.AddClass("qol_fg_portrait");
                 portrait.hittest = false;
-                portrait.visible = false;
+                setPortraitVisible(false);
             }
             styleSig = P.syncStyles(portrait, portraitStyles, styleSig).sig;
+            const now = U.PerfNowMs();
+            if (now < nextHeroCheckMs) {
+                setPortraitVisible(!!hero);
+                return;
+            }
             const nextHero = probe.readHeroFromPregame(root) || probe.readHeroFromCrosshair(root) || probe.readHeroFromTopBar(root);
             if (!nextHero || !Object.prototype.hasOwnProperty.call(heroIcons, nextHero)) {
-                if (portrait.visible) portrait.visible = false;
+                setPortraitVisible(false);
                 hero = "";
+                nextHeroCheckMs = now + 1500;
                 return;
             }
             if (nextHero !== hero) {
                 portrait.SetImage("s2r://panorama/images/heroes/" + heroIcons[nextHero] + ".vtex");
                 hero = nextHero;
             }
-            if (!portrait.visible) portrait.visible = true;
+            nextHeroCheckMs = now + 5000;
+            setPortraitVisible(true);
         }
 
-        return { update, release: reset, isActive: () => U.IsPanelValid(portrait) };
+        return { update, release: reset, isActive: () => U.IsPanelValid(portrait), hasHero: () => !!hero && U.IsPanelValid(portrait) };
     });
 })();

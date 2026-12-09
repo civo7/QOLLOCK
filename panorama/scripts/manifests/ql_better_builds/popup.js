@@ -9,6 +9,7 @@
 
     const interval = 0.25;
     const idleInterval = 0.75;
+    const disabledInterval = 2.0;
     let session = null;
     let discoverAt = 0;
     let loop = null;
@@ -46,7 +47,7 @@
         if (!language) {
             release();
             discoverAt = 0;
-            loop?.reschedule(idleInterval);
+            loop?.reschedule(disabledInterval);
             return;
         }
         if (session && (session.root !== root || session.language !== language || !ownsNative(session.native))) {

@@ -75,7 +75,7 @@
                 if (!P.isAlive(networth)) { clearOverlay(); return; }
                 const source = readSource(top, networth);
                 const total = values => values.reduce((sum, panel) => sum + model.parse(panel.text), 0);
-                const result = model.derive(total(source.friendly), total(source.enemy), QOL.core.time.readGameTime(top));
+                const result = model.derive(total(source.friendly), total(source.enemy), QOL.core.time.readObservedGameTime(root));
                 if (!ensure(networth)) { hideOverlay(); return; }
                 if (label.text !== result.display) label.text = result.display;
                 for (const mood of MOODS) P.setClass(overlay, mood, result.mood === mood);

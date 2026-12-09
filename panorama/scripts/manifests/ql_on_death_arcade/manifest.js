@@ -106,7 +106,8 @@
                 }
                 const timer = cachedRespawnLabel;
                 if (!P.isAlive(timer)) return "unknown";
-                const hidden = panel => !P.isVisible(panel) || ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
+                const hidden = panel => panel.BHasClass("HudHiddenPanel") || panel.BHasClass("hidden") ||
+                    ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
                 if (hidden(timer) || hidden(source)) return "alive";
                 const seconds = parseSeconds(P.readText(timer));
                 return seconds === null ? "unknown" : seconds > 0 ? "dead" : "alive";

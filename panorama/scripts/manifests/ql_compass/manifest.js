@@ -792,7 +792,7 @@
                 if (inHideout && !previewMap) {
                     if (!_inHideout) _releaseMinimapRuntime();
                     _inHideout = true;
-                    if (_loop) _loop.reschedule(COMPASS_INTERVAL_IDLE_SEC);
+                    if (_loop) { _loop.stop(); _loop = null; }
                     return;
                 }
                 _inHideout = false;

@@ -256,17 +256,31 @@
                 QOL.utils.SetStyleIfChanged(overlay, "visibility", hidden ? "collapse" : "visible");
             }
 
+            function syncLoop(runningWanted) {
+                if (runningWanted) {
+                    // rate-exempt: 10Hz preserves responsive live crosshair modifiers.
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.1, "ql_crosshair_stats");
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update() {
-                if (!active || !model) return;
+                if (!active || !model) { syncLoop(false); return; }
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) {
                     removeOverlay(); resetSourceCache(); sourcePanel = null; nextSourceMs = 0;
                     rootOwner = root;
                 }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) {
-                    removeOverlay(); return;
+                    removeOverlay(); syncLoop(false); return;
                 }
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
+                if (QOL.core.hud.isInHideout(root) && !preview) {
+                    removeOverlay(); syncLoop(false); return;
+                }
+                syncLoop(true);
                 const hidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
                 const gameplay = !hidden && !preview ? QOL.core.hud.findShownGameplayHud(root) : null;
                 if (hidden || (!preview && !gameplay)) { hideOverlay(true); return; }
@@ -318,13 +332,14 @@
                 onEnable() {
                     active = true;
                     model = readModel();
-                    // rate-exempt: 10Hz preserves responsive live crosshair modifiers.
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.1, "ql_crosshair_stats");
+                    ctx.events.on("engine:game_state_changed", update);
+                    update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    syncLoop(false);
                     removeOverlay(); resetSourceCache();
                     sourcePanel = model = rootOwner = null;
                     tree.dispose();

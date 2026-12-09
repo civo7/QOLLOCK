@@ -37,17 +37,37 @@
     const PURCHASE_TEXT_PARTS = ["recentModPurchaseName", "recentTimePurchased", "recentModPurchaserHero"];
     const PURCHASE_SHOP_PARTS = ["recentModPurchaseName", "mod_icon"];
     const PURCHASE_ALL_PARTS = [...PURCHASE_TEXT_PARTS, "mod_icon"];
+    const rowPartsCache = new WeakMap();
     function purchaseParts(row, shop, notifications) {
-        // RecentPurchase XML places these leaves directly under the row.
-        // Snapshot siblings once; never retain native handles across polls.
         const names = shop ? (notifications ? PURCHASE_ALL_PARTS : PURCHASE_SHOP_PARTS) : PURCHASE_TEXT_PARTS;
+        let cached = rowPartsCache.get(row);
+        if (cached && cached.childCount === row.GetChildCount()) {
+            let complete = true;
+            for (let i = 0; i < names.length; i++) {
+                const key = names[i];
+                if (!Object.prototype.hasOwnProperty.call(cached.parts, key) || (cached.parts[key] && !P.isAlive(cached.parts[key]))) {
+                    complete = false;
+                    break;
+                }
+            }
+            if (complete) return cached.parts;
+        }
         const parts = {};
-        for (const child of row.Children()) {
+        const count = row.GetChildCount();
+        for (let i = 0; i < count; i++) {
+            const child = row.GetChild(i);
             if (!P.isAlive(child)) continue;
-            for (const name of names) if (!parts[name] && child.BHasClass(name)) parts[name] = child;
+            for (let n = 0; n < names.length; n++) {
+                const name = names[n];
+                if (!parts[name] && child.BHasClass(name)) parts[name] = child;
+            }
         }
         // Retain compatibility with nested layouts and partially-created rows.
-        for (const name of names) if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
+        for (let n = 0; n < names.length; n++) {
+            const name = names[n];
+            if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
+        }
+        rowPartsCache.set(row, { childCount: count, parts });
         return parts;
     }
     const belongsTo = (panel, owner) => P.isWithin(panel, owner);
@@ -473,10 +493,14 @@
                 if (!P.isAlive(teams)) return [];
                 const result = [];
                 // Topbar/team/player XML owns the roster and its direct name bindings.
-                for (const team of teams.Children()) {
+                const teamCount = teams.GetChildCount();
+                for (let t = 0; t < teamCount; t++) {
+                    const team = teams.GetChild(t);
                     const players = P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
                     if (!P.isAlive(players)) continue;
-                    for (const card of players.Children()) {
+                    const cardCount = players.GetChildCount();
+                    for (let c = 0; c < cardCount; c++) {
+                        const card = players.GetChild(c);
                         const label = P.findChildByClass(card, "HeroNameHidden");
                         if (!P.isAlive(label)) continue;
                         const details = P.findChild(card, "PlayerDetailsContainer");

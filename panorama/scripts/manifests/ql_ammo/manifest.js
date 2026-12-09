@@ -291,7 +291,9 @@
                 if (visible && color) {
                     for (const clip of clips.keys()) {
                         if (!panelAPI.isAlive(clip)) continue;
-                        for (const child of clip.Children()) {
+                        const count = clip.GetChildCount();
+                        for (let i = 0; i < count; i++) {
+                            const child = clip.GetChild(i);
                             if (!panelAPI.isAlive(child) || child.BHasClass("low_clip")) continue;
                             const id = child.id;
                             if (id === "clip_progress_bar" ||
@@ -340,6 +342,8 @@
                 if (!active || !model || !visualState) return;
                 const { gun, clips, ringVisible, flatActive } = visualState;
                 if (!panelAPI.isAlive(gun)) return;
+                const hud = panelAPI.findHud($.GetContextPanel());
+                if (panelAPI.isAlive(hud) && QOL.core.hud.isInHideout(hud)) return;
                 renderRingColor(gun, clips, ringVisible);
                 if (flatActive && panelAPI.isAlive(flatPanel)) renderFlat();
             }

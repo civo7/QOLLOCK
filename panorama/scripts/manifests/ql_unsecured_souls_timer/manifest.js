@@ -229,10 +229,26 @@
                 };
             }
 
+            function syncLoop(wanted) {
+                if (wanted) {
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update() {
-                if (!running || !model) return;
+                if (!running || !model) { syncLoop(false); return; }
                 const root = P.findHud($.GetContextPanel());
-                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) {
+                    release(); syncLoop(false); return;
+                }
+                const preview = QOL.presentation.preview.selected(root, "unsecuredTimer");
+                if (QOL.core.hud.isInHideout(root) && !preview) {
+                    release(); syncLoop(false); return;
+                }
+                syncLoop(true);
                 if (rootOwner !== root) { release(); rootOwner = root; }
                 if (!ensureOverlay(root)) return;
 
@@ -281,12 +297,14 @@
                 onEnable() {
                     running = true;
                     model = readModel();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id);
+                    ctx.events.on("engine:game_state_changed", update);
+                    update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    syncLoop(false);
                     release(); model = null; tree.dispose();
                 }
             }, update);

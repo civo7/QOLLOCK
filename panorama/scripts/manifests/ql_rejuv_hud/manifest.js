@@ -181,20 +181,26 @@
                 if (key === "capture") QOL.utils.SetPanelOpacitySafe(panel, 0, 0);
             }
 
+            const outputMissUntil = new Map();
             function release() {
                 for (const [key, panel] of outputs) releaseOutput(key, panel);
                 outputs.clear();
+                outputMissUntil.clear();
                 topCache = chargeOwner = friendlyCache = enemyCache = timerCache = null;
                 mapOwner = midBoss = null; nextMidBossSearch = 0;
                 presentation = null;
             }
 
-            function resolveOutput(key, top) {
+            function resolveOutput(key, top, now) {
                 const cached = outputs.get(key);
                 if (P.isAlive(cached)) return cached;
+                const retryAt = outputMissUntil.get(key) || 0;
+                if (now && now < retryAt) return null;
                 let panel = top;
                 for (const id of OUTPUTS[key]) panel = P.findChild(panel, id);
                 if (cached !== panel) { releaseOutput(key, cached); outputs.set(key, panel); }
+                if (P.isAlive(panel)) outputMissUntil.delete(key);
+                else if (now) outputMissUntil.set(key, now + 5000);
                 return panel;
             }
 
@@ -205,7 +211,7 @@
                 P.setClass(panel, "yellow", remaining >= 10 && remaining < 20 && blink);
             }
 
-            function render(model, top) {
+            function render(model, top, now) {
                 if (!model) return;
                 if (!settings.showCapture) {
                     if (outputs.size) {
@@ -214,25 +220,25 @@
                     }
                     return;
                 }
-                for (const key of ["rejuvTime", "rejuvTimeHUD"]) writeText(resolveOutput(key, top), model.rejuvText);
-                for (const key of ["rejuvNum", "rejuvNumHUD"]) writeText(resolveOutput(key, top), model.rejuvNumber);
-                for (const key of ["buffTime", "buffTimeHUD"]) writeText(resolveOutput(key, top), model.bridgeText);
+                for (const key of ["rejuvTime", "rejuvTimeHUD"]) writeText(resolveOutput(key, top, now), model.rejuvText);
+                for (const key of ["rejuvNum", "rejuvNumHUD"]) writeText(resolveOutput(key, top, now), model.rejuvNumber);
+                for (const key of ["buffTime", "buffTimeHUD"]) writeText(resolveOutput(key, top, now), model.bridgeText);
                 for (const key of ["rejuvImg", "rejuvImgHUD"]) {
-                    const panel = resolveOutput(key, top);
+                    const panel = resolveOutput(key, top, now);
                     P.setClass(panel, "white", model.white);
                     P.setClass(panel, "reverse", model.reverse);
                     P.setClass(panel, "rotating", model.rotating);
                     P.setClass(panel, "buff", false);
                 }
-                const rejuvHUD = resolveOutput("rejuvHUD", top);
+                const rejuvHUD = resolveOutput("rejuvHUD", top, now);
                 warning(rejuvHUD, model.rejuvRemaining);
                 if (model.white) { P.setClass(rejuvHUD, "red", true); P.setClass(rejuvHUD, "yellow", false); }
-                warning(resolveOutput("buffHUD", top), model.bridgeRemaining);
-                const capture = resolveOutput("capture", top);
+                warning(resolveOutput("buffHUD", top, now), model.bridgeRemaining);
+                const capture = resolveOutput("capture", top, now);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
                 P.setClass(capture, "pop-in", model.captureMode === "hide");
                 QOL.utils.SetStyleIfChanged(capture, "opacity", model.captureVisible ? "1.00" : "0.00");
-                writeText(resolveOutput("captureTime", top), model.captureText);
+                writeText(resolveOutput("captureTime", top, now), model.captureText);
             }
 
             function update() {
@@ -255,7 +261,7 @@
                 }
                 presentation = updateTracker(gameSec, now, sources);
                 publish();
-                render(presentation, sources.top);
+                render(presentation, sources.top, now);
             }
 
             function refreshSettings() {

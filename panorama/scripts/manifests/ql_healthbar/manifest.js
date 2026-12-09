@@ -40,7 +40,7 @@
             function desiredInterval(type, hideout, mcGameplay, preview, mounted) {
                 if (type === 5) return hideout && !mcGameplay && !preview ? 0.5 : 0.05;
                 if (type === 4) return hideout && !preview ? 0 : 0.1;
-                if (type === 2) return 0.25;
+                if (type === 2) return hideout && !preview ? 0 : (fg.hasHero && fg.hasHero() ? 2.0 : 0.25);
                 if (preview) return 0.25;
                 return mounted ? 0 : 0.5;
             }
@@ -65,7 +65,7 @@
                 const preview = QOL.presentation.preview.selected(P.findHud(root), "healthbar");
                 const mounted = shared.update(root, model.cfg, type === 1);
 
-                if (type === 2 || preview) fg.update(root, model.cfg);
+                if ((type === 2 && !hideout) || (type === 2 && preview)) fg.update(root, model.cfg);
                 else if (fg.isActive()) fg.release();
 
                 if (type === 4 && (!hideout || preview)) budhud.update(root, model.cfg, type, QOL.utils.PerfNowMs());

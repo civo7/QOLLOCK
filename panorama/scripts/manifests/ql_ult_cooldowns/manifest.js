@@ -82,7 +82,10 @@
                 if (!active || !enabled) return;
                 const currentRoot = P.findHud($.GetContextPanel());
                 if (currentRoot !== root) { release(); root = currentRoot; }
-                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { release(); return; }
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || QOL.core.hud.isInHideout(root)) {
+                    release();
+                    return;
+                }
                 const now = QOL.utils.PerfNowMs();
                 if (!syncTeams(now)) return;
 
@@ -124,13 +127,15 @@
             return {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", update);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.25, FEATURE_ID);
+                    loop = QOL.core.time.subscribeGameSecond(update, 1);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    if (loop) { loop(); loop = null; }
                     release(); root = null;
                 }
             };

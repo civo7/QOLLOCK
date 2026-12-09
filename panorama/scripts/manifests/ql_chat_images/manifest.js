@@ -40,7 +40,7 @@
                 if (!P.isAlive(record.image)) {
                     record.image = P.create("Image", host, "InjectedChatImage_" + U.PerfNowMs() + "_" + (++imageSerial),
                         { scaling: "stretch-to-fit-preserve-aspect", hittest: false });
-                    record.signature = null; record.requested = null;
+                    record.signature = null; record.requested = null; record.visible = false;
                     if (!P.isAlive(record.image)) return false;
                     P.setVisible(record.image, false);
                 }
@@ -51,16 +51,14 @@
                     record.requested = record.url;
                 }
                 // SetImage dispatch is the last available signal for remote images.
-                if (record.image.visible !== true) {
+                if (record.visible !== true) {
                     P.setVisible(record.image, true);
-                    if (record.image.visible !== true) {
-                        record.labelStyle?.clear();
-                        return false;
-                    }
+                    record.visible = true;
                 }
                 if (!record.labelStyle) record.labelStyle = P.createNativeStyleOwner({ preserveStyles: ["visibility"] });
                 if (!record.labelStyle.apply(record.label, HIDDEN_LABEL)) {
                     P.setVisible(record.image, false);
+                    record.visible = false;
                     return false;
                 }
                 return true;
