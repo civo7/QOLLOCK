@@ -38,9 +38,11 @@
             const tokenAttr = B.channels.onDeathArcadeToken.attr;
             const escapeAttr = B.channels.onDeathArcadeEscapeOwned.attr;
             const respawnResolver = QOL.panelCache.createIdResolver("respawn_timer", {
+                retryMs: 1000,
                 ownerPath: [{ className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;
+            let cachedRespawnSource = null, cachedRespawnLabel = null;
             const ownedEscape = new Set();
 
             function clearBridge(target) {
@@ -97,7 +99,12 @@
             function readLife(hud) {
                 if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return "unknown";
                 const source = respawnResolver.resolve(hud);
-                const timer = findRespawnLabel(P, source);
+                if (!P.isAlive(source)) { cachedRespawnSource = cachedRespawnLabel = null; return "unknown"; }
+                if (source !== cachedRespawnSource || !P.isAlive(cachedRespawnLabel)) {
+                    cachedRespawnSource = source;
+                    cachedRespawnLabel = findRespawnLabel(P, source);
+                }
+                const timer = cachedRespawnLabel;
                 if (!P.isAlive(timer)) return "unknown";
                 const hidden = panel => !P.isVisible(panel) || ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
                 if (hidden(timer) || hidden(source)) return "alive";
@@ -128,10 +135,20 @@
                 }
             }
 
+            function syncLoop(wanted) {
+                if (wanted) {
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update() {
                 const hud = refreshBridge();
                 if (!P.isAlive(root)) return;
-                if (!pool.length || QOL.core.hud.isInHideout(root)) { clearSession(); return; }
+                if (!pool.length || QOL.core.hud.isInHideout(root)) { clearSession(); syncLoop(false); return; }
+                syncLoop(true);
                 const life = readLife(hud);
                 if (life === "alive") { clearSession(); return; }
                 if (life === "dead" && !wasDead) {
@@ -158,13 +175,15 @@
 
             return {
                 onEnable() {
+                    ctx.events.on("engine:game_state_changed", update);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    syncLoop(false);
                     clearSession(); root = null; bridgeTargets = []; pool = []; lastTrigger = null;
+                    cachedRespawnSource = cachedRespawnLabel = null;
                     respawnResolver.reset();
                 }
             };

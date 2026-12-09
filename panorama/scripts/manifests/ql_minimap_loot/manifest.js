@@ -1,5 +1,4 @@
-// Static Midtown references adapted from MapHunter. Native minimap ownership,
-// configuration, scheduling and cleanup remain with QOLLOCK.
+// OWNS: Static Midtown loot/name overlays on hud_minimap (0 Hz once built).
 (() => {
     "use strict";
     const Q = globalThis.QOL;
@@ -18,26 +17,17 @@
     const px = value => value.toFixed(2) + "px";
 
     Q.core.FeatureRegistry.register({
-        id, enabledByDefault: false, enableKeys: toggles,
+        id,
+        enabledByDefault: false,
+        enableKeys: toggles,
         isEnabled: cfg => toggles.some(key => Number(cfg[key]) === 1) || Number(cfg.MINIMAP_CAMP_NAMES) > 0,
         settings: [...toggles.map(key => ({ key, type: "toggle" })), ...numbers.map(key => ({ key, type: "slider" }))],
         create(ctx) {
-            function nativeMap(root) {
-                // XML plus the native capture place these owners directly below
-                // one another. A missing live owner must not adopt a retained map.
-                const byClass = P.findChildByClass;
-                const core = byClass(root, "HudCore");
-                const gameplay = P.findChild(core, "gameplay_hud");
-                const clamp = byClass(gameplay, "clamp_width");
-                const host = P.findChild(clamp, "minimap_persp");
-                const viewport = P.findChild(host, "minimap_container");
-                return P.findChild(P.findChild(viewport, "HudMinimapContainer"), "hud_minimap");
-            }
             const tree = P.createOwnedTree();
             const groupPanels = new Map();
             const built = new Set();
             let signatures = new WeakMap();
-            let model = null, owner = null, rootOwner = null, layer = null, loop = null, active = false;
+            let model = null, owner = null, rootOwner = null, layer = null, retryLoop = null, active = false;
 
             function clear() { tree.clear(); groupPanels.clear(); built.clear(); signatures = new WeakMap(); layer = owner = null; }
             function shown(panel, visible) { if (P.isAlive(panel) && panel.visible !== visible) panel.visible = visible; }
@@ -46,6 +36,8 @@
                 signatures.set(panel, result.sig);
                 return result.sig !== null;
             }
+            function stopRetry() { if (retryLoop) { retryLoop.stop(); retryLoop = null; } }
+            function ensureRetry() { if (!retryLoop && active) retryLoop = Q.core.Scheduler.createPollLoop(update, 1.0, id); }
             function at(u, v) { return { position: pct(u) + " " + pct(v) + " 0px", horizontalAlign: "left", verticalAlign: "top" }; }
 
             function plans(key) {
@@ -72,65 +64,76 @@
                     id: "QOLMapLoot_" + key + "_" + index, properties: { hittest: "false" }
                 })));
                 let ready = true;
-                children.forEach((panel, index) => {
-                    if (!P.isAlive(panel)) { ready = false; return; }
+                for (let index = 0; index < children.length; index++) {
+                    const panel = children[index];
+                    if (!P.isAlive(panel)) { ready = false; continue; }
                     const plan = list[index];
                     ready = style(panel, plan.styles) && ready;
                     if (type === "Label") {
                         if (panel.text !== plan.text) panel.text = plan.text;
                         P.setClass(panel, "QOLMinimapLootText", true);
                     }
-                });
+                }
                 return ready;
             }
 
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) { clear(); rootOwner = root; }
-                const native = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? nativeMap(root) : null;
+                const native = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ?
+                    Q.core.hud.getMinimapPanels(root).minimap : null;
                 if (native !== owner) { clear(); owner = native; }
-                if (!P.isAlive(owner) || !owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root) || Q.isStreetBrawlModeActive?.(root)) { shown(layer, false); return; }
-                const treeIntact = tree.sweep();
-                if (!treeIntact) built.clear();
-                const previousLayer = layer;
-                if (!treeIntact || layer?.hittest !== false || layer.hittestchildren !== false) layer = tree.child(owner, "Panel", "QOLMinimapLootRoot", {
-                    hittest: "false", hittestchildren: "false",
-                    "require-composition-layer": "true",
-                    "always-cache-composition-layer": "true"
-                });
-                if (!P.isAlive(layer)) return;
-                if (layer !== previousLayer) shown(layer, false);
-                if (!style(layer, model.layerStyles)) { shown(layer, false); return; }
+                if (!P.isAlive(owner)) { ensureRetry(); return; }
+                if (!owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root) || Q.isStreetBrawlModeActive?.(root)) {
+                    shown(layer, false); stopRetry(); return;
+                }
+                if (!P.isAlive(layer)) {
+                    built.clear();
+                    layer = tree.child(owner, "Panel", "QOLMinimapLootRoot", {
+                        hittest: "false", hittestchildren: "false",
+                        "require-composition-layer": "true",
+                        "always-cache-composition-layer": "true"
+                    });
+                    if (!P.isAlive(layer)) { ensureRetry(); return; }
+                    shown(layer, false);
+                }
+                if (!style(layer, model.layerStyles)) { shown(layer, false); ensureRetry(); return; }
+                let allReady = true;
                 for (const [key, setting] of groups) {
                     const wanted = key === "names" ? model[setting] > 0 : model[setting] === 1;
-                    if (!wanted) {
-                        shown(groupPanels.get(key), false);
-                        continue;
+                    if (!wanted) { shown(groupPanels.get(key), false); continue; }
+                    let group = groupPanels.get(key);
+                    if (!P.isAlive(group)) {
+                        group = tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
+                        if (!P.isAlive(group)) { allReady = false; continue; }
+                        groupPanels.set(key, group);
+                        built.delete(key);
                     }
-                    const cached = treeIntact ? groupPanels.get(key) : null;
-                    const group = cached?.hittest === false && cached.hittestchildren === false ? cached :
-                        tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
-                    if (!P.isAlive(group)) continue;
-                    if (groupPanels.get(key) !== group) { groupPanels.set(key, group); built.delete(key); }
                     if (built.has(key)) { shown(group, true); continue; }
                     shown(group, false);
-                    if (!style(group, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", zIndex: "1" })) continue;
+                    if (!style(group, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", zIndex: "1" })) {
+                        allReady = false; continue;
+                    }
                     if (build(key, group)) built.add(key);
+                    else allReady = false;
                     shown(group, built.has(key));
                 }
                 shown(layer, true);
+                if (allReady) stopRetry();
+                else ensureRetry();
             }
+
             function refresh() {
                 if (!active) return;
                 const config = ctx.config.view();
                 const next = Object.fromEntries([...toggles, ...numbers].map(key => [key, Q.settings.readNumber(key, config[key])]));
-                next.layerStyles = { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip",
-                    opacity: String(next.MINIMAP_LOOT_OPACITY), zIndex: "10" };
+                next.layerStyles = {
+                    width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip",
+                    opacity: String(next.MINIMAP_LOOT_OPACITY), zIndex: "10"
+                };
                 if (model) {
-                    if (next.MINIMAP_LOOT_MARKER_SCALE !== model.MINIMAP_LOOT_MARKER_SCALE) {
-                        for (const key of ["tough_crates", "snacks", "statues", "names"]) built.delete(key);
-                    }
+                    if (next.MINIMAP_LOOT_MARKER_SCALE !== model.MINIMAP_LOOT_MARKER_SCALE) built.clear();
                     if (next.MINIMAP_CAMP_NAMES !== model.MINIMAP_CAMP_NAMES) {
                         built.delete("names");
                         groupPanels.delete("names");
@@ -140,10 +143,19 @@
                 model = next;
                 update();
             }
+
             return {
-                onEnable() { active = true; refresh(); loop = Q.core.Scheduler.createPollLoop(update, 0.5, id); },
+                onEnable() {
+                    active = true;
+                    ctx.events.on("engine:game_state_changed", update);
+                    refresh();
+                },
                 onSettingsChanged: refresh,
-                onDisable() { active = false; loop?.stop(); loop = null; clear(); tree.dispose(); rootOwner = model = null; }
+                onDisable() {
+                    active = false;
+                    ctx.events.off("engine:game_state_changed", update);
+                    stopRetry(); clear(); tree.dispose(); rootOwner = model = null;
+                }
             };
         }
     });

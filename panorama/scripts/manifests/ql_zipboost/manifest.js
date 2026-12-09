@@ -29,6 +29,7 @@
             // Native button hints can move between directional buckets.
             const hint = QOL.panelCache.createIdResolver("citadel_ability_zipline_boost_", { retryMs: SEARCH_MS });
             let running = false, rootOwner = null, loop = null, model = null, overlay = null, titleLabel = null, stateLabel = null;
+            let aliveCache = null, hintsCache = null, statusCache = null;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
 
             function readModel() {
@@ -78,6 +79,7 @@
                 overlay = null; titleLabel = null; stateLabel = null;
                 if (resetTracking) {
                     rootOwner = null;
+                    aliveCache = hintsCache = statusCache = null;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -115,13 +117,14 @@
                 }
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("zipBoost", QOL.presentation.visibilityConfig(ctx), root, model.styles));
                 const now = QOL.utils.PerfNowMs();
-                // hud.xml and the October 3 capture place these owners under
-                // the alive HUD. Hint placement within its buckets is dynamic.
-                const alive = P.findChild(gameplay, "gameplay_hud_alive");
-                const hints = P.findChild(P.findChild(alive, "crosshair"), "button_hints_container");
-                const source = hint.resolve(hints);
-                const statusEffects = P.findChild(alive, "StatusEffects");
-                const buff = P.findTraverse(statusEffects, "status_citadel_ability_zipline_boost");
+                if (!P.isAlive(aliveCache)) {
+                    aliveCache = P.findChild(gameplay, "gameplay_hud_alive");
+                    hintsCache = P.findChild(P.findChild(aliveCache, "crosshair"), "button_hints_container");
+                    statusCache = P.findChild(aliveCache, "StatusEffects");
+                }
+                const source = hint.resolve(hintsCache);
+                const buff = P.isAlive(statusCache) && statusCache.GetChildCount() > 0 ?
+                    P.findTraverse(statusCache, "status_citadel_ability_zipline_boost") : null;
                 const buttonReady = P.isAlive(source) && source.BHasClass("active");
                 const buttonInUse = P.isAlive(source) && source.BHasClass("in_use");
                 const buttonCooldown = P.isAlive(source) && (source.BHasClass("on_cooldown") || source.BHasClass("cooling_down"));

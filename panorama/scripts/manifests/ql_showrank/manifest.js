@@ -334,11 +334,17 @@
                 const container = P.findChild(top, "TeamsContainer");
                 const rosters = container ? teams.map(id => teamPlayers(container, id)) : [];
                 reconcile(players, model.topbar ? rosters.flat() : [], false);
+                let resolvedTop = 0;
                 for (const record of players.values()) {
                     record.account = playerRank(record.identity);
+                    if (record.account) resolvedTop++;
                     render(record, true);
                 }
                 updateAverages(model.teamAverage ? top : null, rosters);
+                if (loop) {
+                    const allDone = !open && !probe && players.size >= 12 && resolvedTop >= 12;
+                    loop.reschedule(allDone ? 2.5 : open ? 0.5 : 1.0);
+                }
             }
             function onPreviewChanged() {
                 if (model && (model.teamAverage && isPreview(root)) !== showingSample) update();

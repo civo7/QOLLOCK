@@ -9,16 +9,9 @@
     const powerupClasses = ["powerup_gun", "powerup_survival", "powerup_casting", "powerup_movement", "powerup_souls"];
     const geometryPrefixes = { rejuv: "MINIMAP_MID_BOSS_", buff: "MINIMAP_BUFF_", left: "MINIMAP_BRIDGE_LEFT_", right: "MINIMAP_BRIDGE_RIGHT_" };
     const timerRoles = Object.keys(geometryPrefixes);
-    const ownerPath = [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }];
     const isBridgeMarker = panel => P.hasClassToken(panel, "bridge_buff") &&
         panel.BHasClass("map_button") && panel.BHasClass("powerup_spawn");
-    function hasClass(panel, className) {
-        for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
-            if (panel.BHasClass(className)) return true;
-            panel = panel.GetParent?.();
-        }
-        return false;
-    }
+    const hasClass = (panel, className) => U.HasClassInHierarchy(panel, className);
 
     Q.core.FeatureRegistry.register({
         id,
@@ -41,7 +34,6 @@
             { key: "MINIMAP_LARGE_SIZE_TAB", type: "slider" }
         ],
         create(ctx) {
-            const hostResolver = Q.panelCache.createIdResolver("minimap_persp", { ownerPath });
             const tree = P.createOwnedTree();
             const nativePlacement = P.createNativeStyleOwner();
             const teamChat = Q.features.createMinimapTimerChat(id);
@@ -49,7 +41,7 @@
             let active = false, model = null, rootOwner = null;
             let host = null, anchor = null, renderer = null, panels = null;
             let panelsReady = false;
-            let loop = null, unsubscribeSecond = null, viewRefresh = null;
+            let unsubscribeSecond = null, viewRefresh = null;
             let bridgeSize = 400;
             let layoutModel = null, layoutSize = null;
             let bridgeMarkers = [], bridgeChildCount = -1, nextBridgeScan = 0;
@@ -96,10 +88,8 @@
             }
 
             function discover(root) {
-                const nextHost = hostResolver.resolve(root);
-                const nextAnchor = P.findChild(nextHost, "minimap_container");
-                const nativeContainer = P.findChild(nextAnchor, "HudMinimapContainer");
-                const nextRenderer = P.findChild(nativeContainer, "hud_minimap");
+                const mp = Q.core.hud.getMinimapPanels(root);
+                const nextHost = mp.persp, nextAnchor = mp.container, nextRenderer = mp.minimap;
                 if (anchor !== nextAnchor) releaseOverlay();
                 if (renderer !== nextRenderer) resetBridgeMarkers();
                 host = nextHost;
@@ -287,7 +277,7 @@
                     if (!P.isAlive(panel) || !P.isAlive(parent) || panel.GetParent() !== parent) return false;
                     if (!P.isAlive(overlay.root) || overlay.root.GetParent() !== anchor) return false;
                     if (parent !== overlay.root && parent.GetParent() !== overlay.root) return false;
-                    return P.findChild(hostResolver.resolve(root), "minimap_container") === anchor &&
+                    return Q.core.hud.getMinimapPanels(root).container === anchor &&
                         !panel.BHasClass("qol-hidden") && !overlay.root.BHasClass("qol-hidden");
                 }
                 if (inputOverlay !== overlay || !current()) return false;
@@ -411,13 +401,11 @@
             function resetSources() {
                 host = anchor = renderer = null;
                 resetBridgeMarkers();
-                hostResolver.reset();
             }
 
             function refresh() {
                 model = readModel();
                 if (!model.bridge) resetBridgeMarkers();
-                hostResolver.reset();
                 update();
             }
 
@@ -435,10 +423,10 @@
                 ctx.events.off("ql_compass:minimap_rotation_changed", onRotationChanged);
                 ctx.events.off("engine:scoreboard_toggle", scoreboardRefresh);
                 ctx.events.off("engine:detail_view_changed", detailViewRefresh);
+                ctx.events.off("engine:game_state_changed", update);
                 Q.core.Scheduler.cancelAllForFeature(id);
                 viewRefresh = null;
                 if (unsubscribeSecond) { unsubscribeSecond(); unsubscribeSecond = null; }
-                if (loop) { loop.stop(); loop = null; }
                 releaseOverlay();
                 resetSources(); tree.dispose(); model = rootOwner = null;
             }
@@ -449,9 +437,9 @@
                     ctx.events.on("ql_compass:minimap_rotation_changed", onRotationChanged);
                     ctx.events.on("engine:scoreboard_toggle", scoreboardRefresh);
                     ctx.events.on("engine:detail_view_changed", detailViewRefresh);
+                    ctx.events.on("engine:game_state_changed", update);
                     refresh();
                     unsubscribeSecond = Q.core.time.subscribeGameSecond(update, 1);
-                    loop = Q.core.Scheduler.createPollLoop(update, 0.3, id);
                 },
                 onDisable: release,
                 onSettingsChanged: refresh

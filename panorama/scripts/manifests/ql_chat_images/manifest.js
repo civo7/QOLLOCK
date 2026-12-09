@@ -12,11 +12,12 @@
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, findLabel = QOL.core.chatMessages.findLabel;
             const channel = (team, bottom = false) => ({ team, bottom,
-                container: null, records: new Map(), nextScan: 0, idle: 0 });
+                container: null, lastCount: -1, records: new Map(), nextScan: 0, idle: 0 });
             const channels = [
                 channel("Team1Chat"), channel("Team2Chat"), channel(null, true)
             ];
             let running = false, model = null, root = null, loop = null, imageSerial = 0;
+            let topChatCache = null, bottomChatCache = null;
             function parent(panel) { return P.isAlive(panel) ? panel.GetParent() : null; }
             const belongs = (panel, owner) => P.isWithin(panel, owner);
             function retireImage(record) {
@@ -26,11 +27,11 @@
             }
             function releaseChannel(source) {
                 for (const record of source.records.values()) retireImage(record);
-                source.records.clear(); source.container = null; source.nextScan = 0; source.idle = 0;
+                source.records.clear(); source.container = null; source.lastCount = -1; source.nextScan = 0; source.idle = 0;
             }
             function release() {
                 for (const source of channels) releaseChannel(source);
-                root = null;
+                topChatCache = bottomChatCache = root = null;
             }
             function render(record) {
                 const host = parent(record.label);
@@ -105,27 +106,38 @@
                 const currentRoot = P.findHud($.GetContextPanel());
                 if (currentRoot !== root) { release(); root = currentRoot; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model) { release(); return; }
-                const core = P.findChildByClass(root, "HudCore");
-                const top = P.findChildByClass(P.findChild(core, "TopBar"), "ChatContainer");
-                const lines = P.findChild(P.findChild(core, "Chat"), "ChatLinesArea");
-                const bottom = P.findChild(P.findChildByClass(lines, "ChatLinesWrapper"), "ChatMessages");
+                if (!P.isAlive(topChatCache) || !P.isAlive(bottomChatCache)) {
+                    const core = P.findChildByClass(root, "HudCore");
+                    if (!P.isAlive(topChatCache)) topChatCache = P.findChildByClass(P.findChild(core, "TopBar"), "ChatContainer");
+                    if (!P.isAlive(bottomChatCache)) {
+                        const lines = P.findChild(P.findChild(core, "Chat"), "ChatLinesArea");
+                        bottomChatCache = P.findChild(P.findChildByClass(lines, "ChatLinesWrapper"), "ChatMessages");
+                    }
+                }
                 const now = U.PerfNowMs();
                 for (const source of channels) {
-                    const current = source.bottom ? bottom : P.findChild(P.findChild(top, source.team), "Messages");
-                    if (current !== source.container) { releaseChannel(source); source.container = current; }
-                    prune(source);
-                    if (!P.isAlive(current) || now < source.nextScan) continue;
-                    if (process(source)) source.nextScan = now + Math.min(2500, 200 + source.idle * 250);
+                    let current = source.container;
+                    if (!P.isAlive(current)) {
+                        current = source.bottom ? bottomChatCache : P.findChild(P.findChild(topChatCache, source.team), "Messages");
+                        if (current !== source.container) { releaseChannel(source); source.container = current; }
+                    }
+                    if (!P.isAlive(current)) continue;
+                    const count = current.GetChildCount();
+                    if (count !== source.lastCount) { source.lastCount = count; source.nextScan = 0; }
+                    if (source.records.size > 0) prune(source);
+                    if (now < source.nextScan) continue;
+                    if (count === 0 && source.records.size === 0) { source.nextScan = now + 2000; continue; }
+                    if (process(source)) source.nextScan = now + Math.min(2500, 500 + source.idle * 250);
                 }
             }
             function refresh() {
                 model = Number(ctx.config.view().ENABLE_IMAGES_IN_CHAT) === 1;
-                for (const source of channels) source.nextScan = 0;
+                for (const source of channels) { source.nextScan = 0; source.lastCount = -1; }
                 if (running) update();
             }
             return {
                 // Native message/text replacement has no verified delivery event.
-                onEnable() { running = true; refresh(); loop = QOL.core.Scheduler.createPollLoop(update, 0.2, ctx.id); },
+                onEnable() { running = true; refresh(); loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id); },
                 onSettingsChanged: refresh,
                 onDisable() { running = false; if (loop) loop.stop(); loop = null; release(); model = null; }
             };

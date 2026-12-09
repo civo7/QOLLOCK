@@ -83,7 +83,7 @@
             const GetSharedSchemaUtils = function() { return QOL.getSharedSchemaUtils ? QOL.getSharedSchemaUtils() : null; };
             const isConnectedToHideout = QOL.core.hud.isInHideout;
 
-            let _loop = null;
+            let _unsubscribe = null;
             let _root = null;
             let _captionHideTask = null;
             let _captionPanel = null;
@@ -276,7 +276,18 @@
                 );
             }
 
-            // ── Main tick (adapted from UpdateLegacyAudioAndPassiveHudRuntime) ──
+            function syncSubscription() {
+                const cfg = _config;
+                const wanted = _running && (IsAnyAnnouncerReminderTypeEnabled(cfg) || IsDl4dReminderRuntimeActive(cfg));
+                if (wanted) {
+                    if (!_unsubscribe) _unsubscribe = QOL.core.time.subscribeGameSecond(_tick, 1);
+                } else if (_unsubscribe) {
+                    _unsubscribe();
+                    _unsubscribe = null;
+                }
+            }
+
+            // ── Main tick (1 Hz via subscribeGameSecond; 0 Hz when all reminders are off) ──
             function _tick() {
                 if (!_running) return;
                 const root = Panel.findHud($.GetContextPanel());
@@ -294,15 +305,11 @@
                 const reminderTypesEnabled = IsAnyAnnouncerReminderTypeEnabled(cfg);
                 const dl4dReminderEnabled = IsDl4dReminderRuntimeActive(cfg);
 
-                // A hidden reusable label does not require more cleanup work.
                 const hasReminderCleanup = !!history.dl4dCaptionVisible;
                 if (!reminderTypesEnabled && !dl4dReminderEnabled && !hasReminderCleanup) {
-                    // Stay below the two-second announcer alert window so a
-                    // newly enabled reminder cannot miss its first boundary.
-                    if (_loop) _loop.reschedule(1.0);
+                    syncSubscription();
                     return;
                 }
-                if (_loop) _loop.reschedule(0.5);
 
                 // Hideout check — internalized from old dispatch parameter
                 let hideoutConnected = false;
@@ -399,12 +406,13 @@
                     _running = true; resetHistory();
                     _config = ctx.config.view();
                     _root = Panel.findHud($.GetContextPanel());
-                    const S = QOL.core.Scheduler;
-                    _loop = S && S.createPollLoop ? S.createPollLoop(_tick, 0.5, "ql_legacy_audio_passive") : null;
+                    ctx.events.on("engine:game_state_changed", _tick);
+                    syncSubscription();
                 },
                 onDisable() {
                     _running = false;
-                    if (_loop) { _loop.stop(); _loop = null; }
+                    ctx.events.off("engine:game_state_changed", _tick);
+                    if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
                     const S = QOL.core.Scheduler; if (S) S.cancelAllForFeature("ql_legacy_audio_passive");
                     HideDl4dCaption();
                     history.dl4dCaptionToken = (history.dl4dCaptionToken || 0) + 1;
@@ -418,6 +426,7 @@
                 },
                 onSettingsChanged() {
                     _config = ctx.config.view();
+                    syncSubscription();
                     _tick();
                 }
             };

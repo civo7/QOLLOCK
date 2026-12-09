@@ -10,13 +10,7 @@
     const rangeClass = "QOLScaledMinimapRanges";
     const transparentBackground = { backgroundColor: "rgba(0, 0, 0, 0)" };
     const hiddenBackground = { opacity: "0" };
-    function hasClass(panel, className) {
-        for (let depth = 0; depth < 32 && P.isAlive(panel); depth++) {
-            if (panel.BHasClass(className)) return true;
-            panel = panel.GetParent?.();
-        }
-        return false;
-    }
+    const hasClass = (panel, className) => U.HasClassInHierarchy(panel, className);
     Q.core.FeatureRegistry.register({
         id,
         enabledByDefault: true,
@@ -139,15 +133,30 @@
                 return found.host;
             }
 
+            let bgOwner = null;
             function discoverDecoration(minimalist) {
-                const backgrounds = minimalist || model.iconColor ? P.findChild(renderer, "MinimapBackgroundTest") : null;
+                if (!minimalist && !model.iconColor) {
+                    if (canvas) { releasePanel(canvas); canvas = null; }
+                    if (mapRender) { releasePanel(mapRender); mapRender = null; }
+                    if (backgroundImages.length) {
+                        for (const p of backgroundImages) releasePanel(p);
+                        backgroundImages = [];
+                    }
+                    bgOwner = null;
+                    return;
+                }
+                if (bgOwner === renderer && P.isAlive(renderer) &&
+                    (!minimalist || P.isAlive(mapRender)) && (!model.iconColor || P.isAlive(canvas))) {
+                    return;
+                }
+                bgOwner = renderer;
+                const backgrounds = P.findChild(renderer, "MinimapBackgroundTest");
                 const nextRender = minimalist ? P.findChild(backgrounds, "map_render") : null;
                 const nextCanvas = model.iconColor ? P.findChild(backgrounds, "canvas") : null;
                 if (canvas !== nextCanvas) releasePanel(canvas);
                 if (mapRender !== nextRender) releasePanel(mapRender);
                 canvas = nextCanvas;
                 mapRender = nextRender;
-                if (!minimalist && !backgroundImages.length) return;
                 const nextImages = minimalist && P.isAlive(backgrounds) ? backgrounds.Children().filter(panel =>
                     P.isAlive(panel) && (panel.BHasClass("backgroundImage1") || panel.BHasClass("backgroundImage2") || panel.BHasClass("backgroundImage3"))) : [];
                 for (const panel of backgroundImages) if (!nextImages.includes(panel)) releasePanel(panel);
@@ -222,18 +231,30 @@
                 nativeStyles.apply(canvas, model.canvasStyles);
             }
 
+            function syncLoop(needsPoll) {
+                if (needsPoll) {
+                    if (!loop && active) loop = Q.core.Scheduler.createPollLoop(update, 0.5, id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            }
+
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) { releasePresentation(); rootOwner = root; }
-                if (!tree.sweep()) crateReady = false;
-                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { releasePresentation(); return; }
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) {
+                    releasePresentation(); syncLoop(false); return;
+                }
                 const host = discover(root);
-                if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); return; }
+                if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); syncLoop(true); return; }
                 const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
                 discoverDecoration(model.minimalist);
                 render(model, view);
+                // Only poll when minimalist map tracks underground/tunnel class flips dynamically.
+                syncLoop(Boolean(model.minimalist && backgroundImages.length > 0 && hasClass(renderer, "dl_midtown")));
             }
 
             function queueViewRefresh() {
@@ -248,7 +269,8 @@
                 active = false;
                 ctx.events?.off("engine:scoreboard_toggle", queueViewRefresh);
                 ctx.events?.off("engine:detail_view_changed", detailViewRefresh);
-                if (loop) { loop.stop(); loop = null; }
+                ctx.events?.off("engine:game_state_changed", update);
+                syncLoop(false);
                 Q.core.Scheduler.cancelAllForFeature(id);
                 viewRefresh = null;
                 releasePresentation(); tree.dispose(); model = rootOwner = null;
@@ -259,7 +281,7 @@
                 nativeStyles.clear();
                 for (const panel of owned.keys()) releasePanel(panel);
                 releaseOverlays();
-                anchor = renderer = canvas = mapRender = null;
+                anchor = renderer = canvas = mapRender = bgOwner = null;
                 backgroundImages = [];
             }
 
@@ -268,21 +290,22 @@
                 const previousScale = model?.crateMarkerScale;
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
+                bgOwner = null;
                 geometry.resetDiscovery();
                 update();
             }
 
-            return {
+            return Q.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true;
                     ctx.events?.on("engine:scoreboard_toggle", queueViewRefresh);
                     ctx.events?.on("engine:detail_view_changed", detailViewRefresh);
+                    ctx.events?.on("engine:game_state_changed", update);
                     refresh();
-                    loop = Q.core.Scheduler.createPollLoop(update, 0.5, id);
                 },
                 onDisable: release,
                 onSettingsChanged: refresh
-            };
+            }, update);
         },
         test() {
             const minimap = P.findTraverse($.GetContextPanel(), "hud_minimap");

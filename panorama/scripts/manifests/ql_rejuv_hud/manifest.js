@@ -34,8 +34,9 @@
             const time = QOL.core.time;
             const State = QOL.state;
             const outputs = new Map();
-            let active = false, settings = null, root = null, loop = null, unsubscribe = null;
-            let chargeOwner = null, mapOwner = null, midBoss = null, nextMidBossSearch = 0;
+            let active = false, settings = null, root = null, unsubscribe = null;
+            let topCache = null, chargeOwner = null, friendlyCache = null, enemyCache = null, timerCache = null;
+            let mapOwner = null, midBoss = null, nextMidBossSearch = 0;
             let tracker = resetTracker();
             let presentation = null;
 
@@ -64,26 +65,29 @@
             const isMidBossMarker = panel => P.hasClassToken(panel, "mid_boss") && panel.BHasClass("map_button");
 
             function readSources(now) {
-                const core = P.findChildByClass(P.findHud(root), "HudCore");
-                const top = P.findChild(core, "TopBar");
-                const charges = P.findChild(top, "RejuvenatorCharges");
-                if (charges !== chargeOwner) { chargeOwner = charges; tracker.nativeBuff = false; }
-                const friendly = P.findChild(charges, "RejuvenatorFriendly");
-                const enemy = P.findChild(charges, "RejuvenatorEnemy");
-                const timer = P.findChild(charges, "RejuvenatorTimer");
-                const chargeCount = P.isAlive(friendly) || P.isAlive(enemy)
-                    ? Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendly), QOL.getHighestRejuvChargeTokenOnPanel(enemy)) : null;
-                const nativeBuff = P.isAlive(timer) ? timer.BHasClass("has_rejuv") : null;
-                const gameplay = P.findChild(core, "gameplay_hud");
-                const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
-                const native = P.findChild(P.findChild(host, "minimap_container"), "HudMinimapContainer");
-                const scope = P.findChild(native, "hud_minimap");
+                const hud = P.findHud(root);
+                if (!P.isAlive(topCache)) {
+                    const core = P.findChildByClass(hud, "HudCore");
+                    topCache = P.findChild(core, "TopBar");
+                    outputs.clear();
+                    chargeOwner = friendlyCache = enemyCache = timerCache = null;
+                }
+                const top = topCache;
+                if (!P.isAlive(chargeOwner)) {
+                    chargeOwner = P.findChild(top, "RejuvenatorCharges");
+                    friendlyCache = P.findChild(chargeOwner, "RejuvenatorFriendly");
+                    enemyCache = P.findChild(chargeOwner, "RejuvenatorEnemy");
+                    timerCache = P.findChild(chargeOwner, "RejuvenatorTimer");
+                    tracker.nativeBuff = false;
+                }
+                const chargeCount = P.isAlive(friendlyCache) || P.isAlive(enemyCache)
+                    ? Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendlyCache), QOL.getHighestRejuvChargeTokenOnPanel(enemyCache)) : null;
+                const nativeBuff = P.isAlive(timerCache) ? timerCache.BHasClass("has_rejuv") : null;
+                const scope = QOL.core.hud.getMinimapPanels(hud).minimap;
                 if (scope !== mapOwner) { mapOwner = scope; midBoss = null; nextMidBossSearch = 0; }
                 if (midBoss && (!isMidBossMarker(midBoss) || midBoss.GetParent() !== scope)) { midBoss = null; nextMidBossSearch = 0; }
-                if (P.isAlive(scope) && now >= nextMidBossSearch) {
-                    nextMidBossSearch = now + 10000;
-                    // The map snippet creates this marker as a direct renderer child.
-                    midBoss = null;
+                if (P.isAlive(scope) && !P.isAlive(midBoss) && now >= nextMidBossSearch) {
+                    nextMidBossSearch = now + 5000;
                     const count = scope.GetChildCount();
                     for (let index = 0; index < count; index++) {
                         const marker = scope.GetChild(index);
@@ -180,15 +184,17 @@
             function release() {
                 for (const [key, panel] of outputs) releaseOutput(key, panel);
                 outputs.clear();
-                chargeOwner = null; mapOwner = null; midBoss = null; nextMidBossSearch = 0;
+                topCache = chargeOwner = friendlyCache = enemyCache = timerCache = null;
+                mapOwner = midBoss = null; nextMidBossSearch = 0;
                 presentation = null;
             }
 
             function resolveOutput(key, top) {
+                const cached = outputs.get(key);
+                if (P.isAlive(cached)) return cached;
                 let panel = top;
                 for (const id of OUTPUTS[key]) panel = P.findChild(panel, id);
-                const previous = outputs.get(key);
-                if (previous !== panel) { releaseOutput(key, previous); outputs.set(key, panel); }
+                if (cached !== panel) { releaseOutput(key, cached); outputs.set(key, panel); }
                 return panel;
             }
 
@@ -255,14 +261,15 @@
             return {
                 onEnable() {
                     active = true; settings = readSettings();
-                    unsubscribe = time.subscribeGameSecond(update, 0);
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.3, FEATURE_ID);
+                    ctx.events.on("engine:game_state_changed", update);
+                    unsubscribe = time.subscribeGameSecond(update, 1);
+                    update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
+                    ctx.events.off("engine:game_state_changed", update);
                     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-                    if (loop) { loop.stop(); loop = null; }
                     release(); tracker = resetTracker(); publish();
                     settings = null; root = null;
                 }

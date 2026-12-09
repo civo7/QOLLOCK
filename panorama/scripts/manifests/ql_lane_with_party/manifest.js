@@ -44,14 +44,22 @@
                 nextApplyMs = 0;
                 selectorResolver.reset();
             };
+            const syncLoop = wanted => {
+                if (wanted) {
+                    if (!loop) loop = Q.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
+                } else if (loop) {
+                    loop.stop();
+                    loop = null;
+                }
+            };
             const update = () => {
-                if (!model?.enabled) { release(); return; }
+                if (!model?.enabled) { release(); syncLoop(false); return; }
                 const root = $.GetContextPanel();
-                // hud.xml owns PopupManager directly; the party selector belongs
-                // to popup_join_or_create_party.xml, never to gameplay content.
+                // Party lane preference popup only exists in hideout/lobby — 0 Hz during matches.
+                if (!Q.core.hud.isInHideout(root)) { release(); syncLoop(false); return; }
+                syncLoop(true);
                 const popups = P.findChild(root, "PopupManager");
                 const current = selectorResolver.resolve(popups);
-                // A live replacement must bypass the old selector's long retry deadline.
                 if (selector !== current) {
                     selector = current;
                     nextApplyMs = 0;
@@ -72,7 +80,8 @@
             return {
                 onEnable() {
                     model = readModel();
-                    loop = Q.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
+                    ctx.events.on("engine:game_state_changed", update);
+                    update();
                 },
                 onSettingsChanged() {
                     model = readModel();
@@ -80,8 +89,8 @@
                     update();
                 },
                 onDisable() {
-                    if (loop) loop.stop();
-                    loop = null;
+                    ctx.events.off("engine:game_state_changed", update);
+                    syncLoop(false);
                     release();
                     model = null;
                 }

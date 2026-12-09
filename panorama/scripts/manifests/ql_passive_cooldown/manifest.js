@@ -62,6 +62,9 @@
                 styles.apply(target, {});
             }
 
+            function stopRetry() { if (loop) { loop.stop(); loop = null; } }
+            function ensureRetry() { if (!loop && active) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id); }
+
             function update() {
                 if (!active) return;
                 const currentRoot = QOL.core.hud.findHud();
@@ -73,7 +76,7 @@
                 }
                 if (!panelAPI.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) {
                     sampleTree.clear();
-                    releasePanel(panel); panel = null; return;
+                    releasePanel(panel); panel = null; stopRetry(); return;
                 }
                 const mode = presentationMode();
                 const basic = mode === "basic";
@@ -84,7 +87,8 @@
                     releasePanel(panel);
                     panel = current;
                 }
-                if (!panel) return;
+                if (!panel) { ensureRetry(); return; }
+                stopRetry();
                 const preview = basic && QOL.presentation.preview.selected(root, "cooldowns");
                 const desired = basic ? { ...model.styles } : {};
                 if (preview) desired.visibility = "visible";
@@ -127,15 +131,16 @@
                     active = true;
                     ctx.events?.on("feature:presentation_changed", presentationChanged);
                     ctx.events?.on("presentation:preview_changed", update);
+                    ctx.events?.on("engine:game_state_changed", update);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
                     ctx.events?.off("feature:presentation_changed", presentationChanged);
                     ctx.events?.off("presentation:preview_changed", update);
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events?.off("engine:game_state_changed", update);
+                    stopRetry();
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();
                     sampleTree.dispose();
