@@ -1,6 +1,4 @@
-// OWNS: Estimated reload countdown and its QOL label in the native reticle.
-// DOES NOT OWN: Native radial clip, reload classes, ammo or icon/circle CSS.
-// Source IDs and bounded class ancestry are retained from the native owner.
+// OWNS: Estimated reload countdown and its QOL label in the native reticle (cached).
 (() => {
     "use strict";
     const FEATURE_ID = "ql_reload_cooldown";
@@ -11,9 +9,10 @@
 
     function findReticle(hud) {
         const P = QOL.core.panel;
-        // element_gun.xml plus the native capture verify this complete owner path.
         let panel = P.findChildByClass(hud, "HudCore");
-        for (const id of ["gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"]) panel = P.findChild(panel, id);
+        for (const id of ["gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"]) {
+            panel = P.findChild(panel, id);
+        }
         return panel;
     }
 
@@ -24,7 +23,6 @@
             const attribute = QOL.utils.SafeGetAttribute(panel, "style", "");
             clip = /clip\s*:\s*([^;]+)/i.exec(attribute)?.[1] || "";
         }
-        // Native clips may have a center before the first angle.
         const match = /radial\s*\([^)]*?([+\-]?\d+(?:\.\d+)?)\s*deg/i.exec(clip) ||
             /,\s*([+\-]?\d+(?:\.\d+)?)\s*deg\s*\)/i.exec(clip);
         const angle = match ? Number(match[1]) : NaN;
@@ -32,19 +30,15 @@
     }
 
     function hasReloadClass(panel) {
-        const P = QOL.core.panel;
-        for (let depth = 0; depth < 16 && P.isAlive(panel); depth++) {
-            if (panel.BHasClass("has_active_reload") || panel.BHasClass("attack_delayed") || panel.BHasClass("reloading")) return true;
-            panel = panel.GetParent();
-        }
-        return false;
+        const U = QOL.utils;
+        return U.HasClassInHierarchy(panel, "has_active_reload") ||
+            U.HasClassInHierarchy(panel, "attack_delayed") ||
+            U.HasClassInHierarchy(panel, "reloading");
     }
 
     function createEstimate() {
         let lastAngle = null, lastTime = null, direction = 0, slope = null, displayLock = null;
-        function reset() {
-            lastAngle = null; lastTime = null; direction = 0; slope = null; displayLock = null;
-        }
+        function reset() { lastAngle = lastTime = slope = displayLock = null; direction = 0; }
         function sample(angle, now) {
             if (lastAngle !== null && lastTime !== null) {
                 const seconds = (now - lastTime) / 1000;
@@ -95,7 +89,6 @@
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
-                // ConfigStore owns persisted defaults, normalization and units.
                 return {
                     enabled: Number(cfg.ENABLE_RELOAD_COOLDOWN) === 1,
                     styles: {
@@ -114,23 +107,15 @@
                 if (label.style.visibility !== visibility) label.style.visibility = visibility;
             }
 
-            function retireLabel() {
-                tree.clear();
-                label = null; signature = null;
-            }
-
-            function releaseSources() {
-                retireLabel();
-                estimate.reset();
-                reticle = null; progress = null;
-            }
+            function retireLabel() { tree.clear(); label = null; signature = null; }
+            function releaseSources() { retireLabel(); estimate.reset(); reticle = progress = null; }
 
             function ensureLabel() {
-                const previous = label;
+                if (P.isAlive(label)) return true;
                 label = tree.child(reticle, "Label", LABEL_ID);
-                if (previous !== label) signature = null;
+                signature = null;
                 if (!P.isAlive(label)) return false;
-                if (previous !== label) label.style.visibility = "collapse";
+                label.style.visibility = "collapse";
                 return true;
             }
 
@@ -138,20 +123,18 @@
                 if (!running) return;
                 const hud = P.findHud($.GetContextPanel());
                 if (hud !== rootOwner) { releaseSources(); rootOwner = hud; }
-                tree.sweep();
                 if (!model?.enabled || !P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
                     releaseSources();
                     loop?.reschedule(IDLE_SECONDS);
                     return;
                 }
-                const currentReticle = findReticle(hud);
-                if (reticle !== currentReticle) {
-                    retireLabel(); estimate.reset();
-                    reticle = currentReticle; progress = null;
+                if (!P.isAlive(reticle)) {
+                    const nextReticle = findReticle(hud);
+                    if (reticle !== nextReticle) { retireLabel(); estimate.reset(); reticle = nextReticle; progress = null; }
                 }
-                const currentProgress = P.findChild(reticle, "attack_delayed_progress_bar");
-                if (progress !== currentProgress) {
-                    estimate.reset(); renderText(""); progress = currentProgress;
+                if (P.isAlive(reticle) && !P.isAlive(progress)) {
+                    const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
+                    if (progress !== nextProgress) { estimate.reset(); renderText(""); progress = nextProgress; }
                 }
                 const preview = QOL.presentation.preview.selected(hud, "reload");
                 if (!P.isAlive(reticle) || (!P.isAlive(progress) && !preview)) {
@@ -164,11 +147,7 @@
                 signature = P.syncStyles(label, model.styles, signature).sig;
                 const wasPreview = label.BHasClass("QOLCustomizeSample");
                 P.setClass(label, "QOLCustomizeSample", preview);
-                if (preview) {
-                    renderText("2.5");
-                    loop?.reschedule(IDLE_SECONDS);
-                    return;
-                }
+                if (preview) { renderText("2.5"); loop?.reschedule(IDLE_SECONDS); return; }
                 if (wasPreview) estimate.reset();
                 const angle = readAngle(progress);
                 const active = hasReloadClass(progress) || String(progress.style.visibility || "").toLowerCase() === "visible";
@@ -192,7 +171,7 @@
                 onEnable() {
                     running = true;
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, ACTIVE_SECONDS, ctx.id);
+                    loop = QOL.core.Scheduler.createPollLoop(update, IDLE_SECONDS, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {

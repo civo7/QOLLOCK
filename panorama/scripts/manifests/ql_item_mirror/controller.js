@@ -57,8 +57,7 @@
         function ensureOverlay(hud) {
             const parent = gameplay.resolve(hud);
             if (!alive(parent)) { releasePresentation(); return false; }
-            if (overlayParent !== parent || !alive(overlay) || overlay.GetParent() !== parent ||
-                parent.FindChild("QOLItemMirrorRoot") !== overlay) releasePresentation();
+            if (overlayParent !== parent || !alive(overlay)) releasePresentation();
             if (!overlay) {
                 const abandoned = parent.FindChild("QOLItemMirrorRoot");
                 if (alive(abandoned)) abandoned.DeleteAsync(0);
@@ -69,12 +68,11 @@
                         overflow: "noclip", x: "0px", y: "150px", visibility: "collapse" });
                 } catch (error) { releasePresentation(); throw error; }
             }
-            if (!alive(row) || row.GetParent() !== overlay || overlay.FindChild("QOLItemMirrorRow") !== row) {
+            if (!alive(row)) {
                 renderer.releaseSlot(sampleSlot); sampleSlot = null;
                 renderer.release();
                 for (const slot of slots) renderer.releaseSlot(slot);
                 slots = [];
-                if (alive(row)) row.DeleteAsync(0);
                 row = null; rowLayoutSig = null;
                 const abandoned = overlay.FindChild("QOLItemMirrorRow");
                 if (alive(abandoned)) abandoned.DeleteAsync(0);

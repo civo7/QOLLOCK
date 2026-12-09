@@ -321,6 +321,10 @@
     let _minimapHud = null;
     let _minimapCache = null;
     let _minimapNextRetryMs = 0;
+    const EMPTY_MINIMAP = Object.freeze({
+        host: null, persp: null, location: null, container: null,
+        frame: null, nativeContainer: null, renderer: null, minimap: null
+    });
 
     const getMinimapPanels = (root) => {
         const hud = findHud(root || $.GetContextPanel());
@@ -328,13 +332,13 @@
             _minimapHud = null;
             _minimapCache = null;
             _minimapNextRetryMs = 0;
-            return null;
+            return EMPTY_MINIMAP;
         }
         if (hud === _minimapHud && _minimapCache && isAlive(_minimapCache.host) && isAlive(_minimapCache.renderer)) {
             return _minimapCache;
         }
         const now = Date.now();
-        if (hud === _minimapHud && !_minimapCache && now < _minimapNextRetryMs) return null;
+        if (hud === _minimapHud && !_minimapCache && now < _minimapNextRetryMs) return EMPTY_MINIMAP;
         _minimapHud = hud;
         const core = _panelHelpers.findChildByClass(hud, "HudCore");
         const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
@@ -343,14 +347,14 @@
         if (!isAlive(host)) {
             _minimapCache = null;
             _minimapNextRetryMs = now + 500;
-            return null;
+            return EMPTY_MINIMAP;
         }
         const location = _panelHelpers.findChild(host, "minimap_location");
         const container = _panelHelpers.findChild(host, "minimap_container");
         const frame = _panelHelpers.findChild(container, "minimap_frame");
         const nativeContainer = _panelHelpers.findChild(container, "HudMinimapContainer");
         const renderer = _panelHelpers.findChild(nativeContainer, "hud_minimap");
-        _minimapCache = { host, location, container, frame, nativeContainer, renderer };
+        _minimapCache = { host, persp: host, location, container, frame, nativeContainer, renderer, minimap: renderer };
         _minimapNextRetryMs = isAlive(renderer) ? 0 : now + 500;
         return _minimapCache;
     };

@@ -267,28 +267,18 @@
                 _minimapRotateHeadingVelDegPerSec = 0;
             }
 
-            function discoverGameplay(hud, nowMs) {
-                const recheck = nowMs >= nextOwnerCheck;
-                if (recheck || !_isAlive(hudCore) || hudCore.GetParent() !== hud || !hudCore.BHasClass("HudCore")) {
+            function discoverGameplay(hud) {
+                if (!_isAlive(gameplay)) {
                     hudCore = P.findChildByClass(hud, "HudCore");
-                }
-                if (recheck || !_isAlive(gameplay) || gameplay.GetParent() !== hudCore || gameplay.id !== "gameplay_hud") {
                     gameplay = P.findChild(hudCore, "gameplay_hud");
                 }
-                if (recheck || !_isAlive(mapClamp) || mapClamp.GetParent() !== gameplay || !mapClamp.BHasClass("clamp_width")) {
-                    mapClamp = P.findChildByClass(gameplay, "clamp_width");
-                }
-                // The hot tick validates the cached owners. Recheck ordering
-                // periodically in case the engine inserts a new live sibling.
-                if (recheck) nextOwnerCheck = nowMs + COMPASS_OWNER_CHECK_MS;
                 return gameplay;
             }
 
-            function discover() {
-                const host = P.findChild(mapClamp, "minimap_persp");
-                const container = P.findChild(host, "minimap_container");
-                const nativeContainer = P.findChild(container, "HudMinimapContainer");
-                const renderer = P.findChild(nativeContainer, "hud_minimap");
+            function discover(hud) {
+                const mp = QOL.core.hud.getMinimapPanels(hud);
+                const container = mp.container;
+                const renderer = mp.minimap;
                 if (minimapScope !== renderer) {
                     rotationStyles.retain(renderer ? [renderer] : []);
                     _minimapRotateSmoothedDeg = null;
@@ -296,8 +286,6 @@
                     resetSamples();
                 }
                 if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
-                // Native player/cone snippets belong to hud_minimap (XML and
-                // October 3 capture), not its viewport decorations.
                 minimapScope = renderer;
                 _minimapContainer = container;
             }
@@ -793,28 +781,31 @@
                 _inHideout = false;
 
                 const cfg = model;
-                const hasWork = cfg.compass || cfg.speed || cfg.spin || cfg.flip;
+                const needsContinuous = cfg.compass || cfg.speed || cfg.spin;
+                const hasWork = needsContinuous || cfg.flip;
 
                 if (!hasWork) {
                     _hideCompassOverlay();
                     _releaseMinimapRuntime();
-                    if (_loop) _loop.reschedule(COMPASS_INTERVAL_IDLE_SEC);
+                    if (_loop) { _loop.stop(); _loop = null; }
                     return;
                 }
 
-                if (_loop) _loop.reschedule(cfg.compass || cfg.speed || cfg.spin ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC);
-
                 const nowMs = _nowMs();
-                if (cfg.compass || cfg.speed) {
-                    const checkOrder = nowMs >= nextOverlayCheck;
-                    if (checkOrder) nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
-                    if (!overlays.sweep(checkOrder)) { _overlayReady = false; appliedLayout = null; }
-                }
                 headingSample = playerSample = undefined;
-                const gameplay = discoverGameplay(hud, nowMs);
-                discover();
-                if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
+                const gp = discoverGameplay(hud);
+                discover(hud);
+                if (!inHideout) _updateCompass(hud, gp, cfg, nowMs);
                 _updateMinimapRotate(cfg, nowMs);
+
+                if (!needsContinuous && _isAlive(minimapScope)) {
+                    // Static flip-only mode: applied once, drop to 0 Hz until game state / settings change.
+                    if (_loop) { _loop.stop(); _loop = null; }
+                } else {
+                    const rate = needsContinuous ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC;
+                    if (!_loop) _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);
+                    else _loop.reschedule(rate);
+                }
             }
 
             function refresh() {
@@ -828,14 +819,13 @@
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
-                    active = true; model = readModel(); _tick();
-                    let S = QOL.core && QOL.core.Scheduler;
-                    if (S && S.createPollLoop) {
-                        _loop = S.createPollLoop(_tick, COMPASS_INTERVAL_SEC, FEATURE_ID);
-                    }
+                    active = true; model = readModel();
+                    ctx.events.on("engine:game_state_changed", _tick);
+                    _tick();
                 },
                 onDisable() {
                     active = false;
+                    ctx.events.off("engine:game_state_changed", _tick);
                     if (_loop) { _loop.stop(); _loop = null; }
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();

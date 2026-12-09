@@ -69,6 +69,7 @@
             const ringColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
             const flatColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
             let panel = null;
+            let gunCache = null;
             let model = null;
             let loop = null;
             let fastLoop = null;
@@ -243,13 +244,8 @@
                 for (const [baseline, owner] of clipStyles) owner.retain(retained.get(baseline));
             }
 
-            function hasClassUp(start, className, depth) {
-                let node = start;
-                for (let i = 0; i < depth && panelAPI.isAlive(node); i++) {
-                    if (node.BHasClass(className)) return true;
-                    node = node.GetParent();
-                }
-                return false;
+            function hasClassUp(start, className) {
+                return QOL.utils.HasClassInHierarchy(start, className);
             }
 
             function firstByClass(root, className) {
@@ -354,22 +350,29 @@
                 else if (!wanted && fastLoop) { fastLoop.stop(); fastLoop = null; }
             }
 
+            function stopMountRetry() { if (loop) { loop.stop(); loop = null; } }
+            function ensureMountRetry() { if (!loop && active) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id); }
+
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
                 const candidate = panelAPI.findHud($.GetContextPanel());
                 const root = panelAPI.isAlive(candidate) && (candidate.id === "Hud" || candidate.paneltype === "CitadelHud") ? candidate : null;
-                const core = panelAPI.findChildByClass(root, "HudCore");
-                const gameplay = panelAPI.findChild(core, "gameplay_hud");
-                const alive = panelAPI.findChild(gameplay, "gameplay_hud_alive");
-                const crosshair = panelAPI.findChild(alive, "crosshair");
-                const gun = panelAPI.findChild(panelAPI.findChild(crosshair, "gun"), "gun_data");
-                const current = panelAPI.findChild(gun, "ammo_panel");
+                if (!panelAPI.isAlive(gunCache)) {
+                    const core = panelAPI.findChildByClass(root, "HudCore");
+                    const gameplay = panelAPI.findChild(core, "gameplay_hud");
+                    const alive = panelAPI.findChild(gameplay, "gameplay_hud_alive");
+                    const crosshair = panelAPI.findChild(alive, "crosshair");
+                    gunCache = panelAPI.findChild(panelAPI.findChild(crosshair, "gun"), "gun_data");
+                }
+                const gun = gunCache;
+                const current = panelAPI.isAlive(panel) && panel.GetParent() === gun ? panel : panelAPI.findChild(gun, "ammo_panel");
                 if (current !== panel) {
                     releaseMain();
                     panel = current;
                 }
+                if (!panelAPI.isAlive(gun)) { ensureMountRetry(); return; }
+                stopMountRetry();
                 const clipSources = discoverClips(gun);
-                // Tokamak's two-half heat ring has no digit-driven equivalent: it keeps the native look.
                 const flatActive = model.visualEnabled && model.visualStyle === 1 &&
                     panelAPI.isAlive(gun) && !panelAPI.findChild(gun, "clip_status_mirrored");
                 const ringVisible = model.visualEnabled && !flatActive;
@@ -386,7 +389,7 @@
                 geometry.retain([panel, flatPanel, ...clipSources.keys()]);
                 renderVisual();
                 syncVisualLoop();
-                if (!panel) return;
+                if (!panel) { ensureMountRetry(); return; }
                 panelAPI.setClass(panel, "qol-hidden", false);
                 geometry.apply(panel, QOL.presentation.visibilityStyles("ammo", QOL.presentation.visibilityConfig(ctx), root, model.panelStyles));
             }
@@ -395,6 +398,7 @@
                 if (!active) return;
                 model = readModel();
                 setNativeVisual(model.visualEnabled);
+                gunCache = null;
                 update();
                 syncVisualLoop();
                 QOL.core.hud.refreshRootClasses(panelAPI.findHud($.GetContextPanel()));
@@ -403,13 +407,14 @@
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", update);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    ctx.events.off("engine:game_state_changed", update);
+                    stopMountRetry();
                     if (fastLoop) { fastLoop.stop(); fastLoop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     releaseMain();
@@ -420,7 +425,7 @@
                     visualState = null;
                     heldRingColor = null;
                     ringColorHold = 0;
-                    panel = model = null;
+                    panel = gunCache = model = null;
                     if (nativeVisual !== null) setNativeVisual(false);
                     nativeVisual = null;
                 }

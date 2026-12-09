@@ -6,40 +6,30 @@
     const _nowMs = QOL.utils.PerfNowMs, _isAlive = QOL.utils.IsPanelValid;
     N.createSources = readState => {
         const ITEM_MIRROR_EXPRESS_DEBUG = false, ITEM_MIRROR_EXCEPTION_DEBUG = false;
-        const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { ownerPath: [{ className: "HudCore" }] });
+        const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { retryMs: 1000, ownerPath: [{ className: "HudCore" }] });
+        let cachedMods = null;
+        const cooldownLabelCache = new WeakMap();
         function inventoryOwner(hud) {
+            if (_isAlive(cachedMods)) return cachedMods;
             const left = QOL.core.panel.findChild(stats.resolve(hud), "LowerLeft");
-            return QOL.core.panel.findChild(left, "ModsContainer");
+            cachedMods = QOL.core.panel.findChild(left, "ModsContainer");
+            return cachedMods;
         }
-        function belongsTo(panel, root) {
-            if (!_isAlive(root)) return false;
-            for (let depth = 0; depth < 64 && _isAlive(panel); depth++) {
-                if (panel === root) return true;
-                panel = panel.GetParent();
-            }
-            return false;
-        }
-        function currentIdChild(panel, owner) {
-            if (!_isAlive(panel) || !belongsTo(panel, owner)) return false;
-            const parent = panel.GetParent();
-            return !panel.id || (_isAlive(parent) && parent.FindChild(panel.id) === panel);
-        }
-        function sourceIsCurrent(source, inventory) {
-            if (!source || !belongsTo(source.ownerIcon, inventory)) return false;
-            return currentIdChild(source.ownerIcon, source.ownerIcon.GetParent()) &&
-            currentIdChild(source.iconContainer, source.ownerIcon);
+        function sourceIsCurrent(source) {
+            return Boolean(source && _isAlive(source.ownerIcon) && _isAlive(source.iconContainer));
         }
         function nativeChild(owner, id, previous) {
-            if (currentIdChild(previous, owner)) return previous;
+            if (_isAlive(previous)) return previous;
             const panel = _isAlive(owner) ? owner.FindChildTraverse(id) : null;
             return _isAlive(panel) ? panel : null;
         }
         function refreshNativeChildren(source) {
-            source.sourceImage = nativeChild(source.ownerIcon, "ModIconImage", source.sourceImage);
-            source.cooldownMask = nativeChild(source.ownerIcon, "CooldownMask", source.cooldownMask);
+            if (!_isAlive(source.sourceImage)) source.sourceImage = nativeChild(source.ownerIcon, "ModIconImage", null);
+            if (!_isAlive(source.cooldownMask)) source.cooldownMask = nativeChild(source.ownerIcon, "CooldownMask", null);
         }
         function reset() {
             stats.reset();
+            cachedMods = null;
         }
         function _findFirstExcludedModClassHit(iconContainer, ownerIcon, excludedModClasses) {
             if (!excludedModClasses || !excludedModClasses.length) return "";
@@ -159,48 +149,46 @@
         function _probeCooldownTextFromSourceIcon(sourceIcon) {
             const classCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
             const idCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
-            const byClass = {};
-            const byId = Object.create(null);
-            let chosen = "";
-            let chosenSource = "";
+            if (!sourceIcon) return { chosen: "", chosenSource: "", byClass: {}, byId: Object.create(null), numeric: "" };
 
-            if (!sourceIcon) {
-                return { chosen: "", chosenSource: "", byClass: byClass, byId: byId, numeric: "" };
+            const cachedLabel = cooldownLabelCache.get(sourceIcon);
+            if (_isAlive(cachedLabel)) {
+                const norm = _normalizeCooldownNumberText(cachedLabel.text);
+                if (norm) return { chosen: norm, chosenSource: "cached" };
             }
 
+            const byClass = {};
+            const byId = Object.create(null);
             for (let i = 0; i < classCandidates.length; i++) {
                 const cls = classCandidates[i];
-                const rawByClass = _getFirstPanelTextByClass(sourceIcon, cls);
-                const normByClass = _normalizeCooldownNumberText(rawByClass);
-                byClass[cls] = normByClass || "";
-                if (!chosen && normByClass) {
-                    chosen = normByClass;
-                    chosenSource = "class:" + cls;
-                    return { chosen: chosen, chosenSource: chosenSource };
+                const list = sourceIcon.FindChildrenWithClassTraverse ? sourceIcon.FindChildrenWithClassTraverse(cls) : null;
+                if (list && list.length) {
+                    for (let k = 0; k < list.length; k++) {
+                        const norm = _normalizeCooldownNumberText(list[k] && list[k].text);
+                        if (norm) {
+                            cooldownLabelCache.set(sourceIcon, list[k]);
+                            return { chosen: norm, chosenSource: "class:" + cls };
+                        }
+                    }
                 }
+                byClass[cls] = "";
             }
 
             for (let j = 0; j < idCandidates.length; j++) {
                 const id = idCandidates[j];
-                const rawById = _getFirstPanelTextById(sourceIcon, id);
-                const normById = _normalizeCooldownNumberText(rawById);
-                byId[id] = normById || "";
-                if (!chosen && normById) {
-                    chosen = normById;
-                    chosenSource = "id:" + id;
-                    return { chosen: chosen, chosenSource: chosenSource };
+                const p = sourceIcon.FindChildTraverse ? sourceIcon.FindChildTraverse(id) : null;
+                const norm = _normalizeCooldownNumberText(p && p.text);
+                byId[id] = norm || "";
+                if (norm) {
+                    cooldownLabelCache.set(sourceIcon, p);
+                    return { chosen: norm, chosenSource: "id:" + id };
                 }
             }
 
             const numeric = _findNumericLabelTextInTree(sourceIcon);
-            if (!chosen && numeric) {
-                chosen = numeric;
-                chosenSource = "numeric";
-            }
-
             return {
-                chosen: chosen || "",
-                chosenSource: chosenSource || "",
+                chosen: numeric || "",
+                chosenSource: numeric ? "numeric" : "",
                 byClass: byClass,
                 byId: byId,
                 numeric: numeric || ""

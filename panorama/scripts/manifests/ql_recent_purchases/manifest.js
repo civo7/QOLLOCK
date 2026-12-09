@@ -181,16 +181,19 @@
                 return P.isAlive(panel) && panel.GetParent() === owner && panel.id === id;
             }
             function resolveSources(root) {
+                if (!forceSearch && P.isAlive(heroShop) && P.isAlive(shop) && P.isAlive(container) &&
+                    (!model.mode || P.isAlive(topBar))) {
+                    return;
+                }
                 const core = P.findChildByClass(P.findHud(root), "HudCore");
                 const now = Q.utils.PerfNowMs();
-                const recheck = forceSearch || now >= nextOwnerCheck;
-                if (recheck || !isAttached(heroShop, core, "CitadelHudHeroShop")) heroShop = P.findChild(core, "CitadelHudHeroShop");
+                if (!forceSearch && now < nextOwnerCheck) return;
+                nextOwnerCheck = now + ownerCheckMs;
+                forceSearch = false;
+                if (!P.isAlive(heroShop)) heroShop = P.findChild(core, "CitadelHudHeroShop");
                 const nextShop = shopSource.resolve(heroShop);
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
-                let nextTop = model.mode ? topBar : null;
-                if (model.mode && (recheck || !isAttached(topBar, core, "TopBar"))) nextTop = P.findChild(core, "TopBar");
-                if (recheck) nextOwnerCheck = now + ownerCheckMs;
-                forceSearch = false;
+                const nextTop = model.mode ? (P.isAlive(topBar) ? topBar : P.findChild(core, "TopBar")) : null;
                 if (nextShop !== shop || nextContainer !== container) {
                     releaseShop(); resetNotifications();
                     shop = nextShop; container = nextContainer;
@@ -201,16 +204,22 @@
                 }
             }
             function readPurchases() {
-                if (!P.isAlive(container)) return [];
-                // RecentPurchase snippets are direct container children. Inspect
-                // every row's live content, including recycled rows and late labels,
-                // without traversing the native hero-image subtree for row discovery.
-                return container.Children().filter(row => P.isAlive(row) && row.BHasClass("recentPurchase")).map(row => {
+                if (!P.isAlive(container) || container.GetChildCount() === 0) return [];
+                const out = [];
+                const count = container.GetChildCount();
+                for (let i = 0; i < count; i++) {
+                    const row = container.GetChild(i);
+                    if (!P.isAlive(row) || !row.BHasClass("recentPurchase")) continue;
                     const parts = purchaseParts(row, model.shop, model.mode);
-                    return { row, name: P.readText(parts.recentModPurchaseName).trim(),
+                    out.push({
+                        row,
+                        name: P.readText(parts.recentModPurchaseName).trim(),
                         time: model.mode ? P.readText(parts.recentTimePurchased).trim() : "",
-                        hero: model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "", icon: parts.mod_icon };
-                });
+                        hero: model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "",
+                        icon: parts.mod_icon
+                    });
+                }
+                return out;
             }
             function createControls() {
                 if (filterControlsReady || !P.isAlive(shop)) return;
@@ -482,6 +491,7 @@
                 });
             }
             function syncCards() {
+                if (cardsReady && cards.length > 0 && cards.every(item => P.isAlive(item.card) && P.isAlive(item.badge))) return;
                 const next = readCards();
                 if (!sameCards(next)) { resetNotifications(); cards = next; }
                 if (cardsReady || mapping || !cards.length) return;
