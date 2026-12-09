@@ -13,11 +13,8 @@
         let host = null, location = null;
         let panels = [];
         const owned = P.createNativeStyleOwner();
-        let diagnosticPlans = [];
-        let diagnosticTargets = null;
         const roles = { minimap_persp: "host", minimap_container: "viewport", minimap_frame: "frame", HudMinimapContainer: "nativeContainer", hud_minimap: "renderer" };
-        const role = panel => roles[panel.id];
-        let plannedView = null, plannedFixedIcons = false, plannedHidden = false, plannedControls = null;
+        let plannedView = null, plannedFixedIcons = false, plannedHidden = false;
         let plans = {};
 
         function resolve(root) {
@@ -37,7 +34,7 @@
             return { host, viewport: container, renderer };
         }
 
-        function plan(view, fixedIcons, hidden, diagnosticControls) {
+        function plan(view, fixedIcons, hidden) {
             const { size, zoomed, x, y, opacity, drawOverUi } = view;
             const sizeText = Math.round(size) + "px";
             const result = {};
@@ -56,14 +53,10 @@
                         align: zoomed ? "center center" : "right bottom",
                         margin: `${marginTop}px ${marginRight}px ${marginBottom}px ${marginLeft}px`,
                         marginTop: marginTop + "px", marginRight: marginRight + "px",
-                        marginBottom: marginBottom + "px", marginLeft: marginLeft + "px", opacity: "1"
+                        marginBottom: marginBottom + "px", marginLeft: marginLeft + "px", opacity: "1",
+                        minWidth: sizeText,
+                        minHeight: Math.round(size + hostBottomPadding) + "px"
                     };
-                    // Keep the viewport inside the host's layout bounds for
-                    // native pointer handling without scaling the host itself.
-                    if (!diagnosticControls?.releaseViewport) {
-                        styles.minWidth = sizeText;
-                        styles.minHeight = Math.round(size + hostBottomPadding) + "px";
-                    }
                     if (drawOverUi) styles.zIndex = "2147483647";
                 } else if (panelRole !== "renderer" && fixedIcons) {
                     styles = { width: sizeText, height: sizeText };
@@ -73,61 +66,41 @@
                         uiScale: fixedIcons ? "100%" : Number((size / 400 * 100).toFixed(2)) + "%",
                         horizontalAlign: zoomed ? "center" : "right", verticalAlign: zoomed ? "center" : "bottom",
                         align: zoomed ? "center center" : "right bottom",
-                        margin: "0px", marginTop: "0px", marginRight: "0px", marginBottom: "0px", marginLeft: "0px"
+                        margin: "0px", marginTop: "0px", marginRight: "0px", marginBottom: "0px", marginLeft: "0px",
+                        opacity: hidden ? "0.00" : String(opacity)
                     });
-                    // Fade the square viewport independently of the host's
-                    // native labels and hints.
-                    if (!diagnosticControls?.releasePlacement) styles.opacity = hidden ? "0.00" : String(opacity);
                 }
-                if (isHost && diagnosticControls?.releasePlacement) {
-                    for (const key of ["align", "horizontalAlign", "verticalAlign", "margin", "marginTop", "marginRight", "marginBottom", "marginLeft", "opacity", "transformOrigin", "zIndex"]) delete styles[key];
-                }
-                const released = diagnosticControls?.releaseGeometryRoles?.includes(panelRole) || (!isHost && diagnosticControls?.releaseViewport);
-                result[panelId] = { styles: released ? {} : styles,
-                    classes: !released && panelRole === "renderer" ? { [fixedClass]: fixedIcons } : {} };
+                result[panelId] = { styles, classes: panelRole === "renderer" ? { [fixedClass]: fixedIcons } : {} };
             }
             return result;
         }
 
-        function apply(view, fixedIcons, hidden, diagnosticControls) {
-            if (view !== plannedView || fixedIcons !== plannedFixedIcons || hidden !== plannedHidden || diagnosticControls !== plannedControls) {
+        function apply(view, fixedIcons, hidden) {
+            if (view !== plannedView || fixedIcons !== plannedFixedIcons || hidden !== plannedHidden) {
                 plannedView = view;
                 plannedFixedIcons = fixedIcons;
                 plannedHidden = hidden;
-                plannedControls = diagnosticControls;
-                plans = plan(view, fixedIcons, hidden, diagnosticControls);
+                plans = plan(view, fixedIcons, hidden);
             }
-            diagnosticTargets = diagnosticControls ? panels : null;
-            if (diagnosticControls || diagnosticPlans.length) diagnosticPlans = [];
             let complete = true;
             for (const panel of panels) {
                 const { styles: wantedStyles, classes } = plans[panel.id];
-                const applied = owned.apply(panel, wantedStyles, classes);
-                complete = applied && complete;
-                if (diagnosticControls) diagnosticPlans.push({ role: role(panel), desired: { ...wantedStyles }, classes, applied });
+                complete = owned.apply(panel, wantedStyles, classes) && complete;
             }
             if (location) {
-                // The district label is a sibling of the viewport. Leave its
-                // native district visibility gate and custom placement alone.
-                complete = owned.apply(location, hidden && !diagnosticControls?.releasePlacement ? { opacity: "0.00" } : {}) && complete;
+                complete = owned.apply(location, hidden ? { opacity: "0.00" } : {}) && complete;
             }
             return complete;
         }
 
-        function release(retainDiagnosticTargets = false) {
-            diagnosticTargets = retainDiagnosticTargets ? panels : null;
+        function release() {
             const complete = owned.clear();
             panels = [];
             host = location = null;
             resolver.reset();
-            diagnosticPlans = [];
             return complete;
         }
-        const inspect = () => ({ targets: Object.fromEntries((diagnosticTargets || panels).map(panel => [role(panel), {
-            ...Q.core.minimapProbe.panelState(panel), code: Object.fromEntries(["width", "height", "minWidth", "minHeight", "uiScale", "overflow", "preTransformScale2d", "transformOrigin", "align", "horizontalAlign", "verticalAlign", "margin", "opacity", "zIndex", "visibility"].map(key => [key, P.isAlive(panel) ? panel.style[key] || "" : ""]))
-        }])),
-            plans: diagnosticPlans.map(plan => ({ ...plan, desired: { ...plan.desired }, classes: { ...plan.classes } })) });
-        return { resolve, apply, release, inspect, verify: owned.verify, isReleased: owned.isReleased, resetDiscovery: () => resolver.reset() };
+        return { resolve, apply, release, isReleased: owned.isReleased, resetDiscovery: () => resolver.reset() };
     }
     Q.features.minimapGeometry = { create };
 })();

@@ -25,9 +25,6 @@
 		<include src="s2r://panorama/scripts/core/ql_event_bus.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_scheduler.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_panel_helpers.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_minimap_probe.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_minimap_plan.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_minimap_investigation.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_hud_state.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_chat_messages.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_hud.vjs_c" />
@@ -35,9 +32,6 @@
 		<include src="s2r://panorama/scripts/core/ql_config_store.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_config_adapter.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_feature_registry.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_manifest_tests.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_fps_investigation.vjs_c" />
-		<include src="s2r://panorama/scripts/core/ql_config_investigation.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_hero_probe.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_persistence.vjs_c" />
 		<!-- ==== QOLLOCK CEF storage transport and settings coordination ==== -->
@@ -92,7 +86,6 @@
 		<include src="s2r://panorama/scripts/manifests/ql_zipboost/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_combat_indicator/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_heroshop/manifest.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_keyboard/diagnostics.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_keyboard/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_damage_numbers/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_topbar/manifest.vjs_c" />

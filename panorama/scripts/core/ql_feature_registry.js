@@ -354,11 +354,6 @@
 
     const shutdown = () => {
         shuttingDown = true;
-        try {
-            if (Q.core?.ManifestTests?.cancel) {
-                Q.core.ManifestTests.cancel();
-            }
-        } catch (_) { /* best-effort */ }
 
         const ids = Object.keys(instances);
         for (let i = 0; i < ids.length; i++) {

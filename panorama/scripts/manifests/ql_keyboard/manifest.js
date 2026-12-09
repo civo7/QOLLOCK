@@ -85,11 +85,7 @@
             const P = QOL.core.panel, U = QOL.utils;
             const styles = P.createNativeStyleOwner({ resetValues: { washColor: "#ffffff", opacity: "1.00" } });
             const tree = P.createOwnedTree();
-            let generation = null, model = null, retry = null, enabled = false, root = null, lastParent = null;
-            const diagnostics = QOL.features.keyboardDiagnostics.create({
-                readState: () => ({ enabled, root, generation, lastParent, full: model?.full || false }),
-                update, styles, tree
-            });
+            let generation = null, model = null, retry = null, enabled = false, root = null;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -115,23 +111,17 @@
 
             function ensure(parent) {
                 const stable = tree.sweep();
-                if (stable && generation && generation.parent === parent && generation.layoutKey === model.layoutKey &&
-                    generation.composition === diagnostics.controls.composition) return true;
+                if (stable && generation && generation.parent === parent && generation.layoutKey === model.layoutKey) return true;
                 retire();
                 if (!P.isAlive(parent)) return false;
-                // Retire foreign previous generations too. Merely waiting for
-                // a living old root would prevent this owner from ever mounting.
                 if (P.isAlive(P.findChild(parent, "QOLKeyboardOverlayRoot"))) {
                     tree.child(parent, "Panel", "QOLKeyboardOverlayRoot");
                     return false;
                 }
-                lastParent = parent;
                 generation = { serial: ++nextGeneration, parent, overlay: null, box: null, geometry: null,
-                    layoutKey: model.layoutKey, composition: diagnostics.controls.composition };
+                    layoutKey: model.layoutKey };
                 let childIndex = 0;
                 const createOwned = (type, owner, id, properties) => {
-                    // Private layout panels and bindings are tracked by handle; named
-                    // roots also reject a previous generation awaiting deletion.
                     const panel = id ? tree.child(owner, type, id, properties) :
                         tree.create(type, owner, "QOLKeyboardOverlayChild" + childIndex++, {
                             hittest: "false", hittestchildren: "false", ...properties
@@ -146,9 +136,8 @@
                     P.setVisible(generation.overlay, false);
                     generation.box = createOwned("Panel", generation.overlay, "AllBindingsBox", {
                         hittest: "false", hittestchildren: "false",
-                        ...(generation.composition === "cache" ? {
-                            "require-composition-layer": "true", "always-cache-composition-layer": "true"
-                        } : {}) });
+                        "require-composition-layer": "true",
+                        "always-cache-composition-layer": "true" });
                     generation.geometry = buildKeyboardLayout(createOwned, generation.box, model.layout, model.full);
                     return true;
                 } catch (error) {
@@ -176,7 +165,7 @@
                 let ready = styles.retain(desired.keys());
                 for (const [panel, next] of desired) ready = styles.apply(panel, next,
                     panel === generation.box ? model.themeClasses : undefined) && ready;
-                const visible = ready && !diagnostics.controls.hideRoot;
+                const visible = ready;
                 if (generation.overlay.visible !== visible) P.setVisible(generation.overlay, visible);
                 return ready && generation.overlay.visible === visible;
             }
@@ -192,14 +181,12 @@
             }
 
             function update() {
-                diagnostics.recordUpdate();
                 if (!enabled) return;
                 const current = P.findHud($.GetContextPanel());
-                if (root !== current) { diagnostics.reset(); retire(); root = current; }
+                if (root !== current) { retire(); root = current; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { retire(); return; }
                 // Native hud.xml owns this static path and invokes our load hook.
                 const parent = P.findChild(P.findChildByClass(root, "HudCore"), "gameplay_hud");
-                diagnostics.reconcileParent(parent);
                 if (ensure(parent)) {
                     P.setClass(generation.box, "QOLCustomizeKeyboardSample", QOL.presentation.preview.selected(root, "keyboard"));
                     if (!render()) retryPending();
@@ -218,11 +205,9 @@
                 ctx.events.off("presentation:preview_changed", update);
                 if (retry) retry.stop();
                 retry = null;
-                diagnostics.reset();
                 retire(); tree.dispose(); model = root = null;
             }
             return QOL.presentation.bindVisibility(ctx, {
-                diagnostics: diagnostics.api,
                 onEnable() {
                     enabled = true;
                     ownerLoaded = update;

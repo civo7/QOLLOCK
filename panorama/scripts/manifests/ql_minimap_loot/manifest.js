@@ -36,31 +36,10 @@
             const tree = P.createOwnedTree();
             const groupPanels = new Map();
             const built = new Set();
-            const expectedCounts = new Map();
             let signatures = new WeakMap();
             let model = null, owner = null, rootOwner = null, layer = null, loop = null, active = false;
-            let createdComposition = "cache";
-            const probe = Q.core.minimapProbe;
-            const diagnostic = probe.createOwner({
-                isActive: () => active,
-                allowed: { hideRoot: value => typeof value === "boolean", skipSweep: value => typeof value === "boolean",
-                    hideGroups: value => Array.isArray(value) && value.every(key => groups.some(spec => spec[0] === key)),
-                    composition: value => ["cache", "layer", "none"].includes(value) },
-                apply: (next, previous) => {
-                    if ((next.composition || "cache") !== (previous.composition || "cache")) clear();
-                    update();
-                },
-                snapshot: () => {
-                    const observed = Object.fromEntries(groups.map(([key]) => {
-                        const panel = P.findChild(layer, "QOLMapLoot_" + key);
-                        return [key, { ...probe.panelState(panel), expected: expectedCounts.get(key) || 0 }];
-                    }));
-                    return { owner: id, native: probe.panelState(owner), root: probe.panelState(layer), composition: createdComposition,
-                        groups: observed, counts: { total: Object.values(observed).reduce((sum, value) => sum + (value.children || 0), 0) } };
-                }
-            });
 
-            function clear() { tree.clear(); groupPanels.clear(); built.clear(); expectedCounts.clear(); signatures = new WeakMap(); layer = owner = null; }
+            function clear() { tree.clear(); groupPanels.clear(); built.clear(); signatures = new WeakMap(); layer = owner = null; }
             function shown(panel, visible) { if (P.isAlive(panel) && panel.visible !== visible) panel.visible = visible; }
             function style(panel, values) {
                 const result = P.syncStyles(panel, values, signatures.get(panel));
@@ -88,8 +67,6 @@
 
             function build(key, group) {
                 const list = plans(key);
-                expectedCounts.set(key, list.length);
-                if (diagnostic.controls) diagnostic.stages.builds++;
                 const type = key === "names" ? "Label" : "Panel";
                 const children = tree.children(group, type, list.map((_, index) => ({
                     id: "QOLMapLoot_" + key + "_" + index, properties: { hittest: "false" }
@@ -109,35 +86,25 @@
 
             function update() {
                 if (!active) return;
-                if (diagnostic.controls) { diagnostic.stages.updates++; diagnostic.stages.discovery++; }
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) { clear(); rootOwner = root; }
                 const native = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? nativeMap(root) : null;
                 if (native !== owner) { clear(); owner = native; }
                 if (!P.isAlive(owner) || !owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root) || Q.isStreetBrawlModeActive?.(root)) { shown(layer, false); return; }
-                let treeIntact = false;
-                if (diagnostic.controls?.skipSweep) diagnostic.stages.skippedSweeps++;
-                else {
-                    if (diagnostic.controls) diagnostic.stages.sweeps++;
-                    treeIntact = tree.sweep();
-                    if (!treeIntact) built.clear();
-                }
+                const treeIntact = tree.sweep();
+                if (!treeIntact) built.clear();
                 const previousLayer = layer;
-                // Native require-layer creates the offscreen composition target;
-                // always-cache alone only changes the policy of an existing one.
-                // Keep the moving native map outside this static reference layer.
                 if (!treeIntact || layer?.hittest !== false || layer.hittestchildren !== false) layer = tree.child(owner, "Panel", "QOLMinimapLootRoot", {
                     hittest: "false", hittestchildren: "false",
-                    ...probe.compositionProperties(diagnostic.controls?.composition)
+                    "require-composition-layer": "true",
+                    "always-cache-composition-layer": "true"
                 });
                 if (!P.isAlive(layer)) return;
-                if (layer !== previousLayer) { createdComposition = diagnostic.controls?.composition || "cache"; shown(layer, false); }
+                if (layer !== previousLayer) shown(layer, false);
                 if (!style(layer, model.layerStyles)) { shown(layer, false); return; }
                 for (const [key, setting] of groups) {
                     const wanted = key === "names" ? model[setting] > 0 : model[setting] === 1;
                     if (!wanted) {
-                        // Never create untouched groups. Retain a previously
-                        // built group so toggling it back on reuses its assets.
                         shown(groupPanels.get(key), false);
                         continue;
                     }
@@ -146,14 +113,13 @@
                         tree.child(layer, "Panel", "QOLMapLoot_" + key, { hittest: "false", hittestchildren: "false" });
                     if (!P.isAlive(group)) continue;
                     if (groupPanels.get(key) !== group) { groupPanels.set(key, group); built.delete(key); }
-                    if (built.has(key)) { shown(group, !diagnostic.controls?.hideGroups?.includes(key)); continue; }
+                    if (built.has(key)) { shown(group, true); continue; }
                     shown(group, false);
                     if (!style(group, { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip", zIndex: "1" })) continue;
                     if (build(key, group)) built.add(key);
-                    shown(group, built.has(key) && !diagnostic.controls?.hideGroups?.includes(key));
+                    shown(group, built.has(key));
                 }
-                shown(layer, !diagnostic.controls?.hideRoot);
-                if (diagnostic.controls) diagnostic.stages.render++;
+                shown(layer, true);
             }
             function refresh() {
                 if (!active) return;
@@ -162,8 +128,6 @@
                 next.layerStyles = { width: "100%", height: "100%", ignoreParentFlow: "true", overflow: "noclip",
                     opacity: String(next.MINIMAP_LOOT_OPACITY), zIndex: "10" };
                 if (model) {
-                    // Static geometry changes independently of opacity and gates.
-                    // Reuse marker handles; hidden groups refresh before reveal.
                     if (next.MINIMAP_LOOT_MARKER_SCALE !== model.MINIMAP_LOOT_MARKER_SCALE) {
                         for (const key of ["tough_crates", "snacks", "statues", "names"]) built.delete(key);
                     }
@@ -177,11 +141,9 @@
                 update();
             }
             return {
-                diagnostics: { begin: diagnostic.begin, inspect: diagnostic.inspect,
-                    retirement: () => ({ inactive: !active, tree: tree.isReleased() }) },
                 onEnable() { active = true; refresh(); loop = Q.core.Scheduler.createPollLoop(update, 0.5, id); },
                 onSettingsChanged: refresh,
-                onDisable() { active = false; diagnostic.cancel(); loop?.stop(); loop = null; clear(); tree.dispose(); rootOwner = model = null; }
+                onDisable() { active = false; loop?.stop(); loop = null; clear(); tree.dispose(); rootOwner = model = null; }
             };
         }
     });
