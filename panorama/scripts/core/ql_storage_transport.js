@@ -587,8 +587,24 @@
         }
     };
 
+    const dispose = () => {
+        _cancelWatchdog();
+        const previous = _bridgePanel;
+        _bridgePanel = null;
+        _bridgeReady = false;
+        _bridgeToken = "";
+        _initAttempts = 0;
+        _pageErrorHandled = false;
+        if (previous) {
+            _retiredPanels.add(previous);
+            Q.core.panel.delete(previous);
+        }
+    };
+
+    const isIdle = () => _activeRequest === null && _requestQueue.length === 0;
+
     Q.core.storageTransport = {
-        init, save, load, remove,
+        init, dispose, isIdle, save, load, remove,
         isReady: () => _bridgeReady && _isPanelAlive(_bridgePanel),
         getPanel: () => _bridgePanel,
         _onHtmlTitle

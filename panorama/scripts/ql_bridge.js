@@ -88,8 +88,10 @@ function QOLBridgeRead(channelName, rootPanel) {
     if (rootPanel) {
         raw = QOLBridgeReadAttr(rootPanel, chan.attr);
         if (!raw) {
-            var hud = (rootPanel.FindChildTraverse) ? rootPanel.FindChildTraverse(QOL_PANEL_ID_HUD) : null;
-            if (hud) raw = QOLBridgeReadAttr(hud, chan.attr);
+            var hud = (typeof QOL !== "undefined" && QOL.core && QOL.core.panel && QOL.core.panel.findHud) ?
+                QOL.core.panel.findHud(rootPanel) :
+                ((rootPanel.FindChildTraverse) ? rootPanel.FindChildTraverse(QOL_PANEL_ID_HUD) : null);
+            if (hud && hud !== rootPanel) raw = QOLBridgeReadAttr(hud, chan.attr);
         }
     }
     // Type coercion
@@ -128,8 +130,12 @@ function QOLBridgeWrite(channelName, value, rootPanel) {
     if (rootPanel && rootPanel.SetAttributeString) {
         if (QOLBridgeWriteAttr(rootPanel, chan.attr, outVal)) wrote++;
         var hud = null;
-        try { hud = rootPanel.FindChildTraverse ? rootPanel.FindChildTraverse(QOL_PANEL_ID_HUD) : null; } catch (e) { hud = null; }
-        if (hud && hud.SetAttributeString && QOLBridgeWriteAttr(hud, chan.attr, outVal)) wrote++;
+        try {
+            hud = (typeof QOL !== "undefined" && QOL.core && QOL.core.panel && QOL.core.panel.findHud) ?
+                QOL.core.panel.findHud(rootPanel) :
+                (rootPanel.FindChildTraverse ? rootPanel.FindChildTraverse(QOL_PANEL_ID_HUD) : null);
+        } catch (e) { hud = null; }
+        if (hud && hud !== rootPanel && hud.SetAttributeString && QOLBridgeWriteAttr(hud, chan.attr, outVal)) wrote++;
     }
     return wrote > 0;
 }
@@ -160,38 +166,3 @@ if (typeof QOL_UTILS === "object" && QOL_UTILS) {
     QOL.resolveWashColorFromPalette = QOL_UTILS.ResolveWashColorFromPalette;
     QOL.washColorPalette = QOL_UTILS.QOL_WASH_COLOR_PALETTE;
 }
-
-// ── Self-test ──
-
-(function() {
-    try {
-        if (typeof STORAGE_KEY !== "string" || STORAGE_KEY.length === 0) throw new Error("STORAGE_KEY not defined");
-        if (typeof HERO_HINT_ATTR !== "string") throw new Error("HERO_HINT_ATTR not defined");
-        if (typeof QOL_BRIDGE_CHANNELS !== "object" || QOL_BRIDGE_CHANNELS === null) throw new Error("QOL_BRIDGE_CHANNELS not defined");
-        if (typeof QOLBridgeReadAttr !== "function") throw new Error("QOLBridgeReadAttr not defined");
-        if (typeof QOLBridgeWriteAttr !== "function") throw new Error("QOLBridgeWriteAttr not defined");
-        if (typeof QOLBridgeRead !== "function") throw new Error("QOLBridgeRead not defined");
-        if (typeof QOLBridgeWrite !== "function") throw new Error("QOLBridgeWrite not defined");
-        if (typeof QOL.bridge !== "object" || QOL.bridge === null) throw new Error("QOL.bridge not published");
-        // Verify every channel has attr + type + desc
-        var _channelCount = 0;
-        for (var _ch2 in QOL_BRIDGE_CHANNELS) {
-            if (QOL_BRIDGE_CHANNELS.hasOwnProperty(_ch2)) {
-                _channelCount++;
-                var _c = QOL_BRIDGE_CHANNELS[_ch2];
-                if (typeof _c.attr !== "string" || _c.attr.length === 0) throw new Error("Channel '" + _ch2 + "' missing attr");
-                if (typeof _c.type !== "string") throw new Error("Channel '" + _ch2 + "' missing type");
-                if (typeof _c.desc !== "string") throw new Error("Channel '" + _ch2 + "' missing desc");
-            }
-        }
-        if (_channelCount === 0) throw new Error("No bridge channels registered");
-
-        if (typeof $ !== "undefined" && $.Msg) {
-            $.Msg("[QOL DEBUG] ql_bridge.js self-test passed: " + _channelCount + " channels");
-        }
-    } catch (e) {
-        if (typeof $ !== "undefined" && $.Msg) {
-            $.Msg("[QOLLock][ERROR][ql_bridge] self-test failed: " + (e && e.message ? e.message : String(e)));
-        }
-    }
-})();

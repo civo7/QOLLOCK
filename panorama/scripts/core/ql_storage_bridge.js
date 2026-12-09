@@ -100,12 +100,14 @@
         _hasAutoloaded = true;
         if (!_isRestoreStateCurrent(_autoloadState)) {
             _log("Startup restore skipped: settings changed since initialization.");
+            if (transport.isIdle?.()) transport.dispose?.();
             return;
         }
         _loadSettings({ ...state, autoload: state }).then(result => {
             if (result.skipped) _log("Startup restore skipped: newer user edits exist.");
             else if (result.notFound) _log("No saved settings found; keeping current settings.");
             else _log("Saved settings restored from CEF storage.");
+            if (transport.isIdle?.()) transport.dispose?.();
         }, err => {
             _logWarn(`Startup restore${retry ? " retry" : ""} failed: ${err.message || err}`);
             if (state !== _autoloadState) return;
@@ -116,6 +118,8 @@
                     _hasAutoloaded = false;
                     _runAutoload(state);
                 });
+            } else if (transport.isIdle?.()) {
+                transport.dispose?.();
             }
         });
     };
@@ -240,12 +244,13 @@
     Q.core.storage = storageBridgeApi;
     globalThis.QOLStorageBridge = storageBridgeApi;
 
-    // Auto-initialize when loaded into a live Panorama panel context
+    // Auto-initialize only in HUD (for one-shot startup autoload, then disposed).
+    // Escape Menu mounts its CEF panel lazily on the first save/load/remove call.
     if (typeof $ !== "undefined" && typeof $.GetContextPanel === "function") {
         try {
             const ctx = $.GetContextPanel();
             const isEscapeMenu = !!(ctx && (ctx.id === "EscapeMenu" || (Q.ROLE && Q.ROLE === "em")));
-            init(ctx, { autoload: !isEscapeMenu });
+            if (!isEscapeMenu) init(ctx, { autoload: true });
         } catch (e) {
             _logWarn(`Auto-init failed: ${e?.message || e}`);
         }
