@@ -42,7 +42,7 @@
                 const bg = P.findChild(ultimate, "UltimateStatusBG");
                 const hidden = P.findChild(bg, "UltimateCooldownTextHidden");
                 const shown = P.findChild(status, "UltimateCooldownTextShown");
-                return { player, hidden, shown };
+                return { player, hidden, shown, nextRetryMs: 0 };
             }
 
             function scanTeamRoster(roster) {
@@ -99,9 +99,11 @@
                     for (let i = 0; i < tc.entries.length; i++) {
                         const e = tc.entries[i];
                         if (!P.isAlive(e.shown) || !P.isAlive(e.hidden)) {
+                            if (now < e.nextRetryMs) continue;
                             const refreshed = resolveSlotEntry(e.player);
                             e.hidden = refreshed.hidden;
                             e.shown = refreshed.shown;
+                            e.nextRetryMs = P.isAlive(e.shown) && P.isAlive(e.hidden) ? 0 : now + 2000;
                         }
                         if (!P.isAlive(e.shown)) continue;
                         const raw = P.isAlive(e.hidden) ? e.hidden.text : "";

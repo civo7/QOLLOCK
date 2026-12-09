@@ -190,31 +190,27 @@
         return true;
     };
 
-    // Native hud.css gates. InHideout is area-specific; connectedToHideout
-    // remains set in the combat room and must not suppress this predicate.
+    // Native hud.css gates. Avoid reading panel.visible on hot ticks — in panorama.dll
+    // (P F2100 -> F0C40) panel.visible synchronously triggers ApplyStyles when dirty.
+    const HIDDEN_HUD_CLASSES = ["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame", "HudHiddenPanel"];
+    let _shownGpHudRoot = null;
+    let _shownGpPanel = null;
     const findShownGameplayHud = (root) => {
         try {
             const hud = findHud(root);
             if (!isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return null;
-            let joined = false;
-            let ancestor = hud;
-            for (let depth = 0; isAlive(ancestor) && depth < 64; depth++) {
-                if (isPanelSuppressedMaybe(ancestor) || ancestor.style?.visibility === "collapse" || ancestor.BHasClass("HudHiddenPanel")) return null;
-                if (["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame"]
-                    .some(cls => ancestor.BHasClass(cls))) return null;
-                if (ancestor.BHasClass("joined_team")) joined = true;
-                ancestor = ancestor.GetParent();
+            for (let i = 0; i < HIDDEN_HUD_CLASSES.length; i++) {
+                if (hud.BHasClass(HIDDEN_HUD_CLASSES[i])) return null;
             }
-            if (ancestor || !joined) return null;
-            const core = _panelHelpers.findChildByClass(hud, "HudCore");
-            const panel = _panelHelpers.findChild(core, PANEL_ID_GAMEPLAY_HUD);
-            if (!isAlive(panel) || panel.BHasClass("gShopOpen")) return null;
-            let current = panel;
-            for (let depth = 0; isAlive(current) && depth < 64; depth++) {
-                if (current === hud) return panel;
-                if (isPanelSuppressedMaybe(current) || current.style?.visibility === "collapse" || current.BHasClass("HudHiddenPanel")) return null;
-                current = current.GetParent();
+            if (!hud.BHasClass("joined_team") && !QOL_UTILS.HasClassInHierarchy(hud, "joined_team")) return null;
+            if (hud !== _shownGpHudRoot || !isAlive(_shownGpPanel)) {
+                _shownGpHudRoot = hud;
+                const core = _panelHelpers.findChildByClass(hud, "HudCore");
+                _shownGpPanel = _panelHelpers.findChild(core, PANEL_ID_GAMEPLAY_HUD);
             }
+            const panel = _shownGpPanel;
+            if (!isAlive(panel) || panel.BHasClass("gShopOpen") || panel.BHasClass("HudHiddenPanel")) return null;
+            return panel;
         } catch (_) { /* native handles can disappear during transitions */ }
         return null;
     };

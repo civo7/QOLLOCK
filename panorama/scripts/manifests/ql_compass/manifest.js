@@ -250,8 +250,11 @@
                 return result.sig !== null;
             }
 
+            let _minimapLocalMainImage = null;
+            let _flipClassApplied = null;
             function resetSamples() {
                 _minimapLocalPlayerPanel = null;
+                _minimapLocalMainImage = null;
                 headingSample = playerSample = undefined;
                 _nextSpeedSampleMs = 0;
                 _lastPosTimeMs = 0;
@@ -402,26 +405,29 @@
             }
 
             function _findLocalMinimapPlayerPanel(nowMs, aggressiveScan) {
-                const matches = panel => _isAlive(panel) && panel.BHasClass("player") &&
-                    (panel.BHasClass("localplayer") || panel.BHasClass("active") && panel.BHasClass("client_cone_fov"));
-                if (matches(_minimapLocalPlayerPanel) && _minimapLocalPlayerPanel.GetParent() === minimapScope && nowMs < _localPlayerPanelNextScanMs) return _minimapLocalPlayerPanel;
+                if (_isAlive(_minimapLocalPlayerPanel) && _minimapLocalPlayerPanel.BHasClass("player")) {
+                    // Once we hold the live active FOV cone, never rescan minimap children.
+                    if (_minimapLocalPlayerPanel.BHasClass("client_cone_fov") && _minimapLocalPlayerPanel.BHasClass("active")) {
+                        return _minimapLocalPlayerPanel;
+                    }
+                    if (_minimapLocalPlayerPanel.BHasClass("localplayer") && nowMs < _localPlayerPanelNextScanMs) {
+                        return _minimapLocalPlayerPanel;
+                    }
+                }
                 const cooldown = aggressiveScan ? MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS : MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MS;
-                if (!_minimapLocalPlayerPanel && nowMs < _localPlayerPanelNextScanMs) return null;
+                if (!_isAlive(_minimapLocalPlayerPanel) && nowMs < _localPlayerPanelNextScanMs) return null;
                 let next = null;
-                // Native player/FOV snippets are immediate renderer children.
-                // Keep the first local marker unless a preferred active cone
-                // appears, without walking other markers' generated content.
                 const count = _isAlive(minimapScope) ? minimapScope.GetChildCount() : 0;
                 for (let index = 0; index < count; index++) {
                     const panel = minimapScope.GetChild(index);
-                    if (!matches(panel)) continue;
+                    if (!_isAlive(panel) || !panel.BHasClass("player")) continue;
                     if (panel.BHasClass("client_cone_fov") && panel.BHasClass("active")) { next = panel; break; }
                     if (!next && panel.BHasClass("localplayer")) next = panel;
                 }
                 if (_minimapLocalPlayerPanel !== next) resetSamples();
                 _minimapLocalPlayerPanel = next;
                 _localPlayerPanelScanBackoffMs = next ? 0 : _nextScanBackoff(_localPlayerPanelScanBackoffMs, cooldown);
-                _localPlayerPanelNextScanMs = nowMs + (next ? cooldown : _localPlayerPanelScanBackoffMs);
+                _localPlayerPanelNextScanMs = nowMs + (next ? 2000 : _localPlayerPanelScanBackoffMs);
                 return next;
             }
 
@@ -431,11 +437,14 @@
             }
 
             function _getLocalPlayerHeadingDegrees(nowMs, aggressiveScan) {
-                // The compass and rotation consume the same heading sample
-                // after native source discovery for this tick.
                 if (headingSample === undefined) {
                     const player = _sampleLocalPlayer(nowMs, aggressiveScan);
-                    headingSample = _readPanelHeadingDegrees(P.findChild(player, "MainImage")) ?? _readPanelHeadingDegrees(player);
+                    if (_isAlive(player)) {
+                        if (!_isAlive(_minimapLocalMainImage)) _minimapLocalMainImage = P.findChild(player, "MainImage");
+                        headingSample = _readPanelHeadingDegrees(_minimapLocalMainImage) ?? _readPanelHeadingDegrees(player);
+                    } else {
+                        headingSample = null;
+                    }
                 }
                 return headingSample;
             }
@@ -459,18 +468,24 @@
                 _minimapRotateLastValidHeadingMs = 0;
             }
 
+            function _setFlipClass(target, activeFlip) {
+                const key = activeFlip ? "1" : "0";
+                if (_flipClassApplied === key && _isAlive(target)) return;
+                P.setClass(target, "qol_minimap_flip_active", activeFlip);
+                P.setClass(_minimapContainer, "qol_minimap_flip_active", activeFlip);
+                _flipClassApplied = key;
+            }
+
             function _updateMinimapRotate(cfg, nowMs) {
                 const target = minimapScope;
                 if (!_isAlive(target)) return;
                 const flip = cfg.flip;
                 if (!cfg.spin) {
                     _applyStaticMinimapRotation(target, nowMs, flip);
-                    P.setClass(target, "qol_minimap_flip_active", flip);
-                    P.setClass(_minimapContainer, "qol_minimap_flip_active", flip);
+                    _setFlipClass(target, flip);
                     return;
                 }
-                P.setClass(target, "qol_minimap_flip_active", false);
-                P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
+                _setFlipClass(target, false);
 
                 let heading360 = _getLocalPlayerHeadingDegrees(nowMs, true);
                 let headingIsLive = true;
@@ -618,6 +633,8 @@
                 // can be absent while the HUD root remains alive.
                 rotationStyles.clear();
                 publishedRotationPanel = publishedRotationDegrees = null;
+                _flipClassApplied = null;
+                _minimapLocalMainImage = null;
                 [minimapScope, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {
                         panel.SetHasClass("qol_minimap_flip_active", false);

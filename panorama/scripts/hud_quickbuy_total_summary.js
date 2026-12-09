@@ -202,8 +202,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 }
 
 
-    const POLL_SECONDS = 0.5;
-    const ACTIVE_POLL_SECONDS = 0.1;
+    const POLL_SECONDS = 2.0;
+    const ACTIVE_POLL_SECONDS = 0.25;
     const EVENT_REFRESH_SECONDS = 0.05;
     const CHAT_COOLDOWN_MS = 1000;
     const CHAT_RETRY_DELAYS = [0, 0.008, 0.012, 0.016, 0.032];
@@ -270,28 +270,24 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         return null;
     }
 
-    // The companion context does not include QOL services. Each lookup keeps
-    // its own root/parent generation, direct-child checks and bounded misses.
     function resolve(owner, id, force = false) {
         if (!isAlive(owner)) return null;
         let ownerLookups = lookups.get(owner);
         if (!ownerLookups) { ownerLookups = new Map(); lookups.set(owner, ownerLookups); }
         let state = ownerLookups.get(id);
         if (!state) {
-            state = { root: owner, parent: null, panel: null, next: 0 };
+            state = { panel: null, next: 0 };
             ownerLookups.set(id, state);
         }
-        const direct = preferred(owner, id) || child(owner, id);
-        if (direct) { state.panel = direct; state.parent = owner; state.next = Date.now() + 5000; return direct; }
-        if (!force && state.panel && belongsTo(state.parent, owner)) {
-            const current = child(state.parent, id);
-            if (current && Date.now() < state.next) { state.panel = current; return current; }
+        if (!force && isAlive(state.panel)) return state.panel;
+        const now = Date.now();
+        if (!force && !state.panel && now < state.next) return null;
+        let found = preferred(owner, id) || child(owner, id);
+        if (!found) {
+            try { found = owner.FindChildTraverse(id); } catch (_) { found = null; }
         }
-        if (!force && !state.panel && Date.now() < state.next) return null;
-        try { state.panel = owner.FindChildTraverse(id); } catch (_) { state.panel = null; }
-        if (!isAlive(state.panel)) state.panel = null;
-        state.parent = state.panel ? state.panel.GetParent() : null;
-        state.next = Date.now() + (state.panel ? 5000 : 1000);
+        state.panel = isAlive(found) ? found : null;
+        state.next = state.panel ? 0 : now + 1000;
         return state.panel;
     }
 
@@ -318,7 +314,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function record(panel) {
-        if (!records.has(panel)) records.set(panel, { styles: new Map(), classes: new Map(), text: 0, image: 0, events: new Map() });
+        if (!records.has(panel)) records.set(panel, { styles: new Map(), classes: new Map(), text: 0, image: 0, imagePath: undefined, events: new Map() });
         return records.get(panel);
     }
 
@@ -328,7 +324,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         let entry = owned.get(property);
         if (!entry) { entry = { value: null, seen: frame }; owned.set(property, entry); }
         entry.seen = frame;
-        if (entry.value !== value || panel.style[property] !== value) {
+        if (entry.value !== value) {
             panel.style[property] = value;
             entry.value = value;
         }
@@ -349,9 +345,13 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 
     function image(panel, path) {
         if (!isAlive(panel)) return;
-        record(panel).image = frame;
-        // Native CitadelModIcon may rewrite this same Image instance.
-        panel.SetImage(path || '');
+        const rec = record(panel);
+        rec.image = frame;
+        const desired = path || '';
+        if (rec.imagePath !== desired) {
+            panel.SetImage(desired);
+            rec.imagePath = desired;
+        }
     }
 
     function panelEvent(panel, name, callback, key, guard = () => true) {
@@ -401,7 +401,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             catch (e) { $.Msg('[QOLLock][QuickBuy] release text: ' + String(e)); }
         }
         if (owned.image && (all || owned.image !== frame)) {
-            try { panel.SetImage(''); owned.image = 0; }
+            try { panel.SetImage(''); owned.image = 0; owned.imagePath = undefined; }
             catch (e) { $.Msg('[QOLLock][QuickBuy] release image: ' + String(e)); }
         }
         for (const [name, event] of owned.events) {

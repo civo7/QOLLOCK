@@ -311,6 +311,7 @@
                 }
                 return hidden;
             }
+            let lastFilterKey = "";
             function renderShop(purchases) {
                 const usedStyles = new Set(), usedClasses = new Set();
                 if (model.shop && P.isAlive(shop)) {
@@ -320,19 +321,25 @@
                     const preview = Q.presentation.preview.selected(rootPanel, "recentPurchases") || Q.presentation.preview.selected(rootPanel, "shop");
                     renderShopSample(preview);
                     nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview); usedClasses.add(shop);
-                    const hiddenClasses = syncFilters(purchases.length > 0);
-                    const imageMap = icons();
-                    for (const purchase of purchases) {
-                        nativeClass(purchase.row, "filterHidden", hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
-                        usedClasses.add(purchase.row);
-                        const icon = purchase.icon;
-                        const image = imageMap[purchase.name];
-                        if (!P.isAlive(icon) || !image) continue;
-                        const complete = nativeStyles.apply(icon, { backgroundImage: image, washColor: "none" });
-                        nativeClass(icon, "iconSet", complete);
-                        usedStyles.add(icon); usedClasses.add(icon);
+                    if (purchases.length > 0 || !lastFilterKey || preview) {
+                        const hiddenClasses = syncFilters(purchases.length > 0);
+                        lastFilterKey = hiddenClasses.join("|") || "none";
+                        const imageMap = icons();
+                        for (const purchase of purchases) {
+                            nativeClass(purchase.row, "filterHidden", hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
+                            usedClasses.add(purchase.row);
+                            const icon = purchase.icon;
+                            const image = imageMap[purchase.name];
+                            if (!P.isAlive(icon) || !image) continue;
+                            const complete = nativeStyles.apply(icon, { backgroundImage: image, washColor: "none" });
+                            nativeClass(icon, "iconSet", complete);
+                            usedStyles.add(icon); usedClasses.add(icon);
+                        }
                     }
-                } else removeControls();
+                } else {
+                    lastFilterKey = "";
+                    removeControls();
+                }
                 releaseNative(usedStyles, usedClasses);
             }
             function collectNew(purchases) {

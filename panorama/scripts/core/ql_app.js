@@ -296,10 +296,15 @@
             if (!_booted || generation !== _sessionGeneration) return;
             _presentationTimer = null;
             if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
-            _syncRootClasses(hud, null, true);
-            if (_booted && generation === _sessionGeneration) _presentationTimer = $.Schedule(1, refresh);
+            // Keep a slow 5s watchdog for HUD lifetime / late-mounted reload circle;
+            // all real config and state transitions are driven by engine events.
+            const cfg = ConfigStore ? ConfigStore.view() : null;
+            if (cfg && Number(cfg.ENABLE_HIDE_RELOAD_CIRCLE) === 1) {
+                QOL.core.hud?.updateReloadCircleExceptionState?.(hud, cfg);
+            }
+            if (_booted && generation === _sessionGeneration) _presentationTimer = $.Schedule(5, refresh);
         };
-        _presentationTimer = $.Schedule(1, refresh);
+        _presentationTimer = $.Schedule(5, refresh);
     };
 
     const _receiveBridgeMessage = (message) => {
