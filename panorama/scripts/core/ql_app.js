@@ -361,6 +361,8 @@
             track("GlobalClassChanged", $.RegisterForUnhandledEvent("GlobalClassChanged", wrap((className) => {
                 if (className === "gDetailView") {
                     try { QOL.core.EventBus?.emit("engine:detail_view_changed"); } catch (_) {}
+                } else if (className === "gInCombat") {
+                    try { QOL.core.EventBus?.emit("engine:combat_changed"); } catch (_) {}
                 }
             })));
         } catch (_) {}

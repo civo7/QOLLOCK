@@ -1,6 +1,4 @@
-// OWNS: Native minimap district/building label geometry and visibility.
-// Source: hud.xml and October 3 Debugger capture: gameplay_hud >
-// .clamp_width > minimap_persp > minimap_location.
+// OWNS: Native minimap district label geometry & visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
@@ -15,19 +13,24 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            const element = QOL.presentation.elements.find(item => item.id === "minimapLocation");
             const owned = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
-            let styles = null, loop = null, active = false;
+            let styles = null, retry = null, active = false;
+
+            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
 
             function update() {
                 if (!active) return;
-                // At defaults native CSS owns the label, including its district
-                // visibility gate. Do not force a location outside a district.
-                if (!styles) { owned.retain([]); return; }
-                const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? QOL.presentation.resolve(element, root) : null;
-                owned.retain(panel ? [panel] : []);
-                if (panel) owned.apply(panel, styles);
+                if (!styles) { stopRetry(); owned.clear(); return; }
+                const minimap = QOL.core.hud.getMinimapPanels($.GetContextPanel());
+                const panel = minimap?.location || null;
+                if (!P.isAlive(panel)) {
+                    owned.clear();
+                    if (!retry) retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.75, ctx.id);
+                    return;
+                }
+                stopRetry();
+                owned.retain([panel]);
+                owned.apply(panel, styles);
             }
 
             function refreshSettings() {
@@ -45,19 +48,21 @@
                 if (Number(cfg.ENABLE_MINIMAP_LOCATION) !== 1) next.visibility = "collapse";
                 styles = Object.keys(next).length ? next : null;
                 update();
-                if (styles && !loop) loop = QOL.core.Scheduler.createPollLoop(update, 1, ctx.id);
-                else if (!styles && loop) { loop.stop(); loop = null; }
             }
+
+            const onEvent = () => { if (active && styles) update(); };
 
             return {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", onEvent);
                     refreshSettings();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    stopRetry();
+                    ctx.events.off("engine:game_state_changed", onEvent);
                     owned.clear();
                     styles = null;
                 }

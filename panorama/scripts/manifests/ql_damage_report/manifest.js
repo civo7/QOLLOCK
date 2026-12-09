@@ -1,12 +1,8 @@
-// OWNS: Native damage-report offsets and their replacement/disable cleanup.
-// DOES NOT OWN: Report gameplay data, visibility CSS or independent overall scale.
-// Visibility is projected by core.hud from the complete flat configuration;
-// ql_presentation_scale owns uiScale. Native source: Hud > .HudCore > CitadelHudDamageReport.
+// OWNS: Native damage-report offsets & opacity (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
         id: "ql_damage_report",
-        // Offsets also apply while DISABLE_DAMAGE_REPORT is false.
         enabledByDefault: true,
         settings: [
             ...QOL.presentation.stateSettings("ql_damage_report"),
@@ -21,61 +17,69 @@
                 retryMs: 500, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
-            let model = null, loop = null, active = false;
+            let model = null, retry = null, active = false;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
-                const styles = {};
+                const next = {};
                 const opacity = QOL.utils.NormalizeOpacityNumber(cfg.DAMAGE_REPORT_OPACITY ?? 1, 1);
-                if (opacity !== 1) styles.opacity = opacity.toFixed(2);
+                if (opacity !== 1) next.opacity = opacity.toFixed(2);
                 const x = Math.round(Number(cfg.DAMAGE_REPORT_X_OFFSET)) || 0;
                 const y = Math.round(Number(cfg.DAMAGE_REPORT_Y_OFFSET)) || 0;
-                if (x !== 0) styles.x = x + "px";
-                if (y !== 0) styles.y = -y + "px";
-                return styles;
+                if (x !== 0) next.x = x + "px";
+                if (y !== 0) next.y = -y + "px";
+                const customized = Object.keys(next).length > 0 || QOL.presentation.hasStateHiding("damageReport", cfg);
+                return { styles: next, customized };
+            }
+
+            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
+            function scheduleRetry() {
+                if (retry || !active || !model?.customized) return;
+                retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.5, ctx.id);
             }
 
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
+                if (!model.customized) { stopRetry(); styles.clear(); return; }
                 const root = P.findHud($.GetContextPanel());
                 const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
-                styles.retain(panel ? [panel] : []);
-                if (panel) styles.apply(panel, QOL.presentation.visibilityStyles("damageReport", QOL.presentation.visibilityConfig(ctx), root, model));
+                if (!panel) { styles.clear(); scheduleRetry(); return; }
+                stopRetry();
+                styles.retain([panel]);
+                styles.apply(panel, QOL.presentation.visibilityStyles("damageReport", QOL.presentation.visibilityConfig(ctx), root, model.styles));
             }
 
             function refreshSettings() {
                 if (!active) return;
                 model = readModel();
-                resolver.reset();
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
                 update();
             }
 
+            const onEvent = () => { if (active && model?.customized) update(); };
+
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", onEvent);
+                    ctx.events.on("engine:scoreboard_toggle", onEvent);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    stopRetry();
+                    ctx.events.off("engine:game_state_changed", onEvent);
+                    ctx.events.off("engine:scoreboard_toggle", onEvent);
                     styles.clear();
-                    model = null;
                     resolver.reset();
+                    model = null;
                 }
             }, update);
         },
         test() {
-            try {
-                const hud = QOL.core.panel.findHud();
-                if (!hud) return null;
-                return { passed: true, name: "Damage report Hud panel exists", message: "",
-                    assertions: [{ passed: true, name: "Hud panel exists" }] };
-            } catch (e) {
-                return { passed: false, name: "Damage report panel check", message: e.message || String(e) };
-            }
+            const hud = QOL.core.panel.findHud();
+            return hud ? { passed: true, name: "Damage report Hud panel exists", message: "" } : null;
         }
     });
 })();

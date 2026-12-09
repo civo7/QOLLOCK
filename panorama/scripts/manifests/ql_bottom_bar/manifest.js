@@ -1,6 +1,4 @@
-// OWNS: Ability bar geometry/visibility/tint and active-item slot geometry.
-// DOES NOT OWN: Ability/item content, currency values or native slot creation.
-// Source: hud.xml (Hud > .HudCore > AbilitiesContainer).
+// OWNS: Ability bar & active-item slot geometry/tint/visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
@@ -20,11 +18,15 @@
             { key: "ACTIVE_ITEMS_Y_OFFSET", type: "slider" }
         ],
         create(ctx) {
-            const panelAPI = QOL.core.panel;
-            const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
-            let model = null;
-            let loop = null;
-            let active = false;
+            const P = QOL.core.panel;
+            const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
+            const barResolver = QOL.panelCache.createIdResolver("hud_signature", {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+            });
+            const itemsResolver = QOL.panelCache.createIdResolver("ActiveAbilitiesMenu", {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+            });
+            let model = null, retry = null, active = false;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -33,12 +35,11 @@
                 const y = Math.round(Number(cfg.BOTTOM_BAR_Y_OFFSET)) || 0;
                 const opacity = QOL.utils.NormalizeOpacityNumber(cfg.BOTTOM_BAR_OPACITY ?? 1, 1);
                 const scale = isFinite(Number(cfg.BOTTOM_BAR_SCALE)) ? Number(cfg.BOTTOM_BAR_SCALE) : 1;
-                const washColor = enabled ? panelAPI.resolvePaletteColor(cfg.BOTTOM_BAR_WASH_COLOR) : "";
+                const washColor = enabled ? P.resolvePaletteColor(cfg.BOTTOM_BAR_WASH_COLOR) : "";
                 const barStyles = {};
                 if (enabled) {
                     if (x !== 0) barStyles.x = x + "px";
                     if (y !== 0) barStyles.y = -y + "px";
-                    // Native hud_signature uses ui-scale: 90%, not 100%.
                     if (Math.abs(scale - 1) > 0.0001) barStyles.uiScale = Number((90 * scale).toFixed(2)) + "%";
                     if (Math.abs(opacity - 1) > 0.0001) barStyles.opacity = opacity.toFixed(2);
                     if (washColor) barStyles.washColor = washColor;
@@ -48,29 +49,34 @@
                 const itemScale = QOL.settings.readNumber("ACTIVE_ITEMS_SCALE", cfg.ACTIVE_ITEMS_SCALE);
                 const itemX = QOL.settings.readNumber("ACTIVE_ITEMS_X_OFFSET", cfg.ACTIVE_ITEMS_X_OFFSET);
                 const itemY = QOL.settings.readNumber("ACTIVE_ITEMS_Y_OFFSET", cfg.ACTIVE_ITEMS_Y_OFFSET);
-                const itemStyles = {};
                 const itemOpacity = QOL.utils.NormalizeOpacityNumber(cfg.ACTIVE_ITEMS_OPACITY ?? 1, 1);
+                const itemStyles = {};
                 if (itemOpacity !== 1) itemStyles.opacity = itemOpacity.toFixed(2);
                 if (itemScale !== 100) itemStyles.uiScale = itemScale + "%";
                 if (itemX !== 0) itemStyles.x = itemX + "px";
                 if (itemY !== 0) itemStyles.y = -itemY + "px";
-                return { enabled, barStyles, itemStyles };
+                const customized = !enabled || Object.keys(barStyles).length > 0 || Object.keys(itemStyles).length > 0 ||
+                    QOL.presentation.hasStateHiding("bottomBar", cfg) || QOL.presentation.hasStateHiding("activeItems", cfg);
+                return { enabled, barStyles, itemStyles, customized };
+            }
+
+            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
+            function scheduleRetry() {
+                if (retry || !active || !model?.customized) return;
+                retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.5, ctx.id);
             }
 
             function update() {
-                if (!active) return;
-                const root = panelAPI.findHud($.GetContextPanel());
-                if (!panelAPI.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { styles.clear(); return; }
-                // Both native menus are direct children in current hud.xml.
-                // A missing owner must not borrow a menu from a retired subtree.
-                const core = panelAPI.findChildByClass(root, "HudCore");
-                const abilities = panelAPI.findChild(core, "AbilitiesContainer");
-                const bar = panelAPI.findChild(abilities, "hud_signature");
-                const activeItems = panelAPI.findChild(abilities, "ActiveAbilitiesMenu");
-                styles.retain([bar, activeItems]);
+                if (!active || !model) return;
+                if (!model.customized) { stopRetry(); styles.clear(); return; }
+                const root = P.findHud($.GetContextPanel());
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { styles.clear(); scheduleRetry(); return; }
+                const bar = barResolver.resolve(root);
+                const activeItems = itemsResolver.resolve(root);
+                if (!bar && !activeItems) { styles.clear(); scheduleRetry(); return; }
+                stopRetry();
+                styles.retain([bar, activeItems].filter(Boolean));
                 if (bar) styles.apply(bar, QOL.presentation.visibilityStyles("bottomBar", QOL.presentation.visibilityConfig(ctx), root, model.barStyles), { "qol-hidden": !model.enabled });
-                // Active-slot geometry remains independently configurable even
-                // when the signature bar itself is hidden.
                 if (activeItems) styles.apply(activeItems, QOL.presentation.visibilityStyles("activeItems", QOL.presentation.visibilityConfig(ctx), root, model.itemStyles));
             }
 
@@ -80,28 +86,32 @@
                 update();
             }
 
+            const onEvent = () => { if (active && model?.customized) update(); };
+
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", onEvent);
+                    ctx.events.on("engine:scoreboard_toggle", onEvent);
                     refreshSettings();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    if (loop) { loop.stop(); loop = null; }
+                    stopRetry();
+                    ctx.events.off("engine:game_state_changed", onEvent);
+                    ctx.events.off("engine:scoreboard_toggle", onEvent);
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();
+                    barResolver.reset();
+                    itemsResolver.reset();
                     model = null;
                 }
             }, update);
         },
         test() {
-            try {
-                const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "hud_signature");
-                if (!panel) return null;
-                return { passed: true, name: "Bottom bar hud_signature panel exists", message: "", assertions: [{ passed: true, name: "hud_signature panel exists" }] };
-            } catch (e) { return { passed: false, name: "Bottom bar panel check", message: (e && e.message ? e.message : String(e)) }; }
+            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "hud_signature");
+            return panel ? { passed: true, name: "Bottom bar hud_signature panel exists", message: "" } : null;
         }
     });
 })();

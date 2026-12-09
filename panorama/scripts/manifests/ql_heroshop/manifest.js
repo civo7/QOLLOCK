@@ -1,11 +1,8 @@
-// OWNS: Shop MainPanel and stats presentation, visibility and local appearance classes.
-// DOES NOT OWN: Native shop/build content, recent-purchase data or the quickbuy context.
-// Source: hud.xml > .HudCore > CitadelHudHeroShop; citadel_hud_hero_shop.xml > Shop > MainPanel.
+// OWNS: Shop MainPanel and stats presentation, visibility & local classes (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
         id: "ql_heroshop",
-        // A hidden or closed shop still needs reactive settings and replacement discovery.
         enabledByDefault: true,
         settings: [
             ...QOL.presentation.stateSettings("ql_heroshop"),
@@ -35,20 +32,16 @@
             const U = QOL.utils;
             const S = QOL.core.Scheduler;
             const shopResolver = QOL.panelCache.createIdResolver("CitadelHudHeroShop", {
-                retryMs: 2000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const mainResolver = QOL.panelCache.createIdResolver("MainPanel", {
-                retryMs: 2000, ownerPath: ["Shop"]
+                retryMs: 1000, ownerPath: ["Shop"]
             });
             const owners = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
-            let shop = null, main = null, stats = null, model = null, loop = null, pending = null, enabled = false;
+            let shop = null, main = null, stats = null, model = null, pending = null, retry = null, enabled = false;
 
             const number = (cfg, key) => QOL.settings.readNumber(key, cfg[key]);
-
-            function on(cfg, key) {
-                const value = cfg[key] === undefined ? QOL_DEFAULT_CONFIG[key] : cfg[key];
-                return Number(value) === 1;
-            }
+            const on = (cfg, key) => Number(cfg[key] === undefined ? QOL_DEFAULT_CONFIG[key] : cfg[key]) === 1;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -61,6 +54,7 @@
                 if (scale !== 1) styles.uiScale = Math.round(scale * 100) + "%";
                 if (opacity !== 1) styles.opacity = opacity.toFixed(2);
                 if (hidden) styles.visibility = "collapse";
+
                 const statsEnabled = on(cfg, "ENABLE_SHOP_STATS");
                 const statsStyles = {};
                 if (statsEnabled) {
@@ -71,38 +65,46 @@
                     if (statsScale !== 100) statsStyles.uiScale = statsScale + "%";
                     if (statsOpacity !== 1) statsStyles.opacity = statsOpacity.toFixed(2);
                 }
-                return { hidden, styles, statsStyles: Object.keys(statsStyles).length ? statsStyles : null, classes: {
-                    simplify_shop_stats_active: statsEnabled && on(cfg, "ENABLE_SIMPLIFY_SHOP_STATS"),
-                    simplify_shop_active: on(cfg, "ENABLE_SIMPLIFY_SHOP"),
-                    simplify_items_active: on(cfg, "ENABLE_SIMPLIFY_ITEMS"),
-                    disable_shop_blue_active: on(cfg, "DISABLE_SHOP_BLUE"),
-                    shop_recent_purchases_active: on(cfg, "ENABLE_SHOP_RECENT_PURCHASES")
-                } };
+
+                const classes = {};
+                if (statsEnabled && on(cfg, "ENABLE_SIMPLIFY_SHOP_STATS")) classes.simplify_shop_stats_active = true;
+                if (on(cfg, "ENABLE_SIMPLIFY_SHOP")) classes.simplify_shop_active = true;
+                if (on(cfg, "ENABLE_SIMPLIFY_ITEMS")) classes.simplify_items_active = true;
+                if (on(cfg, "DISABLE_SHOP_BLUE")) classes.disable_shop_blue_active = true;
+                if (on(cfg, "ENABLE_SHOP_RECENT_PURCHASES")) classes.shop_recent_purchases_active = true;
+
+                const customized = hidden || Object.keys(styles).length > 0 || Object.keys(statsStyles).length > 0 ||
+                    Object.keys(classes).length > 0 || QOL.presentation.hasStateHiding("shop", cfg);
+                return { hidden, styles, statsStyles: Object.keys(statsStyles).length ? statsStyles : null, classes, customized };
             }
 
-            function discover(force) {
-                const root = P.findHud($.GetContextPanel());
-                const currentShop = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? shopResolver.resolve(root, force) : null;
-                if (currentShop !== shop) {
-                    shop = currentShop; main = null;
-                    mainResolver.reset();
-                }
-                main = mainResolver.resolve(shop, force);
-                const nav = model.statsStyles ? P.findChild(P.findChild(shop, "Shop"), "NavPanel") : null;
-                stats = P.findChild(nav, "TestPanel");
-                owners.retain([shop, main, stats].filter(P.isAlive));
-                return root;
-            }
-
-            function render(root) {
-                if (P.isAlive(shop)) owners.apply(shop, {}, Object.fromEntries(Object.entries(model.classes).filter(([, active]) => active)));
-                if (P.isAlive(main)) owners.apply(main, QOL.presentation.visibilityStyles("shop", QOL.presentation.visibilityConfig(ctx), root, model.styles), { "qol-hidden": model.hidden });
-                if (P.isAlive(stats)) owners.apply(stats, model.statsStyles);
-            }
+            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
 
             function update(force = false) {
                 if (!enabled || !model) return;
-                render(discover(force));
+                if (!model.customized) { stopRetry(); owners.clear(); return; }
+                const root = P.findHud($.GetContextPanel());
+                const currentShop = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ?
+                    shopResolver.resolve(root, force) : null;
+                if (currentShop !== shop) {
+                    shop = currentShop; main = null; stats = null;
+                    mainResolver.reset();
+                }
+                if (!P.isAlive(shop)) {
+                    owners.clear();
+                    if (!retry) retry = S.scheduleOnce(() => { retry = null; update(true); }, 1.0, ctx.id);
+                    return;
+                }
+                stopRetry();
+                main = mainResolver.resolve(shop, force);
+                if (model.statsStyles && !P.isAlive(stats)) {
+                    const nav = P.findChild(P.findChild(shop, "Shop"), "NavPanel");
+                    stats = P.findChild(nav, "TestPanel");
+                }
+                owners.retain([shop, main, stats].filter(P.isAlive));
+                owners.apply(shop, {}, model.classes);
+                if (P.isAlive(main)) owners.apply(main, QOL.presentation.visibilityStyles("shop", QOL.presentation.visibilityConfig(ctx), root, model.styles), { "qol-hidden": model.hidden });
+                if (P.isAlive(stats) && model.statsStyles) owners.apply(stats, model.statsStyles);
             }
 
             function refreshSettings() {
@@ -113,7 +115,7 @@
             }
 
             function onShopTransition() {
-                if (!enabled || pending) return;
+                if (!enabled || !model?.customized || pending) return;
                 pending = S.scheduleOnce(() => { pending = null; update(true); }, 0, ctx.id);
             }
 
@@ -122,31 +124,26 @@
                     enabled = true;
                     ctx.events?.on("engine:shop_opened", onShopTransition);
                     ctx.events?.on("engine:shop_closed", onShopTransition);
+                    ctx.events?.on("engine:game_state_changed", onShopTransition);
                     refreshSettings();
-                    loop = S.createPollLoop(update, 1, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     enabled = false;
                     ctx.events?.off("engine:shop_opened", onShopTransition);
                     ctx.events?.off("engine:shop_closed", onShopTransition);
+                    ctx.events?.off("engine:game_state_changed", onShopTransition);
                     if (pending) { pending.stop(); pending = null; }
-                    if (loop) { loop.stop(); loop = null; }
+                    stopRetry();
                     owners.clear();
-                    shop = null; main = null; stats = null; model = null;
+                    shop = main = stats = model = null;
                     shopResolver.reset(); mainResolver.reset();
                 }
             }, update);
         },
         test() {
-            try {
-                const shop = QOL.core.panel.findTraverse($.GetContextPanel(), "CitadelHudHeroShop");
-                if (!shop) return null;
-                return { passed: true, name: "Hero shop panel exists", message: "",
-                    assertions: [{ passed: true, name: "CitadelHudHeroShop panel exists" }] };
-            } catch (e) {
-                return { passed: false, name: "Hero shop panel check", message: e.message || String(e) };
-            }
+            const shop = QOL.core.panel.findTraverse($.GetContextPanel(), "CitadelHudHeroShop");
+            return shop ? { passed: true, name: "Hero shop panel exists", message: "" } : null;
         }
     });
 })();

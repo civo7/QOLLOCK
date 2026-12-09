@@ -1,7 +1,4 @@
-// OWNS: Damage indicator text size/opacity overrides.
-// DOES NOT OWN: Valve indicators, cumulative/batched typography or fade animations.
-// Source: native hud_event_indicator.css, existing HudIndicatorText class traversal
-// and verified event-indicator IDs. Root CSS owns clean/fountain/trooper gates.
+// OWNS: Damage indicator text size/opacity overrides (0 Hz at defaults; cached container when active).
 (() => {
     "use strict";
     const ID = "ql_damage_numbers";
@@ -21,20 +18,18 @@
             { key: "ENABLE_CUMULATIVE_DMG", type: "toggle" }
         ],
         create(ctx) {
-            const panels = QOL.core.panel;
-            const utils = QOL.utils;
-            const state = QOL.state;
+            const P = QOL.core.panel;
+            const U = QOL.utils;
+            const sourceResolver = QOL.panelCache.createIdResolver(SOURCE_ID, {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+            });
+            const styles = P.createNativeStyleOwner();
             const owners = new Set();
-            const styles = panels.createNativeStyleOwner();
-            let root = null;
-            let source = null;
-            let model = null;
-            let nextDiscovery = 0;
-            let loop = null, active = false;
+            let root = null, source = null, lastChildCount = -1, model = null, loop = null, active = false;
 
             function readModel() {
                 const cfg = ctx.config.view();
-                const opacity = utils.NormalizeOpacityNumber(cfg.DAMAGE_NUMBER_OPACITY ?? 1, 1).toFixed(2);
+                const opacity = U.NormalizeOpacityNumber(cfg.DAMAGE_NUMBER_OPACITY ?? 1, 1).toFixed(2);
                 const size = QOL.settings.readNumber("HUD_INDICATOR_SIZE", cfg.HUD_INDICATOR_SIZE);
                 const useFont = size !== 18;
                 const nativeFont = opacity === "1.00" ? {} : { opacity };
@@ -45,107 +40,63 @@
                 };
             }
 
-            function release(target) { styles.apply(target, {}); }
-
             function releaseAll() {
-                styles.clear(); owners.clear(); nextDiscovery = 0;
+                styles.clear();
+                owners.clear();
+                lastChildCount = -1;
             }
 
-            function discover() {
-                const current = new Set(source.FindChildrenWithClassTraverse("HudIndicatorText") || []);
-                for (const target of owners) {
-                    if (!current.has(target)) { release(target); owners.delete(target); }
-                }
-                for (const target of current) if (panels.isAlive(target) && !owners.has(target)) {
-                    owners.add(target);
-                }
-                nextDiscovery = utils.PerfNowMs() + 2500;
-            }
-
-            function parentRole(parent, roles, path) {
-                path.length = 0;
-                let ancestor = parent;
-                while (path.length < 63 && !roles.has(ancestor) && panels.isAlive(ancestor)) {
-                    path.push(ancestor);
-                    ancestor = ancestor.GetParent();
-                }
-                let role = roles.get(ancestor);
-                if (!role || role.depth + path.length > 63) { roles.set(parent, null); return null; }
-                for (let index = path.length - 1; index >= 0; index--) {
-                    const panel = path[index];
-                    role = {
-                        depth: role.depth + 1,
-                        nativeFont: role.nativeFont || panel.BHasClass("cumulative") || panel.BHasClass("batched")
-                    };
-                    roles.set(panel, role);
-                }
-                return role;
-            }
-
-            function update() {
-                if (!active) return;
-                const current = panels.findHud($.GetContextPanel());
-                if (current !== root) {
-                    releaseAll(); root = current; source = null;
-                }
-                if (!panels.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || (!model.active && !state.accountPresetTestActive)) { releaseAll(); return; }
-                const core = panels.findChildByClass(root, "HudCore");
-                const nextSource = panels.findChild(core, SOURCE_ID);
+            function update(force = false) {
+                if (!active || !model) return;
+                if (!model.active) { releaseAll(); return; }
+                const current = P.findHud($.GetContextPanel());
+                if (current !== root) { releaseAll(); root = current; source = null; }
+                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { releaseAll(); return; }
+                const nextSource = sourceResolver.resolve(root);
                 if (nextSource !== source) { releaseAll(); source = nextSource; }
-                if (!panels.isAlive(source)) return;
-                const now = utils.PerfNowMs();
-                if (now >= nextDiscovery) discover();
-                if (!owners.size) return;
-                const sharedNativeFont = !model.useFont || utils.HasClassInHierarchy(source, "cumulative") || utils.HasClassInHierarchy(source, "batched");
-                // Value, GoldPlusPrefix and Desc share event ancestors even
-                // across different immediate parents. Recompute on each tick
-                // because a pooled event can move or change role in place.
-                const parentRoles = new Map([[source, { depth: 0, nativeFont: sharedNativeFont }]]);
-                const path = [];
-                for (const target of owners) {
-                    const role = panels.isAlive(target) ? parentRole(target.GetParent(), parentRoles, path) : null;
-                    if (role === null || !target.BHasClass("HudIndicatorText")) {
-                        release(target); owners.delete(target); nextDiscovery = 0; continue;
-                    }
-                    const nativeFont = role.nativeFont || target.BHasClass("cumulative") || target.BHasClass("batched");
+                if (!P.isAlive(source)) return;
+
+                const count = source.GetChildCount ? source.GetChildCount() : -1;
+                if (!force && count === lastChildCount && count >= 0) return;
+                lastChildCount = count;
+
+                const found = source.FindChildrenWithClassTraverse("HudIndicatorText") || [];
+                owners.clear();
+                for (let i = 0; i < found.length; i++) {
+                    const target = found[i];
+                    if (!P.isAlive(target)) continue;
+                    owners.add(target);
+                    const nativeFont = !model.useFont || U.HasClassInHierarchy(target, "cumulative") || U.HasClassInHierarchy(target, "batched");
                     const plan = nativeFont ? model.nativeFont :
                         (target.id === "Desc" || target.id === "Effectiveness") ? model.description : model.number;
                     styles.apply(target, plan);
                 }
+                styles.retain(owners);
             }
 
             function refreshSettings() {
                 if (!active) return;
-                model = readModel(); nextDiscovery = 0;
+                model = readModel();
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
-                update();
-                // Native events cannot turn a neutral settings-only plan into
-                // an override. The next settings hook restarts discovery.
-                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
+                update(true);
+                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(() => update(false), 0.75, ctx.id);
                 else if (!model.active && loop) { loop.stop(); loop = null; }
             }
 
             return {
-                onEnable() {
-                    active = true;
-                    refreshSettings();
-                },
+                onEnable() { active = true; refreshSettings(); },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
                     if (loop) { loop.stop(); loop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
-                    releaseAll(); root = source = model = null;
+                    releaseAll(); sourceResolver.reset(); root = source = model = null;
                 }
             };
         },
         test() {
-            const panel = QOL.core.panel;
-            const core = panel.findChildByClass(panel.findHud($.GetContextPanel()), "HudCore");
-            const source = panel.findChild(core, SOURCE_ID);
-            if (!source) return null;
-            return { passed: true, name: "Damage indicators panel exists", message: "",
-                assertions: [{ passed: true, name: "Damage indicators container exists" }] };
+            const source = QOL.core.panel.findTraverse($.GetContextPanel(), SOURCE_ID);
+            return source ? { passed: true, name: "Damage indicators panel exists", message: "" } : null;
         }
     });
 })();

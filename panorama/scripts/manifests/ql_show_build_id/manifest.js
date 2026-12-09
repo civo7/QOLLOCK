@@ -1,7 +1,4 @@
-// OWNS: Selected-build readout, settings model and the created LowerLeft child tree.
-// DOES NOT OWN: Native shop bindings, selected build, shop layout or build storage.
-// Evidence: hud.xml HudCore > StatsAndModsContainer > LowerLeft;
-// citadel_hud_hero_builds.xml SelectedBuildInfoTitle; native SelectedBuildOuter.
+// OWNS: Selected-build readout under LowerLeft (0 Hz event-driven).
 (() => {
     "use strict";
     const ID = "ql_show_build_id";
@@ -22,22 +19,23 @@
         id: ID,
         enableKey: "ENABLE_SHOW_BUILD_ID",
         enabledByDefault: false,
-        settings: [{ key: "ENABLE_SHOW_BUILD_ID", type: "toggle" }, { key: "ENABLE_SHOW_BUILD_ID_TITLE", type: "toggle" }],
+        settings: [
+            { key: "ENABLE_SHOW_BUILD_ID", type: "toggle" },
+            { key: "ENABLE_SHOW_BUILD_ID_TITLE", type: "toggle" }
+        ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils;
-            // hud.xml and the October 3 Debugger capture agree on these owners.
-            // Re-evaluate direct children so a live retired generation cannot win.
-            const directClass = P.findChildByClass;
-            const directPath = (owner, ids) => {
-                for (const id of ids) {
-                    owner = P.findChild(owner, id);
-                    if (!owner) return null;
-                }
-                return owner;
-            };
+            const lowerResolver = QOL.panelCache.createIdResolver("LowerLeft", {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer"]
+            });
+            const sourceResolver = QOL.panelCache.createIdResolver("SelectedBuildInfoTitle", {
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroBuilds", "SelectedBuildInfo"]
+            });
             const tree = P.createOwnedTree();
-            let active = false, model = null, loop = null, rootOwner = null, parent = null, panel = null, label = null;
+            let active = false, model = null, retry = null, rootOwner = null, parent = null, panel = null, label = null;
+            let lastContent = "";
 
+            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
             function readModel() {
                 const cfg = ctx.config.view();
                 return { enabled: U.IsCfgEnabled(cfg, "ENABLE_SHOW_BUILD_ID"), title: U.IsCfgEnabled(cfg, "ENABLE_SHOW_BUILD_ID_TITLE") };
@@ -48,71 +46,79 @@
             function releaseTree() {
                 hide(); tree.clear();
                 parent = panel = label = null;
+                lastContent = "";
             }
-            function readName(core) {
-                const builds = directPath(core, ["CitadelHudHeroShop", "Shop", "MainPanel", "ShopModsContainer",
-                    "ShopModListsContainer", "ShopModsSelectedBuild"]);
-                const header = directClass(directClass(builds, "BuildHeader"), "BuildHeaderContainer");
+            function readShopBuildName(root) {
+                const core = P.findChildByClass(root, "HudCore");
+                let cur = core;
+                for (const id of ["CitadelHudHeroShop", "Shop", "MainPanel", "ShopModsContainer", "ShopModListsContainer", "ShopModsSelectedBuild"]) {
+                    cur = P.findChild(cur, id);
+                    if (!cur) return "";
+                }
+                const header = P.findChildByClass(P.findChildByClass(cur, "BuildHeader"), "BuildHeaderContainer");
                 const owner = P.findChild(header, "SelectedBuildOuter");
                 const nativeLabel = U.FindFirstPanelByClass(owner, "SelectedBuildName");
                 const name = P.readText(nativeLabel).trim();
                 return name && !name.startsWith("#") && name !== "Unknown" ? name : "";
             }
-            function readContent(core) {
-                const source = directPath(core, ["CitadelHudHeroBuilds", "SelectedBuildInfo", "SelectedBuildInfoTitle"]);
-                const selected = parse(P.readText(source));
-                if (!selected) return null;
-                const name = model.title ? selected.name || readName(core) : "";
-                return selected.visibility + " Build: " + selected.id + (name ? " - " + name : "");
-            }
-            function ensure(nextParent) {
-                if (!P.isAlive(nextParent)) { releaseTree(); return false; }
-                if (parent !== nextParent) releaseTree();
-                parent = nextParent;
-                const previousPanel = panel;
-                panel = tree.child(parent, "Panel", "selected_build_info");
-                if (panel !== previousPanel) hide();
-                label = tree.child(panel, "Label", "build_info");
-                return P.isAlive(panel) && P.isAlive(label);
-            }
-            function render(content) {
-                if (label.html !== false) label.html = false;
-                if (label.text !== content) label.text = content;
-                U.SetStyleIfChanged(panel, "visibility", "visible");
-            }
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
+                if (!model.enabled) { stopRetry(); hide(); return; }
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) { releaseTree(); rootOwner = root; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { releaseTree(); return; }
-                tree.sweep();
-                const core = directClass(root, "HudCore");
-                const nextParent = directPath(core, ["StatsAndModsContainer", "LowerLeft"]);
-                if (parent && parent !== nextParent) releaseTree();
-                if (!model.enabled) { hide(); return; }
-                const content = readContent(core);
-                if (!content) { hide(); return; }
-                if (ensure(nextParent)) render(content);
-                else hide();
+
+                const nextParent = lowerResolver.resolve(root);
+                const source = sourceResolver.resolve(root);
+                const selected = parse(P.readText(source));
+                if (!P.isAlive(nextParent) || !selected) {
+                    hide();
+                    if (!retry) retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 1.5, ctx.id);
+                    return;
+                }
+                stopRetry();
+                if (parent !== nextParent) releaseTree();
+                parent = nextParent;
+                if (!P.isAlive(panel)) panel = tree.child(parent, "Panel", "selected_build_info");
+                if (!P.isAlive(label) && P.isAlive(panel)) label = tree.child(panel, "Label", "build_info");
+                if (!P.isAlive(panel) || !P.isAlive(label)) return;
+
+                const name = model.title ? (selected.name || readShopBuildName(root)) : "";
+                const content = selected.visibility + " Build: " + selected.id + (name ? " - " + name : "");
+                if (content !== lastContent) {
+                    label.html = false;
+                    label.text = content;
+                    lastContent = content;
+                }
+                U.SetStyleIfChanged(panel, "visibility", "visible");
             }
-            function refresh() { model = readModel(); update(); }
+            function refresh() { if (active) { model = readModel(); update(); } }
+            const onEvent = () => { if (active) update(); };
+
             return {
                 onEnable() {
-                    active = true; refresh();
-                    loop = QOL.core.Scheduler.createPollLoop(update, 1.0, ctx.id);
+                    active = true;
+                    ctx.events.on("engine:game_state_changed", onEvent);
+                    ctx.events.on("engine:shop_closed", onEvent);
+                    ctx.events.on("engine:shop_opened", onEvent);
+                    refresh();
                 },
                 onSettingsChanged: refresh,
                 onDisable() {
                     active = false;
-                    if (loop) loop.stop(); loop = null;
-                    releaseTree(); tree.dispose(); model = rootOwner = null;
+                    stopRetry();
+                    ctx.events.off("engine:game_state_changed", onEvent);
+                    ctx.events.off("engine:shop_closed", onEvent);
+                    ctx.events.off("engine:shop_opened", onEvent);
+                    releaseTree(); tree.dispose();
+                    lowerResolver.reset(); sourceResolver.reset();
+                    model = rootOwner = null;
                 }
             };
         },
         test() {
             const lower = QOL.core.panel.findTraverse(QOL.core.panel.findHud($.GetContextPanel()), "LowerLeft");
-            if (!lower) return null;
-            return { passed: true, name: "LowerLeft panel exists", message: "", assertions: [{ passed: true, name: "LowerLeft exists" }] };
+            return lower ? { passed: true, name: "LowerLeft panel exists", message: "" } : null;
         }
     });
 })();
