@@ -1,9 +1,9 @@
-// OWNS: Healthbar settings model, variant routing and native lifetime discovery.
-// DOES NOT OWN: Root CSS projection, game health bindings or native child animations.
+// OWNS: Healthbar settings model, variant routing, 0Hz for static variants (0/1/3).
 (() => {
     "use strict";
     const H = QOL.healthbar;
     const P = QOL.core.panel;
+
     QOL.core.FeatureRegistry.register({
         id: "ql_healthbar",
         enabledByDefault: true,
@@ -16,8 +16,6 @@
             { key: "PLAYER_HEALTHBAR_X_OFFSET", type: "slider" },
             { key: "PLAYER_HEALTHBAR_Y_OFFSET", type: "slider" },
             { key: "PLAYER_HEALTHBAR_ACCENT_COLOR", type: "palette" },
-            // Retained preset offsets and shared warning policy are real inputs
-            // of these variants and must be in their ConfigStore slice.
             { key: "MINIMALIST_HEALTHBAR_X_OFFSET", type: "slider" },
             { key: "MINIMALIST_HEALTHBAR_Y_OFFSET", type: "slider" },
             { key: "ENABLE_COLORED_HEALTHBAR", type: "toggle" },
@@ -36,37 +34,53 @@
 
             function readModel() {
                 const cfg = { ...QOL.presentation.captureVisibility(ctx, ctx.config.view()) };
-                const type = Number(cfg.HEALTHBAR_TYPE) || 0;
-                return { cfg, type };
+                return { cfg, type: Number(cfg.HEALTHBAR_TYPE) || 0 };
+            }
+
+            function desiredInterval(type, hideout, mcGameplay, preview, mounted) {
+                if (type === 5) return hideout && !mcGameplay && !preview ? 0.5 : 0.05;
+                if (type === 4) return hideout && !preview ? 0 : 0.1;
+                if (type === 2) return 0.25;
+                if (preview) return 0.25;
+                return mounted ? 0 : 0.5;
+            }
+
+            function syncLoop(interval) {
+                if (interval <= 0) {
+                    if (loop) { loop.stop(); loop = null; }
+                } else if (!loop) {
+                    // rate-exempt: animated Minecraft hearts use 20Hz; Budhud 10Hz; FG 4Hz.
+                    loop = QOL.core.Scheduler.createPollLoop(update, interval, ctx.id);
+                } else {
+                    loop.reschedule(interval);
+                }
             }
 
             function update() {
-                if (!active) return;
+                if (!active || !model) return;
                 const root = $.GetContextPanel();
-                if (!P.isAlive(root) || !model) return;
-                const now = QOL.utils.PerfNowMs();
+                if (!P.isAlive(root)) return;
+                const type = model.type;
                 const hideout = QOL.core.hud.isInHideout(root);
                 const preview = QOL.presentation.preview.selected(P.findHud(root), "healthbar");
-                const mcGameplay = !hideout || QOL.core.hud.isGameplayHudShown(root);
-                shared.update(root, model.cfg, model.type === 1);
-                if (model.type === 2 || preview) {
-                    fg.update(root, model.cfg);
-                } else if (fg.isActive()) {
-                    fg.release();
+                const mounted = shared.update(root, model.cfg, type === 1);
+
+                if (type === 2 || preview) fg.update(root, model.cfg);
+                else if (fg.isActive()) fg.release();
+
+                if (type === 4 && (!hideout || preview)) budhud.update(root, model.cfg, type, QOL.utils.PerfNowMs());
+                else if (budhud.isActive()) budhud.release();
+
+                let mcGameplay = false;
+                if (type === 5) {
+                    mcGameplay = !hideout || QOL.core.hud.isGameplayHudShown(root);
+                    if (mcGameplay || preview) mc.update(root, model.cfg, QOL.utils.PerfNowMs(), true);
+                    else if (mc.isActive()) mc.release();
+                } else if (mc.isActive()) {
+                    mc.release();
                 }
-                if (hideout && !preview) {
-                    if (budhud.isActive()) budhud.release();
-                } else {
-                    budhud.update(root, model.cfg, model.type, now);
-                }
-                if (!mcGameplay && !preview) {
-                    if (mc.isActive()) mc.release();
-                } else {
-                    mc.update(root, model.cfg, now, model.type === 5);
-                }
-                // rate-exempt: animated Minecraft hearts require 20Hz; FG keeps
-                // the existing live hero refresh cadence, Budhud renders at 10Hz.
-                if (loop) loop.reschedule((hideout && (model.type !== 5 || !mcGameplay)) || model.type === 0 || model.type === 1 || model.type === 3 ? 0.5 : 0.05);
+
+                syncLoop(desiredInterval(type, hideout, mcGameplay, preview, mounted));
             }
 
             function refreshSettings() {
@@ -78,7 +92,6 @@
 
             function release() {
                 let error = null;
-                // A failure in one variant must not prevent the others' cleanup.
                 for (const owner of owners) {
                     try { owner.release(); } catch (failure) { if (!error) error = failure; }
                 }
@@ -89,14 +102,13 @@
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true;
+                    ctx.events.on("engine:game_state_changed", update);
                     refreshSettings();
-                    // rate-exempt: 20Hz for the animated variants; update reduces
-                    // the cadence once the initial native state has been observed.
-                    loop = QOL.core.Scheduler.createPollLoop(update, 0.05, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
+                    ctx.events.off("engine:game_state_changed", update);
                     if (loop) { loop.stop(); loop = null; }
                     release();
                 }
@@ -104,9 +116,12 @@
         },
         test() {
             const container = P.findTraverse($.GetContextPanel(), "health_and_abilities_container");
-            return { passed: !!container, name: "Healthbar container panel exists",
+            return {
+                passed: !!container,
+                name: "Healthbar container panel exists",
                 message: container ? "" : "health_and_abilities_container not found",
-                assertions: [{ passed: !!container, name: "health_and_abilities_container panel exists" }] };
+                assertions: [{ passed: !!container, name: "health_and_abilities_container panel exists" }]
+            };
         }
     });
 })();
