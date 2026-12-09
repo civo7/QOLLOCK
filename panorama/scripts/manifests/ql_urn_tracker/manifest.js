@@ -16,16 +16,20 @@
             });
             const tree = P.createOwnedTree();
             let running = false, enabled = false, unsubscribe = null, root = null;
-            let parent = null, overlay = null, label = null, icon = null;
+            let parent = null, overlay = null, label = null, icon = null, overlayVisible = null;
             let cachedScores = null; // { networth, friendly, enemy }
 
             function clearOverlay() {
                 tree.clear();
                 parent = overlay = label = icon = cachedScores = null;
+                overlayVisible = null;
             }
             function release() { clearOverlay(); topResolver.reset(); root = null; }
             function hideOverlay() {
-                if (P.isAlive(overlay) && overlay.visible !== false) P.setVisible(overlay, false);
+                if (P.isAlive(overlay) && overlayVisible !== false) {
+                    P.setVisible(overlay, false);
+                    overlayVisible = false;
+                }
             }
             function ensure(nextParent) {
                 if (parent === nextParent && P.isAlive(overlay) && P.isAlive(label) && P.isAlive(icon)) return true;
@@ -76,7 +80,10 @@
                 if (label.text !== result.display) label.text = result.display;
                 for (const mood of MOODS) P.setClass(overlay, mood, result.mood === mood);
                 P.setClass(overlay, "show", true);
-                if (overlay.visible !== true) P.setVisible(overlay, true);
+                if (overlayVisible !== true) {
+                    P.setVisible(overlay, true);
+                    overlayVisible = true;
+                }
             }
             function refresh() {
                 enabled = U.IsCfgEnabled(ctx.config.view(), "ENABLE_URN_DIFF");

@@ -192,7 +192,7 @@
 
     // Native hud.css gates. Avoid reading panel.visible on hot ticks — in panorama.dll
     // (P F2100 -> F0C40) panel.visible synchronously triggers ApplyStyles when dirty.
-    const HIDDEN_HUD_CLASSES = ["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame", "HudHiddenPanel"];
+    const HIDDEN_HUD_CLASSES = ["InHideout", "ShowEscapeMenu", "HudTakeoverEnabled", "inPostGame", "GameStatePostGame", "HudHiddenPanel", "gShopOpen"];
     let _shownGpHudRoot = null;
     let _shownGpPanel = null;
     const findShownGameplayHud = (root) => {
