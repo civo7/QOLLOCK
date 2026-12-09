@@ -1016,10 +1016,16 @@ var QOL_DumpDiagnostics = function() {
     } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
 
     if (_diag) {
-        lines.push("--- Loaded Features (" + (_diag.features ? _diag.features.length : 0) + ") ---");
+        var _enabledList = Array.isArray(_diag.enabled) ? _diag.enabled : [];
+        var _enabledSet = {};
+        for (var _ei = 0; _ei < _enabledList.length; _ei++) { _enabledSet[_enabledList[_ei]] = true; }
+        lines.push("--- Feature Manifests (" + (_diag.features ? _diag.features.length : 0) + " registered, " + _enabledList.length + " enabled) ---");
         if (_diag.features) {
             for (var _fi = 0; _fi < _diag.features.length; _fi++) {
-                lines.push("  + " + _diag.features[_fi]);
+                var _fid = _diag.features[_fi];
+                var _fstatus = _enabledSet[_fid] ? "ON " : "OFF";
+                var _ferr = (_diag.errors && _diag.errors[_fid]) ? (" (" + _diag.errors[_fid] + " errors)") : "";
+                lines.push("  " + _fstatus + " " + _fid + _ferr);
             }
         }
         lines.push("");
@@ -1032,22 +1038,6 @@ var QOL_DumpDiagnostics = function() {
             }
         } else {
             lines.push("  (none)");
-        }
-        // P1: FeatureRegistry manifests (new system) вЂ” reported alongside old features.
-        if (_diag.newFeatures && _diag.newFeatures.length > 0) {
-            lines.push("");
-            lines.push("--- New Feature Manifests (" + _diag.newFeatures.length + " registered, " +
-                (_diag.newEnabled ? _diag.newEnabled.length : 0) + " enabled) ---");
-            for (var _nf = 0; _nf < _diag.newFeatures.length; _nf++) {
-                var _nid = _diag.newFeatures[_nf];
-                var _nstatus = (_diag.newEnabled && _diag.newEnabled.indexOf(_nid) !== -1) ? "ON " : "OFF";
-                var _nerr = (_diag.newErrors && _diag.newErrors[_nid]) ? (" (" + _diag.newErrors[_nid] + " errors)") : "";
-                lines.push("  " + _nstatus + " " + _nid + _nerr);
-            }
-        }
-        // P2: Manifest test results (from core/ql_manifest_tests.js)
-        if (_diag.testResults && _diag.testResults.summary) {
-            lines.push("", _diag.testResults.report || "Observation report unavailable; coverage unknown.");
         }
         lines.push("");
         // Merge HUD-side logs (from panel attribute) with settings-side logs

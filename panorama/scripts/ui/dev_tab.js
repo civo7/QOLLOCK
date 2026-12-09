@@ -28,6 +28,10 @@
     function copyDiagnosticsToClipboard(container, button) {
         let diagText = "";
         try {
+            const hud = findHudPanel();
+            if (hud && Q.bridge?.requestDiagnostic) {
+                try { Q.bridge.requestDiagnostic(hud, String(Date.now())); } catch (_) {}
+            }
             const dumpFn = Q.dumpDiagnostics || globalThis.QOL_DumpDiagnostics;
             diagText = typeof dumpFn === "function" ?
                 dumpFn() :

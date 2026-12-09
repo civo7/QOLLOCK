@@ -489,11 +489,40 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         return items;
     }
 
+function BuildQuickbuyIconKeyMap(){
+	const map=Object.create(null);
+	if(typeof MOD_ICONS==='undefined'||!MOD_ICONS)return map;
+	for(let name in MOD_ICONS){
+		if(!Object.prototype.hasOwnProperty.call(MOD_ICONS,name))continue;
+		const match=String(MOD_ICONS[name]||'').match(/([^/\\"]+?)(?:\.[a-z0-9_]+)?["')]*$/i);
+		if(match&&match[1])map[match[1].toLowerCase()]=CanonicalizeQuickbuyItemName(name);
+	}
+	return map;
+}
+const QUICKBUY_ICON_TO_KEY=BuildQuickbuyIconKeyMap();
+
+function ResolveQuickbuyItemKey(itemPanel, itemName){
+	const fromName=CanonicalizeQuickbuyItemName(itemName);
+	if(fromName)return fromName;
+	const img=resolve(resolve(itemPanel,'ModIcon'),'ModIconImage');
+	if(!isAlive(img))return '';
+	for(const attr of ['src','defaultsrc']){
+		const raw=img.GetAttributeString(attr,'')||'';
+		if(!raw||raw==='none')continue;
+		const match=raw.match(/([^/\\]+?)(?:\.[a-z0-9_]+)?$/i);
+		if(match&&match[1]){
+			const key=QUICKBUY_ICON_TO_KEY[match[1].toLowerCase()];
+			if(key)return key;
+		}
+	}
+	return '';
+}
+
     function readEntries(queue) {
         return collect(queue).map(itemPanel => {
             const cost = resolve(itemPanel, 'ModCost'), name = resolve(itemPanel, 'ModName');
             const itemName = NormalizeQuickbuyItemName(name?.text || '');
-            return { itemPanel, itemName, itemKey: CanonicalizeQuickbuyItemName(itemName),
+            return { itemPanel, itemName, itemKey: ResolveQuickbuyItemKey(itemPanel, itemName),
                 baseSoulsCost: ParseQuickbuySoulsCost(cost?.text || ''), effectiveSoulsCost: 0, cumulativeSoulsCost: 0, remainingSoulsCost: 0 };
         });
     }

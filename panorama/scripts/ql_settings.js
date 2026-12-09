@@ -206,7 +206,8 @@ const settingsSaveQueue = (() => {
         const record = pending; cancel();
         if (isCurrent(record)) SaveAndSync();
     };
-    return { mark, flush, cancel };
+    const isPending = () => pending !== null;
+    return { mark, flush, cancel, isPending };
 })();
 
 function MarkConfigDirty() {
@@ -261,3 +262,26 @@ function SaveAndSync() {
 // Window shell, navigation, list caching, and event listeners delegated to panorama/scripts/ui/window.js
 
 SyncConfigFromStorage();
+
+// Stay in sync if HUD's asynchronous CEF autoload finishes after Escape Menu booted.
+if (typeof $ !== "undefined" && typeof $.RegisterForUnhandledEvent === "function") {
+    try {
+        $.RegisterForUnhandledEvent("ClientUI_FireOutput", function(cmd) {
+            if (cmd !== "QOLLOCK:EM:config_loaded") return;
+            if (settingsSaveQueue.isPending()) return;
+            SyncConfigFromStorage();
+            try {
+                const ctx = $.GetContextPanel();
+                const win = ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null;
+                if (win && win.BHasClass && win.BHasClass("Visible")) {
+                    const list = ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null;
+                    if (list && typeof globalThis.UpdateListContent === "function") {
+                        globalThis.UpdateListContent(list, true);
+                    } else if (list && QOL.ui?.window?.updateListContent) {
+                        QOL.ui.window.updateListContent(list, true);
+                    }
+                }
+            } catch (_) {}
+        });
+    } catch (_) {}
+}

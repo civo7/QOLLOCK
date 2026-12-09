@@ -560,23 +560,18 @@
         try { ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null; } catch (_) {}
         const win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
         if (isAlive(win) && win.SetHasClass) {
-            const isRu = (typeof IsRussianSettingsLanguage === "function") ? IsRussianSettingsLanguage() : false;
-            const isPl = (typeof IsPolishSettingsLanguage === "function") ? IsPolishSettingsLanguage() : false;
-            const isBg = (typeof IsBulgarianSettingsLanguage === "function") ? IsBulgarianSettingsLanguage() : false;
-            const isBy = (typeof IsBelarusianSettingsLanguage === "function") ? IsBelarusianSettingsLanguage() : false;
-            const isFr = (typeof IsFrenchSettingsLanguage === "function") ? IsFrenchSettingsLanguage() : false;
-            const isPt = (typeof IsPortugueseSettingsLanguage === "function") ? IsPortugueseSettingsLanguage() : false;
-            const isPtBr = (typeof IsBrazilianPortugueseSettingsLanguage === "function") ? IsBrazilianPortugueseSettingsLanguage() : false;
-            const isEs = (typeof IsSpanishSettingsLanguage === "function") ? IsSpanishSettingsLanguage() : false;
-
-            win.SetHasClass("SettingsLangRU", isRu);
-            win.SetHasClass("SettingsLangPL", isPl);
-            win.SetHasClass("SettingsLangBG", isBg);
-            win.SetHasClass("SettingsLangBY", isBy);
-            win.SetHasClass("SettingsLangFR", isFr);
-            win.SetHasClass("SettingsLangPT", isPt);
-            win.SetHasClass("SettingsLangPTBR", isPtBr);
-            win.SetHasClass("SettingsLangES", isEs);
+            const langKey = (typeof GetSettingsLanguageKey === "function") ? GetSettingsLanguageKey() :
+                (Q.ui?.theme?.GetSettingsLanguageKey ? Q.ui.theme.GetSettingsLanguageKey() : "en");
+            const langClasses = [
+                ["ru", "SettingsLangRU"], ["uk", "SettingsLangUK"], ["pl", "SettingsLangPL"],
+                ["bg", "SettingsLangBG"], ["by", "SettingsLangBY"], ["ja", "SettingsLangJA"],
+                ["ko", "SettingsLangKO"], ["zh", "SettingsLangZH"], ["fr", "SettingsLangFR"],
+                ["it", "SettingsLangIT"], ["tr", "SettingsLangTR"], ["pt", "SettingsLangPT"],
+                ["pt_br", "SettingsLangPTBR"], ["es", "SettingsLangES"]
+            ];
+            for (let i = 0; i < langClasses.length; i++) {
+                win.SetHasClass(langClasses[i][1], langKey === langClasses[i][0]);
+            }
 
             if (typeof ApplySettingsThemeClasses === "function") {
                 ApplySettingsThemeClasses(win);
@@ -587,8 +582,8 @@
 
         const curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
         const allTabNames = [
-            "Presets", "Crosshair", "Healthbar", "HUD", "Minimap", "Shop",
-            "UI", "Overlay", "Audio", "Config", "Support", "Dev", "Credits"
+            "Presets", "Customize", "Crosshair", "Healthbar", "HUD", "Minimap", "Shop",
+            "Overlay", "Audio", "Console", "Arcade", "Config", "Support", "Dev"
         ];
         if (isAlive(win) && win.SetHasClass) {
             for (let i = 0; i < allTabNames.length; i++) {

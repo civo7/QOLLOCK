@@ -271,7 +271,8 @@
                     IsCfgEnabled(cfg, "ENABLE_MINIMAP_REMINDER") ||
                     IsCfgEnabled(cfg, "ENABLE_INTERVAL") ||
                     IsCfgEnabled(cfg, "ENABLE_ONE_TIME") ||
-                    IsColorWarningEnabled(cfg) ||
+                    IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER1") ||
+                    IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER2") ||
                     IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER3")
                 );
             }
@@ -359,7 +360,8 @@
                 }
                 if (
                     IsCfgEnabled(cfg, "ENABLE_ONE_TIME") ||
-                    IsColorWarningEnabled(cfg) ||
+                    IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER1") ||
+                    IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER2") ||
                     IsCfgEnabled(cfg, "ENABLE_ONE_TIME_TIER3")
                 ) {
                     INTERNAL_CONFIG.ONE_TIME_ALERTS.forEach(function(alert) {

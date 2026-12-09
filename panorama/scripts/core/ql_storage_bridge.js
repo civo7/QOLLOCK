@@ -207,6 +207,11 @@
         if (Q.core?.EventBus && typeof Q.core.EventBus.emit === "function") {
             Q.core.EventBus.emit("config:loaded", { config: parsed, raw: normalizedRaw });
         }
+        try {
+            if (typeof $ !== "undefined" && typeof $.DispatchEvent === "function") {
+                $.DispatchEvent("ClientUI_FireOutput", "QOLLOCK:EM:config_loaded");
+            }
+        } catch (_) {}
         _log(`loadSettings completed (${data.length} characters).`);
         return { ok: true, applied: true, raw: normalizedRaw, config: parsed };
     });

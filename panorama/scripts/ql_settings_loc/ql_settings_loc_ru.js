@@ -5,7 +5,7 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["ru"] = {
-    "All": "???",
+    "All": "Все",
     "Better Builds": "Улучшенные сборки",
     "Adds a High Elo tab and author badges to the build browser using a third-party live feed.": "Добавляет вкладку «Высокий рейтинг» и значки авторов в список сборок. Данные загружаются из стороннего источника.",
     "High Elo": "Высокий рейтинг",

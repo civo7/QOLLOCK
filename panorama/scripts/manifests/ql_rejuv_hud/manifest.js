@@ -207,6 +207,13 @@
 
             function render(model, top) {
                 if (!model) return;
+                if (!settings.showCapture) {
+                    if (outputs.size) {
+                        for (const [key, panel] of outputs) releaseOutput(key, panel);
+                        outputs.clear();
+                    }
+                    return;
+                }
                 for (const key of ["rejuvTime", "rejuvTimeHUD"]) writeText(resolveOutput(key, top), model.rejuvText);
                 for (const key of ["rejuvNum", "rejuvNumHUD"]) writeText(resolveOutput(key, top), model.rejuvNumber);
                 for (const key of ["buffTime", "buffTimeHUD"]) writeText(resolveOutput(key, top), model.bridgeText);
@@ -221,12 +228,6 @@
                 warning(rejuvHUD, model.rejuvRemaining);
                 if (model.white) { P.setClass(rejuvHUD, "red", true); P.setClass(rejuvHUD, "yellow", false); }
                 warning(resolveOutput("buffHUD", top), model.bridgeRemaining);
-                if (!settings.showCapture) {
-                    releaseOutput("capture", outputs.get("capture"));
-                    outputs.delete("capture");
-                    outputs.delete("captureTime");
-                    return;
-                }
                 const capture = resolveOutput("capture", top);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
                 P.setClass(capture, "pop-in", model.captureMode === "hide");
@@ -247,6 +248,11 @@
                 const now = QOL.utils.PerfNowMs();
                 const sources = readSources(now);
                 const gameSec = time.readObservedGameTime(root);
+                if (gameSec <= 0) {
+                    if (tracker.running || outputs.size) release();
+                    tracker = resetTracker(); publish();
+                    return;
+                }
                 presentation = updateTracker(gameSec, now, sources);
                 publish();
                 render(presentation, sources.top);
@@ -262,7 +268,8 @@
                 onEnable() {
                     active = true; settings = readSettings();
                     ctx.events.on("engine:game_state_changed", update);
-                    unsubscribe = time.subscribeGameSecond(update, 1);
+                    // Priority 0 so State.rejuvState is published before ql_minimap_timers (priority 1).
+                    unsubscribe = time.subscribeGameSecond(update, 0);
                     update();
                 },
                 onSettingsChanged: refreshSettings,

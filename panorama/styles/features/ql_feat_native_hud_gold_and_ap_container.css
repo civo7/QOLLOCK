@@ -260,7 +260,7 @@
 	animation-duration: 0.125s;
 }
 
-.klutz_healthbar_active .goldeDecreaseEvent_Med .CurrencyLabel
+.klutz_healthbar_active .goldDecreaseEvent_Med .CurrencyLabel
 {
 	animation-name: animGoldDecreaseEvent_med;
 	animation-duration: 0.25s;

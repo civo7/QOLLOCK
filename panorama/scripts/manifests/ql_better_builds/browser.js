@@ -355,7 +355,7 @@
                         changed = true;
                     }
                 }
-                if (activeKey === null && inUse) {
+                if (inUse && activeKey !== key) {
                     activeKey = key;
                     changed = true;
                 }

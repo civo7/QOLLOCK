@@ -222,12 +222,6 @@
 				</TabContents>
 			</Panel>
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Local CEF Storage Bridge                 -->
-		<!-- ============================================================= -->
-		<CitadelHTMLPanel id="QOLStorageBridge" class="QOLStorageBridge" hittest="false" acceptsfocus="false" />
-		<!-- ============================================================= -->
-		<!-- END QOLLOCK CUSTOM                                        -->
-		<!-- ============================================================= -->
+		<!-- QOLLOCK CEF Storage Bridge mounts lazily via ql_storage_bridge.js on first save/load -->
 	</CitadelHudEscapeMenu>
 </root>
