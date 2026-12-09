@@ -863,9 +863,10 @@
                     setPanelClassCached(root, rc, name, false);
                 }
             }
-            // Change only the previous/current tokens instead of the full range.
-            const fountainPercent = cfg?.ENABLE_DAMAGE_FOUNTAIN === 1
+            // Quantize to 5% steps (50..300) matching the compressed CSS rules.
+            const rawFountainPct = cfg?.ENABLE_DAMAGE_FOUNTAIN === 1
                 ? Math.round(QOL.settings.readNumber("DAMAGE_FOUNTAIN_SIZE", cfg?.DAMAGE_FOUNTAIN_SIZE) * 100) : 100;
+            const fountainPercent = Math.max(50, Math.min(300, Math.round(rawFountainPct / 5) * 5));
             const targetFountainClass = (fountainPercent !== 100) ? "damage_fountain_scale_" + fountainPercent : null;
 
             if (state.lastFountainClass && state.lastFountainClass !== targetFountainClass) {
