@@ -21,6 +21,7 @@
 		<include src="s2r://panorama/scripts/core/ql_hud_state.vjs_c" />
 		<!-- ==== End QOLLOCK shared native HUD state ==== -->
 		<include src="s2r://panorama/scripts/ql_shared_presets.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_presets_catalog.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_settings_contract.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_legacy_compact.vjs_c" />
 		<!-- ==== QOLLOCK lossless settings exchange ==== -->

@@ -7,6 +7,7 @@ const contractPath = path.join(projectRoot, "panorama", "scripts", "ql_settings_
 const legacyPath = path.join(projectRoot, "panorama", "scripts", "ql_legacy_compact.js");
 const installLegacyEncoder = require("./legacy_compact_encoder");
 const sharedPath = path.join(projectRoot, "panorama", "scripts", "ql_shared_presets.js");
+const presetsCatalogPath = path.join(projectRoot, "panorama", "scripts", "ql_presets_catalog.js");
 const utilsPath = path.join(projectRoot, "panorama", "scripts", "ql_utils.js");
 const bridgePath = path.join(projectRoot, "panorama", "scripts", "ql_bridge.js");
 const configPath = path.join(projectRoot, "panorama", "scripts", "ql_config.js");
@@ -29,7 +30,6 @@ const settingsPath = path.join(projectRoot, "panorama", "scripts", "ql_settings.
 const namespacePath = path.join(projectRoot, "panorama", "scripts", "core", "ql_namespace.js");
 const panelHelpersPath = path.join(projectRoot, "panorama", "scripts", "core", "ql_panel_helpers.js");
 const rendererPath = path.join(projectRoot, "panorama", "scripts", "ui", "renderer.js");
-const codecPath = path.join(projectRoot, "panorama", "scripts", "core", "ql_codec.js");
 
 function readFile(filePath) {
     return fs.readFileSync(filePath, "utf8");
@@ -589,7 +589,7 @@ function runFuzzTests(settingsExports, coreExports, defaultConfig, settingsRegis
 
 function main() {
     const settingsContext = loadContext(
-        [namespacePath, utilsPath, panelHelpersPath, sharedPath, contractPath, legacyPath, bridgePath, configPath, rendererPath, settingsTooltipsPath, settingsPersistencePath, settingsModalPath, settingsConfigTabPath, settingsCloudSyncPath, settingsSupportPath, settingsAudioPath, settingsConsoleTabPath, settingsArcadeTabPath, settingsDevTabPath, settingsGameplayTabsPath, settingsThemePath, settingsMetadataPath, settingsTabsPath, settingsControlsPath, settingsPath],
+        [namespacePath, utilsPath, panelHelpersPath, sharedPath, presetsCatalogPath, contractPath, legacyPath, bridgePath, configPath, rendererPath, settingsTooltipsPath, settingsPersistencePath, settingsModalPath, settingsConfigTabPath, settingsCloudSyncPath, settingsSupportPath, settingsAudioPath, settingsConsoleTabPath, settingsArcadeTabPath, settingsDevTabPath, settingsGameplayTabsPath, settingsThemePath, settingsMetadataPath, settingsTabsPath, settingsControlsPath, settingsPath],
         `globalThis.__schemaGuardExports = {
             sharedSemver: QOL_SCHEMA_SEMVER,
             sharedWireVersion: QOL_SCHEMA_WIRE_VERSION,
@@ -606,12 +606,12 @@ function main() {
         false
     );
     const coreContext = loadContext(
-        [namespacePath, utilsPath, panelHelpersPath, sharedPath, contractPath, legacyPath, bridgePath, codecPath],
+        [namespacePath, utilsPath, panelHelpersPath, sharedPath, contractPath, legacyPath, bridgePath],
         `globalThis.__schemaGuardExports = {
             latestSemver: QOL_SCHEMA_SEMVER,
             registry: QOL.legacyCompact.registry,
             serialize: (config, version) => QOL.testEncodeLegacySettings(config, version),
-            deserialize: QOL.core.codec.deserializeSettings
+            deserialize: QOL_CODEC.DeserializeSettings
         };`,
         false
     );
