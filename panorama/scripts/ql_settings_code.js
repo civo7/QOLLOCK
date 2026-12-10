@@ -499,7 +499,12 @@
         ["TEAM_AVERAGE_RANK_SCALE",100],
         ["ENABLE_BETTER_BUILDS",0],
         ["MINIMAP_LOCATION_ANGLE",-30],
-        ["ENABLE_MINIMAP_TIMER_CHAT",0]
+        ["ENABLE_MINIMAP_TIMER_CHAT",0],
+        ["AMMO_VISUAL_STYLE",0],
+        ["AMMO_VISUAL_X_OFFSET",0],
+        ["AMMO_VISUAL_Y_OFFSET",0],
+        ["AMMO_VISUAL_COLOR",0],
+        ["AMMO_VISUAL_SCALE",100]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both

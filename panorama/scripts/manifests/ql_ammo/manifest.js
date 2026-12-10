@@ -1,4 +1,5 @@
-// OWNS: Ammo digits/geometry/color, native magazine enable and container rotation.
+// OWNS: Ammo digits/geometry/color, native magazine enable and container rotation,
+// and the Ammo Visual element (own position/color, Default ring or QOLLOCK Flat Bar).
 // Native ring/bullet transforms are engine-owned and must remain intact.
 // DOES NOT OWN: Reload cooldown, crosshair stats or native weapon/ammo state.
 // Sources: hud.xml, element_gun.xml, element_tokamak_custom_semi_circles.xml/css and debugger gun ancestry.
@@ -14,11 +15,12 @@
             if (cfg.AMMO_HUD_OPACITY != null && Number(cfg.AMMO_HUD_OPACITY) !== 1) return true;
             const isTrue = value => value === true || value === 1 || String(value) === "true";
             if (isTrue(cfg.ENABLE_AMMO_STATUS) || isTrue(cfg.ENABLE_HIDE_MAGAZINE) || isTrue(cfg.ENABLE_HIDE_AMMO_ALL)) return true;
-            for (const key of ["AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE", "AMMO_PANEL_SCALE", "AMMO_HUD_SCALE"]) {
+            for (const key of ["AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE", "AMMO_PANEL_SCALE", "AMMO_HUD_SCALE", "AMMO_VISUAL_SCALE"]) {
                 if (cfg[key] != null && Number(cfg[key]) !== 100) return true;
             }
             for (const key of ["AMMO_PANEL_X_OFFSET", "AMMO_PANEL_Y_OFFSET", "AMMO_CURRENT_X_OFFSET", "AMMO_CURRENT_Y_OFFSET",
-                "AMMO_MAX_X_OFFSET", "AMMO_MAX_Y_OFFSET", "AMMO_CLIP_ANGLE", "AMMO_TEXT_COLOR", "AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE"]) {
+                "AMMO_MAX_X_OFFSET", "AMMO_MAX_Y_OFFSET", "AMMO_CLIP_ANGLE", "AMMO_TEXT_COLOR", "AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE",
+                "AMMO_VISUAL_X_OFFSET", "AMMO_VISUAL_Y_OFFSET", "AMMO_VISUAL_COLOR", "AMMO_VISUAL_STYLE"]) {
                 if (cfg[key] != null && Number(cfg[key]) !== 0) return true;
             }
             return false;
@@ -28,7 +30,7 @@
             { key: "ENABLE_AMMO_STATUS", type: "toggle" },
             { key: "ENABLE_HIDE_MAGAZINE", type: "toggle" },
             { key: "ENABLE_HIDE_AMMO_ALL", type: "toggle" },
-            ...["AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE"].map(key => ({ key, type: "dropdown", options: QOL.settings.get(key).options.map(([value]) => value) })),
+            ...["AMMO_CURRENT_FONT_STYLE", "AMMO_TOTAL_FONT_STYLE", "AMMO_VISUAL_STYLE"].map(key => ({ key, type: "dropdown", options: QOL.settings.get(key).options.map(([value]) => value) })),
             { key: "AMMO_PANEL_SCALE", type: "slider" },
             { key: "AMMO_HUD_SCALE", type: "slider" },
             { key: "AMMO_HUD_OPACITY", type: "slider" },
@@ -41,6 +43,10 @@
             { key: "AMMO_MAX_X_OFFSET", type: "slider" },
             { key: "AMMO_MAX_Y_OFFSET", type: "slider" },
             { key: "AMMO_CLIP_ANGLE", type: "slider" },
+            { key: "AMMO_VISUAL_X_OFFSET", type: "slider" },
+            { key: "AMMO_VISUAL_Y_OFFSET", type: "slider" },
+            { key: "AMMO_VISUAL_COLOR", type: "palette" },
+            { key: "AMMO_VISUAL_SCALE", type: "slider" },
             { key: "AMMO_TEXT_COLOR", type: "palette" }
         ],
         create(ctx) {
@@ -54,11 +60,32 @@
                 panelAPI.createNativeStyleOwner({ resetValues: { marginLeft: "0px", marginRight: "0px", marginTop: "0px", marginBottom: "0px", fontSize: fontSize + "px" } })]));
             const clipStyles = new Map([0, 90, 180].map(baseline => [baseline,
                 panelAPI.createNativeStyleOwner({ resetValues: { transform: "rotateZ(" + baseline + "deg)" } })]));
+            // Flat Bar style: a QOLLOCK-owned bar fed by the ammo digits. The native
+            // ring's radial clip is engine-owned and cannot be flattened with CSS.
+            const FLAT_BAR_ID = "QOLAmmoFlatBar";
+            const FLAT_FILL_ID = "QOLAmmoFlatBarFill";
+            const FLAT_BAR_BASE_Y = 62;
+            const VISUAL_POLL_SECONDS = 0.2;
+            const ringColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
+            const flatColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
             let panel = null;
             let model = null;
             let loop = null;
+            let fastLoop = null;
             let active = false;
             let nativeVisual = null;
+            let flatPanel = null;
+            let flatFill = null;
+            let ammoLabel = null;
+            let maxLabel = null;
+            let flatWidth = null;
+            let flatRotation = null;
+            let visualState = null;
+            // Customize delivers a drag's final color after a brief canonical revert. Hold the last
+            // ring color for a couple of refreshes so that revert never flashes the native color.
+            const RING_COLOR_HOLD = 2;
+            let heldRingColor = null;
+            let ringColorHold = 0;
 
             function setNativeVisual(enabled) {
                 if (nativeVisual === enabled) return;
@@ -100,6 +127,12 @@
                 const opacityStyles = opacity !== 1 ? { opacity: opacity.toFixed(2) } : {};
                 const xOffset = number("AMMO_PANEL_X_OFFSET");
                 const yOffset = number("AMMO_PANEL_Y_OFFSET");
+                // Ammo Visual is its own element: it no longer follows the counter's offsets.
+                const visualX = number("AMMO_VISUAL_X_OFFSET");
+                const visualY = number("AMMO_VISUAL_Y_OFFSET");
+                const visualScale = number("AMMO_VISUAL_SCALE");
+                const visualStyle = number("AMMO_VISUAL_STYLE") === 1 ? 1 : 0;
+                const visualColor = panelAPI.resolvePaletteColor(cfg.AMMO_VISUAL_COLOR) || null;
                 const textPosition = prefix => {
                     const x = number(prefix + "X_OFFSET");
                     const y = number(prefix + "Y_OFFSET");
@@ -127,11 +160,18 @@
                     return { className, styles };
                 })]));
                 return { visualEnabled: Number(cfg.ENABLE_AMMO_STATUS) === 1, angle: number("AMMO_CLIP_ANGLE"), textPlans,
+                    visualStyle, visualColor,
                     clipStyles: {
                         ...opacityStyles,
-                        ...(groupScale !== 100 ? { uiScale: groupScale + "%" } : {}),
-                        ...(xOffset ? { x: xOffset + "px" } : {}),
-                        ...(yOffset ? { y: -yOffset + "px" } : {})
+                        ...(visualScale !== 100 ? { uiScale: visualScale + "%" } : {}),
+                        ...(visualX ? { x: visualX + "px" } : {}),
+                        ...(visualY ? { y: -visualY + "px" } : {})
+                    },
+                    flatStyles: {
+                        ...opacityStyles,
+                        ...(visualScale !== 100 ? { uiScale: visualScale + "%" } : {}),
+                        x: visualX + "px",
+                        y: (FLAT_BAR_BASE_Y - visualY) + "px"
                     },
                     panelStyles: {
                         ...opacityStyles,
@@ -191,16 +231,127 @@
                 return sources;
             }
 
-            function renderClips(sources, root) {
+            function renderClips(sources, root, ringVisible) {
                 const retained = new Map([...clipStyles.keys()].map(baseline => [baseline, []]));
                 for (const [target, source] of sources) {
                     geometry.apply(target, QOL.presentation.visibilityStyles("ammo", QOL.presentation.visibilityConfig(ctx), root, model.clipStyles));
                     clipStyles.get(source.baseline).apply(target,
                         source.angle !== source.baseline ? { transform: "rotateZ(" + source.angle + "deg)" } : {},
-                        { "qol-ammo-visual-enabled": model.visualEnabled, "qol-ammo-visual-disabled": !model.visualEnabled });
+                        { "qol-ammo-visual-enabled": ringVisible, "qol-ammo-visual-disabled": !ringVisible });
                     retained.get(source.baseline).push(target);
                 }
                 for (const [baseline, owner] of clipStyles) owner.retain(retained.get(baseline));
+            }
+
+            function hasClassUp(start, className, depth) {
+                let node = start;
+                for (let i = 0; i < depth && panelAPI.isAlive(node); i++) {
+                    if (node.BHasClass(className)) return true;
+                    node = node.GetParent();
+                }
+                return false;
+            }
+
+            function firstByClass(root, className) {
+                for (const target of QOL.utils.FindPanelsByClass(root, className)) return target;
+                return null;
+            }
+
+            function readLabelNumber(label) {
+                const match = /\d+/.exec(String(label.text));
+                return match ? Number(match[0]) : NaN;
+            }
+
+            function releaseFlat() {
+                flatColors.clear();
+                if (panelAPI.isAlive(flatPanel)) flatPanel.DeleteAsync(0);
+                flatPanel = flatFill = ammoLabel = maxLabel = null;
+                flatWidth = flatRotation = null;
+            }
+
+            function ensureFlat(gun) {
+                if (panelAPI.isAlive(flatPanel) && flatPanel.GetParent() === gun) return;
+                releaseFlat();
+                flatPanel = $.CreatePanel("Panel", gun, FLAT_BAR_ID);
+                flatFill = $.CreatePanel("Panel", flatPanel, FLAT_FILL_ID);
+            }
+
+            // Custom ring color keeps priority over the native infinite-ammo (slide) green: the
+            // game flips that class instantly, so yielding to it flashed the default color when it
+            // ended. Native low-clip and bonus colors still win.
+            function renderRingColor(gun, clips, visible) {
+                const targets = [];
+                let color = model.visualColor;
+                if (color) {
+                    heldRingColor = color;
+                    ringColorHold = 0;
+                } else if (heldRingColor && ringColorHold < RING_COLOR_HOLD) {
+                    ringColorHold++;
+                    color = heldRingColor;
+                } else {
+                    heldRingColor = null;
+                    ringColorHold = 0;
+                }
+                if (visible && color) {
+                    for (const clip of clips.keys()) {
+                        if (!panelAPI.isAlive(clip)) continue;
+                        for (const child of clip.Children()) {
+                            if (!panelAPI.isAlive(child) || child.BHasClass("low_clip")) continue;
+                            const id = child.id;
+                            if (id === "clip_progress_bar" ||
+                                (id === "clip_bullet" && child.BHasClass("bullet_present") && !child.BHasClass("is_bonus_bullet"))) {
+                                targets.push(child);
+                            }
+                        }
+                    }
+                }
+                for (const target of targets) ringColors.apply(target, { borderColor: color });
+                ringColors.retain(targets);
+            }
+
+            function renderFlat() {
+                if (!panelAPI.isAlive(ammoLabel) || !panelAPI.isAlive(maxLabel)) {
+                    ammoLabel = panelAPI.isAlive(panel) ? firstByClass(panel, "weapon_ammo") : null;
+                    maxLabel = panelAPI.isAlive(panel) ? firstByClass(panel, "weapon_ammo_max") : null;
+                }
+                let fraction = 1;
+                if (ammoLabel && maxLabel) {
+                    const current = readLabelNumber(ammoLabel);
+                    const total = readLabelNumber(maxLabel);
+                    if (total > 0 && Number.isFinite(current)) fraction = Math.min(1, Math.max(0, current / total));
+                }
+                const width = Math.round(fraction * 100) + "%";
+                if (width !== flatWidth) {
+                    flatFill.style.width = width;
+                    flatWidth = width;
+                }
+                const rotation = "rotateZ(" + (-model.angle) + "deg)";
+                if (rotation !== flatRotation) {
+                    flatPanel.style.transform = rotation;
+                    flatRotation = rotation;
+                }
+                const low = hasClassUp(ammoLabel, "lowAmmo", 8);
+                const bonus = hasClassUp(ammoLabel, "has_bonus_clip", 8);
+                const infinite = hasClassUp(ammoLabel, "infinite_ammo", 8);
+                panelAPI.setClass(flatFill, "qol-ammo-flat-low", low);
+                panelAPI.setClass(flatFill, "qol-ammo-flat-bonus", bonus);
+                panelAPI.setClass(flatFill, "qol-ammo-flat-infinite", infinite);
+                if (model.visualColor && !low && !bonus && !infinite) flatColors.apply(flatFill, { backgroundColor: model.visualColor });
+                else flatColors.retain([]);
+            }
+
+            function renderVisual() {
+                if (!active || !model || !visualState) return;
+                const { gun, clips, ringVisible, flatActive } = visualState;
+                if (!panelAPI.isAlive(gun)) return;
+                renderRingColor(gun, clips, ringVisible);
+                if (flatActive && panelAPI.isAlive(flatPanel)) renderFlat();
+            }
+
+            function syncVisualLoop() {
+                const wanted = active && !!model && model.visualEnabled && (model.visualStyle === 1 || !!model.visualColor || !!heldRingColor);
+                if (wanted && !fastLoop) fastLoop = QOL.core.Scheduler.createPollLoop(renderVisual, VISUAL_POLL_SECONDS, ctx.id);
+                else if (!wanted && fastLoop) { fastLoop.stop(); fastLoop = null; }
             }
 
             function update() {
@@ -218,10 +369,23 @@
                     panel = current;
                 }
                 const clipSources = discoverClips(gun);
-                renderClips(clipSources, root);
+                // Tokamak's two-half heat ring has no digit-driven equivalent: it keeps the native look.
+                const flatActive = model.visualEnabled && model.visualStyle === 1 &&
+                    panelAPI.isAlive(gun) && !panelAPI.findChild(gun, "clip_status_mirrored");
+                const ringVisible = model.visualEnabled && !flatActive;
+                renderClips(clipSources, root, ringVisible);
+                if (flatActive) {
+                    ensureFlat(gun);
+                    geometry.apply(flatPanel, QOL.presentation.visibilityStyles("ammo", QOL.presentation.visibilityConfig(ctx), root, model.flatStyles));
+                } else if (flatPanel) {
+                    releaseFlat();
+                }
+                visualState = { gun, clips: clipSources, ringVisible, flatActive };
                 const textSources = panel ? discoverTexts() : new Map();
                 renderTexts(textSources);
-                geometry.retain([panel, ...clipSources.keys()]);
+                geometry.retain([panel, flatPanel, ...clipSources.keys()]);
+                renderVisual();
+                syncVisualLoop();
                 if (!panel) return;
                 panelAPI.setClass(panel, "qol-hidden", false);
                 geometry.apply(panel, QOL.presentation.visibilityStyles("ammo", QOL.presentation.visibilityConfig(ctx), root, model.panelStyles));
@@ -232,6 +396,7 @@
                 model = readModel();
                 setNativeVisual(model.visualEnabled);
                 update();
+                syncVisualLoop();
                 QOL.core.hud.refreshRootClasses(panelAPI.findHud($.GetContextPanel()));
             }
 
@@ -245,10 +410,16 @@
                 onDisable() {
                     active = false;
                     if (loop) { loop.stop(); loop = null; }
+                    if (fastLoop) { fastLoop.stop(); fastLoop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     releaseMain();
                     for (const owner of clipStyles.values()) owner.clear();
+                    ringColors.clear();
+                    releaseFlat();
                     geometry.clear();
+                    visualState = null;
+                    heldRingColor = null;
+                    ringColorHold = 0;
                     panel = model = null;
                     if (nativeVisual !== null) setNativeVisual(false);
                     nativeVisual = null;

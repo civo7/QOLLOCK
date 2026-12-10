@@ -217,14 +217,17 @@
             }
             function cancelDeferred() { if (deferred) { deferred.stop(); deferred = null; } }
             function clearProbeAttributes(target = doc) {
-                for (const key of ["qol_sr_fill_token", "qol_sr_probe_token", "qol_sr_probe_name", "qol_sr_probe_hero", "qol_sr_probe_account", "qol_sr_probe_result_token"]) writeAttr(target, key, "");
+                for (const key of ["qol_sr_fill_token", "qol_sr_probe_token", "qol_sr_probe_name", "qol_sr_probe_hero", "qol_sr_probe_account", "qol_sr_probe_result_token", "qol_sr_probe_hidden"]) writeAttr(target, key, "");
             }
             function abortProbe() {
                 cancelDeferred();
                 const active = !!probe;
+                // A card that hid its own menu deletes it when the token clears;
+                // dismissing as well would close menus the user has open.
+                const selfHidden = active && attr(doc, "qol_sr_probe_hidden") === probe.token;
                 probe = null;
                 clearProbeAttributes();
-                if (active && !settingsOpen()) dismissCard();
+                if (active && !selfHidden && !settingsOpen()) dismissCard();
             }
             function defer(callback, seconds) {
                 cancelDeferred();
