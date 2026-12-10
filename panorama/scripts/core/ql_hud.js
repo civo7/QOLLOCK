@@ -632,8 +632,9 @@
         const available = id => !Q.core.FeatureRegistry?.isPresentationAvailable || Q.core.FeatureRegistry.isPresentationAvailable(id);
         const moved = keys => keys.some(key => Number.isFinite(Number(cfg?.[key])) && Number(cfg[key]) !== 0);
         const freeReticlePlacement = (available("ql_ammo") && (
-            moved(["AMMO_PANEL_X_OFFSET", "AMMO_PANEL_Y_OFFSET", "AMMO_CURRENT_X_OFFSET", "AMMO_CURRENT_Y_OFFSET", "AMMO_MAX_X_OFFSET", "AMMO_MAX_Y_OFFSET"]) ||
-            ["AMMO_HUD_SCALE", "AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE"].some(key => cfg?.[key] != null && Number(cfg[key]) !== 100)
+            moved(["AMMO_PANEL_X_OFFSET", "AMMO_PANEL_Y_OFFSET", "AMMO_CURRENT_X_OFFSET", "AMMO_CURRENT_Y_OFFSET", "AMMO_MAX_X_OFFSET", "AMMO_MAX_Y_OFFSET",
+                "AMMO_VISUAL_X_OFFSET", "AMMO_VISUAL_Y_OFFSET"]) ||
+            ["AMMO_HUD_SCALE", "AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE", "AMMO_VISUAL_SCALE"].some(key => cfg?.[key] != null && Number(cfg[key]) !== 100)
         )) || (available("ql_reload_cooldown") && Number(cfg?.ENABLE_RELOAD_COOLDOWN) === 1 &&
             moved(["RELOAD_COOLDOWN_X_OFFSET", "RELOAD_COOLDOWN_Y_OFFSET"]));
         const freeQuickbuyPlacement = available("ql_presentation_scale") && (

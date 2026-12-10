@@ -88,7 +88,7 @@
       "destination": "panorama/layout/hud_escape_menu.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "6f2cb2096a4ee875dd054c165bf838a30fe3650468676d89f948e9974631ab72",
+      "local_sha256": "23fc18d9b250649993417a4fe1ba4e96d28d7ec9d9128ac9fb708863f65f3582",
       "base_commit": "37c2518b18fb51058f81f08dbe153e1a8cfa2e63"
     },
     "layout/hud_event_indicator.xml": {
@@ -711,5 +711,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "834b4d70aa8c6cdbfee210e41a8836b51e01b9ccdf270ffb6c5d43a04dbfec50"
+  "fingerprint": "9b14ffa3933212a40695108e2493da18698b44d5da5b0a02d180a5d6beefbed8"
 }

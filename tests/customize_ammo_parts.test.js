@@ -12,7 +12,7 @@ function ring($, parent, id) {
     return { panel, progress };
 }
 
-test("ammo group geometry follows sibling rings without changing crosshair or native ring transforms", () => {
+test("ammo group geometry moves digits while the Ammo Visual ring keeps its own geometry and native transforms", () => {
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
@@ -33,17 +33,20 @@ test("ammo group geometry follows sibling rings without changing crosshair or na
     Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_X_OFFSET", 37);
     Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_Y_OFFSET", 26);
     Q.core.ConfigStore.set("ql_ammo", "AMMO_HUD_SCALE", 160);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_X_OFFSET", 12);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_Y_OFFSET", 9);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_SCALE", 130);
     hud.clock.advance(600);
     assert.equal(current.style.fontSize, "24px");
     assert.equal(maximum.style.fontSize, "28px");
     assert.equal(ammo.style.uiScale, "160%");
-    assert.equal(first.panel.style.uiScale, "160%");
+    assert.equal(first.panel.style.uiScale, "130%", "the ring scales from its own setting, not the digits'");
     assert.equal(ammo.style.marginLeft, "37px");
     assert.equal(ammo.style.marginRight, "-37px", "paired margins preserve the centered owner's available width");
-    assert.equal(first.panel.style.x, "37px");
+    assert.equal(first.panel.style.x, "12px");
     assert.equal(ammo.style.marginTop, "-26px");
-    assert.equal(ammo.style.marginBottom, "26px", "digits must move by the same full offset as the ring");
-    assert.equal(first.panel.style.y, "-26px");
+    assert.equal(ammo.style.marginBottom, "26px", "paired margins preserve the centered owner's available height");
+    assert.equal(first.panel.style.y, "-9px");
     assert.equal(ammo.style.x, "50%");
     assert.equal(ammo.style.y, "85px");
     assert.equal(first.progress.style.transform, "rotateZ(23deg)");
@@ -54,13 +57,16 @@ test("ammo group geometry follows sibling rings without changing crosshair or na
     first.panel.DeleteAsync(0); hud.clock.advance(1);
     const next = ring($, gun, "clip_status");
     hud.clock.advance(600);
-    assert.equal(next.panel.style.uiScale, "160%");
-    assert.equal(next.panel.style.x, "37px");
+    assert.equal(next.panel.style.uiScale, "130%");
+    assert.equal(next.panel.style.x, "12px");
     assert.equal(next.progress.style.transform, "rotateZ(23deg)");
 
     Q.core.ConfigStore.set("ql_ammo", "AMMO_HUD_SCALE", 100);
     Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_X_OFFSET", 0);
     Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_Y_OFFSET", 0);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_X_OFFSET", 0);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_Y_OFFSET", 0);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_SCALE", 100);
     hud.clock.advance(600);
     assert.equal(ammo.style.uiScale, undefined);
     assert.equal(ammo.style.marginLeft, undefined);
@@ -76,7 +82,7 @@ test("ammo group geometry follows sibling rings without changing crosshair or na
     assert.deepEqual(hud.clock.errors, []);
 });
 
-test("ring-only mirrored hero layout accepts group geometry without ammo digits", () => {
+test("ring-only mirrored hero layout accepts Ammo Visual geometry without ammo digits", () => {
     const hud = createHud({ inHideout: true });
     hud.assertLoaded();
     const { $, QOL: Q } = hud.sandbox.global;
@@ -85,16 +91,16 @@ test("ring-only mirrored hero layout accepts group geometry without ammo digits"
     for (const id of ["gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"]) gun = $.CreatePanel("Panel", gun, id);
     const first = ring($, gun, "clip_status");
     const mirrored = ring($, gun, "clip_status_mirrored");
-    Q.core.ConfigStore.set("ql_ammo", "AMMO_HUD_SCALE", 140);
-    Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_X_OFFSET", -25);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_SCALE", 140);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_X_OFFSET", -25);
     hud.clock.advance(600);
     for (const item of [first, mirrored]) {
         assert.equal(item.panel.style.uiScale, "140%");
         assert.equal(item.panel.style.x, "-25px");
         assert.equal(item.progress.style.transform, "rotateZ(23deg)");
     }
-    Q.core.ConfigStore.set("ql_ammo", "AMMO_HUD_SCALE", 100);
-    Q.core.ConfigStore.set("ql_ammo", "AMMO_PANEL_X_OFFSET", 0);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_SCALE", 100);
+    Q.core.ConfigStore.set("ql_ammo", "AMMO_VISUAL_X_OFFSET", 0);
     hud.clock.advance(600);
     for (const item of [first, mirrored]) {
         assert.equal(item.panel.style.uiScale, undefined);

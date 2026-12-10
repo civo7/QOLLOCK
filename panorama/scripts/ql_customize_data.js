@@ -36,7 +36,7 @@
             resolve: resolveAmmo,
             measurePanels(target) {
                 const gun = Q.core.panel.isAlive(target) ? target.GetParent() : null;
-                return ["ammo_panel", "clip_status", "clip_status_mirrored"]
+                return ["ammo_panel", "clip_status", "clip_status_mirrored", "QOLAmmoFlatBar"]
                     .map(id => Q.core.panel.findChild(gun, id)).filter(Q.core.panel.isAlive);
             },
             fields: [
@@ -48,7 +48,7 @@
             { key: "AMMO_CURRENT_Y_OFFSET", label: "Current Vertical Offset", unit: "px", hidden: true },
             { key: "AMMO_MAX_X_OFFSET", label: "Max Horizontal Offset", unit: "px", hidden: true },
             { key: "AMMO_MAX_Y_OFFSET", label: "Max Vertical Offset", unit: "px", hidden: true },
-            { key: "AMMO_CLIP_ANGLE", label: "Rotation" }, opacity("AMMO_HUD_"), color("AMMO_TEXT_COLOR")
+            opacity("AMMO_HUD_"), color("AMMO_TEXT_COLOR")
         ] },
         { id: "stamina", name: "Stamina", group: "Crosshair", path: [...crosshair, "dash"], frame: true,
             resolve(hud) {
@@ -170,6 +170,19 @@
         fields: [...geometry(prefix), { key: sizeKey, label: "Size", unit: "%", resize: true }, color("AMMO_TEXT_COLOR"),
             { key: id === "ammoCurrent" ? "AMMO_CURRENT_FONT_STYLE" : "AMMO_TOTAL_FONT_STYLE", label: "Font", type: "enum",
                 options: Q.settings.get(id === "ammoCurrent" ? "AMMO_CURRENT_FONT_STYLE" : "AMMO_TOTAL_FONT_STYLE").options }]
+    });
+    // The magazine indicator has its own position, color and style. Opacity,
+    // scale and state hiding stay with the Ammo family.
+    nativeElements.push({ id: "ammoVisual", name: "Ammo Visual", parentId: "ammo", group: "Crosshair", framePriority: 4,
+        path: [...crosshair, "gun", "gun_data", "clip_status"],
+        resolve(hud) {
+            const gun = findPath(hud, [...crosshair, "gun", "gun_data"]);
+            return Q.core.panel.findChild(gun, "QOLAmmoFlatBar") || Q.core.panel.findChild(gun, "clip_status") ||
+                Q.core.panel.findChild(gun, "clip_status_mirrored");
+        },
+        available: (_hud, config) => Number(config?.ENABLE_AMMO_STATUS) === 1,
+        fields: [...geometry("AMMO_VISUAL_", true), { key: "AMMO_CLIP_ANGLE", label: "Rotation" }, color("AMMO_VISUAL_COLOR"),
+            { key: "AMMO_VISUAL_STYLE", label: "Style", type: "enum", options: Q.settings.get("AMMO_VISUAL_STYLE").options }]
     });
     register(nativeElements);
 
