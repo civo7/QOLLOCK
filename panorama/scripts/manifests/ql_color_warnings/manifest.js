@@ -121,36 +121,17 @@
             release
         };
     };
-    // Native top-bar player XML and the November 27 Debugger show a full-size
-    // masked panel. The native clip removes the missing health from the top.
-    // Panorama C++ often leaves panel.style.clip empty and exposes it only on the style attribute.
-    const healthClip = /^rect\(\s*(\d+(?:\.\d+)?)%\s*,\s*100(?:\.0+)?%\s*,\s*100(?:\.0+)?%\s*,\s*0(?:\.0+)?%?\s*\)$/i;
-    const readClipText = fill => {
-        let clip = "";
-        try { clip = String(fill.style.clip || ""); } catch (_) {}
-        if (!clip) {
-            const attribute = U.SafeGetAttribute(fill, "style", "");
-            clip = /clip\s*:\s*([^;]+)/i.exec(attribute)?.[1] || "";
-        }
-        return clip.replace(/;+$/, "").trim();
-    };
+    const { resolveFill, readClipText, percentFromClip } = Q.core.topbarHealth;
     const readTopbarPercent = entry => {
         const clip = readClipText(entry.fill);
         if (entry.clip !== clip) {
-            const match = healthClip.exec(clip);
             entry.clip = clip;
-            entry.percent = match && Number(match[1]) <= 100 ? 100 - Number(match[1]) : NaN;
+            entry.percent = percentFromClip(clip);
         }
         return entry.percent;
     };
     const teamIds = ["TeamFriendly", "TeamEnemy"];
     const rosterOf = team => P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
-    const resolveFill = slot => {
-        const details = P.findChild(slot, "PlayerDetailsContainer");
-        const hero = P.findChild(details, "HeroContents");
-        const inner = P.findChildByClass(hero, "HeroInnerContent");
-        return P.findChild(P.findChild(P.findChild(inner, "HealthBar"), "HealthBar_Contents"), "HealthBar_Fill");
-    };
     const rosterFills = roster => {
         const entries = [];
         for (const slot of roster.Children()) {

@@ -32,6 +32,7 @@
 		<include src="s2r://panorama/scripts/core/ql_chat_messages.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_hud.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_time.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_topbar_health.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_config_store.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_config_adapter.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_feature_registry.vjs_c" />
@@ -83,6 +84,7 @@
 		<!-- ==== QOLLOCK: Minimap location text presentation ==== -->
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_location/manifest.vjs_c" />
 		<!-- ==== End QOLLOCK: Minimap location text presentation ==== -->
+		<include src="s2r://panorama/scripts/manifests/ql_minimap_hero_health/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_recent_purchases/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_target_shapes/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_souls/manifest.vjs_c" />
