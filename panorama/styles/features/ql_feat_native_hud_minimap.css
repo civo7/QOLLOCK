@@ -351,3 +351,26 @@
 {
     visibility: collapse;
 }
+
+/* Minimap Hero Health: ql_minimap_hero_health owns one ring per paired hero marker
+ * and shrinks it with a radial clip as health drops. Band classes pick the color. */
+#hud_minimap .map_button.player #QOLMinimapHeroHealthRing
+{
+	width: 125%;
+	height: 125%;
+	horizontal-align: center;
+	vertical-align: center;
+	border-radius: 50%;
+	border: 3px solid #39FF70;
+	z-index: 101;
+}
+
+#hud_minimap .map_button.player #QOLMinimapHeroHealthRing.QOLHealthMid
+{
+	border-color: #FFE600;
+}
+
+#hud_minimap .map_button.player #QOLMinimapHeroHealthRing.QOLHealthLow
+{
+	border-color: #FF4545;
+}

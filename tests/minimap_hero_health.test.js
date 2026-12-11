@@ -1,0 +1,124 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createHud } = require("../scripts/simulator");
+const { hudCore, minimapHost, topbarHealthSlot } = require("./native_hud_fixture");
+
+const FEATURE_ID = "ql_minimap_hero_health";
+const RING_ID = "QOLMinimapHeroHealthRing";
+
+function setup() {
+    const env = createHud({ inHideout: false });
+    env.assertLoaded();
+    const { QOL: Q, $ } = env.sandbox.global;
+    Q.core.App.shutdown();
+    const defaults = env.sandbox.evalJson("QOL.buildDefaultConfig()");
+    Q.core.ConfigAdapter.loadFromFlat({ ...defaults, ENABLE_MINIMAP_HERO_HEALTH: 1 });
+    const feature = Q.core.FeatureRegistry.getManifest(FEATURE_ID).create({ events: Q.core.EventBus,
+        id: FEATURE_ID, config: { view: () => Q.core.ConfigStore.view(FEATURE_ID) }
+    });
+    return { ...env, Q, $, feature };
+}
+
+function child($, parent, id, type = "Panel") {
+    return parent.FindChild(id) || $.CreatePanel(type, parent, id);
+}
+
+function renderer(env) {
+    const host = minimapHost(env.$, env.root);
+    return child(env.$, child(env.$, child(env.$, host, "minimap_container"), "HudMinimapContainer"), "hud_minimap", "HudMinimap");
+}
+
+// December 7 GameBanana 725445 source: HeroContents carries the entity index.
+function card(env, { entity, percent = 60, kind = "enemy", local = false } = {}) {
+    const top = child(env.$, hudCore(env.$, env.root), "TopBar", "CitadelHudTopBar");
+    const slot = topbarHealthSlot(env.$, top, kind, `rect( ${100 - percent}.0%, 100.0%, 100.0%, 0.0%)`);
+    slot.slot.AddClass("HealthVisible");
+    if (local) slot.slot.AddClass("LocalPlayer");
+    const hero = slot.slot.FindChild("PlayerDetailsContainer").FindChild("HeroContents");
+    if (entity !== undefined) hero.SetAttributeInt("PingableEntity", entity);
+    return slot;
+}
+
+// December 6 manifest probe marker shape; HoverPanel carries the same entity index.
+function marker(env, { entity, side = "enemy", local = false } = {}) {
+    const panel = env.$.CreatePanel("Panel", renderer(env), "");
+    for (const name of ["active", "player", "map_button", side === "enemy" ? "team1" : "team2", side]) panel.AddClass(name);
+    if (local) panel.AddClass("localplayer");
+    const hover = env.$.CreatePanel("Panel", panel, "HoverPanel");
+    if (entity !== undefined) hover.SetAttributeInt("PingableEntity", entity);
+    env.$.CreatePanel("Image", panel, "MainImage");
+    env.$.CreatePanel("Panel", panel, "BackgroundImage");
+    return panel;
+}
+
+const ringOf = panel => panel.FindChild(RING_ID);
+
+function assertRing(panel, degrees, band) {
+    const ring = ringOf(panel);
+    assert.ok(ring, "ring exists");
+    assert.equal(ring.visible, true);
+    assert.equal(ring.style.clip, `radial(50% 50%, 0deg, ${degrees}deg)`);
+    for (const name of ["QOLHealthHigh", "QOLHealthMid", "QOLHealthLow"]) assert.equal(ring.BHasClass(name), name === band, name);
+}
+
+test("rings pair by PingableEntity regardless of order and band by health", () => {
+    const env = setup();
+    const first = card(env, { entity: 11, percent: 62 });
+    card(env, { entity: 22, percent: 40 });
+    const second = marker(env, { entity: 22 }), firstMarker = marker(env, { entity: 11 });
+    env.feature.onEnable();
+    assertRing(firstMarker, "216.0", "QOLHealthHigh");
+    assertRing(second, "144.0", "QOLHealthMid");
+    first.fill.style.clip = "rect(79%, 100%, 100%, 0%)";
+    env.clock.advance(300);
+    assertRing(firstMarker, "72.0", "QOLHealthLow");
+    const report = env.Q.core.FeatureRegistry.getManifest(FEATURE_ID).test();
+    assert.equal(report.assertions.find(entry => entry.name === "Pairing").message, "cards=2 (entity 2) markers=2 (entity 2) paired=2");
+    env.feature.onDisable();
+    env.clock.advance(1000);
+    assert.equal(ringOf(firstMarker), null, "disable removes owned rings");
+    assert.equal(ringOf(second), null);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("hidden, dead, local, missing and duplicate entities get no visible ring", () => {
+    const env = setup();
+    const visible = card(env, { entity: 5, percent: 50 });
+    card(env, { entity: 7, percent: 50 }); card(env, { entity: 7, percent: 30 });
+    card(env, { percent: 50 });
+    const target = marker(env, { entity: 5 });
+    const duplicate = marker(env, { entity: 7 });
+    const unknown = marker(env);
+    const self = marker(env, { side: "friend", local: true });
+    env.feature.onEnable();
+    assertRing(target, "180.0", "QOLHealthHigh");
+    for (const panel of [duplicate, unknown, self]) assert.equal(ringOf(panel), null);
+    visible.slot.RemoveClass("HealthVisible");
+    env.clock.advance(300);
+    assert.equal(ringOf(target).visible, false, "stale enemy fills are not shown while the native bar is hidden");
+    visible.slot.AddClass("HealthVisible");
+    target.AddClass("PlayerDead");
+    env.clock.advance(300);
+    assert.equal(ringOf(target).visible, false);
+    target.RemoveClass("PlayerDead");
+    env.clock.advance(300);
+    assertRing(target, "180.0", "QOLHealthHigh");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("a replaced native marker gets a fresh ring", () => {
+    const env = setup();
+    card(env, { entity: 3, percent: 80 });
+    const first = marker(env, { entity: 3 });
+    env.feature.onEnable();
+    assertRing(first, "288.0", "QOLHealthHigh");
+    first.DeleteAsync(0);
+    const second = marker(env, { entity: 3 });
+    env.clock.advance(300);
+    assertRing(second, "288.0", "QOLHealthHigh");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});

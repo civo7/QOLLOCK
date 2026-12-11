@@ -675,6 +675,8 @@
     "Shows raw FPS count.": "Shows raw FPS count.",
     "Shows real time tick information, mostly useless.": "Shows real time tick information, mostly useless.",
     "Shows relative elevation difference between you and players.": "Shows relative elevation difference between you and players.",
+    "Minimap Hero Health": "Minimap Hero Health",
+    "Shows a ring around each hero's minimap icon that shrinks as their health drops: green, then yellow below half, red below a quarter.": "Shows a ring around each hero's minimap icon that shrinks as their health drops: green, then yellow below half, red below a quarter.",
     "Shows the angle degrees and ticks.": "Shows the angle degrees and ticks.",
     "Shows the individual player's objective damage in the top bar.": "Shows the individual player's objective damage in the top bar.",
     "Shows your build information always for content creators": "Shows your build information always for content creators",
