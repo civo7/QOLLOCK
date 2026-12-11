@@ -675,6 +675,8 @@
     "Shows raw FPS count.": "Показывает текущий FPS.",
     "Shows real time tick information, mostly useless.": "Показывает информацию о тиках в реальном времени, в основном бесполезно.",
     "Shows relative elevation difference between you and players.": "Показывает относительную разницу высот между вами и игроками.",
+    "Minimap Hero Health": "Здоровье героев на миникарте",
+    "Shows a ring around each hero's minimap icon that shrinks as their health drops: green, then yellow below half, red below a quarter.": "Показывает кольцо вокруг значка героя на миникарте, которое уменьшается вместе со здоровьем: зелёное, жёлтое ниже половины, красное ниже четверти.",
     "Shows the angle degrees and ticks.": "Показывает градусы угла и тики.",
     "Shows the individual player's objective damage in the top bar.": "Показывает урон по объектам для каждого игрока на верхней панели.",
     "Shows your build information always for content creators": "Всегда показывает информацию о вашей сборке для создателей контента.",

@@ -511,6 +511,7 @@
         createTitle(list, "Addons");
         if (createRow) {
             createRow(list, "Elevation Markers", "ENABLE_MINIMAP_ELEVATION_MARKERS", "toggle", null, null, null, null, "Shows relative elevation difference between you and players.");
+            createRow(list, "Minimap Hero Health", "ENABLE_MINIMAP_HERO_HEALTH", "toggle", null, null, null, null, "Shows a ring around each hero's minimap icon that shrinks as their health drops: green, then yellow below half, red below a quarter.");
         }
         if (createSecondaryCheckboxRow) {
             createTitle(list, "Bridge Buff Timer", null, "buffTimer");
