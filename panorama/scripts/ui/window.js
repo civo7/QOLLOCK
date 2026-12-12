@@ -1047,69 +1047,56 @@
         const win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
         if (!win) return;
 
-        win.ToggleClass("Visible");
         if (win.BHasClass("Visible")) {
-            _settingsOpenGuardUntilMs = getNowMs() + 350;
-            if (typeof globalThis.gSettingsOpenGuardUntilMs !== "undefined") {
-                globalThis.gSettingsOpenGuardUntilMs = _settingsOpenGuardUntilMs;
-            }
-            _openedInHideout = isInHideout();
-            if (typeof globalThis.gSettingsOpenedInHideout !== "undefined") {
-                globalThis.gSettingsOpenedInHideout = _openedInHideout;
-            }
-            try { Q.tooltip?.setThemeActive?.(true); } catch (_) {}
-            try {
-                const isBuilt = _uiBuilt || (typeof globalThis.gSettingsUiBuilt !== "undefined" && globalThis.gSettingsUiBuilt);
-                if (!isBuilt) {
-                    buildUI();
-                } else {
-                    if (typeof SyncConfigFromStorage === "function") {
-                        SyncConfigFromStorage();
-                    }
-                    const list = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null) || _contentList;
-                    if (list) {
-                        updateListContent(list, true);
-                    }
-                    if (typeof UpdatePresetHighlightPollingState === "function") {
-                        UpdatePresetHighlightPollingState();
-                    } else if (typeof globalThis.UpdatePresetHighlightPollingState === "function") {
-                        globalThis.UpdatePresetHighlightPollingState();
-                    }
-                }
-            } catch (_) {}
-
-            try {
-                if (Q.updateChecker?.onSettingsOpened) {
-                    Q.updateChecker.onSettingsOpened();
-                }
-            } catch (_) {}
-
-            try { win.SetFocus(); } catch (_) {}
-            if (_openedInHideout) {
-                startTransitionWatch();
-            }
-            Q.ui.visualCheck?.onMenuOpened();
-            Q.events?.emit?.("ui:settings_opened");
-        } else {
-            stopTransitionWatch();
-            _openedInHideout = false;
-            if (typeof globalThis.gSettingsOpenedInHideout !== "undefined") {
-                globalThis.gSettingsOpenedInHideout = false;
-            }
-            try { Q.tooltip?.setThemeActive?.(false); } catch (_) {}
-            try { Q.tooltip?.hideRowTooltip?.(); } catch (_) {}
-            if (typeof StopPresetHighlightPolling === "function") {
-                StopPresetHighlightPolling();
-            } else if (typeof globalThis.StopPresetHighlightPolling === "function") {
-                globalThis.StopPresetHighlightPolling();
-            }
-            closeSettingsSideModalsIfOpen();
-            try { Q.arcade?.closeAllModals?.(); } catch (_) {}
-            Q.events?.emit?.("ui:settings_closed");
+            forceCloseModSettings(true, win);
+            return;
         }
+
+        win.AddClass("Visible");
+        _settingsOpenGuardUntilMs = getNowMs() + 350;
+        if (typeof globalThis.gSettingsOpenGuardUntilMs !== "undefined") {
+            globalThis.gSettingsOpenGuardUntilMs = _settingsOpenGuardUntilMs;
+        }
+        _openedInHideout = isInHideout();
+        if (typeof globalThis.gSettingsOpenedInHideout !== "undefined") {
+            globalThis.gSettingsOpenedInHideout = _openedInHideout;
+        }
+        try { Q.tooltip?.setThemeActive?.(true); } catch (_) {}
+        try {
+            const isBuilt = _uiBuilt || (typeof globalThis.gSettingsUiBuilt !== "undefined" && globalThis.gSettingsUiBuilt);
+            if (!isBuilt) {
+                buildUI();
+            } else {
+                if (typeof SyncConfigFromStorage === "function") {
+                    SyncConfigFromStorage();
+                }
+                const list = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsList") : null) || _contentList;
+                if (list) {
+                    updateListContent(list, true);
+                }
+                if (typeof UpdatePresetHighlightPollingState === "function") {
+                    UpdatePresetHighlightPollingState();
+                } else if (typeof globalThis.UpdatePresetHighlightPollingState === "function") {
+                    globalThis.UpdatePresetHighlightPollingState();
+                }
+            }
+        } catch (_) {}
+
+        try {
+            if (Q.updateChecker?.onSettingsOpened) {
+                Q.updateChecker.onSettingsOpened();
+            }
+        } catch (_) {}
+
+        try { win.SetFocus(); } catch (_) {}
+        if (_openedInHideout) {
+            startTransitionWatch();
+        }
+        Q.ui.visualCheck?.onMenuOpened();
+        Q.events?.emit?.("ui:settings_opened");
     };
 
-    const forceCloseModSettings = (ignoreGuard = false) => {
+    const forceCloseModSettings = (ignoreGuard = false, win = null) => {
         const now = getNowMs();
         const guardUntil = (typeof globalThis.gSettingsOpenGuardUntilMs !== "undefined")
             ? globalThis.gSettingsOpenGuardUntilMs
@@ -1118,9 +1105,13 @@
         Q.ui.visualCheck?.onMenuClosed();
         Q.ui.customize?.onMenuClosed();
         Q.ui.presetPreview?.stop(false);
+        // Reopening reloads the published config, even before the edit debounce expires.
+        globalThis.FlushPendingSave();
 
-        const ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null;
-        const win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
+        if (!win) {
+            const ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null;
+            win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
+        }
         if (win) {
             win.RemoveClass("Visible");
         }
@@ -2215,29 +2206,7 @@
     // Register unhandled engine events
     try {
         if (typeof $.RegisterForUnhandledEvent === "function") {
-            $.RegisterForUnhandledEvent("CitadelResumePlaying", () => {
-                const now = getNowMs();
-                const guardUntil = (typeof globalThis.gSettingsOpenGuardUntilMs !== "undefined")
-                    ? globalThis.gSettingsOpenGuardUntilMs
-                    : _settingsOpenGuardUntilMs;
-                if (now < guardUntil) return;
-                Q.ui.visualCheck?.onMenuClosed();
-                Q.ui.customize?.onMenuClosed();
-                Q.ui.presetPreview?.stop(false);
-                const ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null;
-                const win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
-                if (win) win.RemoveClass("Visible");
-                stopTransitionWatch();
-                _openedInHideout = false;
-                if (typeof globalThis.gSettingsOpenedInHideout !== "undefined") globalThis.gSettingsOpenedInHideout = false;
-                try { Q.tooltip?.setThemeActive?.(false); } catch (_) {}
-                try { Q.tooltip?.hideRowTooltip?.(); } catch (_) {}
-                if (typeof StopPresetHighlightPolling === "function") StopPresetHighlightPolling();
-                else if (typeof globalThis.StopPresetHighlightPolling === "function") globalThis.StopPresetHighlightPolling();
-                closeSettingsSideModalsIfOpen();
-                try { Q.arcade?.closeAllModals?.(); } catch (_) {}
-                Q.events?.emit?.("ui:settings_closed");
-            });
+            $.RegisterForUnhandledEvent("CitadelResumePlaying", () => forceCloseModSettings());
         }
     } catch (e) {
         $.Msg(`[QOLLock][Settings] CitadelResumePlaying event not available: ${e?.message || e}`);
