@@ -7,7 +7,7 @@
 // DOES NOT OWN: Low-level control DOM rendering (ui/renderer.js),
 //               Manifest execution (core/ql_feature_registry.js),
 //               Config persistence (core/ql_persistence.js, core/ql_config_store.js).
-// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js, core/ql_panel_helpers.js
+// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js, ui/ql_settings_tabs.js, core/ql_panel_helpers.js
 // USED BY:     hud_escape_menu.xml, ql_settings.js
 // =============================================================================
 
@@ -39,13 +39,9 @@
 
     let _window = null;
     let _header = null;
-    let _tabBar = null;
-    let _tabRailTabs = null;
-    let _tabRailFooter = null;
     let _contentHost = null;
     let _contentList = null;
     let _activeTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : "Support";
-    const _tabButtons = new Map();
     const _tabRenderers = new Map();
     let _bootAttempts = 0;
     const MAX_BOOT_ATTEMPTS = 30;
@@ -55,6 +51,15 @@
     let _uiBuilt = false;
     let _tabTransitionTimer = null;
     let _tabTransitionGeneration = 0;
+
+    const cancelTabTransition = () => {
+        const generation = ++_tabTransitionGeneration;
+        if (_tabTransitionTimer !== null) {
+            try { $.CancelScheduled(_tabTransitionTimer); } catch (_) {}
+            _tabTransitionTimer = null;
+        }
+        return generation;
+    };
 
     // =========================================================================
     // Shell Resolution
@@ -88,13 +93,8 @@
         if (candidate === _window) return _window;
         if (isAlive(_window)) _window.RemoveClass("Visible");
         if (isAlive(_contentList)) _contentList.RemoveClass("TabFading");
-        _tabTransitionGeneration++;
-        if (_tabTransitionTimer !== null) {
-            try { $.CancelScheduled(_tabTransitionTimer); } catch (_) {}
-            _tabTransitionTimer = null;
-        }
+        cancelTabTransition();
         if (_window) {
-            _tabButtons.clear();
             _settingsListActiveRenderSig = "";
             _settingsListRowSyncFns = [];
             for (const key of Object.keys(_settingsListContentPanelBySig)) delete _settingsListContentPanelBySig[key];
@@ -131,31 +131,6 @@
             try { _contentList.SetParent(_contentHost); } catch (_) {}
         }
 
-        _tabBar = body.FindChildTraverse("SettingsTabBar");
-        if (!_tabBar) {
-            _tabBar = createPanel("Panel", body, "SettingsTabBar");
-        }
-        if (_tabBar && _contentHost && body.MoveChildBefore) {
-            try { body.MoveChildBefore(_tabBar, _contentHost); } catch (_) {}
-        }
-
-        if (_tabBar) {
-            _tabRailTabs = _tabBar.FindChildTraverse("SettingsTabRailTabs");
-            if (!_tabRailTabs) {
-                _tabRailTabs = createPanel("Panel", _tabBar, "SettingsTabRailTabs");
-            }
-
-            const spacer = _tabBar.FindChildTraverse("SettingsTabRailSpacerMain");
-            if (!spacer) {
-                createPanel("Panel", _tabBar, "SettingsTabRailSpacerMain");
-            }
-
-            _tabRailFooter = _tabBar.FindChildTraverse("SettingsTabRailFooter");
-            if (!_tabRailFooter) {
-                _tabRailFooter = createPanel("Panel", _tabBar, "SettingsTabRailFooter");
-            }
-        }
-
         const closeBtn = _header ? _header.FindChildTraverse("CloseBtn") : null;
         if (closeBtn) {
             closeBtn.SetPanelEvent("onactivate", () => {
@@ -167,72 +142,54 @@
     };
 
     // =========================================================================
-    // Tab Definitions & Layout
+    // Tab Rail
     // =========================================================================
 
-    const getTabGroups = () => {
-        if (typeof globalThis.GetSettingsTabGroups === "function") {
-            return globalThis.GetSettingsTabGroups();
-        }
-        return [
-            {
-                title: "General",
-                tabs: ["Support", "Config", "Presets", "Console", "Arcade"],
-            },
-            {
-                title: "Gameplay",
-                tabs: ["Crosshair", "Healthbar", "HUD", "Minimap", "Shop", "Audio"],
-            },
-        ];
+    const saveLabelByButton = new WeakMap();
+    const getTabDisplayName = Q.ui.tabs.GetSettingsTabDisplayName;
+    const currentTabName = () => typeof globalThis.currentTab !== "undefined" ? globalThis.currentTab : _activeTab;
+    const tabSuffix = tabName => String(tabName).replace(/[^A-Za-z0-9]/g, "");
+
+    const ensureRailChild = (type, parent, id, properties) =>
+        findChild(parent, id) || createPanel(type, parent, id, properties);
+
+    const moveRailChildBefore = (parent, child, next) => {
+        if (!child || !next || !parent.MoveChildBefore) return;
+        try { parent.MoveChildBefore(child, next); }
+        catch (error) { $.Msg(`[QOLLock] Could not order settings rail: ${error}`); }
     };
 
-    const getTabDisplayName = (tabName) => {
-        if (typeof globalThis.GetSettingsTabDisplayName === "function") {
-            return globalThis.GetSettingsTabDisplayName(tabName);
+    const tabHostFor = win => findChild(win, "SettingsBody") || win;
+    const findTabBar = win => findChild(tabHostFor(win), "SettingsTabBar");
+    const isCurrentTabBar = bar => findTabBar(findChild($.GetContextPanel(), "SettingsWindow")) === bar;
+
+    const ensureTabBar = win => {
+        if (!isAlive(win)) return null;
+        const host = tabHostFor(win);
+        let bar = findChild(host, "SettingsTabBar");
+        if (!bar) {
+            const staleBar = win.FindChildTraverse("SettingsTabBar");
+            if (staleBar) staleBar.DeleteAsync(0);
+            bar = createPanel("Panel", host, "SettingsTabBar");
         }
-        if (tabName === "Config") return "Settings";
-        return tabName;
+        moveRailChildBefore(host, bar, findChild(host, "SettingsContentHost"));
+        return bar;
     };
 
-    const getTabIcon = (tabName) => {
-        if (typeof globalThis.GetSettingsTabIconSource === "function") {
-            return globalThis.GetSettingsTabIconSource(tabName);
+    const buildTabRail = tabBar => {
+        if (!tabBar) return;
+        for (const id of ["SettingsSearchWrap", "SettingsTabRailActions", "SettingsTabRailSpacer",
+            "TabButton_Layout", "TabButton_Main", "TabButton_UI"]) {
+            const stale = tabBar.FindChildTraverse(id);
+            if (stale) stale.DeleteAsync(0);
         }
-        const defaultIcons = {
-            Support: "s2r://panorama/images/icons/icon_thumbsup.vsvg",
-            Config: "s2r://panorama/images/icons/icon_gear.vsvg",
-            Customize: "s2r://panorama/images/qollock/customize_nav_icon.vsvg",
-            Presets: "s2r://panorama/images/icons/icon_player.vsvg",
-            Console: "s2r://panorama/images/icons/icon_feedback.vsvg",
-            Arcade: "s2r://panorama/images/icons/properties/condition_burn.vsvg",
-            Crosshair: "s2r://panorama/images/icons/properties/range_aoe.vsvg",
-            Healthbar: "s2r://panorama/images/icons/properties/health.vsvg",
-            HUD: "s2r://panorama/images/icons/properties/spirit.vsvg",
-            Minimap: "s2r://panorama/images/icons/icon_report.vsvg",
-            Shop: "s2r://panorama/images/icons/icon_cart.vsvg",
-            Audio: "s2r://panorama/images/qollock/audio_nav_icon.vsvg",
-            UI: "s2r://panorama/images/icons/icon_reorder.vsvg",
-            Overlay: "s2r://panorama/images/icons/icon_graph.vsvg",
-        };
-        return defaultIcons[tabName] || "";
-    };
 
-    // =========================================================================
-    // Tab Rail Builder
-    // =========================================================================
-
-    const rebuildTabs = () => {
-        if (!findShell() || !isAlive(_tabRailTabs)) return;
-
-        try {
-            _tabRailTabs.RemoveAndDeleteChildren();
-        } catch (_) {}
-        _tabButtons.clear();
-
-        const groups = getTabGroups();
-        for (const group of groups) {
+        const tabListHost = ensureRailChild("Panel", tabBar, "SettingsTabRailTabs");
+        if (tabListHost) tabListHost.RemoveAndDeleteChildren();
+        for (const group of Q.ui.tabs.GetSettingsTabGroups()) {
             const groupKey = String(group.title || "").replace(/\s+/g, "");
-            const groupPanel = createPanel("Panel", _tabRailTabs, `SettingsTabRailGroup_${groupKey}`);
+            const groupId = `SettingsTabRailGroup_${groupKey}`;
+            const groupPanel = createPanel("Panel", tabListHost, groupId);
             if (!groupPanel) continue;
             groupPanel.AddClass("SettingsTabRailGroup");
 
@@ -250,13 +207,14 @@
             groupTabs.AddClass("SettingsTabRailGroupTabs");
 
             for (const tabName of group.tabs) {
-                const tabSuffix = String(tabName).replace(/[^A-Za-z0-9]/g, "");
-                const tabBtn = createPanel("Button", groupTabs, `TabButton_${tabSuffix}`);
+                const suffix = tabSuffix(tabName);
+                const buttonId = `TabButton_${suffix}`;
+                const tabBtn = createPanel("Button", groupTabs, buttonId);
                 if (!tabBtn) continue;
                 tabBtn.AddClass("TabItem");
-                tabBtn.AddClass(`TabItem_${tabSuffix}`);
+                tabBtn.AddClass(`TabItem_${suffix}`);
 
-                const iconSrc = getTabIcon(tabName);
+                const iconSrc = Q.ui.tabs.GetSettingsTabIconSource(tabName);
                 if (iconSrc) {
                     const icon = createPanel("Image", tabBtn, "TabIcon", {
                         src: iconSrc,
@@ -265,25 +223,32 @@
                     });
                     if (icon) {
                         icon.AddClass("TabIcon");
-                        icon.AddClass(`TabIcon_${tabSuffix}`);
+                        icon.AddClass(`TabIcon_${suffix}`);
                     }
                 }
 
-                const lbl = createPanel("Label", tabBtn, "TabLabel");
-                if (lbl) {
-                    lbl.text = localize(getTabDisplayName(tabName), true);
-                }
-
+                createPanel("Label", tabBtn, "TabLabel");
                 tabBtn.SetPanelEvent("onactivate", () => {
-                    setActiveTabAndRefresh(tabName);
+                    if (isCurrentTabBar(tabBar) && findChild(tabBar, "SettingsTabRailTabs") === tabListHost &&
+                        findChild(tabListHost, groupId) === groupPanel &&
+                        findChild(groupTabs, buttonId) === tabBtn && groupTabs.GetParent() === groupPanel) {
+                        setActiveTabAndRefresh(tabName);
+                    }
                 });
-
-                _tabButtons.set(tabName, tabBtn);
             }
         }
 
-        rebuildFooter();
-        highlightActiveTab();
+        const spacer = ensureRailChild("Panel", tabBar, "SettingsTabRailSpacerMain");
+        if (spacer) spacer.AddClass("SettingsTabRailSpacerMain");
+        const footer = buildTabFooter(tabBar);
+        moveRailChildBefore(tabBar, spacer, footer);
+        moveRailChildBefore(tabBar, tabListHost, spacer);
+        syncTabActiveStates(tabBar);
+    };
+
+    const rebuildTabs = () => buildTabRail(ensureTabBar(findShell()));
+    const rebuildFooter = () => {
+        buildTabFooter(ensureTabBar(findShell()));
     };
 
     const ensureDiscordTextureLogo = (targetBtn, logoId, logoClass) => {
@@ -310,118 +275,109 @@
         ensureDiscordTextureLogo(discordFooterBtn, "FooterDiscordLogoTexture", "FooterDiscordLogoTexture");
     };
 
-    const rebuildFooter = () => {
-        if (!isAlive(_tabRailFooter)) return;
-        try {
-            _tabRailFooter.RemoveAndDeleteChildren();
-        } catch (_) {}
+    const buildTabFooter = tabBar => {
+        if (!tabBar) return null;
+        const footer = ensureRailChild("Panel", tabBar, "SettingsTabRailFooter");
+        if (!footer) return null;
+        footer.AddClass("SettingsTabRailFooter");
+        const bindFooterAction = (button, activate) => {
+            const id = button.id;
+            button.SetPanelEvent("onactivate", () => {
+                if (isCurrentTabBar(tabBar) && findChild(tabBar, "SettingsTabRailFooter") === footer &&
+                    findChild(footer, id) === button) activate();
+            });
+        };
+        const rule = ensureRailChild("Panel", footer, "SettingsTabRailFooterRule");
+        if (rule) rule.AddClass("SettingsTabRailFooterRule");
 
-        const footerRule = createPanel("Panel", _tabRailFooter, "SettingsTabRailFooterRule");
-        if (footerRule) footerRule.AddClass("SettingsTabRailFooterRule");
+        for (const id of ["FooterNewsLinkButton", "FooterDiscordLinkButton", "FooterSupportTabButton", "SideNavCreditRow"]) {
+            const stale = tabBar.FindChildTraverse(id);
+            if (stale) stale.DeleteAsync(0);
+        }
 
-        // 1. Discord Button
-        const discordBtn = createPanel("Button", _tabRailFooter, "FooterDiscordRailButton");
+        const discordBtn = ensureRailChild("Button", footer, "FooterDiscordRailButton");
         if (discordBtn) {
             discordBtn.AddClass("TabItem");
             discordBtn.AddClass("FooterDiscordRailBtn");
-
-            const discordIcon = createPanel("Image", discordBtn, "FooterDiscordLogoTexture", {
-                src: "s2r://panorama/images/icons/social/discord.vsvg",
-                defaultsrc: "",
-                scaling: "contain",
+            ensureDiscordFooterTextureLogo(discordBtn);
+            const icon = findChild(discordBtn, "FooterDiscordLogoTexture");
+            const label = ensureRailChild("Label", discordBtn, "TabLabel");
+            if (label) label.text = localize("DISCORD", true);
+            moveRailChildBefore(discordBtn, icon, label);
+            bindFooterAction(discordBtn, () => {
+                try { $.DispatchEvent("ExternalBrowserGoToURL", "https://discord.gg/npCvuMcTY7"); } catch (_) {}
             });
-            if (discordIcon) {
-                discordIcon.AddClass("TabIcon");
-                discordIcon.AddClass("FooterDiscordLogoTexture");
-            }
-
-            const discordLabel = createPanel("Label", discordBtn, "TabLabel");
-            if (discordLabel) discordLabel.text = localize("DISCORD", true);
-
-            discordBtn.SetPanelEvent("onactivate", () => {
-                try {
-                    $.DispatchEvent("ExternalBrowserGoToURL", "https://discord.gg/npCvuMcTY7");
-                } catch (_) {}
-            });
-            ensureDiscordTextureLogo(discordBtn, "FooterDiscordLogoTexture", "FooterDiscordLogoTexture");
-            const discordTextureIcon = discordBtn.FindChildTraverse ? discordBtn.FindChildTraverse("FooterDiscordLogoTexture") : null;
-            if (discordTextureIcon && discordBtn.MoveChildBefore && discordLabel) {
-                try { discordBtn.MoveChildBefore(discordTextureIcon, discordLabel); } catch (_) {}
-            }
         }
 
-        // 2. Save Build Button
-        const saveBtn = createPanel("Button", _tabRailFooter, "FooterSaveBuildButton");
+        const saveBtn = ensureRailChild("Button", footer, "FooterSaveBuildButton");
         if (saveBtn) {
             saveBtn.AddClass("TabItem");
             saveBtn.AddClass("FooterSaveBuildTab");
-
-            const saveIcon = createPanel("Image", saveBtn, "TabIcon", {
+            const icon = ensureRailChild("Image", saveBtn, "TabIcon", {
                 src: "s2r://panorama/images/icons/icon_download.vsvg",
                 defaultsrc: "",
                 scaling: "contain",
             });
-            if (saveIcon) {
-                saveIcon.AddClass("TabIcon");
-                saveIcon.AddClass("FooterSaveBuildIcon");
+            if (icon) {
+                icon.AddClass("TabIcon");
+                icon.AddClass("FooterSaveBuildIcon");
             }
-
-            const saveLabel = createPanel("Label", saveBtn, "TabLabel");
-            if (saveLabel) {
-                saveLabel.text = localize("SAVE", true);
+            const label = ensureRailChild("Label", saveBtn, "TabLabel");
+            // Preserve cloud sync feedback only for the same label, not a reused ID.
+            if (label !== saveLabelByButton.get(saveBtn)) {
+                saveLabelByButton.set(saveBtn, label);
+                saveBtn.RemoveClass("SuccessState");
+                saveBtn.RemoveClass("FailureState");
             }
-            if (saveBtn.MoveChildBefore && saveIcon && saveLabel) {
-                try { saveBtn.MoveChildBefore(saveIcon, saveLabel); } catch (_) {}
+            if (label && !saveBtn.BHasClass("SuccessState") && !saveBtn.BHasClass("FailureState")) {
+                label.text = localize("SAVE", true);
             }
-
-            saveBtn.SetPanelEvent("onactivate", () => {
+            moveRailChildBefore(saveBtn, icon, label);
+            bindFooterAction(saveBtn, () => {
+                if (!label || findChild(saveBtn, "TabLabel") !== label) return;
                 try { Q.tooltip?.hideRowTooltip?.(); } catch (_) {}
-                Q.ui.cloudSync?.activateSaveFromUi?.(saveBtn, saveLabel);
+                Q.ui.cloudSync?.activateSaveFromUi?.(saveBtn, label);
             });
-
-            if (_tabRailFooter.MoveChildBefore && discordBtn) {
-                try { _tabRailFooter.MoveChildBefore(discordBtn, saveBtn); } catch (_) {}
-            }
         }
 
-        // 3. Version Button
-        const versionBtn = createPanel("Button", _tabRailFooter, "FooterVersionLabel");
+        let versionBtn = findChild(footer, "FooterVersionLabel");
+        if (!versionBtn || versionBtn.paneltype !== "Button") {
+            const legacyLabel = versionBtn;
+            versionBtn = createPanel("Button", footer, "FooterVersionLabel");
+            if (legacyLabel) {
+                // A second rebuild can resolve the same ID before DeleteAsync runs.
+                moveRailChildBefore(footer, versionBtn, legacyLabel);
+                legacyLabel.DeleteAsync(0);
+            }
+        }
         if (versionBtn) {
             versionBtn.AddClass("TabItem");
             versionBtn.AddClass("FooterVersionLabel");
-
-            const versionIcon = createPanel("Image", versionBtn, "FooterVersionIcon", {
+            versionBtn.SetHasClass("Active", currentTabName() === "Dev");
+            const icon = ensureRailChild("Image", versionBtn, "FooterVersionIcon", {
                 src: "s2r://panorama/images/icons/properties/charge.vsvg",
                 defaultsrc: "",
                 scaling: "contain",
             });
-            if (versionIcon) {
-                versionIcon.AddClass("TabIcon");
-                versionIcon.AddClass("FooterVersionIcon");
+            if (icon) {
+                icon.AddClass("TabIcon");
+                icon.AddClass("FooterVersionIcon");
             }
-
-            const versionText = createPanel("Label", versionBtn, "FooterVersionLabelText");
-            if (versionText) {
-                versionText.AddClass("TabLabel");
-                versionText.AddClass("FooterVersionLabelText");
-                versionText.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
+            const label = ensureRailChild("Label", versionBtn, "FooterVersionLabelText");
+            if (label) {
+                label.AddClass("TabLabel");
+                label.AddClass("FooterVersionLabelText");
+                label.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
                     ? MOD_DISPLAY_VERSION
                     : (Q.VERSION || "4.1.1");
             }
-
-            versionBtn.SetPanelEvent("onactivate", () => {
-                setActiveTabAndRefresh("Dev");
-            });
+            bindFooterAction(versionBtn, () => setActiveTabAndRefresh("Dev"));
         }
-    };
 
-    const highlightActiveTab = () => {
-        const curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
-        for (const [tabId, btn] of _tabButtons.entries()) {
-            if (isAlive(btn)) {
-                btn.SetHasClass("Active", tabId === curTab);
-            }
-        }
+        moveRailChildBefore(footer, saveBtn, versionBtn);
+        moveRailChildBefore(footer, discordBtn, saveBtn);
+        moveRailChildBefore(footer, rule, discordBtn);
+        return footer;
     };
 
     // =========================================================================
@@ -552,12 +508,12 @@
     };
 
     const syncTabActiveStates = (tabBar) => {
-        const bar = isAlive(tabBar) ? tabBar : _tabBar;
-        if (!isAlive(bar)) return;
-
         let ctx = null;
         try { ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null; } catch (_) {}
         const win = (ctx && ctx.FindChildTraverse ? ctx.FindChildTraverse("SettingsWindow") : null) || findShell();
+        const bar = findTabBar(win);
+        if (!isAlive(bar) || (isAlive(tabBar) && tabBar !== bar)) return;
+
         if (isAlive(win) && win.SetHasClass) {
             const langKey = (typeof GetSettingsLanguageKey === "function") ? GetSettingsLanguageKey() :
                 (Q.ui?.theme?.GetSettingsLanguageKey ? Q.ui.theme.GetSettingsLanguageKey() : "en");
@@ -579,62 +535,21 @@
             }
         }
 
-        const curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
-        const allTabNames = [
-            "Presets", "Customize", "Crosshair", "Healthbar", "HUD", "Minimap", "Shop",
-            "Overlay", "Audio", "Console", "Arcade", "Config", "Support", "Dev"
-        ];
-        if (isAlive(win) && win.SetHasClass) {
-            for (let i = 0; i < allTabNames.length; i++) {
-                win.SetHasClass("SettingsTabActive_" + allTabNames[i], curTab === allTabNames[i]);
-            }
+        const curTab = currentTabName();
+        const tabListHost = findChild(bar, "SettingsTabRailTabs");
+        for (const tabName of Q.ui.tabs.GetSettingsTabOrder()) {
+            const active = curTab === tabName;
+            if (isAlive(win)) win.SetHasClass("SettingsTabActive_" + tabName, active);
+            const btn = tabListHost?.FindChildTraverse("TabButton_" + tabSuffix(tabName));
+            if (!isAlive(btn)) continue;
+            btn.SetHasClass("Active", active);
+            const label = findChild(btn, "TabLabel");
+            if (label) label.text = localize(getTabDisplayName(tabName), true);
         }
 
-        for (let i = 0; i < allTabNames.length; i++) {
-            const btn = bar.FindChildTraverse ? bar.FindChildTraverse("TabButton_" + allTabNames[i]) : null;
-            if (isAlive(btn)) {
-                btn.SetHasClass("Active", allTabNames[i] === curTab);
-            }
-        }
-
-        const tabListHost = bar.FindChildTraverse ? bar.FindChildTraverse("SettingsTabRailTabs") : null;
-        if (isAlive(tabListHost)) {
-            const children = tabListHost.Children ? tabListHost.Children() : [];
-            for (let i = 0; i < children.length; i++) {
-                const groupPanel = children[i];
-                if (!isAlive(groupPanel)) continue;
-                const groupChildren = groupPanel.Children ? groupPanel.Children() : [];
-                for (let gc = 0; gc < groupChildren.length; gc++) {
-                    const maybeTabsHost = groupChildren[gc];
-                    if (!isAlive(maybeTabsHost)) continue;
-                    const tabs = maybeTabsHost.Children ? maybeTabsHost.Children() : [];
-                    for (let ti = 0; ti < tabs.length; ti++) {
-                        const tabBtn = tabs[ti];
-                        if (!isAlive(tabBtn) || !tabBtn.id || tabBtn.id.indexOf("TabButton_") !== 0) continue;
-                        tabBtn.SetHasClass("Active", tabBtn.id === ("TabButton_" + String(curTab || "").replace(/\s+/g, "")));
-                        const tabLabel = tabBtn.FindChildTraverse("TabLabel");
-                        if (tabLabel) {
-                            const baseTabName = String(tabBtn.id).slice("TabButton_".length);
-                            const displayTabName = getTabDisplayName(baseTabName);
-                            tabLabel.text = localize(displayTabName, true);
-                        }
-                    }
-                }
-            }
-        }
-
-        const supportFooterBtn = bar.FindChildTraverse ? bar.FindChildTraverse("FooterSupportTabButton") : null;
-        if (supportFooterBtn) supportFooterBtn.DeleteAsync(0);
-
-        const tabFooter = bar.FindChildTraverse ? bar.FindChildTraverse("SettingsTabRailFooter") : null;
-        const footerVersionLabel = tabFooter ? tabFooter.FindChildTraverse("FooterVersionLabel") : null;
-        if (isAlive(footerVersionLabel)) {
-            footerVersionLabel.SetHasClass("Active", curTab === "Dev");
-        }
-        const staleDiscordFooterBtn = bar.FindChildTraverse ? bar.FindChildTraverse("FooterDiscordLinkButton") : null;
-        if (staleDiscordFooterBtn) staleDiscordFooterBtn.DeleteAsync(0);
-        const newsFooterBtn = tabFooter ? tabFooter.FindChildTraverse("FooterNewsLinkButton") : null;
-        if (newsFooterBtn) newsFooterBtn.DeleteAsync(0);
+        if (isAlive(win)) win.SetHasClass("SettingsTabActive_Dev", curTab === "Dev");
+        const versionBtn = findChild(findChild(bar, "SettingsTabRailFooter"), "FooterVersionLabel");
+        if (isAlive(versionBtn)) versionBtn.SetHasClass("Active", curTab === "Dev");
     };
 
     const buildSettingsListRenderSignature = () => {
@@ -644,9 +559,7 @@
         const getThemeKey = (typeof GetSettingsThemeKey === "function")
             ? GetSettingsThemeKey
             : (Q.ui?.theme?.getThemeKey || (() => ""));
-        const cur = (typeof globalThis.currentTab !== "undefined")
-            ? globalThis.currentTab
-            : _activeTab;
+        const cur = currentTabName();
         return `${String(cur || "")}|${getLangKey()}|${getThemeKey()}`;
     };
 
@@ -655,14 +568,16 @@
     // =========================================================================
 
     const setActiveTab = (tabId) => {
+        cancelTabTransition();
         if (Q.ui?.search?.isSearching?.()) {
             Q.ui.search.clear();
         }
         _activeTab = tabId;
         globalThis.currentTab = tabId;
-        highlightActiveTab();
+        syncTabActiveStates();
         const list = getSettingsListPanel();
         if (isAlive(list)) {
+            list.RemoveClass("TabFading");
             updateListContent(list, true);
         } else {
             renderTab(tabId);
@@ -846,7 +761,7 @@
         if (typeof globalThis.gCurrentSettingsSectionTitle !== "undefined") {
             globalThis.gCurrentSettingsSectionTitle = "";
         }
-        const curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
+        const curTab = currentTabName();
         const isSearchCollect = (typeof globalThis.gSearchCollectMode !== "undefined" && globalThis.gSearchCollectMode);
         if (!isSearchCollect && curTab !== "Presets") {
             if (typeof globalThis.ResetPresetButtonRegistry === "function") {
@@ -894,7 +809,7 @@
     };
 
     const setActiveTabAndRefresh = (tabName) => {
-        const curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
+        const curTab = currentTabName();
         const activeQuery = (typeof currentSearchQuery !== "undefined")
             ? currentSearchQuery
             : (typeof globalThis.currentSearchQuery !== "undefined" ? globalThis.currentSearchQuery : "");
@@ -910,12 +825,8 @@
         let root = null;
         try { root = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null; } catch (_) {}
         const win = findShell() || root;
-        const transition = ++_tabTransitionGeneration;
-        if (_tabTransitionTimer !== null) {
-            try { $.CancelScheduled(_tabTransitionTimer); } catch (_) {}
-            _tabTransitionTimer = null;
-        }
-        const tabBar = (win && win.FindChildTraverse ? win.FindChildTraverse("SettingsTabBar") : null) || _tabBar;
+        const transition = cancelTabTransition();
+        const tabBar = findTabBar(win);
         const list = (win && win.FindChildTraverse ? win.FindChildTraverse("SettingsList") : null) || _contentList;
 
         closeOpenSettingsDropdowns(win);
@@ -934,8 +845,9 @@
                 _tabTransitionTimer = $.Schedule(0.2, () => {
                     if (transition !== _tabTransitionGeneration) return;
                     _tabTransitionTimer = null;
-                    if (!isAlive(list) || !isAlive(tabBar) || findShell() !== win ||
-                        win.FindChildTraverse("SettingsList") !== list || win.FindChildTraverse("SettingsTabBar") !== tabBar) return;
+                    if (findShell() !== win || !isAlive(list) || win.FindChildTraverse("SettingsList") !== list) return;
+                    list.RemoveClass("TabFading");
+                    if (findTabBar(win) !== tabBar) return;
                     _activeTab = tabName;
                     globalThis.currentTab = tabName;
                     syncTabActiveStates(tabBar);
@@ -945,7 +857,6 @@
                     } else if (typeof globalThis.UpdatePresetHighlightPollingState === "function") {
                         globalThis.UpdatePresetHighlightPollingState();
                     }
-                    if (list.RemoveClass) list.RemoveClass("TabFading");
                 });
                 return;
             }
@@ -1153,36 +1064,12 @@
         const tabHost = body || win;
         win.SetPanelEvent("oncancel", handleSettingsWindowCancel);
 
-        let curTab = (typeof globalThis.currentTab !== "undefined") ? globalThis.currentTab : _activeTab;
+        let curTab = currentTabName();
         if (curTab === "Layout") curTab = "HUD";
         if (curTab === "Main") curTab = "Presets";
         if (curTab === "HUDControls" || curTab === "UI") curTab = "Config";
         _activeTab = curTab;
         globalThis.currentTab = curTab;
-
-        let tabBar = tabHost.FindChildTraverse("SettingsTabBar");
-        if (tabBar) {
-            const tabGroups = getTabGroups();
-            let allPresent = true;
-            for (let gi = 0; gi < tabGroups.length; gi++) {
-                const grp = tabGroups[gi];
-                for (let ti = 0; ti < grp.tabs.length; ti++) {
-                    const expectedId = "TabButton_" + String(grp.tabs[ti] || "").replace(/\s+/g, "");
-                    if (!tabBar.FindChildTraverse(expectedId)) {
-                        allPresent = false;
-                        break;
-                    }
-                }
-                if (!allPresent) break;
-            }
-            const hasLegacyTabs = tabBar.FindChildTraverse("TabButton_Layout") ||
-                tabBar.FindChildTraverse("TabButton_Main") ||
-                tabBar.FindChildTraverse("TabButton_UI");
-            if (!allPresent || hasLegacyTabs) {
-                tabBar.DeleteAsync(0);
-                tabBar = null;
-            }
-        }
 
         let contentHost = tabHost.FindChildTraverse("SettingsContentHost");
         if (!contentHost) {
@@ -1192,218 +1079,7 @@
             try { list.SetParent(contentHost); } catch (_) {}
         }
 
-        if (!tabBar) {
-            const staleTabBar = win.FindChildTraverse("SettingsTabBar");
-            if (staleTabBar && staleTabBar.GetParent && staleTabBar.GetParent() !== tabHost) {
-                staleTabBar.DeleteAsync(0);
-            }
-            tabBar = createPanel("Panel", tabHost, "SettingsTabBar");
-        }
-        if (tabHost.MoveChildBefore && tabBar && contentHost) {
-            try { tabHost.MoveChildBefore(tabBar, contentHost); } catch (_) {}
-        }
-
-        const legacySearchWrap = tabBar ? tabBar.FindChildTraverse("SettingsSearchWrap") : null;
-        if (legacySearchWrap) legacySearchWrap.DeleteAsync(0);
-        const legacyActions = tabBar ? tabBar.FindChildTraverse("SettingsTabRailActions") : null;
-        if (legacyActions) legacyActions.DeleteAsync(0);
-        const legacySpacer = tabBar ? tabBar.FindChildTraverse("SettingsTabRailSpacer") : null;
-        if (legacySpacer) legacySpacer.DeleteAsync(0);
-
-        let tabListHost = tabBar ? tabBar.FindChildTraverse("SettingsTabRailTabs") : null;
-        if (!tabListHost && tabBar) {
-            tabListHost = createPanel("Panel", tabBar, "SettingsTabRailTabs");
-        }
-
-        if (tabListHost && typeof tabListHost.RemoveAndDeleteChildren === "function") {
-            tabListHost.RemoveAndDeleteChildren();
-        }
-
-        const tabGroups = getTabGroups();
-        for (let gi = 0; gi < tabGroups.length; gi++) {
-            const group = tabGroups[gi];
-            const groupKey = String(group.title || "").replace(/\s+/g, "");
-            const groupPanel = createPanel("Panel", tabListHost, `SettingsTabRailGroup_${groupKey}`);
-            if (!groupPanel) continue;
-            groupPanel.AddClass("SettingsTabRailGroup");
-
-            const groupLabel = createPanel("Label", groupPanel, "");
-            if (groupLabel) {
-                groupLabel.AddClass("SettingsTabRailGroupLabel");
-                groupLabel.text = localize(group.title, true);
-            }
-
-            const groupRule = createPanel("Panel", groupPanel, "");
-            if (groupRule) groupRule.AddClass("SettingsTabRailGroupRule");
-
-            const groupTabs = createPanel("Panel", groupPanel, "");
-            if (!groupTabs) continue;
-            groupTabs.AddClass("SettingsTabRailGroupTabs");
-
-            for (let ti = 0; ti < group.tabs.length; ti++) {
-                const catName = group.tabs[ti];
-                const tabClassSuffix = String(catName || "").replace(/[^A-Za-z0-9]/g, "");
-                const tabId = "TabButton_" + catName.replace(" ", "");
-                const tab = createPanel("Button", groupTabs, tabId);
-                if (!tab) continue;
-                tab.AddClass("TabItem");
-                tab.AddClass("TabItem_" + tabClassSuffix);
-
-                const tabIconSrc = getTabIcon(catName);
-                if (tabIconSrc) {
-                    const tabIcon = createPanel("Image", tab, "TabIcon", {
-                        src: tabIconSrc,
-                        defaultsrc: "",
-                        scaling: "contain"
-                    });
-                    if (tabIcon) {
-                        tabIcon.AddClass("TabIcon");
-                        tabIcon.AddClass("TabIcon_" + tabClassSuffix);
-                    }
-                }
-
-                const tabLbl = createPanel("Label", tab, "TabLabel");
-                if (tabLbl) {
-                    const displayName = getTabDisplayName(catName);
-                    tabLbl.text = localize(displayName, true);
-                }
-
-                tab.SetHasClass("Active", catName === curTab);
-                tab.SetPanelEvent("onactivate", () => {
-                    setActiveTabAndRefresh(catName);
-                });
-                _tabButtons.set(catName, tab);
-            }
-        }
-
-        let tabSpacerMain = tabBar ? tabBar.FindChildTraverse("SettingsTabRailSpacerMain") : null;
-        if (!tabSpacerMain && tabBar) {
-            tabSpacerMain = createPanel("Panel", tabBar, "SettingsTabRailSpacerMain");
-        }
-        if (tabSpacerMain) {
-            tabSpacerMain.AddClass("SettingsTabRailSpacerMain");
-        }
-
-        let tabFooter = tabBar ? tabBar.FindChildTraverse("SettingsTabRailFooter") : null;
-        if (!tabFooter && tabBar) {
-            tabFooter = createPanel("Panel", tabBar, "SettingsTabRailFooter");
-        }
-        if (tabFooter) {
-            tabFooter.AddClass("SettingsTabRailFooter");
-            let footerRule = tabFooter.FindChildTraverse("SettingsTabRailFooterRule");
-            if (!footerRule) {
-                footerRule = createPanel("Panel", tabFooter, "SettingsTabRailFooterRule");
-            }
-            if (footerRule) footerRule.AddClass("SettingsTabRailFooterRule");
-
-            const newsFooterBtn = tabFooter.FindChildTraverse("FooterNewsLinkButton");
-            if (newsFooterBtn) newsFooterBtn.DeleteAsync(0);
-
-            let saveFooterBtn = tabFooter.FindChildTraverse("FooterSaveBuildButton");
-            let discordFooterBtn = tabFooter.FindChildTraverse("FooterDiscordRailButton");
-            if (!discordFooterBtn) {
-                discordFooterBtn = createPanel("Button", tabFooter, "FooterDiscordRailButton");
-            }
-            if (discordFooterBtn) {
-                discordFooterBtn.AddClass("TabItem");
-                discordFooterBtn.AddClass("FooterDiscordRailBtn");
-                let discordFooterLabel = discordFooterBtn.FindChildTraverse("TabLabel");
-                if (!discordFooterLabel) {
-                    discordFooterLabel = createPanel("Label", discordFooterBtn, "TabLabel");
-                }
-                if (discordFooterLabel) discordFooterLabel.text = localize("DISCORD", true);
-                discordFooterBtn.SetPanelEvent("onactivate", () => {
-                    try { $.DispatchEvent("ExternalBrowserGoToURL", "https://discord.gg/npCvuMcTY7"); } catch (_) {}
-                });
-                ensureDiscordTextureLogo(discordFooterBtn, "FooterDiscordLogoTexture", "FooterDiscordLogoTexture");
-                const discordFooterIcon = discordFooterBtn.FindChildTraverse("FooterDiscordLogoTexture");
-                if (discordFooterIcon && discordFooterBtn.MoveChildBefore && discordFooterLabel) {
-                    try { discordFooterBtn.MoveChildBefore(discordFooterIcon, discordFooterLabel); } catch (_) {}
-                }
-            }
-
-            if (!saveFooterBtn) {
-                saveFooterBtn = createPanel("Button", tabFooter, "FooterSaveBuildButton");
-            }
-            if (saveFooterBtn) {
-                saveFooterBtn.AddClass("TabItem");
-                saveFooterBtn.AddClass("FooterSaveBuildTab");
-                let saveFooterLabel = saveFooterBtn.FindChildTraverse("TabLabel");
-                if (!saveFooterLabel) {
-                    saveFooterLabel = createPanel("Label", saveFooterBtn, "TabLabel");
-                }
-                let saveFooterIcon = saveFooterBtn.FindChildTraverse("TabIcon");
-                if (!saveFooterIcon) {
-                    saveFooterIcon = createPanel("Image", saveFooterBtn, "TabIcon", {
-                        src: "s2r://panorama/images/icons/icon_download.vsvg",
-                        defaultsrc: "",
-                        scaling: "contain"
-                    });
-                }
-                if (saveFooterIcon) {
-                    saveFooterIcon.AddClass("TabIcon");
-                    saveFooterIcon.AddClass("FooterSaveBuildIcon");
-                }
-                if (saveFooterBtn.MoveChildBefore && saveFooterIcon && saveFooterLabel) {
-                    try { saveFooterBtn.MoveChildBefore(saveFooterIcon, saveFooterLabel); } catch (_) {}
-                }
-                if (saveFooterLabel) {
-                    saveFooterLabel.text = localize("SAVE", true);
-                }
-                saveFooterBtn.SetPanelEvent("onactivate", () => {
-                    try { Q.tooltip?.hideRowTooltip?.(); } catch (_) {}
-                    Q.ui.cloudSync?.activateSaveFromUi?.(saveFooterBtn, saveFooterLabel);
-                });
-                if (tabFooter.MoveChildBefore && discordFooterBtn && saveFooterBtn) {
-                    try { tabFooter.MoveChildBefore(discordFooterBtn, saveFooterBtn); } catch (_) {}
-                }
-            }
-
-            let footerVersionLabel = tabFooter.FindChildTraverse("FooterVersionLabel");
-            if (footerVersionLabel) {
-                footerVersionLabel.DeleteAsync(0);
-                footerVersionLabel = null;
-            }
-            footerVersionLabel = createPanel("Button", tabFooter, "FooterVersionLabel");
-            if (footerVersionLabel) {
-                footerVersionLabel.AddClass("TabItem");
-                footerVersionLabel.AddClass("FooterVersionLabel");
-                const footerVersionIcon = createPanel("Image", footerVersionLabel, "FooterVersionIcon", {
-                    src: "s2r://panorama/images/icons/properties/charge.vsvg",
-                    defaultsrc: "",
-                    scaling: "contain"
-                });
-                if (footerVersionIcon) {
-                    footerVersionIcon.AddClass("TabIcon");
-                    footerVersionIcon.AddClass("FooterVersionIcon");
-                }
-                const footerVersionText = createPanel("Label", footerVersionLabel, "FooterVersionLabelText");
-                if (footerVersionText) {
-                    footerVersionText.AddClass("TabLabel");
-                    footerVersionText.AddClass("FooterVersionLabelText");
-                    footerVersionText.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
-                        ? MOD_DISPLAY_VERSION
-                        : (Q.VERSION || "4.1.1");
-                }
-                footerVersionLabel.SetPanelEvent("onactivate", () => {
-                    setActiveTabAndRefresh("Dev");
-                });
-            }
-
-            const staleDiscordFooterBtn = tabFooter.FindChildTraverse("FooterDiscordLinkButton");
-            if (staleDiscordFooterBtn) staleDiscordFooterBtn.DeleteAsync(0);
-            const supportFooterBtn = tabFooter.FindChildTraverse("FooterSupportTabButton");
-            if (supportFooterBtn) supportFooterBtn.DeleteAsync(0);
-            const sideNavCreditRow = tabFooter.FindChildTraverse("SideNavCreditRow");
-            if (sideNavCreditRow) sideNavCreditRow.DeleteAsync(0);
-        }
-
-        if (tabBar && tabListHost && tabSpacerMain) {
-            try { tabBar.MoveChildBefore(tabListHost, tabSpacerMain); } catch (_) {}
-        }
-        if (tabBar && tabSpacerMain && tabFooter) {
-            try { tabBar.MoveChildBefore(tabSpacerMain, tabFooter); } catch (_) {}
-        }
+        buildTabRail(ensureTabBar(win));
 
         const staleSubHeader = contentHost ? contentHost.FindChildTraverse("SettingsSubHeaderBar") : null;
         if (staleSubHeader) staleSubHeader.DeleteAsync(0);
@@ -1415,8 +1091,6 @@
         if (impBtnRailExisting) impBtnRailExisting.DeleteAsync(0);
         const expBtnRailExisting = tabHost.FindChildTraverse("ExportSettingsBtnRail");
         if (expBtnRailExisting) expBtnRailExisting.DeleteAsync(0);
-
-        syncTabActiveStates(tabBar);
 
         const header = win.FindChildTraverse("SettingsHeader");
         if (header) {

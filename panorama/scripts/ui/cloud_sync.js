@@ -143,7 +143,7 @@
         const isCurrent = () => {
             try {
                 return generation === saveUiGeneration && isAlive(saveBtn) && isAlive(saveLbl) &&
-                    context === $.GetContextPanel?.() && root === findRootPanel();
+                    saveLbl.GetParent() === saveBtn && context === $.GetContextPanel?.() && root === findRootPanel();
             } catch (_) { return false; }
         };
 
