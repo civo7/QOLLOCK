@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const { bootHud } = require("./_harness.js");
 const { gameplay, nativeHealthLabels } = require("../native_hud_fixture.js");
 
+const nativeSize = { actuallayoutwidth: 800, actuallayoutheight: 120, actualuiscale_x: 2, actualuiscale_y: 2 };
+
 function fixture(layout = "QOLHealthbarGeometry") {
     const { sandbox, root, clock } = bootHud();
     const { $, QOL } = sandbox.global;
@@ -13,7 +15,8 @@ function fixture(layout = "QOLHealthbarGeometry") {
     const health = add(game, "health_and_abilities_container");
     const canvas = add(health, layout);
     const retired = add(root, "Retired");
-    const mode = type => QOL.core.ConfigStore.set("ql_healthbar", "HEALTHBAR_TYPE", type);
+    const set = (key, value) => QOL.core.ConfigStore.set("ql_healthbar", key, value);
+    const mode = type => set("HEALTHBAR_TYPE", type);
     function labels(owner = canvas) {
         nativeHealthLabels($, owner, "900", "/ 1000");
         const numbers = owner.FindChild("HealthRegenAndTotal");
@@ -25,7 +28,8 @@ function fixture(layout = "QOLHealthbarGeometry") {
         clock.advance(ms);
         assert.equal(clock.errors.length, 0);
     }
-    return { add, game, health, canvas, retired, labels, mode, advance, registry: QOL.core.FeatureRegistry };
+    return { add, root, game, health, canvas, retired, labels, set, mode, advance,
+        events: QOL.core.EventBus, registry: QOL.core.FeatureRegistry };
 }
 
 for (const layout of ["QOLHealthbarGeometry", "HealthBarContent"]) {
@@ -104,4 +108,149 @@ test("BudHUD retires lost groups and follows a replaced health container through
     registry.enable("ql_healthbar");
     advance(600);
     assert.equal(active.percent()?.text, "43%");
+});
+
+test("shared healthbar styles follow BudHUD to a live replacement and resize with the active container", () => {
+    const { add, game, health, canvas, retired, labels, set, mode, advance, registry } = fixture();
+    const styles = (outer, inner) => {
+        const { uiScale, width, height, opacity } = inner.style;
+        return { x: outer.style.x, uiScale, width, height, opacity };
+    };
+    const scaled = { x: "31px", uiScale: "125%", width: "400px", height: "60px", opacity: "0.70" };
+    const released = { x: undefined, uiScale: undefined, width: undefined, height: undefined, opacity: undefined };
+    Object.assign(health, nativeSize);
+    const first = labels();
+    mode(4);
+    set("PLAYER_HEALTHBAR_SCALE", 125);
+    set("PLAYER_HEALTHBAR_X_OFFSET", 31);
+    set("PLAYER_HEALTHBAR_OPACITY", 0.7);
+    advance(1600);
+    assert.equal(first.percent()?.text, "90%");
+    assert.deepEqual(styles(health, canvas), scaled);
+
+    health.SetParent(retired);
+    const next = Object.assign(add(game, "health_and_abilities_container"), nativeSize);
+    const surface = add(next, "QOLHealthbarGeometry");
+    const active = labels(surface);
+    active.current.text = "430";
+    advance(150);
+    assert.ok(health.IsValid());
+    assert.deepEqual(styles(health, canvas), released);
+    assert.deepEqual(styles(next, surface), scaled);
+
+    next.actuallayoutwidth = 930;
+    next.actuallayoutheight = 139;
+    advance(1100);
+    assert.equal(active.percent()?.text, "43%");
+    assert.deepEqual(styles(next, surface), { ...scaled, width: "465px", height: "69.5px" });
+    registry.disable("ql_healthbar");
+    advance(1200);
+    assert.deepEqual(styles(next, surface), released);
+});
+
+test("shared healthbar offsets follow a promoted sibling while the old container is still attached", () => {
+    const { add, game, health, labels, set, mode, advance } = fixture();
+    labels();
+    mode(4);
+    set("PLAYER_HEALTHBAR_X_OFFSET", 31);
+    advance(1600);
+    assert.equal(health.style.x, "31px");
+
+    const next = add(game, "health_and_abilities_container");
+    const active = labels(add(next, "QOLHealthbarGeometry"));
+    active.current.text = "610";
+    game.MoveChildBefore(next, health);
+    advance(1200);
+    assert.equal(active.percent()?.text, "61%");
+    assert.equal(health.style.x, undefined);
+    assert.equal(next.style.x, "31px");
+});
+
+test("a settings update moves static healthbar styles to the promoted container", () => {
+    const { add, game, health, canvas, set, mode, advance } = fixture();
+    Object.assign(health, nativeSize);
+    mode(0);
+    advance(1600);
+    set("PLAYER_HEALTHBAR_SCALE", 125);
+    assert.equal(canvas.style.uiScale, "125%");
+
+    const next = Object.assign(add(game, "health_and_abilities_container"), nativeSize);
+    const surface = add(next, "QOLHealthbarGeometry");
+    game.MoveChildBefore(next, health);
+    advance(50);
+    set("PLAYER_HEALTHBAR_OPACITY", 0.7);
+    assert.equal(surface.style.uiScale, "125%");
+    assert.equal(surface.style.opacity, "0.70");
+    assert.equal(canvas.style.uiScale, undefined);
+    assert.equal(canvas.style.opacity, undefined);
+});
+
+test("a settings update moves static healthbar styles from legacy fallback to a late canvas", () => {
+    const { add, health, set, mode, advance } = fixture("HealthBarContent");
+    Object.assign(health, nativeSize);
+    mode(0);
+    advance(1600);
+    set("PLAYER_HEALTHBAR_SCALE", 125);
+    assert.equal(health.style.uiScale, "150%");
+
+    const canvas = add(health, "QOLHealthbarGeometry");
+    advance(50);
+    set("PLAYER_HEALTHBAR_OPACITY", 0.7);
+    assert.equal(canvas.style.uiScale, "125%");
+    assert.equal(canvas.style.opacity, "0.70");
+    assert.equal(health.style.uiScale, undefined);
+    assert.equal(health.style.opacity, undefined);
+});
+
+test("the last BudHUD tick before hideout moves opacity to a canvas that arrived after a miss", () => {
+    const { add, root, health, events, set, mode, advance } = fixture("HealthBarContent");
+    mode(4);
+    set("PLAYER_HEALTHBAR_OPACITY", 0.7);
+    advance(1600);
+    assert.equal(health.style.opacity, "0.70");
+
+    events.emit("engine:game_state_changed");
+    const canvas = add(health, "QOLHealthbarGeometry");
+    root.AddClass("connectedToHideout");
+    advance(1500);
+    assert.equal(health.style.opacity, undefined);
+    assert.equal(canvas.style.opacity, "0.70");
+});
+
+test("shared healthbar styles leave a moved canvas, then follow a late direct replacement", () => {
+    const { add, health, canvas, retired, labels, set, mode, advance, registry } = fixture();
+    Object.assign(health, nativeSize);
+    labels();
+    mode(4);
+    set("PLAYER_HEALTHBAR_SCALE", 125);
+    set("PLAYER_HEALTHBAR_OPACITY", 0.7);
+    advance(1600);
+    assert.equal(canvas.style.uiScale, "125%");
+    assert.equal(canvas.style.opacity, "0.70");
+
+    canvas.SetParent(retired);
+    advance(150);
+    assert.equal(canvas.style.uiScale, undefined);
+    assert.equal(canvas.style.opacity, undefined);
+    assert.equal(health.style.uiScale, "150%");
+    assert.equal(health.style.opacity, "0.70");
+
+    const surface = add(health, "QOLHealthbarGeometry");
+    labels(surface);
+    advance(500);
+    assert.equal(surface.style.uiScale, "125%");
+    assert.equal(surface.style.opacity, "0.70");
+    assert.equal(health.style.uiScale, undefined);
+    assert.equal(health.style.opacity, undefined);
+
+    set("PLAYER_HEALTHBAR_SCALE", 100);
+    assert.equal(surface.style.uiScale, undefined);
+    assert.equal(surface.style.width, undefined);
+    assert.equal(surface.style.opacity, "0.70");
+    registry.disable("ql_healthbar");
+    assert.equal(surface.style.opacity, undefined);
+    registry.enable("ql_healthbar");
+    assert.equal(surface.style.opacity, "0.70");
+    set("PLAYER_HEALTHBAR_OPACITY", 1);
+    assert.equal(surface.style.opacity, undefined);
 });

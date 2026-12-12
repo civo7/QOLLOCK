@@ -28,14 +28,14 @@
     };
 
     H.getPlayerScalePanel = panel => P.findChild(panel, "QOLHealthbarGeometry");
-    H.playerScaleGeometry = function(panel) {
+    H.playerScaleGeometry = function(panel, target = H.getPlayerScalePanel(panel)) {
         if (!P.isAlive(panel)) return { target: null, width: 0, height: 0 };
         const logicalSize = (axis, dimension) => {
             const actual = Number(panel["actuallayout" + dimension]);
             const scale = Number(panel["actualuiscale_" + axis]);
             return actual > 0 && scale > 0 ? Number((actual / scale).toFixed(2)) : 0;
         };
-        return { target: H.getPlayerScalePanel(panel), width: logicalSize("x", "width"), height: logicalSize("y", "height") };
+        return { target, width: logicalSize("x", "width"), height: logicalSize("y", "height") };
     };
 
     H.buildPlayerHealthbarStyleState = function(cfg, minimalistEnabled, minimalistClassActive, root) {
@@ -78,6 +78,7 @@
                     offsets: P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true }),
                     appearance: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
                     canvas: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
+                    canvasSource: QOL.panelCache.createIdResolver("QOLHealthbarGeometry", { ownerPath: [], validateOwnerPath: true, retryMs: 400, refreshMs: 1000 }),
                     moved: false, styled: false
                 };
                 owners.set(panel, record);
@@ -88,6 +89,7 @@
             const record = owners.get(panel);
             if (!record) return;
             record.appearance.clear(); record.canvas.clear();
+            record.canvasSource.reset();
             record.styled = false;
         }
         function releaseOffsets(panel) {
@@ -102,7 +104,7 @@
                 owners.delete(target);
             }
         }
-        function apply(panel, model, includeOffsets = true, geometry = null) {
+        function apply(panel, model, includeOffsets = true, geometry = null, refreshSource = true) {
             if (!P.isAlive(panel) || !model) return false;
             for (const owner of owners.keys()) if (!P.isAlive(owner)) release(owner);
             const record = entry(panel), offsets = {}, appearance = {}, canvas = {};
@@ -113,14 +115,19 @@
             if (model.hidden) appearance.opacity = "0.00";
 
             // Default scale releases geometry overrides without layout reads.
-            const target = model.scaleActive || model.opacityActive ? (P.isAlive(geometry?.target) ? geometry.target : H.getPlayerScalePanel(panel)) : null;
+            let target = null;
+            if (model.scaleActive || model.opacityActive) {
+                target = P.isAlive(geometry?.target) ? geometry.target : record.canvasSource.resolve(panel, refreshSource);
+            } else {
+                record.canvasSource.reset();
+            }
             const retired = record.canvas.retain(target ? [target] : []);
             if (target) {
                 // Alpha composition belongs to the scaled surface itself.
                 // The native outer bounds do not grow with this child canvas.
                 if (model.opacityActive) canvas.opacity = model.opacityText;
                 if (model.scaleActive) {
-                    const geo = geometry || H.playerScaleGeometry(panel);
+                    const geo = geometry || H.playerScaleGeometry(panel, target);
                     if (geo.width > 0 && geo.height > 0) {
                         canvas.width = geo.width + "px";
                         canvas.height = geo.height + "px";

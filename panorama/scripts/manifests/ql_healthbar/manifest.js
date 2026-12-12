@@ -50,20 +50,23 @@
                     if (loop) { loop.stop(); loop = null; }
                 } else if (!loop) {
                     // rate-exempt: animated Minecraft hearts use 20Hz; Budhud 10Hz; FG 4Hz.
-                    loop = QOL.core.Scheduler.createPollLoop(update, interval, ctx.id);
+                    loop = QOL.core.Scheduler.createPollLoop(() => update(true), interval, ctx.id);
                 } else {
                     loop.reschedule(interval);
                 }
             }
 
-            function update() {
+            function update(fromPoll = false) {
                 if (!active || !model) return;
                 const root = $.GetContextPanel();
                 if (!P.isAlive(root)) return;
                 const type = model.type;
                 const hideout = QOL.core.hud.isInHideout(root);
                 const preview = QOL.presentation.preview.selected(P.findHud(root), "healthbar");
-                const mounted = shared.update(root, model.cfg, type === 1);
+                const mcGameplay = type === 5 && (!hideout || QOL.core.hud.isGameplayHudShown(root));
+                // A tick that may stop the loop cannot leave a cached miss to expire later.
+                const reuseSource = fromPoll === true && desiredInterval(type, hideout, mcGameplay, preview, true) > 0;
+                const mounted = shared.update(root, model.cfg, type === 1, reuseSource);
 
                 if ((type === 2 && !hideout) || (type === 2 && preview)) fg.update(root, model.cfg);
                 else if (fg.isActive()) fg.release();
@@ -71,9 +74,7 @@
                 if (type === 4 && (!hideout || preview)) budhud.update(root, model.cfg, type, QOL.utils.PerfNowMs());
                 else if (budhud.isActive()) budhud.release();
 
-                let mcGameplay = false;
                 if (type === 5) {
-                    mcGameplay = !hideout || QOL.core.hud.isGameplayHudShown(root);
                     if (mcGameplay || preview) mc.update(root, model.cfg, QOL.utils.PerfNowMs(), true);
                     else if (mc.isActive()) mc.release();
                 } else if (mc.isActive()) {
