@@ -31,7 +31,6 @@
         moveSpeed: "VitalityColumn", healAmp: "VitalityColumn", bulletResist: "VitalityColumn",
         techResist: "VitalityColumn", regen: "VitalityColumn", weaponPower: "Weapon", spirit: "Spirit"
     };
-    const ROW_ENTRIES = STAT_DEFS.map(def => ({ id: "QOLCrosshairStatRow_" + def.key }));
     const ENTITY_MAP = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">" };
     const ENTITY_RE = /&(?:nbsp|amp|lt|gt);/g;
     const TAG_RE = /<[^>]*>/g;
@@ -94,7 +93,7 @@
             const P = QOL.core.panel;
             const tree = P.createOwnedTree();
             let active = false, rootOwner = null, model = null, loop = null;
-            let overlay = null, overlayParent = null, layoutSig = null;
+            let overlay = null, layoutSig = null;
             const rows = new Map();
             let sourceRoot = null;
 
@@ -104,7 +103,7 @@
                     QOL.utils.SetStyleIfChanged(overlay, "visibility", "collapse");
                 }
                 tree.clear();
-                overlay = overlayParent = layoutSig = null;
+                overlay = layoutSig = null;
                 rows.clear();
             }
 
@@ -168,45 +167,61 @@
                 return value + readLabel(resolveChild(core, "statPostfix", now, P.findChildByClass));
             }
 
-            function ensureOverlay(parent, content) {
-                if (!P.isAlive(parent)) { removeOverlay(); return false; }
-                if (overlayParent !== parent || (overlay && !P.isAlive(overlay))) {
-                    removeOverlay();
-                    overlayParent = parent;
+            function ensureRow(def, nextRow) {
+                const prev = rows.get(def.key);
+                if (prev && stillOwned(prev.row, overlay) && stillOwned(prev.icon, prev.row) &&
+                    stillOwned(prev.value, prev.row)) return prev;
+
+                const id = "QOLCrosshairStatRow_" + def.key;
+                const row = tree.child(overlay, "Panel", id);
+                if (!row) { rows.delete(def.key); return null; }
+                if (row !== prev?.row && nextRow) overlay.MoveChildBefore(row, nextRow);
+                const icon = tree.child(row, "Panel", id + "_icon");
+                const value = tree.child(row, "Label", id + "_value");
+                if (!icon || !value) {
+                    tree.remove(id);
+                    rows.delete(def.key);
+                    return null;
                 }
-                if (!P.isAlive(overlay)) {
-                    overlay = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                if (prev && icon !== prev.icon && value === prev.value) row.MoveChildBefore(icon, value);
+                P.setClass(row, "QOLCrosshairStatRow", true);
+                P.setClass(icon, "QOLCrosshairStatIcon", true);
+                P.setClass(icon, "statIcon", true);
+                P.setClass(icon, "PropertiesIcon", true);
+                P.setClass(icon, def.icon, true);
+                P.setClass(value, "QOLCrosshairStatValue", true);
+                const entry = { row, icon, value };
+                rows.set(def.key, entry);
+                return entry;
+            }
+
+            function renderOverlay(parent, content) {
+                if (!P.isAlive(parent)) { removeOverlay(); return; }
+                const current = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
+                if (current !== overlay) {
+                    overlay = current;
                     layoutSig = null;
                     rows.clear();
                 }
-                if (!P.isAlive(overlay)) return false;
-                if (rows.size < STAT_DEFS.length) {
-                    const panels = tree.children(overlay, "Panel", ROW_ENTRIES);
-                    for (let i = 0; i < STAT_DEFS.length; i++) {
-                        const def = STAT_DEFS[i], row = panels[i];
-                        if (!P.isAlive(row)) return false;
-                        P.setClass(row, "QOLCrosshairStatRow", true);
-                        rows.set(def.key, { row, icon: null, value: null });
-                    }
-                }
-                for (let i = 0; i < STAT_DEFS.length; i++) {
+                if (!overlay) return;
+                layoutSig = P.syncStyles(overlay, model.styles, layoutSig).sig;
+                // Insert late or repaired rows before their next sibling in stat order.
+                let nextRow = null, shown = false;
+                for (let i = STAT_DEFS.length - 1; i >= 0; i--) {
                     const def = STAT_DEFS[i];
-                    if (!content.has(def.key)) continue;
-                    const entry = rows.get(def.key);
-                    if (!entry || !P.isAlive(entry.row)) return false;
-                    if (!P.isAlive(entry.icon) || !P.isAlive(entry.value)) {
-                        const id = ROW_ENTRIES[i].id;
-                        entry.icon = tree.child(entry.row, "Panel", id + "_icon");
-                        entry.value = tree.child(entry.row, "Label", id + "_value");
-                        if (!P.isAlive(entry.icon) || !P.isAlive(entry.value)) return false;
-                        P.setClass(entry.icon, "QOLCrosshairStatIcon", true);
-                        P.setClass(entry.icon, "statIcon", true);
-                        P.setClass(entry.icon, "PropertiesIcon", true);
-                        P.setClass(entry.icon, def.icon, true);
-                        P.setClass(entry.value, "QOLCrosshairStatValue", true);
-                    }
+                    const entry = content.get(def.key);
+                    if (!entry && !rows.has(def.key)) continue;
+                    const r = ensureRow(def, nextRow);
+                    if (!r) continue;
+                    nextRow = r.row;
+                    P.setClass(r.row, "qol-hidden", !entry);
+                    if (!entry) continue;
+                    shown = true;
+                    P.setClass(r.row, "isDebuff", entry.negative);
+                    P.setClass(r.row, "isBuff", !entry.negative && !entry.neutral);
+                    if (r.value.text !== entry.text) r.value.text = entry.text;
                 }
-                return true;
+                hideOverlay(!shown);
             }
 
             function hideOverlay(hidden) {
@@ -270,17 +285,7 @@
                 }
                 if (!content.size && !P.isAlive(overlay)) return;
                 const parent = gameplay || P.findChild(core, "gameplay_hud");
-                if (!ensureOverlay(parent, content)) { hideOverlay(true); return; }
-                layoutSig = P.syncStyles(overlay, model.styles, layoutSig).sig;
-                for (const [key, r] of rows) {
-                    const entry = content.get(key);
-                    P.setClass(r.row, "qol-hidden", !entry);
-                    if (!entry) continue;
-                    P.setClass(r.row, "isDebuff", entry.negative);
-                    P.setClass(r.row, "isBuff", !entry.negative && !entry.neutral);
-                    if (r.value.text !== entry.text) r.value.text = entry.text;
-                }
-                hideOverlay(content.size === 0);
+                renderOverlay(parent, content);
             }
 
             function refreshSettings() {

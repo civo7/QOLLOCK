@@ -126,6 +126,51 @@ test("crosshair stats reject moved live sources from the stats owner down to the
     assert.equal(value("clipSize"), "24");
 });
 
+for (const damage of ["deleted", "moved"]) {
+    test(`crosshair stats repair ${damage} output in place without dropping sibling modifiers`, () => {
+        const { core, root, add, label, overlay, row, value, advance, FeatureRegistry } = fixture();
+        const retired = add(root, "Retired");
+        const source = add(core, "hudActivePlayerStats");
+        const column = add(add(source, "StatList"), "WeaponColumn");
+        const modifier = id => add(add(column, id, "shouldShow"), "", "miniModifierCore");
+        label(modifier("fireRateContainer"), "statNumber", "9");
+        const clip = label(modifier("clipSizeContainer"), "statNumber", "24");
+        FeatureRegistry.enable(feature);
+        advance(1200);
+        assert.equal(value("fireRate"), "9");
+        assert.equal(value("clipSize"), "24");
+        const parent = overlay().GetParent();
+        const margin = overlay().style.marginLeft;
+        assert.ok(margin);
+        const rate = () => row("fireRate");
+        const sibling = row("clipSize");
+        const icon = () => rate().FindChild(rate().id + "_icon");
+        const number = () => rate().FindChild(rate().id + "_value");
+        for (const target of [rate, icon, number, overlay]) {
+            const old = target();
+            if (damage === "deleted") old.DeleteAsync(0);
+            else old.SetParent(retired);
+            clip.text = String(Number(clip.text) + 1);
+            advance();
+            assert.equal(value("clipSize"), clip.text);
+            if (target !== overlay) assert.ok(row("clipSize") === sibling);
+            assert.equal(value("fireRate"), "9");
+            assert.equal(old.IsValid(), false);
+            assert.equal(overlay().style.marginLeft, margin);
+            assert.equal(icon().BHasClass("FireRate"), true);
+            assert.equal(number().BHasClass("QOLCrosshairStatValue"), true);
+            assert.deepEqual(rate().Children().map(p => p.id), [icon().id, number().id]);
+            assert.deepEqual(overlay().Children().filter(p => !p.BHasClass("qol-hidden")).map(p => p.id),
+                [rate().id, row("clipSize").id]);
+            assert.equal(parent.Children().filter(p => p.id === overlay().id).length, 1);
+        }
+        FeatureRegistry.disable(feature);
+        advance(1200);
+        assert.ok(!overlay());
+        assert.equal(retired.GetChildCount(), 0);
+    });
+}
+
 test("crosshair deltas require the native flag and the current direct delta label", () => {
     const { core, add, label, value, advance, FeatureRegistry } = fixture();
     const source = add(core, "hudActivePlayerStats");
