@@ -7,11 +7,10 @@
 
     H.registerVariant("budhud", function() {
         const resolver = QOL.panelCache.createIdResolver("health_and_abilities_container", {
-            retryMs: 400,
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
         });
-        let source = null, group = null, current = null, total = null, percent = null;
-        let created = false, nextUpdateMs = 0;
+        let activeRoot = null, group = null, current = null, total = null, percent = null;
+        let created = false, nextUpdateMs = 0, nextRefreshMs = 0;
         let textSignature = null, styleSignature = null;
 
         function releaseLabels() {
@@ -32,32 +31,31 @@
 
         function release() {
             releaseLabels();
-            source = null; nextUpdateMs = 0;
+            activeRoot = null;
+            nextUpdateMs = nextRefreshMs = 0;
             resolver.reset();
         }
 
-        function resolve(root) {
-            const health = resolver.resolve(root);
-            if (!P.isAlive(health)) {
-                if (source) releaseLabels();
-                source = null;
-                return false;
-            }
-            if (health === source && P.isAlive(group) && P.isAlive(current) && P.isAlive(total) && P.isAlive(percent)) {
+        function resolve(root, now) {
+            if (now < nextRefreshMs && P.isAlive(group) && P.isAlive(current) && P.isAlive(total) && P.isAlive(percent)) {
                 return true;
             }
-            const canvas = P.findChild(health, "QOLHealthbarGeometry") || health;
-            const content = P.findChild(canvas, "HealthBarContent");
-            const numbers = P.findChild(canvas, "HealthRegenAndTotal") || P.findChild(content, "HealthRegenAndTotal") ||
-                P.findTraverse(health, "HealthRegenAndTotal");
-            const nextGroup = P.findChildByClass(numbers, "healthContainer") || U.FindFirstPanelByClass(numbers, "healthContainer");
-            const nextCurrent = P.findChildByClass(nextGroup, "currentHealthLabel") || U.FindFirstPanelByClass(nextGroup || numbers, "currentHealthLabel");
-            const nextTotal = P.findChildByClass(nextGroup, "totalHealthLabel") || U.FindFirstPanelByClass(nextGroup || numbers, "totalHealthLabel");
-            if (source !== health || group !== nextGroup || current !== nextCurrent || total !== nextTotal) {
+            // A retired health container and its labels can all stay alive.
+            const health = resolver.resolve(root, true);
+            const owner = H.getPlayerScalePanel(health) || P.findChild(health, "HealthBarContent");
+            const numbers = P.findChild(owner, "HealthRegenAndTotal");
+            const nextGroup = P.findChildByClass(numbers, "healthContainer");
+            const nextCurrent = P.findChildByClass(nextGroup, "currentHealthLabel");
+            const nextTotal = P.findChildByClass(nextGroup, "totalHealthLabel");
+            if (!nextCurrent || !nextTotal) {
                 releaseLabels();
-                source = health; group = nextGroup; current = nextCurrent; total = nextTotal;
+                return false;
             }
-            if (!P.isAlive(current) || !P.isAlive(total) || !P.isAlive(group)) return false;
+            if (group !== nextGroup || current !== nextCurrent || total !== nextTotal ||
+                percent !== P.findChild(nextGroup, "HealthPercentLabel")) {
+                releaseLabels();
+                group = nextGroup; current = nextCurrent; total = nextTotal;
+            }
             if (!P.isAlive(percent)) {
                 percent = P.findChild(group, "HealthPercentLabel");
                 created = !P.isAlive(percent);
@@ -65,6 +63,7 @@
                 textSignature = styleSignature = null;
                 if (P.isAlive(percent)) percent.hittest = false;
             }
+            nextRefreshMs = now + 1000;
             return P.isAlive(percent);
         }
 
@@ -79,9 +78,10 @@
 
         function update(root, cfg, type, nowMs) {
             if (Number(type) !== 4 || !P.isAlive(root)) { release(); return; }
+            if (root !== activeRoot) { release(); activeRoot = root; }
             const now = Number(nowMs) || 0;
             if (now < nextUpdateMs) return;
-            if (!resolve(root)) { nextUpdateMs = now + 400; return; }
+            if (!resolve(root, now)) { nextUpdateMs = now + 400; return; }
             const value = readHealth();
             if (value === null) { nextUpdateMs = now + 200; return; }
             const text = Math.floor(value) + "%";
@@ -96,6 +96,6 @@
             nextUpdateMs = now + 100;
         }
 
-        return { update, release, isActive: () => P.isAlive(percent) };
+        return { update, release, isActive: () => activeRoot !== null };
     });
 })();
