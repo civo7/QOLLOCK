@@ -16,6 +16,7 @@
             const P = QOL.core.panel;
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", uiScale: "100%" }, releasePosition: true });
             const resolver = QOL.panelCache.createIdResolver("Chat", {
+                retryMs: 500, validateOwnerPath: true,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             let model = null, retry = null, active = false;
