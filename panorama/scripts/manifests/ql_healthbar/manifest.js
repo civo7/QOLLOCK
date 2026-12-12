@@ -34,15 +34,18 @@
 
             function readModel() {
                 const cfg = { ...QOL.presentation.captureVisibility(ctx, ctx.config.view()) };
-                return { cfg, type: Number(cfg.HEALTHBAR_TYPE) || 0 };
+                return { cfg, type: Number(cfg.HEALTHBAR_TYPE) || 0, accentEnabled: H.accent.readIndex(cfg) !== 0 };
             }
 
             function desiredInterval(type, hideout, mcGameplay, preview, mounted) {
+                const mountRetry = mounted ? 0 : 0.5;
                 if (type === 5) return hideout && !mcGameplay && !preview ? 0.5 : 0.05;
-                if (type === 4) return hideout && !preview ? 0 : 0.1;
-                if (type === 2) return hideout && !preview ? 0 : (fg.hasHero && fg.hasHero() ? 2.0 : 0.25);
+                if (type === 2 || type === 4) {
+                    if (hideout && !preview) return model.accentEnabled ? mountRetry : 0;
+                    return type === 4 ? 0.1 : (fg.hasHero && fg.hasHero() ? 2.0 : 0.25);
+                }
                 if (preview) return 0.25;
-                return mounted ? 0 : 0.5;
+                return mountRetry;
             }
 
             function syncLoop(interval) {
