@@ -8,17 +8,21 @@
     const hostBottomPadding = 15; // #minimap_persp in native hud.css
     function create() {
         const resolver = Q.panelCache.createIdResolver("minimap_persp", {
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }]
+            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }],
+            refreshMs: 2000
         });
-        let host = null, location = null;
+        let host = null, clamp = null, location = null;
         let panels = [];
         const owned = P.createNativeStyleOwner();
         const roles = { minimap_persp: "host", minimap_container: "viewport", minimap_frame: "frame", HudMinimapContainer: "nativeContainer", hud_minimap: "renderer" };
         let plannedView = null, plannedFixedIcons = false, plannedHidden = false;
         let plans = {};
 
-        function resolve(root) {
-            const nextHost = resolver.resolve(root);
+        function resolve(root, force) {
+            // A view event may be the only update. Polls must also see promoted native children immediately.
+            const moved = !force && host && P.findChild(clamp, "minimap_persp") !== host;
+            const nextHost = resolver.resolve(root, force || moved);
+            if (force || moved || nextHost !== host) clamp = nextHost?.GetParent() || null;
             host = nextHost;
             const nextLocation = P.findChild(host, "minimap_location");
             const container = P.findChild(host, "minimap_container");
@@ -96,11 +100,11 @@
         function release() {
             const complete = owned.clear();
             panels = [];
-            host = location = null;
+            host = clamp = location = null;
             resolver.reset();
             return complete;
         }
-        return { resolve, apply, release, isReleased: owned.isReleased, resetDiscovery: () => resolver.reset() };
+        return { resolve, apply, release, isReleased: owned.isReleased };
     }
     Q.features.minimapGeometry = { create };
 })();

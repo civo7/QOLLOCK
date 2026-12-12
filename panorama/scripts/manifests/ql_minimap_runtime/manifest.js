@@ -121,8 +121,8 @@
                 crateReady = false;
             }
 
-            function discover(root) {
-                const found = geometry.resolve(root);
+            function discover(root, force) {
+                const found = geometry.resolve(root, force);
                 const nextAnchor = found.viewport;
                 if (anchor !== nextAnchor) releaseOverlays();
                 if (renderer !== found.renderer) {
@@ -233,21 +233,21 @@
 
             function syncLoop(needsPoll) {
                 if (needsPoll) {
-                    if (!loop && active) loop = Q.core.Scheduler.createPollLoop(update, 0.5, id);
+                    if (!loop && active) loop = Q.core.Scheduler.createPollLoop(() => update(false), 0.5, id);
                 } else if (loop) {
                     loop.stop();
                     loop = null;
                 }
             }
 
-            function update() {
+            function update(force = true) {
                 if (!active || !model) return;
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) { releasePresentation(); rootOwner = root; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) {
                     releasePresentation(); syncLoop(false); return;
                 }
-                const host = discover(root);
+                const host = discover(root, force);
                 if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); syncLoop(true); return; }
                 const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
@@ -291,7 +291,6 @@
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
                 bgOwner = null;
-                geometry.resetDiscovery();
                 update();
             }
 
