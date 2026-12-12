@@ -205,6 +205,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const POLL_SECONDS = 2.0;
     const ACTIVE_POLL_SECONDS = 0.25;
     const EVENT_REFRESH_SECONDS = 0.05;
+    const RECHECK_MS = 1000;
     const CHAT_COOLDOWN_MS = 1000;
     const CHAT_RETRY_DELAYS = [0, 0.008, 0.012, 0.016, 0.032];
     const QUICKBUY_RECIPE_COMPONENTS = Object.create(null);
@@ -215,9 +216,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const DRAG_CLASSES = ['DraggingOutside', 'IsBeingDragged', 'IsDragSource', 'IsDragTarget', 'Dragging'];
     const records = new Map();
     const bindings = new WeakMap();
-    let lookups = new WeakMap();
     const tasks = new Map();
-    let context = null, host = null, root = null, running = true, frame = 0, generation = 0;
+    let owner = null, running = true, frame = 0, generation = 0;
     let pollHandle = null, eventHandle = null, lastShopOpen = false, lastChatSubmitMs = 0, notifyEnabled = false;
 
     function isAlive(panel) {
@@ -247,48 +247,21 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         return null;
     }
 
-    function nativeHost(owner) {
-        const hud = owner?.id === 'Hud' ? owner : child(owner, 'Hud');
-        const core = childClass(hud || owner, 'HudCore');
-        const parent = child(child(core, 'StatsAndModsContainer'), 'LowerLeft');
-        return { core, parent, panel: child(parent, 'CitadelHudQuickbuy') || child(hud, 'CitadelHudQuickbuy') || child(owner, 'CitadelHudQuickbuy') };
+    function nativeHost(context) {
+        const chain = ancestors(context);
+        const root = chain[chain.length - 1];
+        const hud = root.id === 'Hud' ? root : child(root, 'Hud') || root;
+        const core = childClass(hud, 'HudCore');
+        const lower = child(child(core, 'StatsAndModsContainer'), 'LowerLeft');
+        // Only the reduced layout has a separate context under a direct HUD host.
+        const reduced = hud.id === 'Hud' && !core && chain[2] === hud;
+        const host = child(reduced ? hud : lower, 'CitadelHudQuickbuy');
+        if (!host || (host !== context && host !== chain[1])) return null;
+        return { context, chain, core, lower, host, reduced };
     }
 
-    function preferred(owner, id) {
-        // These paths are from hud.xml, hud_quickbuy.xml and hud_quickbuy_entry.xml.
-        if (id === 'QuickbuyQueue' || id === 'QuickbuySellQueue') return child(childClass(owner, 'QuickbuyQueueOuter'), id);
-        if (/^QuickbuyUpcomingPreview[2-5]$/.test(id)) return child(child(owner, 'QuickbuyUpcomingPreviewContainer'), id);
-        if (/^QuickbuyPreview[2-5]Entry$/.test(id)) return child(childClass(owner, 'QuickbuyUpcomingMini'), id);
-        if (/^QuickbuyUpcomingPreview[2-5]SoulsNeededLabel$/.test(id)) return child(childClass(owner, 'QuickbuyUpcomingPreviewSoulsNeeded'), id);
-        if (id === 'NotifyButton' || id === 'ReorderButton') return child(child(owner, 'ControlIcons'), id);
-        const content = child(owner, 'ItemContentPanel');
-        if (id === 'ModIcon') return child(content, id);
-        const namePanel = childClass(content, 'NamePanel');
-        if (id === 'ModName') return child(namePanel, id);
-        if (id === 'ModCost' || id === 'QueueRemainingSoulsLabel') return child(childClass(namePanel, 'CostPanel'), id);
-        if (id === 'QueueRemainingSoulsDivider') return childClass(childClass(namePanel, 'CostPanel'), id);
-        return null;
-    }
-
-    function resolve(owner, id, force = false) {
-        if (!isAlive(owner)) return null;
-        let ownerLookups = lookups.get(owner);
-        if (!ownerLookups) { ownerLookups = new Map(); lookups.set(owner, ownerLookups); }
-        let state = ownerLookups.get(id);
-        if (!state) {
-            state = { panel: null, next: 0 };
-            ownerLookups.set(id, state);
-        }
-        if (!force && isAlive(state.panel)) return state.panel;
-        const now = Date.now();
-        if (!force && !state.panel && now < state.next) return null;
-        let found = preferred(owner, id) || child(owner, id);
-        if (!found) {
-            try { found = owner.FindChildTraverse(id); } catch (_) { found = null; }
-        }
-        state.panel = isAlive(found) ? found : null;
-        state.next = state.panel ? 0 : now + 1000;
-        return state.panel;
+    function queueOwner() {
+        return owner.reduced ? owner.context : childClass(child(owner.context, 'QuickBuyQueueContainer'), 'QuickbuyQueueOuter');
     }
 
     function ancestors(panel) {
@@ -301,11 +274,11 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function readModel() {
-        const chain = ancestors(context);
+        const { chain, host } = owner;
         const active = name => chain.some(panel => panel.BHasClass(name));
         let count = 3;
-        for (const panel of chain.slice(0, 6)) {
-            const value = panel.GetAttributeInt('qol_enhanced_quickbuy_count', -1);
+        for (let i = 0; i < chain.length && i < 6; i++) {
+            const value = chain[i].GetAttributeInt('qol_enhanced_quickbuy_count', -1);
             if (value >= 1) { count = value; break; }
         }
         return { enhanced: active('enhanced_quickbuy_active'), notify: active('shop_click_to_notify_active'),
@@ -430,7 +403,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     function schedule(callback, delay, group, guard = () => true) {
         const token = generation;
         const handle = $.Schedule(delay, () => {
-            tasks.delete(handle);
+            if (!tasks.delete(handle)) return;
             if (!running || token !== generation || !liveGeneration() || !guard()) return;
             try { callback(); } catch (e) { $.Msg('[QOLLock][QuickBuy] ' + group + ': ' + String(e)); }
         });
@@ -449,33 +422,42 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             $.UnregisterForUnhandledEvent('CitadelQuickbuyItemsChanged', eventHandle);
             eventHandle = null;
         }
-        records.clear(); lookups = new WeakMap(); context = host = root = null;
+        records.clear(); owner = null;
+    }
+
+    function sameOwner(current) {
+        return current && owner && current.chain.length === owner.chain.length &&
+            current.chain.every((panel, i) => panel === owner.chain[i]);
     }
 
     function liveGeneration() {
         try {
-            const current = nativeHost(root);
-            return isAlive(context) && $.GetContextPanel() === context &&
-                (!host || (belongsTo(context, host) && (!current.parent || current.panel === host) && (!current.panel || current.panel === host)));
+            return owner && isAlive(owner.context) && $.GetContextPanel() === owner.context &&
+                sameOwner(nativeHost(owner.context));
         } catch (_) { return false; }
     }
 
-    function discover() {
-        let current;
-        try { current = $.GetContextPanel(); } catch (_) { shutdown(); return false; }
-        if (!isAlive(current)) { shutdown(); return false; }
-        const chain = ancestors(current), currentRoot = chain[chain.length - 1];
-        const native = nativeHost(currentRoot);
-        const currentHost = chain.find(panel => panel.id === 'CitadelHudQuickbuy') || native.panel;
-        // Prefer the current direct host; old living contexts must not keep
-        // mutating an orphan when the native owner has moved to another host.
-        if (currentHost && ((native.parent && native.panel !== currentHost) || (native.panel && native.panel !== currentHost))) { shutdown(); return false; }
-        if (context !== current || host !== currentHost || root !== currentRoot) {
-            generation++; cancelTasks(); sweep(true); lookups = new WeakMap();
-            context = current; host = currentHost; root = currentRoot;
+    function discover(force) {
+        let context;
+        try { context = $.GetContextPanel(); } catch (_) { shutdown(); return false; }
+        if (!isAlive(context)) { shutdown(); return false; }
+        const now = Date.now();
+        if (!force && owner?.context === context && now < owner.refreshAt &&
+            owner.chain.every((panel, i) => isAlive(panel) && (i === owner.chain.length - 1 || panel.GetParent() === owner.chain[i + 1]))) return true;
+
+        const current = nativeHost(context);
+        if (!current) {
+            // Retry an unmounted layout, but stop a previously bound orphan.
+            if (owner) shutdown();
+            return false;
+        }
+        if (!sameOwner(current)) {
+            generation++; cancelTasks(); sweep(true);
             lastShopOpen = false; notifyEnabled = false;
         }
-        return native;
+        current.refreshAt = now + RECHECK_MS;
+        owner = current;
+        return true;
     }
 
     function collect(owner) {
@@ -483,7 +465,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         function visit(panel, depth) {
             if (!isAlive(panel) || depth > 64) return;
             if (panel.BHasClass('QuickbuyItem')) items.push(panel);
-            for (let i = 0; i < panel.GetChildCount(); i++) visit(panel.GetChild(i), depth + 1);
+            const count = panel.GetChildCount();
+            for (let i = 0; i < count; i++) visit(panel.GetChild(i), depth + 1);
         }
         visit(owner, 0);
         return items;
@@ -501,10 +484,9 @@ function BuildQuickbuyIconKeyMap(){
 }
 const QUICKBUY_ICON_TO_KEY=BuildQuickbuyIconKeyMap();
 
-function ResolveQuickbuyItemKey(itemPanel, itemName){
+function ResolveQuickbuyItemKey(img, itemName){
 	const fromName=CanonicalizeQuickbuyItemName(itemName);
 	if(fromName)return fromName;
-	const img=resolve(resolve(itemPanel,'ModIcon'),'ModIconImage');
 	if(!isAlive(img))return '';
 	for(const attr of ['src','defaultsrc']){
 		const raw=img.GetAttributeString(attr,'')||'';
@@ -518,19 +500,74 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
 	return '';
 }
 
-    function readEntries(queue) {
-        return collect(queue).map(itemPanel => {
-            const cost = resolve(itemPanel, 'ModCost'), name = resolve(itemPanel, 'ModName');
-            const itemName = NormalizeQuickbuyItemName(name?.text || '');
-            return { itemPanel, itemName, itemKey: ResolveQuickbuyItemKey(itemPanel, itemName),
-                baseSoulsCost: ParseQuickbuySoulsCost(cost?.text || ''), effectiveSoulsCost: 0, cumulativeSoulsCost: 0, remainingSoulsCost: 0 };
-        });
+    function iconParts(content) {
+        const icon = child(content, 'ModIcon');
+        if (owner.reduced) return { icon, image: child(icon, 'ModIconImage'), tier: null };
+        const container = child(icon, 'modIconContainer');
+        return { icon, image: child(child(container, 'mod_icon_background'), 'ModIconImage'),
+            tier: child(child(container, 'TierContainer'), 'mod_tier_label') };
     }
 
-    function readSouls(lowerLeft) {
-        const gold = child(child(lowerLeft, 'gold_and_ap_container'), 'hudGoldContainer');
-        const amount = child(gold, 'CurrentGoldAmount');
-        return ParseQuickbuySoulsCost(child(amount, 'hudCurGoldLabel')?.text || '');
+    function bindItem(itemPanel, selling) {
+        const content = owner.reduced ? itemPanel : child(itemPanel, 'ItemContentPanel');
+        const names = owner.reduced ? content : childClass(content, 'NamePanel');
+        const costs = owner.reduced ? names : childClass(names, 'CostPanel');
+        const controls = child(itemPanel, 'ControlIcons');
+        const cost = child(costs, 'ModCost'), reorder = child(controls, 'ReorderButton');
+        if (selling) return { itemPanel, cost, reorder };
+        return { itemPanel, content, cost, reorder, name: child(names, 'ModName'), notify: child(controls, 'NotifyButton'),
+            remaining: child(costs, 'QueueRemainingSoulsLabel'), divider: childClass(costs, 'QueueRemainingSoulsDivider'),
+            goldIcon: child(costs, 'goldIcon'), icon: iconParts(content) };
+    }
+
+    function bindPreviews(entries, count) {
+        const previews = [];
+        if (entries.length < 2 || count < 2) return previews;
+        const container = child(owner.context, 'QuickbuyUpcomingPreviewContainer');
+        for (const slot of quickbuyUpcomingPreviewSlots) {
+            const entry = entries[slot.queueIndex];
+            if (!entry || slot.queueIndex >= count) break;
+            const panel = child(container, slot.rootId);
+            const target = child(childClass(panel, 'QuickbuyUpcomingMini'), slot.entryPanelId);
+            const label = child(childClass(panel, 'QuickbuyUpcomingPreviewSoulsNeeded'), slot.soulsLabelId);
+            previews.push({ entry, panel, label, icon: iconParts(owner.reduced ? target : child(target, 'ItemContentPanel')) });
+        }
+        return previews;
+    }
+
+    // One snapshot for the layout, not independent, indefinitely live ID hits.
+    function bindLayout(count) {
+        const { context, lower, reduced } = owner;
+        const outer = queueOwner();
+        const queue = child(outer, 'QuickbuyQueue'), sellQueue = child(outer, 'QuickbuySellQueue');
+        const entries = collect(queue).map(panel => bindItem(panel, false));
+        const sales = collect(sellQueue).map(panel => bindItem(panel, true));
+        const wallet = child(child(lower, 'gold_and_ap_container'), 'hudGoldContainer');
+        const gold = child(child(wallet, 'CurrentGoldAmount'), 'hudCurGoldLabel');
+        const summary = child(childClass(context, 'QuickbuyShopSummaryContainer'), 'QuickbuyShopTotalSummary');
+        const totalRow = reduced ? context : childClass(childClass(summary, 'Labels'), 'QuickbuyShopTotalCostRow');
+        const total = child(totalRow, 'QuickbuyShopTotalCostLabel');
+        const next = child(reduced ? context : child(context, 'QuickbuyNextSoulsNeeded'), 'QuickbuyNextSoulsNeededLabel');
+        return { queue, sellQueue, entries, sales, gold, total, next, count, previews: bindPreviews(entries, count) };
+    }
+
+    function lostRowInput(row) {
+        return !isAlive(row.itemPanel) || (row.cost && !isAlive(row.cost)) || (row.name && !isAlive(row.name));
+    }
+
+    function needsLayout(layout, count) {
+        return layout?.count !== count || (layout.gold && !isAlive(layout.gold)) ||
+            layout.entries.some(lostRowInput) || layout.sales.some(lostRowInput);
+    }
+
+    function readProgress({ entries, sales, gold }) {
+        for (const entry of entries) {
+            entry.itemName = NormalizeQuickbuyItemName(entry.name?.text);
+            entry.itemKey = ResolveQuickbuyItemKey(entry.icon.image, entry.itemName);
+            entry.baseSoulsCost = ParseQuickbuySoulsCost(entry.cost?.text);
+        }
+        for (const sale of sales) sale.sellSoulsCredit = Math.floor(ParseQuickbuySoulsCost(sale.cost?.text) / 2);
+        return BuildQuickbuyQueueCostProgress(entries, entries.length ? ParseQuickbuySoulsCost(gold?.text) : 0, sales);
     }
 
     function money(panel, color) {
@@ -549,18 +586,21 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
         $.DispatchEvent('CitadelUIHideTextTooltip');
     }
 
-    function bindDrag(panel, queue, reorder = false) {
+    function bindDrag(panel, queue, item = panel) {
         if (!isAlive(panel)) return;
+        const reorder = item !== panel;
         let binding = bindings.get(panel);
         if (!binding) {
-            binding = { active: false, seen: 0, queue: null, registered: new Set() };
+            binding = { active: false, seen: 0, period: 0, queue: null, registered: new Set() };
             bindings.set(panel, binding);
             const cleanup = () => {
-                if (!running || !binding.active || !isAlive(panel) || !isAlive(binding.queue) ||
-                    resolve(context, binding.queue.id, true) !== binding.queue || !belongsTo(panel, binding.queue)) return false;
+                const { queue: source, item: row, period } = binding;
+                const guard = () => binding.active && binding.period === period && isAlive(source) &&
+                    child(queueOwner(), source.id) === source && belongsTo(row, source) && row.BHasClass('QuickbuyItem') &&
+                    (!reorder || child(child(row, 'ControlIcons'), 'ReorderButton') === panel);
+                if (!running || !liveGeneration() || !guard()) return false;
                 cancelTasks('drag');
-                const ownerHost = host;
-                const guard = () => binding.active && isAlive(ownerHost) && host === ownerHost && belongsTo(panel, binding.queue);
+                const ownerHost = owner.host;
                 schedule(() => clearDragState(ownerHost), 0, 'drag', guard);
                 schedule(() => clearDragState(ownerHost), 0.03, 'drag', guard);
                 return false;
@@ -575,13 +615,14 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
             $.RegisterEventHandler('DragDrop', panel, binding.cleanup);
             binding.registered.add('DragDrop');
         }
-        binding.active = true; binding.seen = frame; binding.queue = queue;
+        if (!binding.active || binding.queue !== queue || binding.item !== item) binding.period++;
+        binding.active = true; binding.seen = frame; binding.queue = queue; binding.item = item;
         record(panel);
         if (reorder) panelEvent(panel, 'onmouseup', binding.cleanup, 'drag-cleanup', () => binding.active && belongsTo(panel, binding.queue));
     }
 
     function chatSources() {
-        const chat = child(nativeHost(root).core, 'Chat');
+        const chat = child(owner.core, 'Chat');
         const controls = child(chat, 'ChatControls');
         const input = child(controls, 'ChatInput');
         const target = child(controls, 'ChatTargetLabel');
@@ -594,11 +635,22 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
         schedule(() => $.DispatchEvent('CitadelChatInputBlur', input), 0, 'focus', () => readModel().notify && chatSources().input === input);
     }
 
-    function sendChat(message, source, queue) {
+    function sendChat(message, entry, queue) {
         const now = Date.now();
         if (now - lastChatSubmitMs < CHAT_COOLDOWN_MS) return;
-        const allowed = () => running && isAlive(context) && readModel().notify && belongsTo(source, queue) && resolve(context, 'QuickbuyQueue', true) === queue;
-        if (!allowed()) return;
+        const { itemPanel, notify, content, itemName, itemKey, baseSoulsCost } = entry;
+        const activation = records.get(notify)?.events.get('onactivate');
+        const allowed = () => {
+            if (!activation?.active || !readModel().notify || !belongsTo(itemPanel, queue) ||
+                !itemPanel.BHasClass('QuickbuyItem') || child(queueOwner(), 'QuickbuyQueue') !== queue ||
+                child(itemPanel, 'ItemContentPanel') !== content || child(child(itemPanel, 'ControlIcons'), 'NotifyButton') !== notify) return false;
+            // A native slot can represent a different purchase without changing any handles.
+            const names = childClass(content, 'NamePanel');
+            const name = NormalizeQuickbuyItemName(child(names, 'ModName')?.text);
+            return name === itemName && ParseQuickbuySoulsCost(child(childClass(names, 'CostPanel'), 'ModCost')?.text) === baseSoulsCost &&
+                (name || ResolveQuickbuyItemKey(iconParts(content).image, name) === itemKey);
+        };
+        if (!liveGeneration() || !allowed()) return;
         const clean = String(message || '').replace(/["\r\n;]/g, ' ').trim();
         if (!clean) return;
         const teamKey = '#citadel_chat_placeholder_team';
@@ -630,31 +682,31 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
             const panel = entry.itemPanel, needed = entry.remainingSoulsCost;
             cls(panel, 'HasRemainingSoulsNeeded', needed > 0);
             bindDrag(panel, queue);
-            bindDrag(resolve(panel, 'ReorderButton'), queue, true);
-            const label = resolve(panel, 'QueueRemainingSoulsLabel');
+            bindDrag(entry.reorder, queue, panel);
+            const label = entry.remaining;
             text(label, needed);
             const canNotify = model.notify && needed > 0;
             cls(label, 'CanClickToNotify', canNotify);
-            const notify = resolve(panel, 'NotifyButton');
+            const notify = entry.notify;
             cls(notify, 'CanClickToNotify', canNotify);
             if (model.notify) {
                 const color = canNotify ? '#d64259' : '#66ffd9';
-                money(label, color); money(resolve(panel, 'ModCost'), color);
-                money(resolve(panel, 'QueueRemainingSoulsDivider'), '#d8d0c088');
-                style(resolve(panel, 'goldIcon') || resolve(panel, 'ModCostIcon'), 'washColor', color);
+                money(label, color); money(entry.cost, color);
+                money(entry.divider, '#d8d0c088');
+                style(entry.goldIcon, 'washColor', color);
             }
             if (canNotify) {
                 const message = 'Need ' + String(Math.max(0, Math.floor(needed))).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' more for ' + (entry.itemName || 'item');
-                panelEvent(notify, 'onactivate', () => sendChat(message, panel, queue), 'notify',
-                    () => belongsTo(notify, panel) && resolve(panel, 'NotifyButton', true) === notify);
+                panelEvent(notify, 'onactivate', () => sendChat(message, entry, queue), 'notify');
             }
         }
     }
 
-    function renderIcon(icon, source, itemName) {
-        if (!isAlive(icon)) return;
-        for (const name of ICON_CLASSES) cls(icon, name, !!source?.BHasClass(name));
-        const sourceImage = resolve(source, 'ModIconImage');
+    function renderIcon(target, source, itemName) {
+        if (!isAlive(target.icon)) return;
+        const sourceIcon = isAlive(source.icon) ? source.icon : null;
+        for (const name of ICON_CLASSES) cls(target.icon, name, !!sourceIcon?.BHasClass(name));
+        const sourceImage = isAlive(source.image) ? source.image : null;
         // Native Debugger captures use "none" for an unset image. It is not a path.
         let path = '';
         for (const attribute of ['src', 'defaultsrc']) {
@@ -666,60 +718,59 @@ function ResolveQuickbuyItemKey(itemPanel, itemName){
             // localized and do not reliably match native resource filenames.
             path = MOD_ICONS[itemName]?.match(/^url\("([^"]+)"\)$/)?.[1] || '';
         }
-        const targetImage = resolve(icon, 'ModIconImage');
+        const targetImage = target.image;
         image(targetImage, path);
         // Native CSS reveals this image only with hasAbility. Our unbound preview
         // owns a manually supplied image, without changing the native source.
         if (path) style(targetImage, 'visibility', 'visible');
-        const sourceTier = resolve(source, 'mod_tier_label'), tier = resolve(icon, 'mod_tier_label');
-        for (const name of TIER_CLASSES) cls(tier, name, !!sourceTier?.BHasClass(name));
+        const sourceTier = isAlive(source.tier) ? source.tier : null;
+        for (const name of TIER_CLASSES) cls(target.tier, name, !!sourceTier?.BHasClass(name));
     }
 
-    function renderPreviews(entries, count) {
-        if (entries.length < 2 || count < 2) return;
-        const container = child(context, 'QuickbuyUpcomingPreviewContainer');
-        for (const slot of quickbuyUpcomingPreviewSlots) {
-            const entry = entries[slot.queueIndex];
-            if (!entry || slot.queueIndex >= count) break;
-            const panel = child(container, slot.rootId);
-            const target = child(childClass(panel, 'QuickbuyUpcomingMini'), slot.entryPanelId);
+    function renderPreviews(previews) {
+        for (const { entry, panel, label, icon } of previews) {
             cls(panel, 'HasPreviewItem', true); cls(panel, 'CanAffordUpcoming', entry.remainingSoulsCost <= 0);
-            text(child(childClass(panel, 'QuickbuyUpcomingPreviewSoulsNeeded'), slot.soulsLabelId), entry.remainingSoulsCost);
-            renderIcon(resolve(target, 'ModIcon'), resolve(entry.itemPanel, 'ModIcon'), entry.itemName);
+            text(label, entry.remainingSoulsCost);
+            renderIcon(icon, entry.icon, entry.itemName);
         }
     }
 
-    function update(followup = false) {
+    function update(event = false, force = event) {
         if (!running) return;
         cancelPoll();
         let pollSeconds = POLL_SECONDS;
         try {
-            const native = discover();
-            if (!native) return;
+            if (!discover(force)) return;
             frame++;
             const model = readModel();
             const active = model.enhanced || model.notify;
             if (notifyEnabled && !model.notify) { cancelTasks('chat'); cancelTasks('focus'); }
             notifyEnabled = model.notify;
-            if (lastShopOpen && (!model.shopOpen || !active)) { cancelTasks('drag'); clearDragState(host); }
+            if (lastShopOpen && (!model.shopOpen || !active)) { cancelTasks('drag'); clearDragState(owner.host); }
             lastShopOpen = active && model.shopOpen;
-            const queue = resolve(context, 'QuickbuyQueue'), sellQueue = resolve(context, 'QuickbuySellQueue');
-            const entries = active ? readEntries(queue) : [];
-            if (model.enhanced && entries.length && !model.hideout) pollSeconds = ACTIVE_POLL_SECONDS;
-            const sales = active ? collect(sellQueue).map(panel => ({ itemPanel: panel, sellSoulsCredit: Math.floor(ParseQuickbuySoulsCost(resolve(panel, 'ModCost')?.text || '') / 2) })) : [];
-            const total = BuildQuickbuyQueueCostProgress(entries, entries.length ? readSouls(native.parent) : 0, sales);
-            text(resolve(context, 'QuickbuyShopTotalCostLabel'), total);
-            text(resolve(context, 'QuickbuyNextSoulsNeededLabel'), entries[0]?.remainingSoulsCost || 0);
-            if (active) {
-                renderEntries(entries, queue, model);
-                for (const sale of sales) { bindDrag(sale.itemPanel, sellQueue); bindDrag(resolve(sale.itemPanel, 'ReorderButton'), sellQueue, true); }
+            if (!active) {
+                cancelTasks(); sweep(true); owner.layout = null;
+                return;
             }
-            // Unseen slots are retired by the same sweep as replaced preview panels.
-            if (model.enhanced) renderPreviews(entries, model.count);
+
+            const count = model.enhanced ? model.count : 0;
+            if (needsLayout(owner.layout, count)) owner.layout = bindLayout(count);
+            const { queue, sellQueue, entries, sales, total, next, previews } = owner.layout;
+            if (model.enhanced && entries.length && !model.hideout) pollSeconds = ACTIVE_POLL_SECONDS;
+            text(total, readProgress(owner.layout));
+            text(next, entries[0]?.remainingSoulsCost || 0);
+            renderEntries(entries, queue, model);
+            for (const sale of sales) {
+                bindDrag(sale.itemPanel, sellQueue);
+                bindDrag(sale.reorder, sellQueue, sale.itemPanel);
+            }
+            renderPreviews(previews);
             sweep();
         } catch (e) { $.Msg('[QOLLock][QuickBuy] update: ' + String(e)); }
         finally {
-            if (running) pollHandle = $.Schedule(followup ? EVENT_REFRESH_SECONDS : pollSeconds, () => { pollHandle = null; update(); });
+            if (running) pollHandle = $.Schedule(event ? EVENT_REFRESH_SECONDS : pollSeconds, () => {
+                pollHandle = null; update(false, event);
+            });
         }
     }
 
