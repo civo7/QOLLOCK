@@ -27,9 +27,14 @@
         ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, S = QOL.core.Scheduler;
-            const topResolver = QOL.panelCache.createIdResolver("TopBar", { retryMs: 500, ownerPath: [{ className: "HudCore" }] });
-            const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", { retryMs: 500, ownerPath: [] });
+            const topResolver = QOL.panelCache.createIdResolver("TopBar", {
+                retryMs: 500, validateOwnerPath: true, ownerPath: [{ className: "HudCore" }]
+            });
+            const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", {
+                retryMs: 500, validateOwnerPath: true, ownerPath: []
+            });
             const listResolver = QOL.panelCache.createIdResolver("PlayersList", {
+                validateOwnerPath: true,
                 ownerPath: ["RightSide", { className: "FriendsOrPlayersContents" }, "PlayersTabContents"]
             });
             let root = null, doc = null, model = null, loop = null, deferred = null;

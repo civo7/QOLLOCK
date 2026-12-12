@@ -68,8 +68,12 @@
             const VISUAL_POLL_SECONDS = 0.2;
             const ringColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
             const flatColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
+            const gunResolver = QOL.panelCache.createIdResolver("gun_data", {
+                ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun"],
+                validateOwnerPath: true,
+                retryMs: 0 // The mount loop already bounds missing-source retries.
+            });
             let panel = null;
-            let gunCache = null;
             let model = null;
             let loop = null;
             let fastLoop = null;
@@ -186,6 +190,7 @@
             function releaseMain() {
                 for (const owner of textStyles.values()) owner.clear();
                 if (panelAPI.isAlive(panel)) panelAPI.setClass(panel, "qol-hidden", false);
+                ammoLabel = maxLabel = null;
             }
 
             function discoverTexts() {
@@ -265,6 +270,17 @@
                 flatWidth = flatRotation = null;
             }
 
+            function releaseSources() {
+                releaseMain();
+                for (const owner of clipStyles.values()) owner.clear();
+                ringColors.clear();
+                releaseFlat();
+                geometry.clear();
+                panel = visualState = null;
+                heldRingColor = null;
+                ringColorHold = 0;
+            }
+
             function ensureFlat(gun) {
                 if (panelAPI.isAlive(flatPanel) && flatPanel.GetParent() === gun) return;
                 releaseFlat();
@@ -284,9 +300,10 @@
                 } else if (heldRingColor && ringColorHold < RING_COLOR_HOLD) {
                     ringColorHold++;
                     color = heldRingColor;
-                } else {
+                } else if (heldRingColor) {
                     heldRingColor = null;
                     ringColorHold = 0;
+                    syncVisualLoop();
                 }
                 if (visible && color) {
                     for (const clip of clips.keys()) {
@@ -349,7 +366,8 @@
             }
 
             function syncVisualLoop() {
-                const wanted = active && !!model && model.visualEnabled && (model.visualStyle === 1 || !!model.visualColor || !!heldRingColor);
+                const wanted = active && visualState && model.visualEnabled &&
+                    (visualState.flatActive || !!model.visualColor || !!heldRingColor);
                 if (wanted && !fastLoop) fastLoop = QOL.core.Scheduler.createPollLoop(renderVisual, VISUAL_POLL_SECONDS, ctx.id);
                 else if (!wanted && fastLoop) { fastLoop.stop(); fastLoop = null; }
             }
@@ -361,20 +379,14 @@
                 if (!active || !model) return;
                 const candidate = panelAPI.findHud($.GetContextPanel());
                 const root = panelAPI.isAlive(candidate) && (candidate.id === "Hud" || candidate.paneltype === "CitadelHud") ? candidate : null;
-                if (!panelAPI.isAlive(gunCache)) {
-                    const core = panelAPI.findChildByClass(root, "HudCore");
-                    const gameplay = panelAPI.findChild(core, "gameplay_hud");
-                    const alive = panelAPI.findChild(gameplay, "gameplay_hud_alive");
-                    const crosshair = panelAPI.findChild(alive, "crosshair");
-                    gunCache = panelAPI.findChild(panelAPI.findChild(crosshair, "gun"), "gun_data");
-                }
-                const gun = gunCache;
+                const gun = gunResolver.resolve(root);
+                if (visualState && visualState.gun !== gun) releaseSources();
+                if (!gun) { syncVisualLoop(); ensureMountRetry(); return; }
                 const current = panelAPI.isAlive(panel) && panel.GetParent() === gun ? panel : panelAPI.findChild(gun, "ammo_panel");
                 if (current !== panel) {
                     releaseMain();
                     panel = current;
                 }
-                if (!panelAPI.isAlive(gun)) { ensureMountRetry(); return; }
                 stopMountRetry();
                 const clipSources = discoverClips(gun);
                 const flatActive = model.visualEnabled && model.visualStyle === 1 &&
@@ -402,9 +414,7 @@
                 if (!active) return;
                 model = readModel();
                 setNativeVisual(model.visualEnabled);
-                gunCache = null;
                 update();
-                syncVisualLoop();
                 QOL.core.hud.refreshRootClasses(panelAPI.findHud($.GetContextPanel()));
             }
 
@@ -421,15 +431,9 @@
                     stopMountRetry();
                     if (fastLoop) { fastLoop.stop(); fastLoop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
-                    releaseMain();
-                    for (const owner of clipStyles.values()) owner.clear();
-                    ringColors.clear();
-                    releaseFlat();
-                    geometry.clear();
-                    visualState = null;
-                    heldRingColor = null;
-                    ringColorHold = 0;
-                    panel = gunCache = model = null;
+                    releaseSources();
+                    gunResolver.reset();
+                    model = null;
                     if (nativeVisual !== null) setNativeVisual(false);
                     nativeVisual = null;
                 }

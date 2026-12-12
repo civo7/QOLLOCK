@@ -16,10 +16,16 @@
         ],
         create(ctx) {
             const path = [{ id: "Hud", optional: true }, { className: "HudCore" }];
-            const activeResolver = Q.panelCache.createIdResolver("hudActivePlayerStats", { ownerPath: path });
-            const legacyResolver = Q.panelCache.createIdResolver("hudPlayerStats", { ownerPath: [...path, "StatsAndModsContainer", "LowerLeft"] });
+            const retryMs = 750;
+            const activeResolver = Q.panelCache.createIdResolver("hudActivePlayerStats", {
+                retryMs, validateOwnerPath: true, ownerPath: path
+            });
+            const legacyResolver = Q.panelCache.createIdResolver("hudPlayerStats", {
+                retryMs, validateOwnerPath: true, ownerPath: [...path, "StatsAndModsContainer", "LowerLeft"]
+            });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let model = null, retry = null, running = false;
+            let hadActive = false, hadLegacy = false;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -32,20 +38,35 @@
             function stopRetry() { if (retry) { retry.stop(); retry = null; } }
             function scheduleRetry() {
                 if (retry || !running || !model?.customized) return;
-                retry = Q.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.75, ctx.id);
+                retry = Q.core.Scheduler.scheduleOnce(() => { retry = null; update(true); }, retryMs / 1000, ctx.id);
             }
 
-            function update() {
+            function release() {
+                stopRetry();
+                styles.clear();
+                activeResolver.reset();
+                legacyResolver.reset();
+                hadActive = false;
+                hadLegacy = false;
+            }
+
+            function update(forceMissing = false) {
                 if (!running || !model) return;
-                if (!model.customized) { stopRetry(); styles.clear(); return; }
+                if (!model.customized) { release(); return; }
                 const root = P.findHud($.GetContextPanel());
                 const validRoot = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud");
-                const legacyPanel = validRoot ? legacyResolver.resolve(root) : null;
-                const activePanel = validRoot ? activeResolver.resolve(root) : null;
+                const legacyPanel = validRoot ? legacyResolver.resolve(root, forceMissing && !hadLegacy) : null;
+                const activePanel = validRoot ? activeResolver.resolve(root, forceMissing && !hadActive) : null;
                 const owners = [legacyPanel, activePanel].filter(P.isAlive);
-                if (!owners.length) { styles.clear(); scheduleRetry(); return; }
-                stopRetry();
+                const lostOwner = (hadActive && !activePanel) || (hadLegacy && !legacyPanel);
+                hadActive = !!activePanel;
+                hadLegacy = !!legacyPanel;
+
+                // Only a new loss starts a fresh backoff; a lone owner can be a stable layout.
+                if (lostOwner || owners.length === 2) stopRetry();
+                if (lostOwner || !owners.length) scheduleRetry();
                 styles.retain(owners);
+                if (!owners.length) return;
                 const panel = Q.presentation.chooseStatsPanel(legacyPanel, activePanel);
                 const hidden = Q.presentation.shouldHide("playerStats", model.visibilityConfig, root);
                 const properties = {};
@@ -74,12 +95,9 @@
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    stopRetry();
                     ctx.events.off("engine:scoreboard_toggle", onEvent);
                     ctx.events.off("engine:game_state_changed", onEvent);
-                    styles.clear();
-                    activeResolver.reset();
-                    legacyResolver.reset();
+                    release();
                     model = null;
                 }
             };

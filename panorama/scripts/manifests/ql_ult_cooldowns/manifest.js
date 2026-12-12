@@ -35,25 +35,34 @@
                 topBar = teams = null; nextScanMs = 0;
             }
 
-            function resolveSlotEntry(player) {
-                const details = P.findChild(player, "PlayerDetailsContainer");
+            function resolveSlotLabels(entry) {
+                const details = P.findChild(entry.player, "PlayerDetailsContainer");
                 const status = P.findChild(details, "StatusRow");
                 const ultimate = P.findChild(status, "UltimateStatus");
                 const bg = P.findChild(ultimate, "UltimateStatusBG");
-                const hidden = P.findChild(bg, "UltimateCooldownTextHidden");
-                const shown = P.findChild(status, "UltimateCooldownTextShown");
-                return { player, hidden, shown, nextRetryMs: 0 };
+                entry.hidden = P.findChild(bg, "UltimateCooldownTextHidden");
+                entry.shown = P.findChild(status, "UltimateCooldownTextShown");
+                return P.isAlive(entry.shown) && P.isAlive(entry.hidden);
             }
 
-            function scanTeamRoster(roster) {
+            function scanTeamRoster(roster, count) {
                 const entries = [];
-                const n = Math.min(12, roster.GetChildCount());
+                const n = Math.min(12, count);
                 for (let j = 0; j < n; j++) {
                     const player = roster.GetChild(j);
                     if (!P.isAlive(player)) continue;
-                    entries.push(resolveSlotEntry(player));
+                    entries.push({ player, hidden: null, shown: null, nextRetryMs: 0 });
+                    P.setClass(player, CLASS_NAME, true);
                 }
                 return entries;
+            }
+
+            function hasRetiredPlayer(team) {
+                for (let i = 0; i < team.entries.length; i++) {
+                    const player = team.entries[i].player;
+                    if (!P.isAlive(player) || player.GetParent() !== team.roster) return true;
+                }
+                return false;
             }
 
             function syncTeams(now) {
@@ -93,23 +102,23 @@
                     const tc = teamCaches[t];
                     if (!P.isAlive(tc.roster)) { release(); return; }
                     const count = tc.roster.GetChildCount();
-                    if (count !== tc.count) {
+                    if (count !== tc.count || hasRetiredPlayer(tc)) {
                         releaseEntries(tc.entries);
-                        tc.entries = scanTeamRoster(tc.roster);
+                        tc.entries = scanTeamRoster(tc.roster, count);
                         tc.count = count;
-                        for (let i = 0; i < tc.entries.length; i++) P.setClass(tc.entries[i].player, CLASS_NAME, true);
                     }
                     for (let i = 0; i < tc.entries.length; i++) {
                         const e = tc.entries[i];
                         if (!P.isAlive(e.shown) || !P.isAlive(e.hidden)) {
                             if (now < e.nextRetryMs) continue;
-                            const refreshed = resolveSlotEntry(e.player);
-                            e.hidden = refreshed.hidden;
-                            e.shown = refreshed.shown;
-                            e.nextRetryMs = P.isAlive(e.shown) && P.isAlive(e.hidden) ? 0 : now + 2000;
+                            if (!resolveSlotLabels(e)) {
+                                e.nextRetryMs = now + 2000;
+                                clearShown(e.shown);
+                                continue;
+                            }
+                            e.nextRetryMs = 0;
                         }
-                        if (!P.isAlive(e.shown)) continue;
-                        const raw = P.isAlive(e.hidden) ? e.hidden.text : "";
+                        const raw = e.hidden.text;
                         const text = raw === null || raw === undefined ? "" : String(raw).trim();
                         const content = text === "0" ? "" : text;
                         if (e.shown.text !== content) e.shown.text = content;
