@@ -30,10 +30,6 @@
     const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
     const scale = value => number(value, 1) > 0 ? number(value, 1) : 1;
     const opacity = value => Q.utils.NormalizeOpacityNumber(value, 1);
-    function purchaseText(row, className) {
-        const labels = row.FindChildrenWithClassTraverse(className);
-        return labels.length ? P.readText(labels[0]).trim() : "";
-    }
     const PURCHASE_TEXT_PARTS = ["recentModPurchaseName", "recentTimePurchased", "recentModPurchaserHero"];
     const PURCHASE_SHOP_PARTS = ["recentModPurchaseName", "mod_icon"];
     const PURCHASE_ALL_PARTS = [...PURCHASE_TEXT_PARTS, "mod_icon"];
@@ -358,18 +354,22 @@
             }
             function collectNew(purchases) {
                 const next = new Map(), fresh = [];
-                for (const purchase of purchases) {
-                    if (!purchase.name || !purchase.time) continue;
-                    const previous = history.get(purchase.row);
-                    // Row identity distinguishes simultaneous purchases with equal item/time.
-                    // A late hero label fills the same event rather than replaying it.
-                    const same = previous && previous.name === purchase.name && previous.time === purchase.time &&
-                        (!previous.hero || !purchase.hero || previous.hero === purchase.hero);
-                    if (historyReady && !same && !purchase.row.BHasClass("filterHidden")) {
-                        fresh.push({ ...purchase, classes: PURCHASE_CLASSES.filter(cls => purchase.row.BHasClass(cls)),
+                for (const { row, name, time, hero } of purchases) {
+                    if (!name || !time) continue;
+                    const previous = history.get(row);
+                    // Only a continuous observation of the same direct row can complete an event.
+                    if (previous && previous.name === name && previous.time === time &&
+                        (!previous.hero || !hero || previous.hero === hero)) {
+                        if (hero) previous.hero = hero;
+                        next.set(row, previous);
+                        continue;
+                    }
+                    const event = { name, time, hero };
+                    next.set(row, event);
+                    if (historyReady && !row.BHasClass("filterHidden")) {
+                        fresh.push({ event, classes: PURCHASE_CLASSES.filter(cls => row.BHasClass(cls)),
                             observedAt: Q.utils.PerfNowMs() });
                     }
-                    next.set(purchase.row, { name: purchase.name, time: purchase.time, hero: purchase.hero || (previous && previous.hero) || "" });
                 }
                 history = next; historyReady = true;
                 return fresh;
@@ -389,37 +389,43 @@
             function retireEntry(entry, list, fade) {
                 const index = list.indexOf(entry);
                 if (index >= 0) list.splice(index, 1);
-                if (!P.isAlive(entry)) return;
+                const { panel } = entry;
+                if (!P.isAlive(panel)) return;
                 if (fade) {
-                    entry.AddClass("quickFading");
-                    schedule(FADE_SEC, () => { forgetOverlay(entry); queueOverlaps(0); });
-                } else { forgetOverlay(entry); queueOverlaps(0); }
+                    panel.AddClass("quickFading");
+                    schedule(FADE_SEC, () => { forgetOverlay(panel); queueOverlaps(0); });
+                } else { forgetOverlay(panel); queueOverlaps(0); }
             }
             function trimEntries(list) {
-                for (let index = list.length - 1; index >= 0; index--) if (!P.isAlive(list[index])) list.splice(index, 1);
+                for (let index = list.length - 1; index >= 0; index--) if (!P.isAlive(list[index].panel)) list.splice(index, 1);
                 while (list.length > model.max) retireEntry(list[0], list, false);
             }
-            function createEntry(purchase, host, central) {
+            function renderPortrait(entry) {
+                if (!entry.heroIcon || !entry.event.hero) return;
+                const name = entry.event.hero;
+                laterImage(entry.heroIcon, () => typeof HERO_IMAGES !== "undefined" ? HERO_IMAGES[name] : null);
+                entry.heroIcon = null;
+            }
+            function createEntry({ event, classes }, host, central) {
                 const entry = notificationTree.create("Panel", host);
                 try {
                     entry.AddClass("quickPurchase");
-                    for (const cls of purchase.classes) entry.AddClass(cls);
+                    for (const cls of classes) entry.AddClass(cls);
+                    let heroIcon = null;
                     if (central) {
-                        const heroIcon = notificationTree.create("Panel", entry); heroIcon.AddClass("quickHeroIcon");
-                        laterImage(heroIcon, () => {
-                            const name = purchase.hero || (P.isAlive(purchase.row) ? purchaseText(purchase.row, "recentModPurchaserHero") : "");
-                            return typeof HERO_IMAGES !== "undefined" ? HERO_IMAGES[name] : null;
-                        });
+                        heroIcon = notificationTree.create("Panel", entry); heroIcon.AddClass("quickHeroIcon");
                     }
                     const info = notificationTree.create("Panel", entry); info.AddClass("quickItemInfo");
                     if (central) notificationTree.create("Panel", info).AddClass("quickItemTexture");
-                    const image = icons()[purchase.name];
+                    const image = icons()[event.name];
                     if (image) {
                         const icon = notificationTree.create("Panel", info); icon.AddClass("mod_icon");
                         laterImage(icon, () => image);
                     }
-                    const label = notificationTree.create("Label", info); label.AddClass("quickPurchaseName"); label.text = purchase.name;
-                    return entry;
+                    const label = notificationTree.create("Label", info); label.AddClass("quickPurchaseName"); label.text = event.name;
+                    const row = { panel: entry, event, heroIcon };
+                    renderPortrait(row);
+                    return row;
                 } catch (error) { forgetOverlay(entry); throw error; }
             }
             function addEntry(purchase, host, list, central) {
@@ -446,7 +452,9 @@
                     // External item/hero names and assets come from the shipped
                     // purchase dictionaries. Samples never enter native history
                     // or real notification lists and have no expiry deadline.
-                    const row = createEntry({ name: "Mystic Burst", hero: "Bebop", classes: ["isTier1Purchase", "isTechPurchase"] }, host, mode === 1);
+                    const { panel: row } = createEntry({
+                        event: { name: "Mystic Burst", hero: "Bebop" }, classes: ["isTier1Purchase", "isTechPurchase"]
+                    }, host, mode === 1);
                     row.AddClass("QOLCustomizePurchaseSample");
                     sampleRows.push(row);
                 }
@@ -477,6 +485,7 @@
                 renderStyles(overlayStyles, quickPanel, Q.presentation.visibilityStyles("purchaseNotifications", QOL.presentation.visibilityConfig(ctx), root, styles));
                 trimEntries(quickEntries);
                 if (P.isAlive(container)) pendingPurchases.push(...collectNew(purchases));
+                for (const entry of quickEntries) renderPortrait(entry);
                 while (pendingPurchases.length) {
                     addEntry(pendingPurchases[0], quickPanel, quickEntries, true);
                     pendingPurchases.shift();
@@ -593,17 +602,17 @@
                 syncCards();
                 if (!cardsReady) return;
                 if (P.isAlive(container)) pendingPurchases.push(...collectNew(purchases));
+                const cutoff = Q.utils.PerfNowMs() - model.display * 1000;
                 for (let index = 0; index < pendingPurchases.length;) {
                     const purchase = pendingPurchases[index];
-                    if (!purchase.hero && belongsTo(purchase.row, container) &&
-                        purchaseText(purchase.row, "recentModPurchaseName") === purchase.name &&
-                        purchaseText(purchase.row, "recentTimePurchased") === purchase.time) {
-                        purchase.hero = purchaseText(purchase.row, "recentModPurchaserHero");
+                    if (purchase.observedAt <= cutoff) {
+                        pendingPurchases.splice(index, 1);
+                        continue;
                     }
-                    const item = purchase.hero ? heroPanel(purchase.hero.toUpperCase()) : null;
+                    const { hero } = purchase.event;
+                    const item = hero ? heroPanel(hero.toUpperCase()) : null;
                     if (!item) {
-                        if (Q.utils.PerfNowMs() - purchase.observedAt >= model.display * 1000) pendingPurchases.splice(index, 1);
-                        else index++;
+                        index++;
                         continue;
                     }
                     addEntry(purchase, item.panel, item.entries, false); item.latest = $.FrameTime();

@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { bootHud } = require("./_harness.js");
+const { rosterPlayer } = require("../native_hud_fixture.js");
 
 function fixture() {
     const { root, doc, clock, sandbox } = bootHud();
@@ -22,10 +23,10 @@ function fixture() {
         return p;
     };
     const icon = (parent) => add(parent, "", ["mod_icon"]);
-    const start = (notifications = 0) => {
+    const start = (notifications = 0, { popups = 0, shopEnabled = 1 } = {}) => {
         ConfigStore.set(feature, "ENABLE_SHOP_ITEM_NOTIFICATIONS", notifications);
-        ConfigStore.set(feature, "ENABLE_HERO_PURCHASE_POPUPS", 0);
-        ConfigStore.set(feature, "ENABLE_SHOP_RECENT_PURCHASES", 1);
+        ConfigStore.set(feature, "ENABLE_HERO_PURCHASE_POPUPS", popups);
+        ConfigStore.set(feature, "ENABLE_SHOP_RECENT_PURCHASES", shopEnabled);
         FeatureRegistry.enable(feature);
     };
     const tick = (ms = 250) => {
@@ -33,7 +34,9 @@ function fixture() {
         assert.equal(clock.errors.length, 0);
         assert.deepEqual(Object.keys(FeatureRegistry.getErrorTotals()), []);
     };
-    return { core, retired, add, shop, row, label, icon, start, tick };
+    const stop = () => FeatureRegistry.disable(feature);
+    const set = (key, value) => ConfigStore.set(feature, key, value);
+    return { $: sandbox.global.$, core, retired, add, shop, row, label, icon, start, stop, set, tick };
 }
 
 test("recent purchase rows discard moved live parts and retry a late nested icon without row count changes", () => {
@@ -105,4 +108,119 @@ test("recent purchase notifications move to the replacement top bar without repl
     assert.equal(Boolean(topBar.FindChild("QuickPurchasesPanel")), false);
     assert.equal(nextTopBar.FindChild("QuickPurchasesPanel")
         .FindChildrenWithClassTraverse("quickPurchaseName").length, 0);
+});
+
+function notifications(popups = 0) {
+    const { $, core, retired, add, shop, row, label, start, stop, set, tick } = fixture();
+    const topBar = add(core, "TopBar");
+    const { container } = shop(add(core, "CitadelHudHeroShop"));
+    const purchase = (name, time, hero = "") => {
+        const panel = row(container);
+        const item = label(panel, name);
+        const stamp = add(panel, "", ["recentTimePurchased"], "Label");
+        const buyer = add(panel, "", ["recentModPurchaserHero"], "Label");
+        stamp.text = time;
+        buyer.text = hero;
+        return { panel, item, stamp, buyer };
+    };
+    const names = owner => owner.FindChildrenWithClassTraverse("quickPurchaseName").map(p => p.text);
+    const portraits = () => topBar.FindChildrenWithClassTraverse("quickHeroIcon").map(p => p.style.backgroundImage || "");
+    const bebop = popups && rosterPlayer($, topBar, "Bebop", 2);
+    const abrams = popups && rosterPlayer($, topBar, "Abrams", 3);
+    start(1, { popups, shopEnabled: 0 });
+    tick(1000);
+    return { topBar, bebop, abrams, retired, container, add, purchase, names, portraits, stop, set, tick };
+}
+
+test("central portraits follow the purchase, not the live row recycled before a late hero", () => {
+    const { topBar, purchase, names, portraits, tick } = notifications();
+    const { item, stamp, buyer } = purchase("Active Reload", "01:40");
+    tick(225);
+    item.text = "Mystic Burst";
+    stamp.text = "01:41";
+    buyer.text = "Abrams";
+    tick(240);
+    const [old, current] = portraits();
+    assert.match(current, /bull_sm/);
+
+    item.text = "Headhunter";
+    stamp.text = "01:42";
+    buyer.text = "";
+    tick(245);
+    buyer.text = "Bebop";
+    tick(250);
+    assert.deepEqual(names(topBar), ["Active Reload", "Mystic Burst", "Headhunter"]);
+    assert.equal(old, "");
+    assert.match(portraits()[2], /bebop_sm/);
+});
+
+test("central feed accepts late buyers only for their own active row, including equal purchases", () => {
+    const { topBar, retired, purchase, names, portraits, stop, tick } = notifications();
+    const first = purchase("Mystic Burst", "01:40");
+    const second = purchase("Mystic Burst", "01:40");
+    tick(240);
+    first.panel.SetParent(retired);
+    first.buyer.text = "Abrams";
+    tick(610);
+    second.buyer.text = "Bebop";
+    tick();
+    assert.deepEqual(names(topBar), ["Mystic Burst", "Mystic Burst"]);
+    const [detached, current] = portraits();
+    assert.match(current, /bebop_sm/);
+    assert.equal(detached, "");
+    stop(); tick();
+    assert.deepEqual(names(topBar), []);
+});
+
+test("hero popups do not revive earlier pending events when the same item and time return", () => {
+    const { topBar, bebop, container, add, purchase, names, tick } = notifications(1);
+    const { item, stamp, buyer } = purchase("Active Reload", "01:40");
+    const nested = purchase("Headhunter", "01:41");
+    tick();
+    item.text = "Mystic Burst";
+    stamp.text = "01:41";
+    nested.panel.SetParent(add(container, "RetiredRows"));
+    nested.buyer.text = "Abrams";
+    tick(240);
+    item.text = "Active Reload";
+    stamp.text = "01:40";
+    buyer.text = "Bebop";
+    tick(240);
+    assert.deepEqual(names(topBar), ["Active Reload"]);
+    assert.deepEqual(names(bebop.panel), ["Active Reload"]);
+});
+
+test("hero popups deliver one late event per row and retain the original buyer through blank labels", () => {
+    const { bebop, abrams, purchase, names, tick } = notifications(1);
+    const first = purchase("Mystic Burst", "01:40", "Abrams");
+    tick();
+    first.item.text = "Headhunter";
+    first.buyer.text = "";
+    const other = purchase("Headhunter", "01:40", "Bebop");
+    purchase("Active Reload", "01:42", "Bebop").panel.AddClass("filterHidden");
+    tick();
+    assert.deepEqual(names(bebop.panel), ["Headhunter"]);
+    first.buyer.text = "Bebop";
+    other.buyer.text = "";
+    tick();
+    other.buyer.text = "Abrams";
+    tick();
+    assert.deepEqual(names(bebop.panel), ["Headhunter", "Headhunter"]);
+    assert.deepEqual(names(abrams.panel), ["Mystic Burst", "Headhunter"]);
+});
+
+test("hero popups do not deliver a buyer first observed after the event deadline", () => {
+    const { topBar, bebop, purchase, names, set, tick } = notifications(1);
+    set("RECENT_PURCHASES_QUICK_DISPLAY_SEC", 3);
+    tick(100);
+    const { buyer } = purchase("Active Reload", "01:40");
+    purchase("Mystic Burst", "01:41", "Bebop");
+    // Observe both events between polls so the buyer can arrive after the deadline
+    // but before the next poll checks it.
+    set("RECENT_PURCHASES_QUICK_X_OFFSET", 11);
+    assert.deepEqual(names(bebop.panel), ["Mystic Burst"]);
+    tick(3050);
+    buyer.text = "Bebop";
+    tick(250);
+    assert.equal(names(topBar).includes("Active Reload"), false);
 });
