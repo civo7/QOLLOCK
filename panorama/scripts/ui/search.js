@@ -358,11 +358,11 @@
         if (liveList && updateContent) updateContent(liveList, true);
     };
 
-    const scheduleSettingsSearchRender = () => {
+    const scheduleSettingsSearchRender = (isCurrent) => {
         const token = ++_searchRenderDebounceToken;
         $.Schedule(SEARCH_RENDER_DEBOUNCE_SEC, () => {
             if (_searchRenderDebounceToken !== token) return;
-            _searchRenderDebounceToken = 0;
+            if (typeof isCurrent === "function" && !isCurrent()) return;
             runSettingsSearchRenderNow();
         });
     };

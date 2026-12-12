@@ -29,6 +29,7 @@
     const isAlive = Q.core.panel.isAlive;
 
     const createPanel = Q.core.panel.create;
+    const findChild = Q.core.panel.findChild;
 
     const localize = Q.ui.renderer.localize;
 
@@ -1605,35 +1606,31 @@
                     searchInputExisting = createPanel("TextEntry", searchWrapExisting, "SettingsSearchInput");
                 }
 
+                // SettingsWindow is a direct child of the escape-menu context in XML.
+                const ownsSearchInput = () => (
+                    ctx === $.GetContextPanel() && findChild(ctx, "SettingsWindow") === win &&
+                    isAlive(header) && header.GetParent() === win &&
+                    isAlive(headerCenterHost) && headerCenterHost.GetParent() === header &&
+                    isAlive(searchWrapExisting) && searchWrapExisting.GetParent() === headerCenterHost &&
+                    isAlive(searchInputExisting) && searchInputExisting.GetParent() === searchWrapExisting
+                );
                 const syncSearchQueryState = () => {
+                    if (!ownsSearchInput()) return false;
                     const query = searchInputExisting.text || "";
                     if (typeof currentSearchQuery !== "undefined") {
                         currentSearchQuery = query;
                     }
                     globalThis.currentSearchQuery = query;
-                    if (typeof UpdateSettingsSearchUiState === "function") {
-                        UpdateSettingsSearchUiState(win);
-                    } else if (Q.ui?.search?.updateSettingsSearchUiState) {
-                        Q.ui.search.updateSettingsSearchUiState(win);
-                    }
+                    searchWrapExisting.SetHasClass("HasSearchText", String(query).length > 0);
+                    return true;
                 };
 
                 if (searchInputExisting) {
                     searchInputExisting.SetPanelEvent("ontextentrychange", () => {
-                        syncSearchQueryState();
-                        if (typeof ScheduleSettingsSearchRender === "function") {
-                            ScheduleSettingsSearchRender();
-                        } else if (Q.ui?.search?.scheduleSettingsSearchRender) {
-                            Q.ui.search.scheduleSettingsSearchRender();
-                        }
+                        if (syncSearchQueryState()) Q.ui.search.scheduleSettingsSearchRender(ownsSearchInput);
                     });
                     searchInputExisting.SetPanelEvent("oninputsubmit", () => {
-                        syncSearchQueryState();
-                        if (typeof FlushSettingsSearchRender === "function") {
-                            FlushSettingsSearchRender();
-                        } else if (Q.ui?.search?.flushSettingsSearchRender) {
-                            Q.ui.search.flushSettingsSearchRender();
-                        }
+                        if (syncSearchQueryState()) Q.ui.search.flushSettingsSearchRender();
                     });
                 }
 
@@ -1662,6 +1659,7 @@
                         searchClearLabelExisting.hittestchildren = false;
                     }
                     searchClearExisting.SetPanelEvent("onactivate", () => {
+                        if (!ownsSearchInput() || !isAlive(searchClearExisting) || searchClearExisting.GetParent() !== searchWrapExisting) return;
                         Q.ui.search.clearSettingsSearchQuery(win);
                         const liveList = (typeof GetSettingsListPanel === "function") ? GetSettingsListPanel() : list;
                         if (liveList) updateListContent(liveList, true);
@@ -1670,9 +1668,7 @@
                     if (searchInputExisting && (searchInputExisting.text || "") !== curQuery) {
                         searchInputExisting.text = curQuery;
                     }
-                    if (typeof UpdateSettingsSearchUiState === "function") {
-                        UpdateSettingsSearchUiState(win);
-                    }
+                    searchWrapExisting.SetHasClass("HasSearchText", String(searchInputExisting?.text || "").length > 0);
                 }
             }
         }
