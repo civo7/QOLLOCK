@@ -29,7 +29,7 @@
             // Native button hints can move between directional buckets.
             const hint = QOL.panelCache.createIdResolver("citadel_ability_zipline_boost_", { retryMs: SEARCH_MS });
             let running = false, rootOwner = null, loop = null, model = null, overlay = null, titleLabel = null, stateLabel = null;
-            let aliveCache = null, hintsCache = null, statusCache = null;
+            let alive = null, crosshair = null, hints = null, effects = null;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
 
             function readModel() {
@@ -79,26 +79,30 @@
                 overlay = null; titleLabel = null; stateLabel = null;
                 if (resetTracking) {
                     rootOwner = null;
-                    aliveCache = hintsCache = statusCache = null;
+                    alive = crosshair = hints = effects = null;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
                 }
             }
 
+            function currentChild(parent, child, id) {
+                if (parent && P.isAlive(child) && child.GetParent() === parent && child.id === id) return child;
+                return P.findChild(parent, id);
+            }
+
             function ensureOverlay(parent) {
-                tree.sweep();
                 if (!P.isAlive(parent)) { release(false); return false; }
                 if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
                     release(false);
                 }
                 overlay = tree.child(parent, "Panel", "QOLZipBoostOverlay");
-                if (!P.isAlive(overlay)) return false;
+                if (!overlay) return false;
                 const icon = tree.child(overlay, "Panel", "QOLZipBoostIcon");
                 const text = tree.child(overlay, "Panel", "QOLZipBoostTextContainer");
                 titleLabel = tree.child(text, "Label", "QOLZipBoostLabel");
                 stateLabel = tree.child(text, "Label", "QOLZipBoostState");
-                return P.isAlive(icon) && P.isAlive(titleLabel) && P.isAlive(stateLabel);
+                return !!(icon && titleLabel && stateLabel);
             }
 
             function update() {
@@ -106,7 +110,11 @@
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
-                const gameplay = gameplayResolver.resolve(root);
+                let gameplay = gameplayResolver.resolve(root);
+                const core = gameplay?.GetParent();
+                if (gameplay && (!P.hasClassToken(core, "HudCore") || core.GetParent() !== root)) {
+                    gameplay = gameplayResolver.resolve(root, true);
+                }
                 if (!ensureOverlay(gameplay)) return;
                 const inHideout = H.isInHideout(root);
                 P.setClass(overlay, "qol-hidden", inHideout);
@@ -117,17 +125,17 @@
                 }
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("zipBoost", QOL.presentation.visibilityConfig(ctx), root, model.styles));
                 const now = QOL.utils.PerfNowMs();
-                if (!P.isAlive(aliveCache)) {
-                    aliveCache = P.findChild(gameplay, "gameplay_hud_alive");
-                    hintsCache = P.findChild(P.findChild(aliveCache, "crosshair"), "button_hints_container");
-                    statusCache = P.findChild(aliveCache, "StatusEffects");
-                }
-                const source = hint.resolve(hintsCache);
-                const buff = P.isAlive(statusCache) && statusCache.GetChildCount() > 0 ?
-                    P.findTraverse(statusCache, "status_citadel_ability_zipline_boost") : null;
-                const buttonReady = P.isAlive(source) && source.BHasClass("active");
-                const buttonInUse = P.isAlive(source) && source.BHasClass("in_use");
-                const buttonCooldown = P.isAlive(source) && (source.BHasClass("on_cooldown") || source.BHasClass("cooling_down"));
+                alive = currentChild(gameplay, alive, "gameplay_hud_alive");
+                crosshair = currentChild(alive, crosshair, "crosshair");
+                hints = currentChild(crosshair, hints, "button_hints_container");
+                effects = currentChild(alive, effects, "StatusEffects");
+                let source = hint.resolve(hints);
+                if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
+                const buff = P.isAlive(effects) && effects.GetChildCount() > 0 ?
+                    P.findTraverse(effects, "status_citadel_ability_zipline_boost") : null;
+                const buttonReady = source && source.BHasClass("active");
+                const buttonInUse = source && source.BHasClass("in_use");
+                const buttonCooldown = source && (source.BHasClass("on_cooldown") || source.BHasClass("cooling_down"));
                 const inUse = P.isAlive(buff) || buttonInUse;
                 let onCooldown = false, status = "READY";
                 if (buttonReady && !buttonCooldown && !inUse) cooldownEndMs = 0;
@@ -180,7 +188,8 @@
         },
         test() {
             try {
-                const gp = QOL.core.panel.findTraverse($.GetContextPanel(), "gameplay_hud");
+                const P = QOL.core.panel;
+                const gp = P.findChild(P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore"), "gameplay_hud");
                 return { passed: !!gp, name: "ZipBoost anchor panel exists", message: gp ? "" : "gameplay_hud not found in HUD tree",
                     assertions: [{ passed: !!gp, name: "gameplay_hud panel exists" }] };
             } catch (e) {
