@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { bootHud } = require("./_harness.js");
+const { gameplay } = require("../native_hud_fixture.js");
 
 test("Zip Boost follows late and replaced hints and buffs under the current gameplay owner", () => {
     const { root, doc, clock, sandbox } = bootHud();
@@ -57,4 +58,34 @@ test("Zip Boost follows late and replaced hints and buffs under the current game
     assert.equal(gameplay.FindChild("QOLZipBoostOverlay"), null);
     FeatureRegistry.enable("ql_zipboost");
     expect("READY");
+});
+
+test("Zip Boost keeps an attached gameplay sibling until its ID or HudCore stops matching", () => {
+    const { root, clock, sandbox } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { ConfigStore, FeatureRegistry } = QOL.core;
+    const first = gameplay($, root);
+    const core = first.GetParent();
+    ConfigStore.set("ql_zipboost", "ENABLE_ZIP_BOOST", 1);
+    FeatureRegistry.enable("ql_zipboost");
+    const overlay = first.FindChild("QOLZipBoostOverlay");
+    assert.ok(overlay);
+
+    const earlier = $.CreatePanel("Panel", core, "gameplay_hud");
+    core.MoveChildBefore(earlier, first);
+    clock.advance(500);
+    assert.ok(first.FindChild("QOLZipBoostOverlay") === overlay);
+    assert.equal(earlier.FindChild("QOLZipBoostOverlay"), null);
+
+    first.id = "RetiredGameplay";
+    clock.advance(500);
+    assert.equal(first.FindChild("QOLZipBoostOverlay"), null);
+    assert.ok(earlier.FindChild("QOLZipBoostOverlay"));
+
+    core.RemoveClass("HudCore");
+    const current = gameplay($, root);
+    clock.advance(500);
+    assert.equal(earlier.FindChild("QOLZipBoostOverlay"), null);
+    assert.ok(current.FindChild("QOLZipBoostOverlay"));
+    assert.equal(clock.errors.length, 0);
 });

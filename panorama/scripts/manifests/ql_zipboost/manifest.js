@@ -22,7 +22,8 @@
             const P = QOL.core.panel;
             const H = QOL.core.hud;
             const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", {
-                retryMs: SEARCH_MS, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                retryMs: SEARCH_MS, validateOwnerPath: true,
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const tree = P.createOwnedTree();
             const presentation = P.createNativeStyleOwner();
@@ -110,11 +111,7 @@
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
-                let gameplay = gameplayResolver.resolve(root);
-                const core = gameplay?.GetParent();
-                if (gameplay && (!P.hasClassToken(core, "HudCore") || core.GetParent() !== root)) {
-                    gameplay = gameplayResolver.resolve(root, true);
-                }
+                const gameplay = gameplayResolver.resolve(root);
                 if (!ensureOverlay(gameplay)) return;
                 const inHideout = H.isInHideout(root);
                 P.setClass(overlay, "qol-hidden", inHideout);

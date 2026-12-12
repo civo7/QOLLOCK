@@ -168,3 +168,25 @@ test("Rejuv ignores retired charges and updates only the minimap until the HUD i
     assert.equal(minimap.text, "6:57");
     assert.equal(fresh.text, "6:58");
 });
+
+test("Rejuv follows a same-second promotion and releases a live renamed TopBar before refresh", () => {
+    const { add, top, gameClock, readout, enable, tick, clock } = rejuv();
+    const owner = top.GetParent();
+    const first = readout(top);
+    enable();
+    assert.equal(first.img.BHasClass("white"), true);
+
+    const earlier = add(owner, "TopBar");
+    const promoted = readout(earlier);
+    owner.MoveChildBefore(earlier, top);
+    gameClock.SetParent(earlier);
+    clock.advance(250);
+    assert.equal(first.img.BHasClass("white"), false);
+    assert.equal(promoted.text.text, "Spawn");
+
+    earlier.id = "RetiredTopBar";
+    gameClock.SetParent(top);
+    tick("12:01");
+    assert.equal(promoted.img.BHasClass("white"), false);
+    assert.equal(first.img.BHasClass("white"), true);
+});
