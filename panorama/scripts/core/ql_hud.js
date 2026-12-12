@@ -374,6 +374,12 @@
         return rosterSnapshot;
     }
 
+    function getLiveTopBarRosters(hud) {
+        // Refresh membership without forcing native resolver discovery.
+        rosterCheckAt = 0;
+        return getTopBarRosters(hud);
+    }
+
     Q.core.EventBus?.on("engine:game_state_changed", () => { rosterDirty = true; });
 
     let _minimapHud = null;
@@ -980,6 +986,7 @@
         setPanelClassIfChanged,
         isCombatSignalActive,
         getTopBarRosters,
+        getLiveTopBarRosters,
         getMinimapPanels,
         applyRootClasses,
         refreshRootClasses: (root) => {

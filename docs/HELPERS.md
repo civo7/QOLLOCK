@@ -135,6 +135,11 @@ without legacy fallback writes. Neither helper forces a new default value.
   the cached path remains attached. Unchanged player/details pairs retain their identity
   across snapshots. Re-read on each update; team classes,
   live values, lower bindings and presentation remain feature-owned.
+- `QOL.core.hud.getLiveTopBarRosters(hud)` uses the same snapshot and resolvers,
+  but rereads direct roster membership immediately instead of waiting for the
+  one-second snapshot deadline. Use it for identity selection on a low-frequency
+  read, where a new row may replace a live old one without a native event.
+  It does not force resolvers past their miss or periodic refresh deadlines.
 - `QOL.core.hud.isInHideout(root)` checks `connectedToHideout` / `InHideout`
   on the cached HUD and supplied root. Use it for that shared predicate;
   feature-specific intro handling or visibility policy remains with the caller.

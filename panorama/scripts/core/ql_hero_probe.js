@@ -29,100 +29,113 @@
         return P.isAlive(hud) && (hud.id === "Hud" || hud.paneltype === "CitadelHud") ? hud : null;
     }
 
+    function readHeroFromTopBar(root) {
+        const hud = currentHud(root);
+        if (!hud) return "";
+
+        let target = null, local = null, localCount = 0;
+        for (const { players } of QOL.core.hud.getLiveTopBarRosters(hud).teams) {
+            for (const row of players) {
+                if (row.player.BHasClass("SpectatorTarget")) {
+                    if (target) return "";
+                    target = row;
+                } else if (!target && row.player.BHasClass("LocalPlayer")) {
+                    local = row;
+                    localCount++;
+                }
+            }
+        }
+
+        const selected = target || (localCount === 1 ? local : null);
+        if (!selected || selected.player.BHasClass("Empty")) return "";
+        const details = selected.details || P.findChild(selected.player, "PlayerDetailsContainer");
+        const hero = P.findChild(details, "HeroContents");
+        const area = P.findChild(hero, "HeroImageArea");
+        const icon = P.findChildByClass(area, "HeroIconContainer");
+        const badge = P.findChild(icon, "HeroBadge");
+        return P.isAlive(badge) ? heroesById.get(Number(badge.heroid)) || "" : "";
+    }
+
     function createReader() {
         const cache = QOL.panelCache;
         const crosshairSource = cache.createIdResolver("crosshair", {
+            validateOwnerPath: true, refreshMs: 5000,
             ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive"]
         });
-        const pregameSource = cache.createIdResolver("Pregame", { ownerPath: [{ className: "HudTakeovers" }] });
+        const pregameSource = cache.createIdResolver("Pregame", {
+            validateOwnerPath: true, refreshMs: 5000,
+            ownerPath: [{ className: "HudTakeovers" }]
+        });
         const abilitiesSource = cache.createIdResolver("HeroAbilities", {
+            validateOwnerPath: true, refreshMs: 5000,
             ownerPath: ["PregameSimple", { className: "HeroDetails" }, { className: "HeroInfo" }]
         });
-        const topBarSource = cache.createIdResolver("TopBar", { ownerPath: [{ className: "HudCore" }] });
 
-        let dashRoot = null;
-        let dashSources = [];
-        let dashChildCount = -1;
-        let nextDashSearchMs = 0;
-
-        let cachedTopBarHero = "";
-        let nextTopBarReadMs = 0;
+        let dashCache = null;
+        const dashChildren = [];
 
         function reset() {
             crosshairSource.reset();
             pregameSource.reset();
             abilitiesSource.reset();
-            topBarSource.reset();
-            dashRoot = null;
-            dashSources = [];
-            dashChildCount = -1;
-            nextDashSearchMs = 0;
-            cachedTopBarHero = "";
-            nextTopBarReadMs = 0;
+            dashCache = null;
+            dashChildren.length = 0;
         }
 
-        function readHeroFromTopBar(root) {
+        function nestedDashes(crosshair, nativeDash) {
             const now = Date.now();
-            if (now < nextTopBarReadMs) return cachedTopBarHero;
-            nextTopBarReadMs = now + 500;
-
-            const top = topBarSource.resolve(currentHud(root));
-            if (!P.isAlive(top)) { cachedTopBarHero = ""; return ""; }
-            const teams = P.findChild(top, "TeamsContainer");
-            if (!P.isAlive(teams) || !teams.GetChildCount) { cachedTopBarHero = ""; return ""; }
-
-            const targets = [];
-            const locals = [];
-            const teamCount = teams.GetChildCount();
-            for (let t = 0; t < teamCount; t++) {
-                const roster = P.findChild(P.findChild(teams.GetChild(t), "PlayerContents"), "PlayersContainer");
-                if (!P.isAlive(roster) || !roster.GetChildCount) continue;
-                const pCount = roster.GetChildCount();
-                for (let p = 0; p < pCount; p++) {
-                    const player = roster.GetChild(p);
-                    if (!P.isAlive(player)) continue;
-                    if (player.BHasClass("SpectatorTarget")) targets.push(player);
-                    if (player.BHasClass("LocalPlayer")) locals.push(player);
-                }
+            const same = dashCache && dashCache.crosshair === crosshair && dashCache.nativeDash === nativeDash;
+            if (same && now < dashCache.refreshAt && dashCache.nested.every(panel =>
+                P.isWithin(panel, crosshair) && panel.BHasClass("citadel_ability_dash"))) {
+                return dashCache.nested;
             }
-            const players = targets.length ? targets : locals;
-            if (players.length !== 1 || !P.isAlive(players[0]) || players[0].BHasClass("Empty")) {
-                cachedTopBarHero = "";
-                return "";
-            }
-            const badge = P.findTraverse(players[0], "HeroBadge");
-            cachedTopBarHero = P.isAlive(badge) ? (heroesById.get(Number(badge.heroid)) || "") : "";
-            return cachedTopBarHero;
+
+            const matches = crosshair.FindChildrenWithClassTraverse("citadel_ability_dash") || [];
+            const nested = matches.filter(panel => P.isAlive(panel) && panel.GetParent() !== crosshair);
+            // Back off only after two misses on the same captured charge layout.
+            const settled = same && nativeDash && !dashCache.nested.length && !nested.length;
+            dashCache = { crosshair, nativeDash, nested, refreshAt: now + (settled ? 5000 : 1000) };
+            return nested;
         }
 
         function readHeroFromCrosshair(root) {
             const crosshair = crosshairSource.resolve(currentHud(root));
-            if (!P.isAlive(crosshair)) return "";
+            if (!P.isAlive(crosshair)) {
+                dashCache = null;
+                dashChildren.length = 0;
+                return "";
+            }
             try {
-                const now = Date.now();
-                const childCount = crosshair.GetChildCount();
-                const staleDash = dashSources.some(panel => !P.isAlive(panel));
-                if (crosshair !== dashRoot || childCount !== dashChildCount || staleDash || now >= nextDashSearchMs) {
-                    dashSources = crosshair.FindChildrenWithClassTraverse("citadel_ability_dash") || [];
-                    dashRoot = crosshair;
-                    dashChildCount = childCount;
-                    nextDashSearchMs = now + 1000;
-                }
                 let found = "";
-                const checkPanel = (panel) => {
-                    if (!P.isAlive(panel)) return true;
-                    for (let i = 0; i < heroAliases.length; i++) {
-                        const alias = heroAliases[i];
-                        if (!panel.BHasClass("hero_" + alias) && !panel.BHasClass(alias)) continue;
+                const checkPanel = panel => {
+                    for (const alias of heroAliases) {
                         const hero = "hero_" + alias;
-                        if (found && found !== hero) { found = ""; return false; }
+                        if (!panel.BHasClass(hero) && !panel.BHasClass(alias)) continue;
+                        if (found && found !== hero) return false;
                         found = hero;
                     }
                     return true;
                 };
                 if (!checkPanel(crosshair)) return "";
-                for (let i = 0; i < dashSources.length; i++) {
-                    if (!checkPanel(dashSources[i])) return "";
+                const count = crosshair.GetChildCount();
+                if (count !== dashChildren.length) {
+                    dashChildren.length = count;
+                    dashCache = null;
+                }
+                let nativeDash = null;
+                for (let i = 0; i < count; i++) {
+                    const child = crosshair.GetChild(i);
+                    if (child !== dashChildren[i]) {
+                        dashChildren[i] = child;
+                        dashCache = null;
+                    }
+                    if (!P.isAlive(child)) continue;
+                    if (child.id === "dash" && child.paneltype === "Citadel_AbilityHUDElement_Dash" &&
+                        child.BHasClass("ability_element_charges")) nativeDash = child;
+                    if (child.BHasClass("citadel_ability_dash") && !checkPanel(child)) return "";
+                }
+                for (const dash of nestedDashes(crosshair, nativeDash)) {
+                    if (!checkPanel(dash)) return "";
                 }
                 return found;
             } catch (_) { return ""; }
