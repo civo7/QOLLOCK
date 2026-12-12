@@ -297,9 +297,7 @@
             }
 
             if (!mirrorMask) return;
-            let sourceMask = _isAlive(source.cooldownMask) ? source.cooldownMask : null;
-            if (!sourceMask && sourceIcon.FindChildTraverse) sourceMask = sourceIcon.FindChildTraverse("CooldownMask");
-            source.cooldownMask = sourceMask || null;
+            const sourceMask = source.cooldownMask;
             const isOnCooldown = sourceIcon.BHasClass && sourceIcon.BHasClass("OnCooldown");
             const isVerticalCooldown = sourceIcon.BHasClass && sourceIcon.BHasClass("VerticalCooldown");
             const nowMs = Date.now ? Date.now() : (new Date()).getTime();

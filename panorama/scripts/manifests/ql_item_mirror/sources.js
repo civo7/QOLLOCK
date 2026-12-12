@@ -4,6 +4,7 @@
     const N = QOL.features.itemMirror;
     const { INLINE_STYLE_PATTERNS, ITEM_MIRROR_TARGETS } = N.data;
     const _isAlive = QOL.utils.IsPanelValid;
+    const MASK_RETRY_MS = 250;
     const cooldownLabels = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
     N.createSources = readState => {
         const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { retryMs: 1000, ownerPath: [{ className: "HudCore" }] });
@@ -15,8 +16,16 @@
             cachedMods = QOL.core.panel.findChild(left, "ModsContainer");
             return cachedMods;
         }
+        function parentOf(panel) {
+            try { return _isAlive(panel) ? panel.GetParent() : null; }
+            catch (_) { return null; }
+        }
         function sourceIsCurrent(source) {
-            return Boolean(source && _isAlive(source.ownerIcon) && _isAlive(source.iconContainer));
+            return Boolean(source && _isAlive(source.ownerIcon) && parentOf(source.iconContainer) === source.ownerIcon);
+        }
+        function findCooldownMask(container) {
+            const mask = QOL.core.panel.findChild(container, "CooldownMask");
+            return _isAlive(mask) ? mask : null;
         }
         function nativeChild(owner, id, previous) {
             if (_isAlive(previous)) return previous;
@@ -25,7 +34,11 @@
         }
         function refreshNativeChildren(source) {
             if (!_isAlive(source.sourceImage)) source.sourceImage = nativeChild(source.ownerIcon, "ModIconImage", null);
-            if (!_isAlive(source.cooldownMask)) source.cooldownMask = nativeChild(source.ownerIcon, "CooldownMask", null);
+            if (parentOf(source.cooldownMask) === source.iconContainer) return;
+            const now = Date.now();
+            if (now < source.nextMaskProbeMs) return;
+            source.cooldownMask = findCooldownMask(source.iconContainer);
+            source.nextMaskProbeMs = source.cooldownMask ? 0 : now + MASK_RETRY_MS;
         }
         function reset() {
             stats.reset();
@@ -39,18 +52,6 @@
                 if (ownerIcon && ownerIcon.BHasClass && ownerIcon.BHasClass(cls)) return cls;
             }
             return "";
-        }
-
-        function _findItemOwnerFromContainer(iconContainer) {
-            let current = iconContainer;
-            while (current) {
-                if (current.BHasClass) {
-                    if (current.BHasClass("isWeapon") || current.BHasClass("isArmor") || current.BHasClass("isTech")) return current;
-                    if (current.BHasClass("isTier1") || current.BHasClass("isTier2") || current.BHasClass("isTier3") || current.BHasClass("isTier4")) return current;
-                }
-                current = current.GetParent ? current.GetParent() : null;
-            }
-            return null;
         }
 
         function _getInlineStyleProperty(panel, propName) {
@@ -303,15 +304,6 @@
             return ownerIcon.BHasClass(ownerClassName);
         }
 
-        function _ownerMatchesCooldownCarrier(ownerIcon, requireCooldownCarrier) {
-            if (!requireCooldownCarrier) return true;
-            if (!ownerIcon || !ownerIcon.BHasClass) return false;
-            const hasCooldownState = ownerIcon.BHasClass("OnCooldown") || ownerIcon.BHasClass("OffCooldown");
-            if (!hasCooldownState) return false;
-            const cooldownMask = ownerIcon.FindChildTraverse ? ownerIcon.FindChildTraverse("CooldownMask") : null;
-            return !!cooldownMask;
-        }
-
         function _ownerMatchesCooldownState(ownerIcon, requireCooldownState) {
             if (!requireCooldownState) return true;
             if (!ownerIcon || !ownerIcon.BHasClass) return false;
@@ -381,13 +373,13 @@
             for (const nested of icons) {
                 if (!nested || nested.id !== "modIconContainer") continue;
 
-                const ownerIcon = _findItemOwnerFromContainer(nested);
+                const ownerIcon = parentOf(nested);
                 if (!ownerIcon?.BHasClass("hasAbility") || seenOwnerIcons.has(ownerIcon)) continue;
                 // IDs such as ModIcon0 are local to each list.
                 seenOwnerIcons.add(ownerIcon);
                 const ownerId = ownerIcon.id || "unknown";
                 const sourceImage = nested.FindChildTraverse?.("ModIconImage") || ownerIcon.FindChildTraverse?.("ModIconImage");
-                const cooldownMask = ownerIcon.FindChildTraverse?.("CooldownMask");
+                const cooldownMask = findCooldownMask(nested);
                 const iconSrc = _getImageSrc(sourceImage) || _findFirstImageSrcInTree(nested) || _findFirstImageSrcInTree(ownerIcon);
                 entries.push({ ownerIcon, iconContainer: nested, ownerId, iconSrc, sourceImage, cooldownMask });
             }
@@ -416,8 +408,8 @@
             if (!_entryMatchesExcludedModClasses(entry, target.excludedModClasses)) return false;
             if (!ownerIcon?.BHasClass || !ownerIcon.BHasClass("hasAbility")) return false;
             if (!_ownerMatchesExtraClass(ownerIcon, ownerClassName)) return false;
-            if (!_ownerMatchesCooldownCarrier(ownerIcon, target.requireCooldownCarrier)) return false;
-            if (!_ownerMatchesCooldownState(ownerIcon, target.requireCooldownState)) return false;
+            if (target.requireCooldownCarrier && !entry.cooldownMask) return false;
+            if (!_ownerMatchesCooldownState(ownerIcon, target.requireCooldownState || target.requireCooldownCarrier)) return false;
             if (!_ownerMatchesUseType(ownerIcon, target.requirePassiveItem, target.requireActiveItem)) return false;
             if (!_ownerMatchesItemKind(ownerIcon, target.itemKind)) return false;
             if (!_ownerMatchesTier(ownerIcon, target.tier)) return false;
@@ -757,7 +749,8 @@
                     ownerId: match.ownerId,
                     iconSrc: match.iconSrc,
                     sourceImage: match.sourceImage,
-                    cooldownMask: match.cooldownMask
+                    cooldownMask: match.cooldownMask,
+                    nextMaskProbeMs: match.cooldownMask ? 0 : Date.now() + MASK_RETRY_MS
                 });
             }
 
