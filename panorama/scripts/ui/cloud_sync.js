@@ -152,6 +152,8 @@
         const cfgSaved = localize("SAVED", true);
         const cfgFailed = localize("FAILED", true);
 
+        // Flush live publication before it can enqueue a second durable save.
+        globalThis.FlushPendingSave();
         autoSave.cancel();
 
         saveBtn.RemoveClass("FailureState");
