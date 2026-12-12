@@ -23,7 +23,7 @@ PopupSellMaxItems #ModToPurchaseContainer .mod_icon_background_container,PopupAc
 	height: 96px;
 }
 
-.simplify_items_active #StatsAndModsContainer .unowned.mod_icon_single_container
+.simplify_items_active #StatsAndModsContainer .ModsContainer .unowned.mod_icon_single_container
 {
 	background-color: none;
 	border: 2px solid #ffffff05;

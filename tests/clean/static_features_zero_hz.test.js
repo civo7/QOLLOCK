@@ -62,3 +62,20 @@ test("ql_combat_indicator updates from engine:combat_changed without a polling l
     assert.equal(hud.BHasClass("combat_indicator_active"), false, "combat_indicator_active should clear after 3s decay");
     assert.equal(env.clock.errors.length, 0, `Unexpected scheduled errors:\n${env.diagnose()}`);
 });
+
+test("Minimalist Item Bar follows the setting and releases its HUD class while the owner is disabled", () => {
+    const env = bootHud();
+    const { ConfigStore, FeatureRegistry } = env.sandbox.global.QOL.core;
+    const owner = "ql_heroshop";
+    const active = () => env.doc.root.BHasClass("simplify_items_active");
+
+    FeatureRegistry.enable(owner);
+    ConfigStore.set(owner, "ENABLE_SIMPLIFY_ITEMS", 1);
+    assert.equal(active(), true);
+    FeatureRegistry.disable(owner);
+    assert.equal(active(), false);
+    FeatureRegistry.enable(owner);
+    assert.equal(active(), true);
+    ConfigStore.set(owner, "ENABLE_SIMPLIFY_ITEMS", 0);
+    assert.equal(active(), false);
+});

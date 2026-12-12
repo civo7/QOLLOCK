@@ -1274,6 +1274,12 @@
 .klutz_healthbar_active #health_bar
 {
 	background-color: #333333ea;
+}
+
+.klutz_healthbar_active #health_bar,
+.klutz_healthbar_active #shield_bar_2,
+.klutz_healthbar_active #ratking_armor_bar
+{
 	width: 16px;
 	height: 150px;
 	margin: 4px 0px 1px 1px;
@@ -1631,6 +1637,7 @@
 
 .klutz_healthbar_active #RejuvenatorContainer
 {
+	transform: rotateZ(270deg);
 	width: 38px;
 	height: 40px;
 	background-image: url("s2r://panorama/images/hud/healthbar/healthbar_rejuv_png.vtex");
