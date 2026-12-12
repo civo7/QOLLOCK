@@ -29,6 +29,7 @@
     const COMPASS_INTERVAL_SEC = 0.05;
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
     const COMPASS_OWNER_CHECK_MS = 500;
+    const MINIMAP_OWNER_CHECK_MS = 250;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
     const COMPASS_VISIBLE_TICKS = 17;
@@ -194,7 +195,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            let hudCore = null, gameplay = null, mapClamp = null, nextOwnerCheck = 0, nextOverlayCheck = 0;
+            let hudCore = null, gameplay = null, nextGameplayCheck = 0, nextOverlayCheck = 0;
             const layoutStyles = new Map();
             let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
@@ -206,7 +207,7 @@
             }
             const overlays = P.createOwnedTree();
             let active = false, model = null, rootOwner = null, overlayParent = null;
-            let minimapScope = null;
+            let minimapScope = null, minimapNativeParent = null, _minimapContainer = null, nextMinimapCheck = 0;
             let _loop = null;
 
             function readModel() {
@@ -284,16 +285,19 @@
                 resetMotion();
             }
 
-            function discoverGameplay(hud) {
-                if (!_isAlive(gameplay)) {
-                    hudCore = P.findChildByClass(hud, "HudCore");
-                    gameplay = P.findChild(hudCore, "gameplay_hud");
-                }
-                return gameplay;
+            function discoverGameplay(hud, nowMs, force) {
+                if (!force && nowMs < nextGameplayCheck && _isAlive(gameplay) && gameplay.id === "gameplay_hud" &&
+                    gameplay.GetParent() === hudCore && _isAlive(hudCore) &&
+                    hudCore.GetParent() === hud && hudCore.BHasClass("HudCore")) return;
+                hudCore = P.findChildByClass(hud, "HudCore");
+                gameplay = P.findChild(hudCore, "gameplay_hud");
+                nextGameplayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
             }
 
-            function discover(hud) {
-                const mp = QOL.core.hud.getMinimapPanels(hud);
+            function discoverMinimap(hud, nowMs, force) {
+                if (!force && nowMs < nextMinimapCheck && _isAlive(minimapScope) &&
+                    minimapScope.GetParent() === minimapNativeParent) return;
+                const mp = QOL.core.hud.getMinimapPanels(hud, force);
                 const container = mp.container;
                 const renderer = mp.minimap;
                 if (minimapScope !== renderer) {
@@ -302,8 +306,11 @@
                     resetPlayerBinding();
                 }
                 if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
+                if (minimapScope !== renderer || _minimapContainer !== container) _flipClassApplied = null;
                 minimapScope = renderer;
+                minimapNativeParent = mp.nativeContainer;
                 _minimapContainer = container;
+                nextMinimapCheck = nowMs + MINIMAP_OWNER_CHECK_MS;
             }
 
             let _inHideout = false;
@@ -353,13 +360,17 @@
 
             const _isInHideout = QOL.core.hud.isInHideout;
 
-            function _ensureCompassOverlay(parent) {
+            function _ensureCompassOverlay(parent, nowMs) {
                 if (!_isAlive(parent)) { _releaseOverlay(); return null; }
                 if (overlayParent && overlayParent !== parent) _releaseOverlay();
                 overlayParent = parent;
-                // The owned-tree sweep already validates every recorded child.
-                // Reconcile only after construction or an ownership change.
-                if (_overlayReady) return _compassRoot;
+                if (_overlayReady) {
+                    if (nowMs < nextOverlayCheck && _isAlive(_compassDegree) && _isAlive(_speedLabel)) return _compassRoot;
+                    nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                    if (overlays.sweep()) return _compassRoot;
+                    _overlayReady = false;
+                    appliedLayout = null;
+                }
                 const ensure = (owner, type, id, previous) => {
                     const current = overlays.child(owner, type, id);
                     if (current !== previous) {
@@ -399,6 +410,7 @@
                     _hideCompassOverlay(); return null;
                 }
                 _overlayReady = true;
+                nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
                 return _compassRoot;
             }
 
@@ -470,8 +482,6 @@
                 headingSample = _readPanelHeadingDegrees(image) ?? _readPanelHeadingDegrees(player);
                 return headingSample;
             }
-
-            let _minimapContainer = null;
 
             const staticFlipStyles = { preTransformRotate2d: "180.00deg" };
             function _applyStaticMinimapRotation(target, nowMs, flip) {
@@ -657,10 +667,9 @@
                         panel.SetHasClass("qol_minimap_flip_active", false);
                     }
                 });
-                minimapScope = null;
-                hudCore = gameplay = mapClamp = null;
-                nextOwnerCheck = 0;
-                _minimapContainer = null;
+                minimapScope = minimapNativeParent = _minimapContainer = null;
+                hudCore = gameplay = null;
+                nextGameplayCheck = nextMinimapCheck = 0;
                 resetPlayerBinding();
             }
 
@@ -684,7 +693,7 @@
             function _updateCompass(hud, gameplay, cfg, nowMs) {
                 const showCompass = cfg.compass, showSpeed = cfg.speed;
                 if (!showCompass && !showSpeed) { _hideCompassOverlay(); return; }
-                const root = _ensureCompassOverlay(gameplay);
+                const root = _ensureCompassOverlay(gameplay, nowMs);
                 if (!root) return;
                 _overlayHidden = false;
                 renderLayout(cfg, hud);
@@ -782,7 +791,7 @@
                 }
             }
 
-            function _tick() {
+            function _tick(force = false) {
                 if (!active) return;
                 const hud = _getHud();
                 if (hud !== rootOwner) {
@@ -817,9 +826,10 @@
 
                 const nowMs = _nowMs();
                 headingSample = playerSample = undefined;
-                const gp = discoverGameplay(hud);
-                discover(hud);
-                if (!inHideout) _updateCompass(hud, gp, cfg, nowMs);
+                const previousGameplay = gameplay;
+                if (!inHideout && (cfg.compass || cfg.speed)) discoverGameplay(hud, nowMs, force);
+                discoverMinimap(hud, nowMs, force || previousGameplay !== gameplay);
+                if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
                 _updateMinimapRotate(cfg, nowMs);
 
                 if (!needsContinuous && _isAlive(minimapScope)) {
@@ -832,24 +842,26 @@
                 }
             }
 
+            const onGameStateChanged = () => _tick(true);
+
             function refresh() {
-                model = readModel();
                 if (!active) return;
-                nextOwnerCheck = nextOverlayCheck = 0;
-                _tick();
-                const hud = _getHud();
-                if (_isAlive(hud)) QOL.core.hud.refreshRootClasses(hud);
+                const previous = model;
+                model = readModel();
+                _tick(model.compass !== previous.compass || model.speed !== previous.speed ||
+                    model.spin !== previous.spin || model.flip !== previous.flip);
+                if (_isAlive(rootOwner)) QOL.core.hud.refreshRootClasses(rootOwner);
             }
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     active = true; model = readModel();
-                    ctx.events.on("engine:game_state_changed", _tick);
-                    _tick();
+                    ctx.events.on("engine:game_state_changed", onGameStateChanged);
+                    _tick(true);
                 },
                 onDisable() {
                     active = false;
-                    ctx.events.off("engine:game_state_changed", _tick);
+                    ctx.events.off("engine:game_state_changed", onGameStateChanged);
                     if (_loop) { _loop.stop(); _loop = null; }
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();

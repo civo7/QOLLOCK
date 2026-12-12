@@ -6,7 +6,7 @@ const { bootHud } = require("./_harness.js");
 
 function compass() {
     const { root, doc, clock, sandbox } = bootHud();
-    const { ConfigStore, FeatureRegistry } = sandbox.global.QOL.core;
+    const { ConfigStore, EventBus, FeatureRegistry } = sandbox.global.QOL.core;
     const add = (parent, id, classes = []) => parent.addChild(doc.create("Panel", { id, classes }));
     const gameplay = add(add(root, "", ["HudCore"]), "gameplay_hud");
     const host = add(add(gameplay, "", ["clamp_width"]), "minimap_persp");
@@ -17,8 +17,8 @@ function compass() {
         panel.style.preTransformRotate2d = angle + "deg";
         return panel;
     };
-    const cone = angle => {
-        const player = add(map, "", ["player", "client_cone_fov", "active"]);
+    const cone = (angle, renderer = map) => {
+        const player = add(renderer, "", ["player", "client_cone_fov", "active"]);
         player.style.position = "20% 20% 0%";
         image(player, angle);
         return player;
@@ -26,13 +26,13 @@ function compass() {
     const expectHeading = (text, ms = 75) => {
         clock.advance(ms);
         assert.equal(clock.errors.length, 0);
-        assert.equal(gameplay.FindChildTraverse("QOLCompassDegree").text, text);
+        assert.equal(gameplay.FindChildTraverse("QOLCompassDegree")?.text, text);
     };
     const enable = () => {
         ConfigStore.loadFromFlat({ ENABLE_COMPASS: 1, ENABLE_COMPASS_SPEED: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
         FeatureRegistry.enable("ql_compass");
     };
-    return { gameplay, map, add, image, cone, enable, expectHeading, clock, FeatureRegistry };
+    return { root, gameplay, map, add, image, cone, enable, expectHeading, clock, ConfigStore, EventBus, FeatureRegistry };
 }
 
 test("Compass and map rotation drop a moved heading image and start fresh motion samples", () => {
@@ -80,9 +80,72 @@ test("Compass follows the current direct cone, including a live replacement and 
     expectHeading("120°", 2100);
     FeatureRegistry.disable("ql_compass");
     clock.advance(250);
-    assert.equal(gameplay.FindChild("QOLCompassRoot"), null);
-    assert.equal(gameplay.FindChild("QOLSpeedRoot"), null);
+    assert.ok(!gameplay.FindChild("QOLCompassRoot"));
+    assert.ok(!gameplay.FindChild("QOLSpeedRoot"));
     earlier.RemoveClass("active");
     FeatureRegistry.enable("ql_compass");
     expectHeading("90°");
+});
+
+test("Compass retires readouts attached to a living but reparented gameplay owner", () => {
+    const { root, gameplay, map, add, cone, enable, expectHeading, clock } = compass();
+    cone(45);
+    enable();
+    expectHeading("45°");
+
+    const core = gameplay.GetParent();
+    gameplay.SetParent(add(root, "Retired"));
+    const current = add(core, "gameplay_hud");
+    const host = add(add(current, "", ["clamp_width"]), "minimap_persp");
+    const renderer = add(add(add(host, "minimap_container"), "HudMinimapContainer"), "hud_minimap");
+    cone(25, renderer);
+    clock.advance(75);
+    assert.equal(gameplay.IsValid(), true);
+    assert.ok(!gameplay.FindChild("QOLCompassRoot"));
+    assert.ok(!gameplay.FindChild("QOLSpeedRoot"));
+    assert.equal(current.FindChildTraverse("QOLCompassDegree")?.text, "25°");
+    assert.equal(map.style.preTransformRotate2d, undefined);
+    assert.equal(renderer.style.preTransformRotate2d, "-115.00deg");
+    assert.equal(clock.errors.length, 0);
+});
+
+test("Compass reconciles a moved tick and readout without rebuilding their intact parents", () => {
+    const { root, gameplay, add, cone, enable, expectHeading } = compass();
+    cone(45);
+    enable();
+    expectHeading("45°");
+
+    const overlay = gameplay.FindChild("QOLCompassRoot");
+    const tape = overlay.FindChildTraverse("QOLCompassTicks");
+    const tick = tape.FindChild("QOLCompassTick5");
+    const label = overlay.FindChildTraverse("QOLCompassDegree");
+    const retired = add(root, "Retired");
+    tick.SetParent(retired);
+    label.SetParent(retired);
+    expectHeading("45°", 600);
+    assert.ok(gameplay.FindChild("QOLCompassRoot") === overlay);
+    assert.ok(overlay.FindChildTraverse("QOLCompassTicks") === tape);
+    assert.equal(tick.IsValid(), false);
+    assert.equal(label.IsValid(), false);
+    assert.equal(tape.FindChild("QOLCompassTick5").style.opacity, "1.00");
+    assert.equal(overlay.FindChildTraverse("QOLCompassDegree").style.visibility, "visible");
+});
+
+test("A game-state event moves static flip to the first live renderer", () => {
+    const { map, add, ConfigStore, EventBus, FeatureRegistry } = compass();
+    ConfigStore.set("ql_compass", "MINIMAP_FLIP", 1);
+    FeatureRegistry.enable("ql_compass");
+    const flipped = panel => panel.BHasClass("qol_minimap_flip_active");
+    assert.equal(map.style.preTransformRotate2d, "180.00deg");
+    assert.equal(flipped(map), true);
+
+    const owner = map.GetParent();
+    const replacement = add(owner, "hud_minimap");
+    owner.MoveChildBefore(replacement, map);
+    EventBus.emit("engine:game_state_changed");
+    assert.equal(map.IsValid(), true);
+    assert.equal(map.style.preTransformRotate2d, undefined);
+    assert.equal(flipped(map), false);
+    assert.equal(replacement.style.preTransformRotate2d, "180.00deg");
+    assert.equal(flipped(replacement), true);
 });

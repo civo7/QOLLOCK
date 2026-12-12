@@ -119,7 +119,7 @@
         if (target.BHasClass(className)) return true;
         const gameplayHud = resolveCachedPanel(target, "gameplayHud", "gameplay_hud");
         if (gameplayHud?.BHasClass(className)) return true;
-        const abilities = resolveAbilitiesContainer(target);
+        const abilities = resolveCachedPanel(target, "abilitiesContainer", "AbilitiesContainer");
         return !!abilities?.BHasClass(className);
     };
 
@@ -290,51 +290,64 @@
         retireClasses(cache.panel, Object.keys(cache.values));
         ensurePanelClassCache(cache, panel);
     }
-    const resolveCachedPanel = (root, cacheKey, childId) => {
+    const directParent = panel => {
+        try { return isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; }
+    };
+
+    const resolveCachedPanel = (root, cacheKey, childId, force = false) => {
         if (!Q.panelCache) return null;
+        const coreChild = childId === "gameplay_hud" || childId === "AbilitiesContainer";
+        const reload = childId === "active_reload_progress_bar";
         let owner = nativeResolvers.get(cacheKey);
         if (!owner || owner.id !== childId) {
-            let ownerPath = [];
-            if (childId === "gameplay_hud") ownerPath = [{ className: "HudCore" }];
-            if (childId === "active_reload_progress_bar") ownerPath = [{ className: "HudCore" },
-                "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"];
-            const options = { ownerPath };
+            let options = { ownerPath: [] };
+            if (coreChild) {
+                options = { ownerPath: [{ className: "HudCore" }], retryMs: 500, refreshMs: 5000 };
+            } else if (reload) {
+                options.ownerPath = [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive",
+                    "crosshair", "gun", "gun_data", "reticle_status"];
+            }
             owner = { id: childId, resolver: Q.panelCache.createIdResolver(childId, options) };
             nativeResolvers.set(cacheKey, owner);
         }
-        const panel = owner.resolver.resolve(owner.id === "gameplay_hud" || owner.id === "active_reload_progress_bar" ? findHud(root) : root || findHud());
-        if (getCachedPanel(cacheKey) !== panel) setCachedPanel(cacheKey, panel);
-        return panel;
-    };
-
-    const resolveAbilitiesContainer = root => {
-        const core = _panelHelpers.findChildByClass(findHud(root), "HudCore");
-        const panel = _panelHelpers.findChild(core, "AbilitiesContainer");
-        if (getCachedPanel("abilitiesContainer") !== panel) setCachedPanel("abilitiesContainer", panel);
+        const target = coreChild || reload ? findHud(root) : root || findHud();
+        const previous = getCachedPanel(cacheKey);
+        if (coreChild && previous && !force) {
+            const core = directParent(previous);
+            force = core !== owner.core || directParent(core) !== target || !_panelHelpers.hasClassToken(core, "HudCore");
+        }
+        const panel = owner.resolver.resolve(target, force);
+        if (coreChild && (!panel || force || previous !== panel)) owner.core = directParent(panel);
+        if (previous !== panel) setCachedPanel(cacheKey, panel);
         return panel;
     };
 
     let _minimapHud = null;
     let _minimapCache = null;
-    let _minimapNextRetryMs = 0;
+    let _minimapNextCheckMs = 0;
     const EMPTY_MINIMAP = Object.freeze({
         host: null, persp: null, location: null, container: null,
         frame: null, nativeContainer: null, renderer: null, minimap: null
     });
 
-    const getMinimapPanels = (root) => {
+    const getMinimapPanels = (root, force = false) => {
         const hud = findHud(root || $.GetContextPanel());
         if (!isAlive(hud)) {
             _minimapHud = null;
             _minimapCache = null;
-            _minimapNextRetryMs = 0;
+            _minimapNextCheckMs = 0;
             return EMPTY_MINIMAP;
         }
-        if (hud === _minimapHud && _minimapCache && isAlive(_minimapCache.host) && isAlive(_minimapCache.renderer)) {
-            return _minimapCache;
-        }
         const now = Date.now();
-        if (hud === _minimapHud && !_minimapCache && now < _minimapNextRetryMs) return EMPTY_MINIMAP;
+        if (!force && hud === _minimapHud && now < _minimapNextCheckMs) {
+            const map = _minimapCache;
+            if (!map) return EMPTY_MINIMAP;
+            if (isAlive(map.host) &&
+                (!map.renderer || directParent(map.renderer) === map.nativeContainer) &&
+                (!map.location || directParent(map.location) === map.host) &&
+                (!map.container || directParent(map.container) === map.host) &&
+                (!map.nativeContainer || directParent(map.nativeContainer) === map.container)) return map;
+        }
         _minimapHud = hud;
         const core = _panelHelpers.findChildByClass(hud, "HudCore");
         const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
@@ -342,7 +355,7 @@
         const host = _panelHelpers.findChild(clamp, "minimap_persp");
         if (!isAlive(host)) {
             _minimapCache = null;
-            _minimapNextRetryMs = now + 500;
+            _minimapNextCheckMs = now + 500;
             return EMPTY_MINIMAP;
         }
         const location = _panelHelpers.findChild(host, "minimap_location");
@@ -351,7 +364,8 @@
         const nativeContainer = _panelHelpers.findChild(container, "HudMinimapContainer");
         const renderer = _panelHelpers.findChild(nativeContainer, "hud_minimap");
         _minimapCache = { host, persp: host, location, container, frame, nativeContainer, renderer, minimap: renderer };
-        _minimapNextRetryMs = isAlive(renderer) ? 0 : now + 500;
+        // Late siblings and same-parent replacements have no reliable native event.
+        _minimapNextCheckMs = now + (renderer && location ? 2000 : 500);
         return _minimapCache;
     };
 
@@ -882,7 +896,8 @@
             updateReloadCircleExceptionState(root, cfg);
         }
 
-        const abilitiesContainer = resolveAbilitiesContainer(root);
+        // Project onto the current first owner even while a retired sibling remains live.
+        const abilitiesContainer = resolveCachedPanel(root, "abilitiesContainer", "AbilitiesContainer", true);
         const previousAbilities = state.abilitiesClassCache?.panel;
         if (previousAbilities !== abilitiesContainer) abilitiesClassSig = null;
         bindClassOwner(state.abilitiesClassCache, abilitiesContainer);
