@@ -6,20 +6,43 @@
     const POSTIMAGES_IMAGE = /^https:\/\/i\.postimg\.cc\/[a-z0-9]{1,32}\/(?:[a-z0-9._~-]|%20){1,240}\.(?:png|jpe?g|webp|gif)$/i;
     const IMAGE_STYLES = { maxWidth: "150px", maxHeight: "150px" };
     const HIDDEN_LABEL = { visibility: "collapse" };
+
+    const P = QOL.core.panel;
+    const teamPath = team => [{ className: "HudCore" }, "TopBar", { className: "ChatContainer" }, team, "Messages"];
+    const paths = [
+        teamPath("Team1Chat"), teamPath("Team2Chat"),
+        [{ className: "HudCore" }, "Chat", "ChatLinesArea", { className: "ChatLinesWrapper" }, "ChatMessages"]
+    ];
+
+    function messageHost(hud, path, refs = []) {
+        let owner = hud;
+        for (let i = 0; i < path.length; i++) {
+            const step = path[i], cached = refs[i];
+            const byId = typeof step === "string";
+            if (P.isAlive(cached) && cached.GetParent() === owner &&
+                (byId ? cached.id === step : cached.BHasClass(step.className))) {
+                owner = cached;
+                continue;
+            }
+            // A whole retired chat subtree can outlive its replacement.
+            refs.length = i;
+            owner = byId ? P.findChild(owner, step) : P.findChildByClass(owner, step.className);
+            if (!P.isAlive(owner)) return null;
+            refs.push(owner);
+        }
+        return owner;
+    }
+
     QOL.core.FeatureRegistry.register({
         id: ID, enableKey: "ENABLE_IMAGES_IN_CHAT", enabledByDefault: false,
         settings: [{ key: "ENABLE_IMAGES_IN_CHAT", type: "toggle" }],
         create(ctx) {
-            const P = QOL.core.panel, U = QOL.utils, findLabel = QOL.core.chatMessages.findLabel;
-            const channel = (team, bottom = false) => ({ team, bottom,
-                container: null, lastCount: -1, records: new Map(), nextScan: 0, idle: 0 });
-            const channels = [
-                channel("Team1Chat"), channel("Team2Chat"), channel(null, true)
-            ];
+            const U = QOL.utils, findLabel = QOL.core.chatMessages.findLabel;
+            const channels = paths.map(path => ({
+                path, refs: [], nextHostCheck: 0, container: null, lastCount: -1, records: new Map(), nextScan: 0, idle: 0
+            }));
             let running = false, model = null, root = null, loop = null, imageSerial = 0;
-            let topChatCache = null, bottomChatCache = null;
             function parent(panel) { return P.isAlive(panel) ? panel.GetParent() : null; }
-            const belongs = (panel, owner) => P.isWithin(panel, owner);
             function retireImage(record) {
                 if (P.isAlive(record.image)) { P.setVisible(record.image, false); P.delete(record.image); }
                 if (record.labelStyle) { record.labelStyle.clear(); record.labelStyle = null; }
@@ -30,13 +53,27 @@
                 source.records.clear(); source.container = null; source.lastCount = -1; source.nextScan = 0; source.idle = 0;
             }
             function release() {
-                for (const source of channels) releaseChannel(source);
-                topChatCache = bottomChatCache = root = null;
+                for (const source of channels) {
+                    source.refs.length = 0;
+                    source.nextHostCheck = 0;
+                    releaseChannel(source);
+                }
+                root = null;
+            }
+            function refreshHosts(now) {
+                for (const source of channels) {
+                    if (now < source.nextHostCheck && (!source.container || P.isAlive(source.container))) continue;
+                    const current = messageHost(root, source.path, source.refs);
+                    source.nextHostCheck = now + 2000;
+                    if (current === source.container) continue;
+                    releaseChannel(source);
+                    source.container = current;
+                }
             }
             function render(record) {
                 const host = parent(record.label);
-                if (!record.url || !P.isAlive(host)) { retireImage(record); return true; }
-                if (P.isAlive(record.image) && parent(record.image) !== host) retireImage(record);
+                if (!P.isAlive(host)) { retireImage(record); return true; }
+                if (record.image && parent(record.image) !== host) retireImage(record);
                 if (!P.isAlive(record.image)) {
                     record.image = P.create("Image", host, "InjectedChatImage_" + U.PerfNowMs() + "_" + (++imageSerial),
                         { scaling: "stretch-to-fit-preserve-aspect", hittest: false });
@@ -83,49 +120,33 @@
                         retireImage(record); record.label = label; record.text = text;
                         record.url = POSTIMAGES_IMAGE.test(text) ? text : null;
                     }
-                    if (!render(record)) succeeded = false;
+                    if (record.url && !render(record)) succeeded = false;
                 }
                 source.idle = changed ? 0 : Math.min(8, source.idle + 1);
                 return succeeded;
             }
-            function prune(source) {
+            function rowsChanged(source) {
                 for (const [message, record] of source.records) {
-                    if (!P.isAlive(message) || !message.BHasClass("ChatMessage") || !belongs(message, source.container)) {
-                        retireImage(record); source.records.delete(message); source.nextScan = 0;
-                    } else if (record.label && (!P.isAlive(record.label) || !belongs(record.label, message))) {
-                        retireImage(record); record.label = null; record.text = null; record.url = null; source.nextScan = 0;
-                    } else if (record.url && (!P.isAlive(record.image) || parent(record.image) !== parent(record.label))) {
-                        retireImage(record); source.nextScan = 0;
-                    }
+                    if (!P.isWithin(message, source.container) || !message.BHasClass("ChatMessage")) return true;
+                    if (record.label && !P.isWithin(record.label, message)) return true;
+                    if (record.url && parent(record.image) !== parent(record.label)) return true;
                 }
+                return false;
             }
             function update() {
                 if (!running) return;
                 const currentRoot = P.findHud($.GetContextPanel());
                 if (currentRoot !== root) { release(); root = currentRoot; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model) { release(); return; }
-                if (!P.isAlive(topChatCache) || !P.isAlive(bottomChatCache)) {
-                    const core = P.findChildByClass(root, "HudCore");
-                    if (!P.isAlive(topChatCache)) topChatCache = P.findChildByClass(P.findChild(core, "TopBar"), "ChatContainer");
-                    if (!P.isAlive(bottomChatCache)) {
-                        const lines = P.findChild(P.findChild(core, "Chat"), "ChatLinesArea");
-                        bottomChatCache = P.findChild(P.findChildByClass(lines, "ChatLinesWrapper"), "ChatMessages");
-                    }
-                }
                 const now = U.PerfNowMs();
+                refreshHosts(now);
                 for (const source of channels) {
-                    let current = source.container;
-                    if (!P.isAlive(current)) {
-                        current = source.bottom ? bottomChatCache : P.findChild(P.findChild(topChatCache, source.team), "Messages");
-                        if (current !== source.container) { releaseChannel(source); source.container = current; }
-                    }
-                    if (!P.isAlive(current)) continue;
-                    const count = current.GetChildCount();
+                    if (!source.container) continue;
+                    const count = source.container.GetChildCount();
                     if (count !== source.lastCount) { source.lastCount = count; source.nextScan = 0; }
-                    if (source.records.size > 0) prune(source);
-                    if (now < source.nextScan) continue;
-                    if (count === 0 && source.records.size === 0) { source.nextScan = now + 2000; continue; }
-                    if (process(source)) source.nextScan = now + Math.min(2500, 500 + source.idle * 250);
+                    if (count === 0 && source.records.size === 0) continue;
+                    if (now < source.nextScan && !rowsChanged(source)) continue;
+                    source.nextScan = process(source) ? now + Math.min(2500, 500 + source.idle * 250) : 0;
                 }
             }
             function refresh() {
@@ -141,9 +162,9 @@
             };
         },
         test() {
-            const hud = QOL.core.panel.findHud($.GetContextPanel());
-            const top = QOL.core.panel.findTraverse(hud, "Messages"), bottom = QOL.core.panel.findTraverse(hud, "ChatMessages");
-            return top || bottom ? { passed: true, name: "Native chat image sources", message: "Observed current message host" } : null;
+            const hud = P.findHud($.GetContextPanel());
+            return paths.some(path => messageHost(hud, path))
+                ? { passed: true, name: "Native chat image sources", message: "Observed current message host" } : null;
         }
     });
 })();
