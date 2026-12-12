@@ -1,6 +1,14 @@
 // OWNS: Native inventory container geometry, wash color and child opacity (0 Hz event-driven).
 (() => {
     "use strict";
+    const P = QOL.core.panel;
+    const items = QOL.presentation.elements.find(element => element.id === "items");
+
+    function findItems(root) {
+        if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) return null;
+        return QOL.presentation.resolve(items, root);
+    }
+
     QOL.core.FeatureRegistry.register({
         id: "ql_items",
         enabledByDefault: true,
@@ -13,10 +21,6 @@
             { key: "ITEMS_WASH_COLOR", type: "palette" }
         ],
         create(ctx) {
-            const P = QOL.core.panel;
-            const resolver = QOL.panelCache.createIdResolver("ModsContainer", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"]
-            });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", washColor: "transparent" } });
             let model = null, retry = null, active = false;
 
@@ -48,7 +52,7 @@
                 if (!active || !model) return;
                 if (!model.customized) { stopRetry(); styles.clear(); return; }
                 const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
+                const panel = findItems(root);
                 if (!panel) { styles.clear(); scheduleRetry(); return; }
                 stopRetry();
                 const childTargets = [];
@@ -87,13 +91,12 @@
                     ctx.events.off("engine:scoreboard_toggle", onEvent);
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();
-                    resolver.reset();
                     model = null;
                 }
             }, update);
         },
         test() {
-            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "ModsContainer");
+            const panel = findItems(P.findHud($.GetContextPanel()));
             return panel ? { passed: true, name: "Items mods panel exists", message: "" } : null;
         }
     });
