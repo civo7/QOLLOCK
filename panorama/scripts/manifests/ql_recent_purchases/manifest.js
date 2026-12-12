@@ -68,6 +68,10 @@
     function icons() {
         return Q.recentPurchasesIcons || (typeof MOD_ICONS !== "undefined" ? MOD_ICONS : {});
     }
+    function heroPortrait(name) {
+        const image = typeof HERO_IMAGES !== "undefined" ? HERO_IMAGES[name] : null;
+        return typeof image === "string" ? image : "";
+    }
     Q.core.FeatureRegistry.register({
         id: "ql_recent_purchases", enabledByDefault: false,
         enableKeys: ["ENABLE_SHOP_RECENT_PURCHASES", "ENABLE_SHOP_ITEM_NOTIFICATIONS", "ENABLE_HERO_PURCHASE_POPUPS"],
@@ -116,7 +120,8 @@
             let nextOwnerCheck = 0;
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
-            let cards = [], cardsReady = false, mapping = false, filterControlsReady = false, filtersVisible = true;
+            let cards = new WeakMap(), rosterSource = null, refreshRoster = false;
+            let filterControlsReady = false, filtersVisible = true;
             let shopSample = null;
             let forceSearch = false, overlapPending = false;
 
@@ -180,7 +185,7 @@
                 quickPanel = null; quickEntries = []; heroPanels.clear(); overlayStyles.clear();
                 sampleHost = null; sampleRows = [];
                 history = new Map(); historyReady = false; pendingPurchases = [];
-                cards = []; cardMap.clear(); cardsReady = false; mapping = false; overlapPending = false;
+                cards = new WeakMap(); rosterSource = null; cardMap.clear(); overlapPending = false;
             }
             function removeControls() {
                 controlsGeneration++;
@@ -209,7 +214,9 @@
                     shop = nextShop; container = nextContainer;
                 }
                 if (nextTop !== topBar) {
-                    resetNotifications(); topBar = nextTop;
+                    if (topBar) resetNotifications();
+                    topBar = nextTop;
+                    refreshRoster = mode === 2 && !!topBar;
                     rejuvSource.reset(); objectiveSource.reset(); urnSource.reset();
                 }
             }
@@ -403,7 +410,7 @@
             function renderPortrait(entry) {
                 if (!entry.heroIcon || !entry.event.hero) return;
                 const name = entry.event.hero;
-                laterImage(entry.heroIcon, () => typeof HERO_IMAGES !== "undefined" ? HERO_IMAGES[name] : null);
+                laterImage(entry.heroIcon, () => heroPortrait(name));
                 entry.heroIcon = null;
             }
             function createEntry({ event, classes }, host, central) {
@@ -491,66 +498,94 @@
                     pendingPurchases.shift();
                 }
             }
-            function readCards() {
-                const teams = P.findChild(topBar, "TeamsContainer");
-                if (!P.isAlive(teams)) return [];
-                const result = [];
-                // Topbar/team/player XML owns the roster and its direct name bindings.
-                const teamCount = teams.GetChildCount();
-                for (let t = 0; t < teamCount; t++) {
-                    const team = teams.GetChild(t);
-                    const players = P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
-                    if (!P.isAlive(players)) continue;
-                    const cardCount = players.GetChildCount();
-                    for (let c = 0; c < cardCount; c++) {
-                        const card = players.GetChild(c);
-                        const label = P.findChildByClass(card, "HeroNameHidden");
-                        if (!P.isAlive(label)) continue;
-                        const details = P.findChild(card, "PlayerDetailsContainer");
-                        const hero = P.findChild(details, "HeroContents");
-                        const image = P.findChild(hero, "HeroImageArea");
-                        const badge = P.findChild(P.findChildByClass(image, "HeroIconContainer"), "HeroBadge");
-                        if (!P.isAlive(badge)) continue;
-                        const id = badge.heroid;
-                        result.push({ label, card, badge, id: typeof id === "number" ? id : 0, name: P.readText(label).trim().toUpperCase() });
+            function bindCard({ player, details }, roster, now) {
+                let card = cards.get(player);
+                if (!card) {
+                    card = {
+                        player, badgeSource: Q.panelCache.createIdResolver("HeroBadge", {
+                            ownerPath: ["HeroContents", "HeroImageArea", { className: "HeroIconContainer" }],
+                            validateOwnerPath: true, refreshMs: 5000
+                        }),
+                        nextLabelCheck: 0
+                    };
+                    cards.set(player, card);
+                }
+                card.details = details;
+                card.roster = roster;
+                card.badge = card.badgeSource.resolve(details);
+                if (now >= card.nextLabelCheck || (card.label &&
+                    (!P.hasClassToken(card.label, "HeroNameHidden") || card.label.GetParent() !== player))) {
+                    card.label = P.findChildByClass(player, "HeroNameHidden");
+                    card.nextLabelCheck = now + (card.label ? 5000 : 1000);
+                }
+                return card;
+            }
+            function cardName(card, now) {
+                if (!P.isAlive(card.player) || card.player.BHasClass("Empty") || !P.isAlive(card.badge)) return "";
+                const id = card.badge.heroid;
+                if (!Number.isInteger(id) || id <= 0) return "";
+                if (card.id !== id) {
+                    card.player.SetDialogVariableInt("hero_id", id);
+                    card.id = id;
+                }
+                const text = P.readText(card.label);
+                if (text !== card.text) {
+                    card.text = text;
+                    const name = text.trim();
+                    card.name = name.toUpperCase();
+                    card.portrait = heroPortrait(name);
+                    card.changedAt = now;
+                }
+                if (!card.name) return "";
+                const known = card.portrait && card.boundPortrait;
+                const sameHero = known && card.portrait === card.boundPortrait;
+                if (card.boundId !== id) {
+                    if (card.name === card.boundName || sameHero) return "";
+                    card.boundId = id;
+                    card.boundPortrait = card.portrait;
+                } else {
+                    // A distinct portrait is a different hero, not a local rename.
+                    if (known && !sameHero) return "";
+                    // Uncatalogued labels have only the existing settling heuristic.
+                    if (!sameHero && card.name !== card.boundName && now - card.changedAt < 300) return "";
+                    if (card.portrait) card.boundPortrait = card.portrait;
+                }
+                card.boundName = card.name;
+                return card.name;
+            }
+            function syncCards(now) {
+                const source = Q.core.hud.getTopBarRosters(P.findHud(rootPanel), refreshRoster);
+                refreshRoster = false;
+                const recheck = source !== rosterSource;
+                if (recheck) cardMap.clear();
+                for (const { roster, players } of source.teams) {
+                    for (const row of players) {
+                        const card = recheck ? bindCard(row, roster, now) : cards.get(row.player);
+                        const name = cardName(card, now);
+                        if (!recheck && name === card.mapped) continue;
+                        if (cardMap.get(card.mapped) === card) cardMap.delete(card.mapped);
+                        card.mapped = name;
+                        if (name) cardMap.set(name, card);
                     }
                 }
-                return result;
-            }
-            function sameCards(next) {
-                return next.length === cards.length && next.every((item, index) => {
-                    const previous = cards[index];
-                    return item.label === previous.label && item.card === previous.card && item.badge === previous.badge && item.id === previous.id &&
-                        (!cardsReady || item.name === previous.name);
-                });
-            }
-            function syncCards() {
-                if (cardsReady && cards.length > 0 && cards.every(item => P.isAlive(item.card) && P.isAlive(item.badge))) return;
-                const next = readCards();
-                if (!sameCards(next)) { resetNotifications(); cards = next; }
-                if (cardsReady || mapping || !cards.length) return;
-                mapping = true;
-                for (const item of cards) if (item.id > 0) item.card.SetDialogVariableInt("hero_id", item.id);
-                schedule(0.3, () => {
-                    cardMap.clear();
-                    for (const item of cards) {
-                        if (item.id <= 0 || !belongsTo(item.card, topBar) || !P.isAlive(item.label) ||
-                            !P.isAlive(item.badge) || item.badge.heroid !== item.id) continue;
-                        item.name = P.readText(item.label).trim().toUpperCase();
-                        if (item.name) cardMap.set(item.name, item.card);
-                    }
-                    mapping = false; cardsReady = cardMap.size > 0;
-                });
+                rosterSource = source;
+                for (const [name, item] of heroPanels) {
+                    const card = cardMap.get(name);
+                    if (card && P.isAlive(item.panel) && item.panel.GetParent() === card.player &&
+                        card.player.GetParent() === card.roster) continue;
+                    forgetOverlay(item.panel);
+                    heroPanels.delete(name);
+                }
             }
             function heroPanel(name) {
                 const card = cardMap.get(name);
-                if (!P.isAlive(card) || !belongsTo(card, topBar)) return null;
+                if (!card || card.player.GetParent() !== card.roster || !belongsTo(card.roster, topBar) ||
+                    !P.isAlive(card.details) || card.details.GetParent() !== card.player ||
+                    !P.hasClassToken(card.label, "HeroNameHidden") || card.label.GetParent() !== card.player ||
+                    card.badgeSource.resolve(card.details) !== card.badge) return null;
                 let item = heroPanels.get(name);
-                if (item && (!P.isAlive(item.panel) || item.panel.GetParent() !== card)) {
-                    forgetOverlay(item.panel); heroPanels.delete(name); item = null;
-                }
                 if (!item) {
-                    const panel = notificationTree.create("Panel", card);
+                    const panel = notificationTree.create("Panel", card.player);
                     item = { panel, entries: [], latest: 0 }; heroPanels.set(name, item);
                     panel.AddClass("QuickPurchasesPanel");
                 }
@@ -599,10 +634,10 @@
                 });
             }
             function renderHeroes(purchases) {
-                syncCards();
-                if (!cardsReady) return;
                 if (P.isAlive(container)) pendingPurchases.push(...collectNew(purchases));
-                const cutoff = Q.utils.PerfNowMs() - model.display * 1000;
+                const now = Q.utils.PerfNowMs();
+                syncCards(now);
+                const cutoff = now - model.display * 1000;
                 for (let index = 0; index < pendingPurchases.length;) {
                     const purchase = pendingPurchases[index];
                     if (purchase.observedAt <= cutoff) {

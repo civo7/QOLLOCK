@@ -11,9 +11,15 @@ The native shop source is `Hud > .HudCore > CitadelHudHeroShop > Shop > NavPanel
 RecentPurchasesPanel`, as declared in the active XML. Top-bar cards are identified
 by the existing `HeroNameHidden` labels and native `HeroBadge.heroid` evidence
 under `TopBar > TeamsContainer > TeamFriendly|TeamEnemy > PlayerContents > PlayersContainer`.
-Missing roster or team containers are retried through that path.
-Living replacements of the shop, purchase container, top bar, card or hero identity
-release the retired generation and invalidate its pending work.
+The shared HUD roster snapshot retries missing teams and players. The purchase
+poll binds `hero_id` when a card gets a new positive badge ID and reads the
+dialog label without a separate mapping callback. When both labels have a
+catalog portrait, matching portraits indicate a localized rename; a different
+portrait waits for the badge ID to change. Empty or incomplete cards cannot
+receive purchases. Replacing a card or changing its hero retires that
+card's popups, not the history or pending purchases for the current feed.
+History seeds from the native purchase container even before any card is ready.
+Replacing the shop, purchase container or top bar retires the feed generation.
 
 The current history container holds purchase rows as direct children; row
 discovery does not traverse native hero-image descendants. The purchase snippet's
@@ -33,7 +39,7 @@ then removes only mod-created
 controls, notifications and popups. Turning off the shop surface also releases
 its native styling while an enabled notification surface keeps working. Controls
 are ordered before the native header without reparenting native history. Hideout and mode
-transitions invalidate pending expiry and hero-mapping callbacks so old work
+transitions invalidate pending expiry callbacks and hero bindings so old work
 cannot recreate UI later. Re-entry should seed current native history without
 replaying old purchases.
 

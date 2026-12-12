@@ -110,7 +110,7 @@ test("recent purchase notifications move to the replacement top bar without repl
         .FindChildrenWithClassTraverse("quickPurchaseName").length, 0);
 });
 
-function notifications(popups = 0) {
+function notificationScene() {
     const { $, core, retired, add, shop, row, label, start, stop, set, tick } = fixture();
     const topBar = add(core, "TopBar");
     const { container } = shop(add(core, "CitadelHudHeroShop"));
@@ -125,11 +125,20 @@ function notifications(popups = 0) {
     };
     const names = owner => owner.FindChildrenWithClassTraverse("quickPurchaseName").map(p => p.text);
     const portraits = () => topBar.FindChildrenWithClassTraverse("quickHeroIcon").map(p => p.style.backgroundImage || "");
-    const bebop = popups && rosterPlayer($, topBar, "Bebop", 2);
-    const abrams = popups && rosterPlayer($, topBar, "Abrams", 3);
-    start(1, { popups, shopEnabled: 0 });
-    tick(1000);
-    return { topBar, bebop, abrams, retired, container, add, purchase, names, portraits, stop, set, tick };
+    const player = (name, id) => rosterPlayer($, topBar, name, id);
+    const enable = (popups = 1) => {
+        start(1, { popups, shopEnabled: 0 });
+        tick(1000);
+    };
+    return { topBar, player, retired, container, add, purchase, names, portraits, enable, stop, set, tick };
+}
+
+function notifications(popups = 0) {
+    const scene = notificationScene();
+    const bebop = popups && scene.player("Bebop", 2);
+    const abrams = popups && scene.player("Abrams", 3);
+    scene.enable(popups);
+    return { ...scene, bebop, abrams };
 }
 
 test("central portraits follow the purchase, not the live row recycled before a late hero", () => {
@@ -170,6 +179,200 @@ test("central feed accepts late buyers only for their own active row, including 
     assert.equal(detached, "");
     stop(); tick();
     assert.deepEqual(names(topBar), []);
+});
+
+test("hero popups retire a moved live player without replaying purchases on the replacement", () => {
+    const { player, enable, retired, purchase, names, tick } = notificationScene();
+    const first = player("Bebop", 10);
+    enable();
+    purchase("Active Reload", "01:40", "Bebop");
+    tick();
+    assert.deepEqual(names(first.panel), ["Active Reload"]);
+
+    first.panel.SetParent(retired);
+    const next = player("Bebop", 10);
+    tick(800);
+    assert.deepEqual(names(first.panel), []);
+    purchase("Mystic Burst", "01:42", "Bebop");
+    tick();
+    assert.deepEqual(names(first.panel), []);
+    assert.deepEqual(names(next.panel), ["Mystic Burst"]);
+});
+
+test("a reused hero card loses its previous entries and receives only the new hero's purchases", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    purchase("Headhunter", "01:40", "Bebop");
+    tick();
+    assert.deepEqual(names(panel), ["Headhunter"]);
+    badge.heroid = 11;
+    label.text = "Abrams";
+    tick(1000);
+    purchase("Active Reload", "01:41", "Bebop");
+    purchase("Mystic Burst", "01:42", "Abrams");
+    tick();
+    assert.deepEqual(names(panel), ["Mystic Burst"]);
+});
+
+test("a late player collects pending and new purchases without resetting a ready teammate", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const ready = player("Bebop", 10);
+    enable();
+    purchase("Active Reload", "01:40", "Abrams");
+    purchase("Mystic Burst", "01:41", "Bebop");
+    tick();
+    assert.deepEqual(names(ready.panel), ["Mystic Burst"]);
+    const late = player("Abrams", 11);
+    tick(1400);
+    purchase("Headhunter", "01:43", "Abrams");
+    tick();
+    assert.deepEqual(names(late.panel), ["Active Reload", "Headhunter"]);
+    assert.deepEqual(names(ready.panel), ["Mystic Burst"]);
+});
+
+test("hero history seeds on enable, not on the first available player", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    purchase("Active Reload", "01:40", "Bebop");
+    enable();
+    purchase("Mystic Burst", "01:41", "Bebop");
+    tick();
+    const late = player("Bebop", 10);
+    tick(1600);
+    assert.deepEqual(names(late.panel), ["Mystic Burst"]);
+});
+
+test("a changed hero ID rejects the previous name until the new label arrives", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    assert.equal(panel.GetDialogVariable("hero_id"), "10");
+    badge.heroid = 11;
+    purchase("Active Reload", "01:40", "Bebop");
+    purchase("Mystic Burst", "01:41", "Abrams");
+    tick(1200);
+    assert.equal(panel.GetDialogVariable("hero_id"), "11");
+    assert.deepEqual(names(panel), []);
+    label.text = "Abrams";
+    tick();
+    assert.deepEqual(names(panel), ["Mystic Burst"]);
+});
+
+test("a known name arriving well before its new badge ID stays eligible for purchases", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    label.text = "Abrams";
+    purchase("Active Reload", "01:40", "Bebop");
+    tick(1200);
+    assert.deepEqual(names(panel), []);
+    badge.heroid = 11;
+    tick(1000);
+    purchase("Mystic Burst", "01:41", "Abrams");
+    tick();
+    assert.deepEqual(names(panel), ["Mystic Burst"]);
+});
+
+test("a known new hero's purchase waits for its badge ID instead of going to the previous hero", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    label.text = "Abrams";
+    purchase("Mystic Burst", "01:40", "Abrams");
+    tick(1200);
+    assert.deepEqual(names(panel), []);
+    badge.heroid = 11;
+    tick();
+    assert.deepEqual(names(panel), ["Mystic Burst"]);
+});
+
+test("a known localized alias still names the same hero, including after the badge changes", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    label.text = "Ottone";
+    purchase("Headhunter", "01:40", "Ottone");
+    tick();
+    assert.deepEqual(names(panel), ["Headhunter"]);
+    tick(650);
+    badge.heroid = 11;
+    label.text = "Bebop";
+    purchase("Active Reload", "01:41", "Bebop");
+    tick();
+    assert.deepEqual(names(panel), []);
+});
+
+test("a refreshed local name is the old hero's name on the next badge change", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    label.text = "Bebop Localized";
+    tick(1400);
+    purchase("Headhunter", "01:40", "Bebop Localized");
+    tick();
+    assert.deepEqual(names(panel), ["Headhunter"]);
+    badge.heroid = 11;
+    purchase("Active Reload", "01:41", "Bebop Localized");
+    tick(700);
+    assert.deepEqual(names(panel), []);
+});
+
+test("a fast hero swap back cannot claim the intervening hero's purchase on an idle feed", () => {
+    const { player, enable, purchase, names, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    enable();
+    badge.heroid = 11;
+    tick();
+    label.text = "Abrams";
+    tick();
+    badge.heroid = 10;
+    purchase("Mystic Burst", "01:40", "Abrams");
+    tick(800);
+    assert.deepEqual(names(panel), []);
+    assert.equal(panel.GetDialogVariable("hero_id"), "10");
+    label.text = "Bebop";
+    purchase("Active Reload", "01:41", "Bebop");
+    tick();
+    assert.deepEqual(names(panel), ["Active Reload"]);
+});
+
+test("empty slots and moved live bindings cannot claim purchases, including after disable", () => {
+    const { player, enable, purchase, names, retired, stop, tick } = notificationScene();
+    const { panel, badge, label } = player("Bebop", 10);
+    panel.AddClass("Empty");
+    enable();
+    purchase("Active Reload", "01:40", "Bebop");
+    tick();
+    assert.deepEqual(names(panel), []);
+    panel.RemoveClass("Empty");
+    badge.heroid = 0;
+    tick();
+    assert.deepEqual(names(panel), []);
+    badge.heroid = 10;
+    tick(1200);
+    assert.deepEqual(names(panel), ["Active Reload"]);
+
+    label.SetParent(retired);
+    purchase("Mystic Burst", "01:42", "Bebop");
+    tick(1200);
+    assert.deepEqual(names(panel), []);
+    label.SetParent(panel);
+    tick(1200);
+    assert.deepEqual(names(panel), ["Mystic Burst"]);
+    const icon = badge.GetParent();
+    badge.SetParent(retired);
+    purchase("Headhunter", "01:45", "Bebop");
+    tick();
+    assert.ok(!names(panel).includes("Headhunter"));
+    tick(1000);
+    assert.deepEqual(names(panel), []);
+    badge.SetParent(icon);
+    label.text = "";
+    tick(1200);
+    stop();
+    label.text = "Bebop";
+    tick(1600);
+    assert.deepEqual(names(panel), []);
 });
 
 test("hero popups do not revive earlier pending events when the same item and time return", () => {
