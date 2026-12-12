@@ -93,24 +93,25 @@
         },
         createIdResolver(id, options = {}) {
             const retryMs = options.retryMs === undefined ? 1000 : Math.max(0, Number(options.retryMs) || 0);
+            const refreshMs = options.refreshMs === undefined ? Infinity : Math.max(0, Number(options.refreshMs) || 0);
             const ownerPath = Array.isArray(options.ownerPath) ? options.ownerPath : null;
             let root = null;
             let panel = null;
-            let nextRetryMs = 0;
+            let nextSearchMs = 0;
 
             function reset() {
                 root = null;
                 panel = null;
-                nextRetryMs = 0;
+                nextSearchMs = 0;
             }
 
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                if (!force && valid(panel)) return panel;
+                if (!force && valid(panel) && (refreshMs === Infinity || Date.now() < nextSearchMs)) return panel;
 
                 const now = Date.now();
-                if (!force && !panel && now < nextRetryMs) return null;
+                if (!force && !panel && now < nextSearchMs) return null;
 
                 if (ownerPath) {
                     panel = walkPath(root, ownerPath, id);
@@ -122,7 +123,7 @@
                         panel = null;
                     }
                 }
-                nextRetryMs = panel ? 0 : now + retryMs;
+                nextSearchMs = now + (panel ? refreshMs : retryMs);
                 return panel;
             }
 

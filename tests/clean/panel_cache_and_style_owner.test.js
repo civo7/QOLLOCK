@@ -68,3 +68,25 @@ test("createNativeStyleOwner performs zero style/class readbacks on settled tick
     assert.equal(origHas("active_flag"), false);
     assert.equal(owner.isReleased(), true);
 });
+
+test("an explicit cache refresh rebinds a moved live panel without losing miss backoff", () => {
+    const { sandbox, root, doc, clock } = bootHud();
+    const resolver = sandbox.global.QOL.panelCache.createIdResolver("Target", {
+        ownerPath: [], refreshMs: 2000, retryMs: 500
+    });
+    const old = root.addChild(doc.create("Panel", { id: "Target" }));
+    const retired = root.addChild(doc.create("Panel"));
+    assert.equal(resolver.resolve(root), old);
+    old.SetParent(retired);
+    const replacement = root.addChild(doc.create("Panel", { id: "Target" }));
+    clock.advance(2000);
+    assert.ok(old.IsValid());
+    assert.ok(resolver.resolve(root) === replacement, "must rediscover the current owner");
+
+    replacement.SetParent(retired);
+    assert.equal(resolver.resolve(root, true), null);
+    const late = root.addChild(doc.create("Panel", { id: "Target" }));
+    assert.equal(resolver.resolve(root), null);
+    clock.advance(500);
+    assert.equal(resolver.resolve(root), late);
+});

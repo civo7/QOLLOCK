@@ -81,13 +81,8 @@
                 unregisterTask(featureId, loop);
             },
             reschedule(newRateSec) {
-                if (stopped || typeof newRateSec !== "number" || newRateSec <= 0) return;
-                if (Math.abs(newRateSec - rate) < 1e-6) return;
-                rate = newRateSec;
-                if (handle !== null) {
-                    try { $.CancelScheduled(handle); } catch (_) {}
-                }
-                handle = $.Schedule(jitterDelay(rate), tick);
+                // Only tick queues its successor, even when the callback changes the rate.
+                if (!stopped && Number.isFinite(newRateSec) && newRateSec > 0) rate = newRateSec;
             }
         };
 
