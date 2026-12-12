@@ -11,18 +11,22 @@ function mirrorFixture(classes = ["isWeapon", "isTier1", "headshotBooster"]) {
     root.AddClass("joined_team");
     const core = add(root, "", "HudCore");
     const gameplay = add(core, "gameplay_hud");
-    const stats = add(core, "StatsAndModsContainer");
-    const mods = add(add(stats, "LowerLeft"), "ModsContainer");
-    const item = add(mods, "ModIcon0", "hasAbility", "OnCooldown", ...classes);
-    const container = add(item, "modIconContainer", "mod_icon_single_container");
-    add(container, "ModIconImage");
+    function addInventory() {
+        const stats = add(core, "StatsAndModsContainer");
+        const mods = add(add(stats, "LowerLeft"), "ModsContainer");
+        const item = add(mods, "ModIcon0", "hasAbility", "OnCooldown", ...classes);
+        const container = add(item, "modIconContainer", "mod_icon_single_container");
+        add(container, "ModIconImage");
+        return { stats, item, container };
+    }
+    const inventory = addInventory();
     function enable() {
         ConfigStore.set("ql_item_mirror", "ENABLE_OLD_ITEM_COOLDOWNS", 0);
         ConfigStore.set("ql_item_mirror", "ENABLE_PASSIVE_COOLDOWN", 1);
         FeatureRegistry.enable("ql_item_mirror");
         clock.advance(250);
     }
-    return { doc, root, clock, add, gameplay, item, container, enable, FeatureRegistry };
+    return { doc, root, clock, add, gameplay, addInventory, ...inventory, enable, FeatureRegistry };
 }
 
 test("Advanced mirror reads native cooldowns and hides them when the item is ready", () => {
@@ -58,6 +62,48 @@ test("Advanced mirror reads native cooldowns and hides them when the item is rea
 });
 
 const radial = degrees => `radial(50% 50%, 0deg, ${degrees}deg)`;
+
+test("Advanced mirror follows the current inventory while retired branches stay alive", () => {
+    const { root, clock, add, gameplay, stats, container, addInventory, enable, FeatureRegistry } = mirrorFixture();
+    const original = add(container, "CooldownMask");
+    original.style.clip = radial(280);
+    enable();
+    const overlay = gameplay.FindChild("QOLItemMirrorRoot");
+    const [mask] = overlay.FindChildrenWithClassTraverse("QOLItemMirrorCooldownMask");
+    const [icon] = overlay.FindChildrenWithClassTraverse("QOLItemMirrorIcon");
+    assert.equal(mask.style.clip, radial(280));
+
+    const retired = add(root, "Retired");
+    stats.SetParent(retired);
+    original.style.clip = radial(20);
+    const current = addInventory();
+    add(current.container, "CooldownMask").style.clip = radial(175);
+    clock.advance(450);
+    assert.equal(mask.style.clip, radial(175));
+
+    current.item.RemoveClass("OnCooldown");
+    current.item.AddClass("OffCooldown");
+    clock.advance(1800);
+    assert.equal(icon.BHasClass("OffCooldown"), true);
+    assert.equal(mask.style.visibility, "collapse");
+
+    current.stats.SetParent(retired);
+    clock.advance(450);
+    assert.equal(overlay.style.visibility, "collapse");
+    const late = add(addInventory().container, "CooldownMask");
+    late.style.clip = radial(94);
+    clock.advance(1250);
+    assert.equal(overlay.style.visibility, "visible");
+    assert.equal(mask.style.clip, radial(94));
+    assert.equal(mask.style.visibility, "visible");
+
+    FeatureRegistry.disable("ql_item_mirror");
+    clock.advance(1800);
+    assert.equal(gameplay.FindChild("QOLItemMirrorRoot"), null);
+    assert.equal(original.IsValid(), true);
+    assert.equal(late.IsValid(), true);
+    assert.equal(clock.errors.length, 0);
+});
 
 test("Advanced mirror follows the current mask and clears retired radial estimates", () => {
     const { root, clock, add, gameplay, container, enable, FeatureRegistry } = mirrorFixture();

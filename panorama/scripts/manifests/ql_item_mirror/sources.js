@@ -7,15 +7,12 @@
     const MASK_RETRY_MS = 250;
     const cooldownLabels = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
     N.createSources = readState => {
-        const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { retryMs: 1000, ownerPath: [{ className: "HudCore" }] });
-        let cachedMods = null;
+        // A retired inventory can stay alive with all its item handles intact.
+        const inventory = QOL.panelCache.createIdResolver("ModsContainer", {
+            ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"],
+            refreshMs: 250, retryMs: 1000
+        });
         const cooldownLabelCache = new WeakMap();
-        function inventoryOwner(hud) {
-            if (_isAlive(cachedMods)) return cachedMods;
-            const left = QOL.core.panel.findChild(stats.resolve(hud), "LowerLeft");
-            cachedMods = QOL.core.panel.findChild(left, "ModsContainer");
-            return cachedMods;
-        }
         function parentOf(panel) {
             try { return _isAlive(panel) ? panel.GetParent() : null; }
             catch (_) { return null; }
@@ -39,10 +36,6 @@
             if (now < source.nextMaskProbeMs) return;
             source.cooldownMask = findCooldownMask(source.iconContainer);
             source.nextMaskProbeMs = source.cooldownMask ? 0 : now + MASK_RETRY_MS;
-        }
-        function reset() {
-            stats.reset();
-            cachedMods = null;
         }
         function _findFirstExcludedModClassHit(iconContainer, ownerIcon, excludedModClasses) {
             if (!excludedModClasses || !excludedModClasses.length) return "";
@@ -779,6 +772,6 @@
 
         return { _buildItemMirrorSourcesMulti, _reconcileItemMirrorSourcesMulti, _ownerMatchesMirrorCategory,
             _getStableRuntimePanelId, _getInlineStyleProperty, readCooldownText,
-            inventoryOwner, sourceIsCurrent, refreshNativeChildren, reset };
+            inventoryOwner: inventory.resolve, sourceIsCurrent, refreshNativeChildren, reset: inventory.reset };
     };
 })();
