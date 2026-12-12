@@ -125,6 +125,16 @@ without legacy fallback writes. Neither helper forces a new default value.
 
 ## Shared HUD state and deferred work
 
+- `QOL.core.hud.getTopBarRosters(hud, force?)` returns a read-only snapshot for
+  the current resolved HUD: `topBar`, `teamsPanel` and `teams` in friendly/enemy
+  XML order. Each available `{team, roster, players}` contains direct
+  `{player, details}` slots; details can be missing. A HUD change or explicit
+  refresh replaces the snapshot. A game-state notification or a one-second
+  deadline also prompts the next reader to recheck owners and partial rosters.
+  Every five seconds the resolver can discover an earlier sibling even when
+  the cached path remains attached. Unchanged player/details pairs retain their identity
+  across snapshots. Re-read on each update; team classes,
+  live values, lower bindings and presentation remain feature-owned.
 - `QOL.core.hud.isInHideout(root)` checks `connectedToHideout` / `InHideout`
   on the cached HUD and supplied root. Use it for that shared predicate;
   feature-specific intro handling or visibility policy remains with the caller.

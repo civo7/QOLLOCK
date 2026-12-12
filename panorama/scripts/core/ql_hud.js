@@ -315,6 +315,67 @@
         return panel;
     };
 
+    // Share one discovery pass across consumers; native events are hints, so
+    // also recheck boundedly while any feature is reading the roster.
+    const emptyRosters = Object.freeze({ topBar: null, teamsPanel: null, teams: Object.freeze([]) });
+    let rosterSources = null, rosterHud = null, rosterSnapshot = emptyRosters;
+    let rosterRows = new WeakMap(), rosterCheckAt = 0, rosterDirty = false;
+
+    const rosterResolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, {
+        ownerPath, validateOwnerPath: true, refreshMs: 5000
+    });
+
+    function getTopBarRosters(hud, force = false) {
+        const owner = isAlive(hud) && (hud.id === "Hud" || hud.paneltype === "CitadelHud") ? hud : null;
+        if (owner !== rosterHud) {
+            rosterHud = owner;
+            rosterRows = new WeakMap();
+            rosterCheckAt = 0;
+        }
+        if (!owner) {
+            rosterSnapshot = emptyRosters;
+            return rosterSnapshot;
+        }
+        const now = Date.now();
+        const refresh = force || rosterDirty;
+        if (!refresh && now < rosterCheckAt) return rosterSnapshot;
+
+        if (!rosterSources) {
+            rosterSources = {
+                topBar: rosterResolver("TopBar", [{ className: "HudCore" }]),
+                teams: rosterResolver("TeamsContainer", []),
+                rosters: ["TeamFriendly", "TeamEnemy"].map(id => rosterResolver("PlayersContainer", [id, "PlayerContents"]))
+            };
+        }
+        const topBar = rosterSources.topBar.resolve(owner, refresh);
+        const teamsPanel = rosterSources.teams.resolve(topBar, refresh);
+        const teams = [];
+        for (const resolver of rosterSources.rosters) {
+            const roster = resolver.resolve(teamsPanel, refresh);
+            if (!roster) continue;
+            const team = directParent(directParent(roster));
+            const players = [];
+            for (const player of roster.Children()) {
+                if (!isAlive(player) || player.paneltype !== "CitadelHudTopBarPlayer") continue;
+                let slot = rosterRows.get(player);
+                if (slot?.roster !== roster) {
+                    slot = { roster, resolver: rosterResolver("PlayerDetailsContainer", []) };
+                    rosterRows.set(player, slot);
+                }
+                const details = slot.resolver.resolve(player, refresh);
+                if (!slot.refs || slot.refs.details !== details) slot.refs = { player, details };
+                players.push(slot.refs);
+            }
+            teams.push({ team, roster, players });
+        }
+        rosterSnapshot = { topBar, teamsPanel, teams };
+        rosterCheckAt = now + 1000;
+        rosterDirty = false;
+        return rosterSnapshot;
+    }
+
+    Q.core.EventBus?.on("engine:game_state_changed", () => { rosterDirty = true; });
+
     let _minimapHud = null;
     let _minimapCache = null;
     let _minimapNextCheckMs = 0;
@@ -918,6 +979,7 @@
         setPanelClassCached,
         setPanelClassIfChanged,
         isCombatSignalActive,
+        getTopBarRosters,
         getMinimapPanels,
         applyRootClasses,
         refreshRootClasses: (root) => {

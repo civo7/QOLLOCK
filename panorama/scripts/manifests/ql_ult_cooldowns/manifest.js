@@ -3,7 +3,6 @@
     "use strict";
     const FEATURE_ID = "ql_ult_cooldowns";
     const CLASS_NAME = "ult_cooldowns_active";
-    const MISS_BACKOFF_MS = 1000;
 
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
@@ -13,145 +12,119 @@
         create(ctx) {
             const P = QOL.core.panel;
             let active = false, enabled = false, loop = null;
-            let root = null, topBar = null, teams = null, nextScanMs = 0;
-            let teamCaches = []; // [{ roster, count, entries: [{ player, hidden, shown }] }]
+            let root = null, topBar = null, source = null;
+            const entries = new Map();
 
             function clearShown(panel) {
                 if (!P.isAlive(panel)) return;
                 try { if (panel.text !== "") panel.text = ""; } catch (_) {}
             }
 
-            function releaseEntries(entries) {
-                for (let i = 0; i < entries.length; i++) {
-                    P.setClass(entries[i].player, CLASS_NAME, false);
-                    clearShown(entries[i].shown);
-                }
+            function releasePlayer(player, entry) {
+                P.setClass(player, CLASS_NAME, false);
+                clearShown(entry.shown);
+                entries.delete(player);
             }
 
             function release() {
-                for (let i = 0; i < teamCaches.length; i++) releaseEntries(teamCaches[i].entries);
-                teamCaches = [];
+                for (const [player, entry] of entries) releasePlayer(player, entry);
                 P.setClass(topBar, CLASS_NAME, false);
-                topBar = teams = null; nextScanMs = 0;
+                topBar = source = null;
             }
 
-            function resolveSlotLabels(entry) {
-                const details = P.findChild(entry.player, "PlayerDetailsContainer");
-                const status = P.findChild(details, "StatusRow");
-                const ultimate = P.findChild(status, "UltimateStatus");
-                const bg = P.findChild(ultimate, "UltimateStatusBG");
-                entry.hidden = P.findChild(bg, "UltimateCooldownTextHidden");
-                entry.shown = P.findChild(status, "UltimateCooldownTextShown");
-                return P.isAlive(entry.shown) && P.isAlive(entry.hidden);
+            function bindPlayer(row) {
+                P.setClass(row.player, CLASS_NAME, true);
+                const options = { retryMs: 2000, refreshMs: 5000, validateOwnerPath: true };
+                return {
+                    row,
+                    statusRow: QOL.panelCache.createIdResolver("StatusRow", {
+                        ...options, retryMs: 1000, ownerPath: []
+                    }),
+                    input: QOL.panelCache.createIdResolver("UltimateCooldownTextHidden", {
+                        ...options, ownerPath: ["UltimateStatus", "UltimateStatusBG"]
+                    }),
+                    output: QOL.panelCache.createIdResolver("UltimateCooldownTextShown", {
+                        ...options, ownerPath: []
+                    })
+                };
             }
 
-            function scanTeamRoster(roster, count) {
-                const entries = [];
-                const n = Math.min(12, count);
-                for (let j = 0; j < n; j++) {
-                    const player = roster.GetChild(j);
-                    if (!P.isAlive(player)) continue;
-                    entries.push({ player, hidden: null, shown: null, nextRetryMs: 0 });
-                    P.setClass(player, CLASS_NAME, true);
-                }
-                return entries;
-            }
-
-            function hasRetiredPlayer(team) {
-                for (let i = 0; i < team.entries.length; i++) {
-                    const player = team.entries[i].player;
-                    if (!P.isAlive(player) || player.GetParent() !== team.roster) return true;
-                }
-                return false;
-            }
-
-            function syncTeams(now) {
-                if (!P.isAlive(topBar) || !P.isAlive(teams)) {
-                    if (now < nextScanMs) return false;
-                    nextScanMs = now + MISS_BACKOFF_MS;
-                    const core = P.findChildByClass(root, "HudCore");
-                    const nextTop = P.findChild(core, "TopBar");
-                    if (nextTop !== topBar) { release(); topBar = nextTop; }
-                    if (!P.isAlive(topBar)) return false;
-                    teams = P.findChild(topBar, "TeamsContainer");
-                    if (!P.isAlive(teams)) return false;
-                    teamCaches = [];
-                    const teamCount = Math.min(4, teams.GetChildCount());
-                    for (let i = 0; i < teamCount; i++) {
-                        const team = teams.GetChild(i);
-                        const roster = P.findChild(P.findChild(team, "PlayerContents"), "PlayersContainer");
-                        if (P.isAlive(roster)) teamCaches.push({ roster, count: -1, entries: [] });
-                    }
-                    P.setClass(topBar, CLASS_NAME, true);
-                }
-                return true;
-            }
-
-            function update() {
+            function update(force = false, refreshRoster = false) {
                 if (!active || !enabled) return;
                 const currentRoot = P.findHud($.GetContextPanel());
                 if (currentRoot !== root) { release(); root = currentRoot; }
-                if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || QOL.core.hud.isInHideout(root)) {
+                if (!P.isAlive(root) || QOL.core.hud.isInHideout(root)) {
                     release();
                     return;
                 }
-                const now = QOL.utils.PerfNowMs();
-                if (!syncTeams(now)) return;
-
-                for (let t = 0; t < teamCaches.length; t++) {
-                    const tc = teamCaches[t];
-                    if (!P.isAlive(tc.roster)) { release(); return; }
-                    const count = tc.roster.GetChildCount();
-                    if (count !== tc.count || hasRetiredPlayer(tc)) {
-                        releaseEntries(tc.entries);
-                        tc.entries = scanTeamRoster(tc.roster, count);
-                        tc.count = count;
-                    }
-                    for (let i = 0; i < tc.entries.length; i++) {
-                        const e = tc.entries[i];
-                        if (!P.isAlive(e.shown) || !P.isAlive(e.hidden)) {
-                            if (now < e.nextRetryMs) continue;
-                            if (!resolveSlotLabels(e)) {
-                                e.nextRetryMs = now + 2000;
-                                clearShown(e.shown);
-                                continue;
-                            }
-                            e.nextRetryMs = 0;
+                const next = QOL.core.hud.getTopBarRosters(root, refreshRoster);
+                const nextTop = next.teamsPanel ? next.topBar : null;
+                if (nextTop !== topBar) {
+                    release();
+                    topBar = nextTop;
+                    P.setClass(topBar, CLASS_NAME, true);
+                }
+                const recheck = next !== source || force;
+                source = next;
+                for (const { players } of source.teams) {
+                    for (const row of players) {
+                        const { player, details } = row;
+                        let entry = entries.get(player);
+                        if (entry?.row !== row) {
+                            if (entry) releasePlayer(player, entry);
+                            entry = bindPlayer(row);
+                            entries.set(player, entry);
                         }
-                        const raw = e.hidden.text;
-                        const text = raw === null || raw === undefined ? "" : String(raw).trim();
-                        const content = text === "0" ? "" : text;
-                        if (e.shown.text !== content) e.shown.text = content;
+                        entry.source = source;
+                        if (recheck || entry.status === undefined || (entry.status && !P.isAlive(entry.status))) {
+                            entry.status = entry.statusRow.resolve(details, force && !!entry.status);
+                        }
+                        // Events refresh hits, never bypass a pending label retry.
+                        const shown = entry.output.resolve(entry.status, force && !!entry.shown);
+                        if (entry.shown !== shown) clearShown(entry.shown);
+                        entry.shown = shown;
+                        entry.hidden = entry.input.resolve(entry.status, force && !!entry.hidden);
                     }
                 }
+                // Retire old targets before writing; a living label can switch rows.
+                for (const [player, entry] of entries) {
+                    if (entry.source !== source) releasePlayer(player, entry);
+                }
+                for (const { shown, hidden } of entries.values()) {
+                    if (!shown) continue;
+                    const text = String(hidden?.text ?? "").trim();
+                    const content = text === "0" ? "" : text;
+                    if (shown.text !== content) shown.text = content;
+                }
             }
+
+            function onStateChanged() { update(true); }
 
             function refreshSettings() {
                 enabled = Number(ctx.config.view().ENABLE_ULT_COOLDOWNS) === 1;
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
                 if (!enabled) release();
-                else update();
+                else update(true, true);
             }
 
             return {
                 onEnable() {
                     active = true;
-                    ctx.events.on("engine:game_state_changed", update);
+                    ctx.events.on("engine:game_state_changed", onStateChanged);
                     refreshSettings();
-                    loop = QOL.core.time.subscribeGameSecond(update, 1);
+                    loop = QOL.core.time.subscribeGameSecond(() => update(), 1);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    ctx.events.off("engine:game_state_changed", update);
+                    ctx.events.off("engine:game_state_changed", onStateChanged);
                     if (loop) { loop(); loop = null; }
                     release(); root = null;
                 }
             };
         },
         test() {
-            const P = QOL.core.panel;
-            const top = P.findChild(P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore"), "TopBar");
+            const top = QOL.core.hud.getTopBarRosters(QOL.core.panel.findHud(), true).topBar;
             if (!top) return null;
             return { passed: true, name: "Ult cooldown top bar check", message: "", assertions: [{ passed: true, name: "TopBar exists" }] };
         }
