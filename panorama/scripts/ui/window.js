@@ -95,8 +95,6 @@
         }
         if (_window) {
             _tabButtons.clear();
-            _settingsListLastRenderSig = "";
-            _settingsListSearchModeActive = false;
             _settingsListActiveRenderSig = "";
             _settingsListRowSyncFns = [];
             for (const key of Object.keys(_settingsListContentPanelBySig)) delete _settingsListContentPanelBySig[key];
@@ -792,6 +790,11 @@
         return true;
     };
 
+    const clearTabContent = (container) => {
+        Q.ui.renderer.clearDependentsForContainer(container);
+        container.RemoveAndDeleteChildren();
+    };
+
     const renderTab = (tabId, targetContainer) => {
         const isSearchCollect = (typeof globalThis.gSearchCollectMode !== "undefined" && globalThis.gSearchCollectMode);
         let container = null;
@@ -801,13 +804,7 @@
                 : (findShell() && isAlive(_contentList) ? _contentList : null);
             if (!container || !isAlive(container)) return;
 
-            try {
-                Q.ui.renderer?.clearDependentsForContainer?.(container);
-            } catch (_) {}
-
-            try {
-                container.RemoveAndDeleteChildren();
-            } catch (_) {}
+            clearTabContent(container);
         }
 
         const customRenderer = _tabRenderers.get(tabId);
@@ -859,9 +856,6 @@
         renderTab(curTab, list);
     };
 
-    let _settingsListLastRenderSig = "";
-    let _settingsListSearchModeActive = false;
-
     const updateListContent = (list, forceRebuild) => {
         if (!isAlive(list)) return;
         if (Q.tooltip?.hideRowTooltip) {
@@ -871,76 +865,32 @@
         try { ctx = (typeof $.GetContextPanel === "function") ? $.GetContextPanel() : null; } catch (_) {}
         closeOpenSettingsDropdowns(ctx, { skipFocusTransfer: true });
 
-        let shouldForce = (forceRebuild === true);
-        let leavingSearchMode = false;
+        if (Q.ui.search.isSettingsSearchActiveQuery()) {
+            Q.ui.search.renderSettingsSearchResultsOnly(list);
+            return;
+        }
+
+        // Clearing search asks for a refresh, but can reuse rows bound to the current config.
+        const force = forceRebuild === true && !globalThis.gSettingsListSearchModeActive;
+        globalThis.gSettingsListSearchModeActive = false;
         const renderSig = buildSettingsListRenderSignature();
-        const isSearchActive = (typeof IsSettingsSearchActiveQuery === "function")
-            ? IsSettingsSearchActiveQuery()
-            : (Q.ui?.search?.isSettingsSearchActiveQuery ? Q.ui.search.isSettingsSearchActiveQuery() : false);
-
         setActiveSettingsListRenderSignature(renderSig);
-
-        if (isSearchActive) {
-            if (typeof RenderSettingsSearchResultsOnly === "function") {
-                RenderSettingsSearchResultsOnly(list);
-            } else if (Q.ui?.search?.renderSettingsSearchResultsOnly) {
-                Q.ui.search.renderSettingsSearchResultsOnly(list);
-            }
-            _settingsListLastRenderSig = renderSig;
-            if (typeof globalThis.gSettingsListLastRenderSig !== "undefined") {
-                globalThis.gSettingsListLastRenderSig = renderSig;
-            }
-            return;
-        }
-
-        const searchModeActive = (typeof globalThis.gSettingsListSearchModeActive !== "undefined")
-            ? globalThis.gSettingsListSearchModeActive
-            : _settingsListSearchModeActive;
-
-        if (searchModeActive) {
-            shouldForce = true;
-            _settingsListSearchModeActive = false;
-            if (typeof globalThis.gSettingsListSearchModeActive !== "undefined") {
-                globalThis.gSettingsListSearchModeActive = false;
-            }
-            leavingSearchMode = true;
-        }
-
-        const lastRenderSig = (typeof globalThis.gSettingsListLastRenderSig !== "undefined")
-            ? globalThis.gSettingsListLastRenderSig
-            : _settingsListLastRenderSig;
-
-        if (!shouldForce && renderSig === lastRenderSig) {
-            showSettingsListTabPanel(list, renderSig);
-            softRefreshSettingsListContent(list);
-            return;
-        }
-
-        const shouldRebuildCurrentSig = shouldForce && !leavingSearchMode;
-        const panelEntry = ensureSettingsListContentPanelForSignature(list, renderSig, shouldRebuildCurrentSig);
-        const contentPanel = panelEntry ? panelEntry.panel : null;
-        const contentCreated = panelEntry ? (panelEntry.created === true) : false;
-        if (!isAlive(contentPanel)) return;
-
+        const { panel, created } = ensureSettingsListContentPanelForSignature(list, renderSig, force);
+        if (!isAlive(panel)) return;
         showSettingsListTabPanel(list, renderSig);
 
-        if (contentCreated || shouldRebuildCurrentSig) {
+        const entry = _settingsListContentPanelBySig[renderSig];
+        const config = Q.getSettingsConfig();
+        if (force || created || entry.config !== config) {
             resetSettingsListRowSyncRegistry();
-            contentPanel.RemoveAndDeleteChildren();
-            renderCurrentTabContent(contentPanel);
+            entry.config = null;
+            renderCurrentTabContent(panel);
+            entry.config = config;
+            globalThis.QueueActivePresetHighlightRefresh?.(0.02);
         } else {
             softRefreshSettingsListContent(list);
         }
-
-        _settingsListLastRenderSig = renderSig;
-        if (typeof globalThis.gSettingsListLastRenderSig !== "undefined") {
-            globalThis.gSettingsListLastRenderSig = renderSig;
-        }
-        if (typeof QueueActivePresetHighlightRefresh === "function") {
-            QueueActivePresetHighlightRefresh(0.02);
-        } else if (typeof globalThis.QueueActivePresetHighlightRefresh === "function") {
-            globalThis.QueueActivePresetHighlightRefresh(0.02);
-        }
+        globalThis.gSettingsListLastRenderSig = renderSig;
     };
 
     const setActiveTabAndRefresh = (tabName) => {
@@ -971,10 +921,7 @@
         closeOpenSettingsDropdowns(win);
 
         Q.ui.search.clearSettingsSearchQuery(win);
-        _settingsListSearchModeActive = false;
-        if (typeof globalThis.gSettingsListSearchModeActive !== "undefined") {
-            globalThis.gSettingsListSearchModeActive = false;
-        }
+        globalThis.gSettingsListSearchModeActive = false;
 
         if (
             isAlive(list) &&
@@ -1911,8 +1858,9 @@
     const pruneInvalidSettingsListContentCaches = () => {
         for (const sig in _settingsListContentPanelBySig) {
             if (!Object.prototype.hasOwnProperty.call(_settingsListContentPanelBySig, sig)) continue;
-            if (!isAlive(_settingsListContentPanelBySig[sig])) {
+            if (!isAlive(_settingsListContentPanelBySig[sig].panel)) {
                 delete _settingsListContentPanelBySig[sig];
+                delete _settingsListRowSyncFnsBySig[sig];
             }
         }
     };
@@ -1926,7 +1874,7 @@
         pruneInvalidSettingsListContentCaches();
 
         const sig = String(renderSig || "");
-        let panel = _settingsListContentPanelBySig[sig];
+        let panel = _settingsListContentPanelBySig[sig]?.panel;
         let created = false;
 
         if (!isAlive(panel)) panel = null;
@@ -1943,7 +1891,7 @@
             }
             if (panel) {
                 panel.AddClass("SettingsListCachedTabContent");
-                _settingsListContentPanelBySig[sig] = panel;
+                _settingsListContentPanelBySig[sig] = { panel, config: null };
                 created = true;
             }
         } else if (panel.GetParent && panel.GetParent() !== hosts.cacheHost) {
@@ -1971,12 +1919,18 @@
         if (!hosts || !isAlive(hosts.cacheHost) || !isAlive(hosts.searchHost)) return;
         const sig = String(renderSig || "");
 
+        const config = Q.getSettingsConfig();
         hosts.searchHost.SetHasClass("Hidden", true);
         for (const key in _settingsListContentPanelBySig) {
             if (!Object.prototype.hasOwnProperty.call(_settingsListContentPanelBySig, key)) continue;
-            const panel = _settingsListContentPanelBySig[key];
-            if (!isAlive(panel)) continue;
-            panel.SetHasClass("Hidden", key !== sig);
+            const entry = _settingsListContentPanelBySig[key];
+            if (!isAlive(entry.panel)) continue;
+            entry.panel.SetHasClass("Hidden", key !== sig);
+            if (key !== sig && entry.config && entry.config !== config) {
+                clearTabContent(entry.panel);
+                delete _settingsListRowSyncFnsBySig[key];
+                entry.config = null;
+            }
         }
     };
 
