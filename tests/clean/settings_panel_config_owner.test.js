@@ -61,6 +61,61 @@ for (const action of ["reopen", "config loaded", "no reload"]) {
     });
 }
 
+const first = (panel, className) => panel.FindChildrenWithClassTraverse(className)[0];
+
+function openRussianConfig() {
+    const config = openTab("Config");
+    config.visibleTab().FindChildTraverse("LANGUAGE_opt_1").activate();
+    config.clock.advance(600);
+    config.checkEdit("LANGUAGE", 1);
+    assert.ok(config.find("SettingsWindow").BHasClass("SettingsLangRU"));
+    assert.equal(config.find("TabButton_Config").FindChildTraverse("TabLabel").text, "Настройки");
+    return config;
+}
+
+test("language selection relabels the sidebar and survives an unrelated row reset", () => {
+    const { clock, find, visibleTab, checkEdit } = openRussianConfig();
+    const group = first(find("SettingsTabRailGroup_General"), "SettingsTabRailGroupLabel");
+    assert.equal(group.text, "Общее");
+    const row = first(visibleTab(), "SettingRow_AUTO_SAVE_CHANGES");
+    first(row, "SwitchButton").activate();
+    clock.advance(600);
+    checkEdit("AUTO_SAVE_CHANGES", 1);
+    first(row, "SettingRowResetBtn").activate();
+    clock.advance(600);
+    checkEdit("AUTO_SAVE_CHANGES", 0);
+    checkEdit("LANGUAGE", 1);
+    assert.ok(find("SettingsWindow").BHasClass("SettingsLangRU"));
+    assert.equal(first(first(visibleTab(), "SettingRow_AUTO_SAVE_CHANGES"), "SettingLabel").text, "Автосохранение изменений");
+});
+
+for (const scope of ["row", "section", "search result"]) {
+    test(`resetting Language from the ${scope} restores English across settings`, () => {
+        const { clock, find, visibleTab, checkEdit } = openRussianConfig();
+        const searching = scope === "search result";
+        const content = () => searching ? find("SettingsListSearchHost") : visibleTab();
+        const languageRow = () => first(content(), "SettingRow_LANGUAGE");
+        if (searching) {
+            const input = find("SettingsSearchInput");
+            input.text = "Language";
+            input._fire("ontextentrychange");
+            clock.advance(600);
+        }
+        assert.equal(first(languageRow(), "SettingLabel").text, "Язык");
+        const reset = scope === "section" ? first(content(), "SectionResetBtn") : first(languageRow(), "SettingRowResetBtn");
+        reset.activate();
+        clock.advance(600);
+        checkEdit("LANGUAGE", 0);
+        assert.equal(find("SettingsWindow").BHasClass("SettingsLangRU"), false);
+        assert.equal(find("TabButton_Config").FindChildTraverse("TabLabel").text, "Settings");
+        assert.equal(first(find("SettingsTabRailGroup_General"), "SettingsTabRailGroupLabel").text, "General");
+        assert.equal(first(languageRow(), "SettingLabel").text, "Language");
+        assert.equal(languageRow().FindChildTraverse("LANGUAGE_dropdown").GetSelected().id, "LANGUAGE_opt_0");
+        if (searching) assert.equal(find("SettingsSearchInput").text, "Language");
+        else assert.equal(first(first(visibleTab(), "SettingRow_AUTO_SAVE_CHANGES"), "SettingLabel").text, "Auto-Save Changes");
+    });
+}
+
 test("a theme revisited after reopening still accepts and publishes the next selection", () => {
     const { QOL, clock, visibleTab, reopen, checkEdit } = openTab("Config");
     const swatch = name => visibleTab().FindChildrenWithClassTraverse("ThemeSwitchBtn_" + name)[0];

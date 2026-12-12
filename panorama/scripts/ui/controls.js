@@ -385,6 +385,17 @@
         return changed;
     }
 
+    function resetAndSaveConfigKeys(keys, refreshSection = false) {
+        const previousLanguage = getConfig().LANGUAGE;
+        const changed = applyResetForConfigKeys(keys);
+        if (!changed) return 0;
+
+        saveAndSync();
+        const languageRefreshed = Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(previousLanguage);
+        if (refreshSection && !languageRefreshed) requestSettingsListSoftRefresh(0);
+        return changed;
+    }
+
     function collectResetKeysFromPanel(panel, outKeys, seen) {
         if (!panel || !outKeys || !seen) return;
         try {
@@ -596,14 +607,11 @@
             getTooltip().hideTooltipDeferred(resetBtn);
         });
         resetBtn.SetPanelEvent("onactivate", () => {
-            const keys = buildResetKeys();
-            const changed = applyResetForConfigKeys(keys);
+            const changed = resetAndSaveConfigKeys(buildResetKeys(), true);
             if (changed > 0) {
-                saveAndSync();
                 setConfigFeedbackMessage(isRussianLanguage()
                     ? ("\u0421\u0431\u0440\u043E\u0448\u0435\u043D\u043E \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A: " + String(changed))
                     : ("Section reset (" + String(changed) + " changed)."), "success", 1800);
-                requestSettingsListSoftRefresh(0);
             } else {
                 setConfigFeedbackMessage(isRussianLanguage()
                     ? "\u0421\u0435\u043A\u0446\u0438\u044F \u0443\u0436\u0435 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E."
@@ -1526,9 +1534,8 @@
                     if (runtimeButtonGroupResetAction) runtimeButtonGroupResetAction();
                     return;
                 }
-                const changedCount = applyResetForConfigKeys(rowConfigKeys);
+                const changedCount = resetAndSaveConfigKeys(rowConfigKeys);
                 if (changedCount > 0) {
-                    saveAndSync();
                     syncRowVisualState();
                     setConfigFeedbackMessage(isRussianLanguage()
                         ? ("\u0421\u0431\u0440\u043E\u0448\u0435\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 (" + String(changedCount) + ").")
@@ -2132,6 +2139,7 @@
                 updateBtn();
                 buttonGroupRefreshFns.push(updateBtn);
                 btn.SetPanelEvent("onactivate", () => {
+                    const previousLanguage = modCfg.LANGUAGE;
                     modCfg[configId] = optionConfigValue;
                     for (let i = 0; i < buttonGroupRefreshFns.length; i++) {
                         try { buttonGroupRefreshFns[i](); } catch (eGroupRefresh) {
@@ -2141,16 +2149,7 @@
                     saveAndSync();
                     refreshRowChangedState();
                     if (configId === "LANGUAGE") {
-                        const rootPanel = $.GetContextPanel();
-                        const tabBar = rootPanel ? rootPanel.FindChildTraverse("SettingsTabBar") : null;
-                        const settingsList = rootPanel ? rootPanel.FindChildTraverse("SettingsList") : null;
-                        if (typeof InvalidateSearchSectionIndexCache === "function") InvalidateSearchSectionIndexCache();
-                        else if (typeof globalThis.InvalidateSearchSectionIndexCache === "function") globalThis.InvalidateSearchSectionIndexCache();
-                        if (typeof SyncTabActiveStates === "function") SyncTabActiveStates(tabBar);
-                        else if (typeof globalThis.SyncTabActiveStates === "function") globalThis.SyncTabActiveStates(tabBar);
-                        if (settingsList && settingsList.IsValid && settingsList.IsValid()) {
-                            requestSettingsListRefresh(0, false);
-                        }
+                        Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(previousLanguage);
                     } else if (configId === "SETTINGS_THEME") {
                         const applyTheme = (typeof ApplySettingsThemeClasses === "function")
                             ? ApplySettingsThemeClasses
@@ -2455,18 +2454,7 @@
                     refreshRowChangedState();
                     if (configId === "LANGUAGE") {
                         syncLanguageIcon(selectedValue);
-                    }
-                    if (configId === "LANGUAGE") {
-                        const rootPanel = $.GetContextPanel();
-                        const tabBar = rootPanel ? rootPanel.FindChildTraverse("SettingsTabBar") : null;
-                        const settingsList = rootPanel ? rootPanel.FindChildTraverse("SettingsList") : null;
-                        if (typeof InvalidateSearchSectionIndexCache === "function") InvalidateSearchSectionIndexCache();
-                        else if (typeof globalThis.InvalidateSearchSectionIndexCache === "function") globalThis.InvalidateSearchSectionIndexCache();
-                        if (typeof SyncTabActiveStates === "function") SyncTabActiveStates(tabBar);
-                        else if (typeof globalThis.SyncTabActiveStates === "function") globalThis.SyncTabActiveStates(tabBar);
-                        if (settingsList && settingsList.IsValid && settingsList.IsValid()) {
-                            requestSettingsListRefresh(0, false);
-                        }
+                        Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(currentValue);
                     }
                 }
             };
@@ -2912,9 +2900,8 @@
                 getTooltip().hideTooltipDeferred(rowResetBtn);
             });
             rowResetBtn.SetPanelEvent("onactivate", () => {
-                const changedCount = applyResetForConfigKeys(rowConfigKeys);
+                const changedCount = resetAndSaveConfigKeys(rowConfigKeys);
                 if (changedCount > 0) {
-                    saveAndSync();
                     syncRowVisualState();
                     setConfigFeedbackMessage(isRussianLanguage()
                         ? ("\u0421\u0431\u0440\u043E\u0448\u0435\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 (" + String(changedCount) + ").")
