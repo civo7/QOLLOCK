@@ -63,19 +63,20 @@
             if (panel.text !== text) panel.text = text;
         }
         let runtimeRoot = null, contextRoot = null, sourceGeneration = [], sources = null, generation = 0;
-        let modifierSources = [];
+        let modifierCore = null, modifierSources = [];
         const pendingCache = new Map();
-        const barrierBindings = new Map();
-        let healthLabels = null, xpCache = null, dashCache = null, foodCache = null;
+        const idBindings = new Map(), classBindings = new Map();
+        let healthLabels = null, xpSample = null, dashCache = null, foodCache = null;
         const featureId = ctx && ctx.id || 'ql_healthbar';
-        const healthResolver = QOL.panelCache.createIdResolver('health_and_abilities_container', {
-            retryMs: 400, ownerPath: [{ id: 'Hud', optional: true }, { className: 'HudCore' }, 'gameplay_hud']
-        });
         const rootResolver = QOL.panelCache.createIdResolver('MinecraftHeartsRoot', {
-            retryMs: 400, ownerPath: ['QOLHealthbarGeometry']
+            retryMs: 400, refreshMs: 5000, validateOwnerPath: true,
+            ownerPath: [{ className: 'HudCore' }, 'gameplay_hud', 'health_and_abilities_container', 'QOLHealthbarGeometry']
         });
         const IsPanelValid = P.isAlive;
         const belongs = (panel, root) => P.isWithin(panel, root);
+        const chargeResolver = QOL.panelCache.createIdResolver("charges_container", {
+            retryMs: 400, refreshMs: 5000, validateOwnerPath: true, ownerPath: stamina.path
+        });
 
 
         function ownStyle(panel, property, value) {
@@ -114,8 +115,7 @@
 
         // ── Minecraft Healthbar ──
 
-        function readSources(root) {
-            const heartsRoot = rootResolver.resolve(healthResolver.resolve(root));
+        function readSources(heartsRoot) {
             const canvas = P.isAlive(heartsRoot) ? heartsRoot.GetParent() : null;
             if (!P.isAlive(canvas)) return null;
             const heartsBox = P.findChild(heartsRoot, "MinecraftHeartsContainer");
@@ -144,17 +144,20 @@
             };
         }
 
-        function McResolveHudRoot(root) {
-            if (sources && P.isAlive(sources.heartsRoot) && P.isAlive(sources.canvas) && contextRoot === root &&
+        function McResolveHudRoot(hud) {
+            const heartsRoot = rootResolver.resolve(hud);
+            if (sources && sources.heartsRoot === heartsRoot && heartsRoot.GetParent() === sources.canvas && P.isAlive(sources.canvas) &&
                 (!sources.nativeNumbers || (P.isAlive(sources.nativeNumbers) && sources.nativeNumbers.GetParent() === sources.canvas))) {
                 return sources.canvas;
             }
-            const currentSources = readSources(root);
-            if (!currentSources) { McResetRuntime(); return null; }
+            const currentSources = readSources(heartsRoot);
+            if (!currentSources) {
+                if (sources) McResetRuntime();
+                return null;
+            }
             const current = Object.values(currentSources);
             if (current.some((owner, index) => owner !== sourceGeneration[index])) {
                 McResetRuntime();
-                contextRoot = root;
                 sourceGeneration = current;
             }
             sources = currentSources;
@@ -181,20 +184,21 @@
             armorHearts.length = 0;
             for (const [panel, text] of ownedText) if (P.isAlive(panel)) panel.text = text;
             ownedText.clear();
-            for (const panel of foodOwners) if (P.isAlive(panel)) panel.SetImage("s2r://panorama/images/minecraft/food_8x_png.vtex");
-            foodOwners.clear();
+            releaseFood();
             imageSignatures.clear();
-            healthResolver.reset();
             rootResolver.reset();
+            chargeResolver.reset();
             for (const [owner, properties] of ownedStyles) {
                 for (const property of properties) P.clearStyleProperty(owner, property);
             }
             ownedStyles.clear();
             sourceGeneration = [];
+            modifierCore = null;
             modifierSources = [];
             pendingCache.clear();
-            barrierBindings.clear();
-            healthLabels = xpCache = dashCache = foodCache = null;
+            idBindings.clear();
+            classBindings.clear();
+            healthLabels = xpSample = dashCache = null;
             sources = null;
             contextRoot = null;
             Object.assign(state, createState());
@@ -205,7 +209,8 @@
             if (IsPanelValid(runtimeRoot) && belongs(runtimeRoot, contextRoot) &&
                 (!QOL.core.hud.isInHideout(contextRoot) || QOL.core.hud.isGameplayHudShown(contextRoot)) &&
                 sourceGeneration.every(panel => !panel || belongs(panel, runtimeRoot)) &&
-                sources && rootResolver.resolve(healthResolver.resolve(contextRoot)) === sources.heartsRoot) return true;
+                sources && rootResolver.resolve(P.findHud(contextRoot)) === sources.heartsRoot &&
+                sources.heartsRoot.GetParent() === runtimeRoot) return true;
             McResetRuntime();
             return false;
         }
@@ -326,7 +331,8 @@
         }
 
         function refreshModifierSources(core) {
-            if (P.isAlive(modifierSources[0]) || P.isAlive(modifierSources[1])) return;
+            if (core === modifierCore && (P.isAlive(modifierSources[0]) || P.isAlive(modifierSources[1]))) return;
+            modifierCore = core;
             const gameplay = P.findChild(core, "gameplay_hud");
             const alive = P.findChild(gameplay, "gameplay_hud_alive");
             const center = P.findChild(P.findChild(alive, "status_bars"), "hud_modifiers");
@@ -619,7 +625,6 @@
         // Source: ProgressBarWithMiddle native parents in hud_health.xml and
         // their .ProgressBarMiddle children in native hud_health.css. Historical
         // guessed "*_Middle" IDs are not a Panorama contract.
-        let lastXpReadMs = 0, lastXpValue = { percent: null, level: null };
         function readPendingFraction(hudRoot, id, nowMs) {
             let entry = pendingCache.get(id);
             if (!entry || !P.isAlive(entry.bar) || !P.isAlive(entry.middle)) {
@@ -713,44 +718,62 @@
             return { deferredDamage: deferredDamage, trueCurrentHealth: trueCurrentHealth, healingHealth: healingHealth, currentHalfSegments: currentHalfSegments, effectiveHalfSegments: effectiveHalfSegments, hasIncomingHeal: hasIncomingHeal };
         }
 
-        function McParseChargesForHunger(root) {
-            if (!dashCache || !P.isAlive(dashCache.container)) {
-                const dash = QOL.presentation.resolve(stamina, root);
-                if (!P.hasClassToken(dash, "ability_element_charges") || dash.paneltype !== "Citadel_AbilityHUDElement_Dash") return null;
-                const container = P.findChild(dash, "charges_container");
-                if (!P.isAlive(container)) return null;
-                dashCache = { dash, container, count: -1, slots: [] };
+        function readChargeForeground(slot, nowMs) {
+            if (P.hasClassToken(slot.fg, "charge_fg") && slot.fg.GetParent() === slot.charge) return slot.fg;
+            if (nowMs < slot.nextSearchMs) return null;
+            slot.fg = P.findChildByClass(slot.charge, "charge_fg");
+            slot.nextSearchMs = slot.fg ? 0 : nowMs + 400;
+            return slot.fg;
+        }
+
+        function McParseChargesForHunger(hud, nowMs) {
+            const c = chargeResolver.resolve(hud);
+            const dash = c?.GetParent();
+            if (!P.hasClassToken(dash, "ability_element_charges") || dash.paneltype !== "Citadel_AbilityHUDElement_Dash") {
+                dashCache = null;
+                return null;
             }
-            const c = dashCache.container;
+            if (dashCache?.container !== c) dashCache = { container: c, count: -1, checkAt: 0, slots: [] };
             const count = c.GetChildCount();
-            if (count !== dashCache.count) {
+            if (count !== dashCache.count || nowMs >= dashCache.checkAt || dashCache.slots.some(({ charge }) =>
+                !P.hasClassToken(charge, "charge") || charge.GetParent() !== c)) {
                 dashCache.slots = [];
                 for (let i = 0; i < count; i++) {
                     const charge = c.GetChild(i);
                     if (P.hasClassToken(charge, "charge")) {
-                        dashCache.slots.push({ charge, fg: P.findChildByClass(charge, "charge_fg") });
+                        dashCache.slots.push({ charge, fg: null, nextSearchMs: 0 });
                     }
                 }
                 dashCache.count = count;
+                dashCache.checkAt = nowMs + 5000;
             }
             let maxCharges = 0;
             const active = [];
             for (let i = 0; i < dashCache.slots.length; i++) {
                 const s = dashCache.slots[i];
-                if (P.isAlive(s.charge) && s.charge.BHasClass("has_charge")) { active.push(s); maxCharges++; }
+                if (s.charge.BHasClass("has_charge")) { active.push(s); maxCharges++; }
             }
             if (!maxCharges) return null;
             const maxAngle = MC_CHARGE_MAX_ANGLES[maxCharges] || 26;
             let totalChargeValue = 0;
             for (let i = 0; i < active.length; i++) {
-                const foreground = active[i].fg;
-                if (!P.isAlive(foreground)) continue;
+                const foreground = readChargeForeground(active[i], nowMs);
+                if (!foreground) continue;
                 if (foreground.BHasClass("finished")) { totalChargeValue += 1; continue; }
                 const clip = String(foreground.style.clip || "");
                 const match = clip.match(/radial\([^,]+,[^,]+,\s*(-?[\d.]+)deg\s*\)/);
                 if (match) totalChargeValue += Math.min(Math.abs(parseFloat(match[1]) || 0) / maxAngle, 1);
             }
             return { percent: Math.round(totalChargeValue / maxCharges * 100), chargesFilled: totalChargeValue, maxCharges };
+        }
+
+        function releaseFood() {
+            for (const panel of foodOwners) {
+                if (P.isAlive(panel)) panel.SetImage("s2r://panorama/images/minecraft/food_8x_png.vtex");
+                imageSignatures.delete(panel);
+            }
+            foodOwners.clear();
+            foodCache = null;
         }
 
         function McUpdateFood(percent) {
@@ -782,31 +805,24 @@
         }
 
         function readExperience(core, nowMs) {
-            const now = Number(nowMs) || 0;
-            if (xpCache && P.isAlive(xpCache.fill) && P.isAlive(xpCache.label) && now > 0 && now < lastXpReadMs) {
-                return lastXpValue;
-            }
-            lastXpReadMs = now + 250;
-            if (!xpCache || !P.isAlive(xpCache.fill) || !P.isAlive(xpCache.label)) {
-                const lower = P.findChild(P.findChild(core, "StatsAndModsContainer"), "LowerLeft");
-                const gold = P.findChild(lower, "gold_and_ap_container");
-                const playerLevel = P.findChild(P.findChild(gold, "PlayerLevelContainer"), "PlayerLevel");
-                const group = P.findChildByClass(playerLevel, "PlayerLevelContainer");
-                xpCache = {
-                    fill: P.findChild(P.findChild(group, "Souls"), "SoulsFill"),
-                    label: P.findChild(group, "PlayerLevelNumber")
-                };
-            }
-            const { fill, label } = xpCache;
-            let percent = null, level = null;
+            const stats = sourceChild(core, "StatsAndModsContainer", nowMs);
+            const lower = sourceChild(stats, "LowerLeft", nowMs);
+            const gold = sourceChild(lower, "gold_and_ap_container", nowMs);
+            const container = sourceChild(gold, "PlayerLevelContainer", nowMs);
+            const player = sourceChild(container, "PlayerLevel", nowMs);
+            const group = sourceChild(player, "PlayerLevelContainer", nowMs, P.findChildByClass);
+            const souls = sourceChild(group, "Souls", nowMs);
+            const fill = sourceChild(souls, "SoulsFill", nowMs);
+            const label = sourceChild(group, "PlayerLevelNumber", nowMs);
+            // An unclipped bar appears full. Clear only the missing part of the sample.
+            let percent = 0, level = "";
             if (P.isAlive(fill)) {
                 const value = Number(fill.actuallayoutheight), scale = Number(fill.actualuiscale_y);
-                let height = value > 0 && scale > 0 ? value / scale : parseFloat(fill.style.height) || 0;
+                const height = value > 0 && scale > 0 ? value / scale : parseFloat(fill.style.height) || 0;
                 percent = Math.max(0, Math.min(100, Math.round(height / MC_SOULS_BAR_MAX_HEIGHT_PX * 100)));
             }
             if (P.isAlive(label)) level = String(parseInt(String(label.text || "").replace(/[^0-9]/g, ""), 10) || 0);
-            lastXpValue = { percent, level };
-            return lastXpValue;
+            return { clip: "rect( 0px, " + percent + "%, 100%, 0px )", level, nextMs: nowMs + 250 };
         }
 
         function McUpdateAnimationState(currentHalfSegments, effectiveHalfSegments, hasIncomingHeal) {
@@ -823,9 +839,10 @@
 
         const noBarrier = { hasBarrier: false, current: 0, maximum: 0 };
 
-        function barrierChild(owner, name, nowMs, find = P.findChild) {
+        function sourceChild(owner, name, nowMs, find = P.findChild) {
             if (!owner) return null;
-            const cached = barrierBindings.get(name);
+            const bindings = find === P.findChild ? idBindings : classBindings;
+            const cached = bindings.get(name);
             if (cached && cached.owner === owner && nowMs < cached.checkAt) {
                 const panel = cached.panel;
                 if (!panel) return null;
@@ -833,19 +850,19 @@
                     (find === P.findChild ? panel.id === name : panel.BHasClass(name))) return panel;
             }
             const panel = find(owner, name);
-            barrierBindings.set(name, { owner, panel, checkAt: nowMs + (panel ? 5000 : 400) });
+            bindings.set(name, { owner, panel, checkAt: nowMs + (panel ? 5000 : 400) });
             return panel;
         }
 
         function readBarrier(nowMs) {
-            const content = barrierChild(sources.canvas, "HealthBarContent", nowMs);
-            const shields = barrierChild(content, "HudShieldsContainer", nowMs);
+            const content = sourceChild(sources.canvas, "HealthBarContent", nowMs);
+            const shields = sourceChild(content, "HudShieldsContainer", nowMs);
             if (!P.hasClassToken(shields, "HasBulletShield")) return noBarrier;
 
-            const group = barrierChild(sources.nativeNumbers, "shieldNumbersContainer", nowMs, P.findChildByClass);
-            const numbers = barrierChild(group, "BulletShieldNumbers", nowMs);
-            const current = barrierChild(numbers, "progress_bar_current", nowMs, P.findChildByClass);
-            const maximum = barrierChild(numbers, "progress_bar_max", nowMs, P.findChildByClass);
+            const group = sourceChild(sources.nativeNumbers, "shieldNumbersContainer", nowMs, P.findChildByClass);
+            const numbers = sourceChild(group, "BulletShieldNumbers", nowMs);
+            const current = sourceChild(numbers, "progress_bar_current", nowMs, P.findChildByClass);
+            const maximum = sourceChild(numbers, "progress_bar_max", nowMs, P.findChildByClass);
             if (current?.paneltype !== "Label" || maximum?.paneltype !== "Label") return noBarrier;
             // The native {i:...} bindings are whole integers; only the max label has a slash.
             const value = Number(/^\s*(\d+)\s*$/.exec(current.text)?.[1]);
@@ -855,22 +872,26 @@
             return { hasBarrier: true, current: value, maximum: total };
         }
 
-        function readModel(root, hudRoot, nowMs) {
-            const hud = P.findHud(root), core = P.findChildByClass(hud, "HudCore");
-            const preview = QOL.presentation.preview.selected(hud, "healthbar");
+        function readModel(hud, hudRoot, nowMs, preview) {
             const health = McReadHealthValues() || (preview ? { currentHealth: 750, totalHealth: 1000 } : null);
             if (!health) return null;
             const hp = McComputeHealthState(health.currentHealth, health.totalHealth, hudRoot, nowMs);
-            if (nowMs >= state.mcCheckModifierNextMs) {
-                refreshModifierSources(core);
-                state.mcLastModifierResult = McCheckModifierActive("AFFLICTED");
-                state.mcCheckModifierNextMs = nowMs + MC_MODIFIER_THROTTLE_MS;
+            const xpDue = !xpSample || nowMs >= xpSample.nextMs;
+            const modifiersDue = nowMs >= state.mcCheckModifierNextMs;
+            if (xpDue || modifiersDue) {
+                const core = sourceChild(hud, "HudCore", nowMs, P.findChildByClass);
+                if (xpDue) xpSample = readExperience(core, nowMs);
+                if (modifiersDue) {
+                    refreshModifierSources(core);
+                    state.mcLastModifierResult = McCheckModifierActive("AFFLICTED");
+                    state.mcCheckModifierNextMs = nowMs + MC_MODIFIER_THROTTLE_MS;
+                }
             }
             const bars = sources && sources.bars;
             return { ...health, ...hp, afflicted: state.mcLastModifierResult,
                 armor: P.isAlive(bars) && bars.BHasClass("ratKingArmorActive") ? readPendingFraction(hudRoot, "ratking_armor_bar", nowMs) * health.totalHealth : 0,
-                barrier: readBarrier(nowMs), experience: readExperience(core, nowMs),
-                hunger: McParseChargesForHunger(root),
+                barrier: readBarrier(nowMs), experience: xpSample,
+                hunger: McParseChargesForHunger(hud, nowMs),
                 hasRejuvenator: P.isAlive(bars) && bars.BHasClass("HasRejuvenator") };
         }
 
@@ -885,12 +906,10 @@
             McUpdateBarrierHearts(model.barrier.current, model.barrier.maximum, model.barrier.hasBarrier);
             renderArmor(model.armor);
             renderTotem(model.hasRejuvenator);
-            if (model.experience.percent !== null) {
-                ownStyle(sources && sources.xpFill, "clip",
-                    "rect( 0px, " + model.experience.percent + "%, 100%, 0px )");
-            }
-            if (model.experience.level !== null) ownText(sources && sources.xpLevel, model.experience.level);
+            ownStyle(sources && sources.xpFill, "clip", model.experience.clip);
+            ownText(sources && sources.xpLevel, model.experience.level);
             if (model.hunger) McUpdateFood(model.hunger.percent);
+            else if (!dashCache && foodOwners.size) releaseFood();
             McUpdateAnimationState(model.currentHalfSegments, model.effectiveHalfSegments, model.hasIncomingHeal);
         }
 
@@ -902,17 +921,17 @@
         }
 
         function UpdateMinecraftHealthbar(root, cfg, nowMs, enabled) {
-            const preview = QOL.presentation.preview.selected(P.findHud(root), "healthbar");
+            const hud = P.findHud(root);
+            const preview = QOL.presentation.preview.selected(hud, "healthbar");
             if (!enabled || !P.isAlive(root) || (QOL.core.hud.isInHideout(root) && !QOL.core.hud.isGameplayHudShown(root) && !preview)) { McResetRuntime(); return; }
-            if (runtimeRoot && (!P.isAlive(runtimeRoot) || !belongs(runtimeRoot, root))) McResetRuntime();
+            if (runtimeRoot && contextRoot !== root) McResetRuntime();
             const now = Number(nowMs) || 0;
             if (now < state.mcNextUpdateMs) return;
-            contextRoot = root;
-            const hudRoot = McResolveHudRoot(root);
+            const hudRoot = McResolveHudRoot(hud);
             if (!P.isAlive(hudRoot)) { state.mcNextUpdateMs = now + 400; return; }
             runtimeRoot = hudRoot;
             contextRoot = root;
-            const model = readModel(root, hudRoot, now);
+            const model = readModel(hud, hudRoot, now, preview);
             if (!model) {
                 // Missing bindings are unavailable data, never the previous HP.
                 // Release derived content/animations and keep a bounded retry.
