@@ -37,37 +37,35 @@
     const PURCHASE_TEXT_PARTS = ["recentModPurchaseName", "recentTimePurchased", "recentModPurchaserHero"];
     const PURCHASE_SHOP_PARTS = ["recentModPurchaseName", "mod_icon"];
     const PURCHASE_ALL_PARTS = [...PURCHASE_TEXT_PARTS, "mod_icon"];
-    const rowPartsCache = new WeakMap();
-    function purchaseParts(row, shop, notifications) {
+    function purchaseParts(row, shop, notifications, slots) {
         const names = shop ? (notifications ? PURCHASE_ALL_PARTS : PURCHASE_SHOP_PARTS) : PURCHASE_TEXT_PARTS;
-        let cached = rowPartsCache.get(row);
-        if (cached && cached.childCount === row.GetChildCount()) {
-            let complete = true;
-            for (let i = 0; i < names.length; i++) {
-                const key = names[i];
-                if (!Object.prototype.hasOwnProperty.call(cached.parts, key) || (cached.parts[key] && !P.isAlive(cached.parts[key]))) {
-                    complete = false;
-                    break;
-                }
-            }
-            if (complete) return cached.parts;
-        }
         const parts = {};
+        let remaining = names.length;
         const count = row.GetChildCount();
+        // Keep only slot hints; native rows can replace a live leaf in-place.
+        for (const name of names) {
+            const slot = slots[name];
+            if (slot === undefined || slot >= count) continue;
+            const child = row.GetChild(slot);
+            if (P.hasClassToken(child, name)) {
+                parts[name] = child;
+                if (--remaining === 0) return parts;
+            }
+        }
         for (let i = 0; i < count; i++) {
             const child = row.GetChild(i);
             if (!P.isAlive(child)) continue;
-            for (let n = 0; n < names.length; n++) {
-                const name = names[n];
-                if (!parts[name] && child.BHasClass(name)) parts[name] = child;
+            for (const name of names) {
+                if (parts[name] || !child.BHasClass(name)) continue;
+                parts[name] = child;
+                slots[name] = i;
+                if (--remaining === 0) return parts;
             }
         }
-        // Retain compatibility with nested layouts and partially-created rows.
-        for (let n = 0; n < names.length; n++) {
-            const name = names[n];
+        // Older nested layouts are still scoped to the current purchase row.
+        for (const name of names) {
             if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
         }
-        rowPartsCache.set(row, { childCount: count, parts });
         return parts;
     }
     const belongsTo = (panel, owner) => P.isWithin(panel, owner);
@@ -103,7 +101,7 @@
             const featureId = ctx.id || "ql_recent_purchases";
             const ownerCheckMs = 500;
             const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000, refreshMs: 2000 });
-            const shopSource = resolver("RecentPurchasesPanel", ["Shop", "NavPanel"]);
+            const shopSource = resolver("RecentPurchasesPanel", []);
             const rejuvSource = resolver("RejuvenatorTimer", ["RejuvenatorCharges"]);
             const objectiveSource = resolver("ObjectivesMap", []);
             const urnSource = resolver("UrnTracker", []);
@@ -116,9 +114,10 @@
             const toggles = new Map();
             const heroPanels = new Map();
             const cardMap = new Map();
+            const purchaseSlots = {};
             let running = false, loop = null, model = null, generation = 0, controlsGeneration = 0;
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
-            let heroShop = null, nextOwnerCheck = 0;
+            let nextOwnerCheck = 0;
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
             let cards = [], cardsReady = false, mapping = false, filterControlsReady = false, filtersVisible = true;
@@ -194,26 +193,21 @@
             }
             function releaseShop() { removeControls(); releaseNative(); }
             function resetSources() {
-                heroShop = null; nextOwnerCheck = 0;
+                nextOwnerCheck = 0;
                 for (const source of [shopSource, rejuvSource, objectiveSource, urnSource]) source.reset();
             }
-            function isAttached(panel, owner, id) {
-                return P.isAlive(panel) && panel.GetParent() === owner && panel.id === id;
-            }
             function resolveSources(root) {
-                if (!forceSearch && P.isAlive(heroShop) && P.isAlive(shop) && P.isAlive(container) &&
-                    (!model.mode || P.isAlive(topBar))) {
-                    return;
-                }
-                const core = P.findChildByClass(P.findHud(root), "HudCore");
                 const now = Q.utils.PerfNowMs();
                 if (!forceSearch && now < nextOwnerCheck) return;
                 nextOwnerCheck = now + ownerCheckMs;
+                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const heroShop = P.findChild(core, "CitadelHudHeroShop");
+                const nav = P.findChild(P.findChild(heroShop, "Shop"), "NavPanel");
+                const movedShop = P.isAlive(shop) && (shop.GetParent() !== nav || shop.id !== "RecentPurchasesPanel");
+                const nextShop = shopSource.resolve(nav, forceSearch || movedShop);
                 forceSearch = false;
-                if (!P.isAlive(heroShop)) heroShop = P.findChild(core, "CitadelHudHeroShop");
-                const nextShop = shopSource.resolve(heroShop);
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
-                const nextTop = model.mode ? (P.isAlive(topBar) ? topBar : P.findChild(core, "TopBar")) : null;
+                const nextTop = model.mode ? P.findChild(core, "TopBar") : null;
                 if (nextShop !== shop || nextContainer !== container) {
                     releaseShop(); resetNotifications();
                     shop = nextShop; container = nextContainer;
@@ -224,13 +218,13 @@
                 }
             }
             function readPurchases() {
-                if (!P.isAlive(container) || container.GetChildCount() === 0) return [];
+                if (!P.isAlive(container)) return [];
                 const out = [];
                 const count = container.GetChildCount();
                 for (let i = 0; i < count; i++) {
                     const row = container.GetChild(i);
                     if (!P.isAlive(row) || !row.BHasClass("recentPurchase")) continue;
-                    const parts = purchaseParts(row, model.shop, model.mode);
+                    const parts = purchaseParts(row, model.shop, model.mode, purchaseSlots);
                     out.push({
                         row,
                         name: P.readText(parts.recentModPurchaseName).trim(),
