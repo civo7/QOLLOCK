@@ -65,6 +65,7 @@
     const MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MS = 250;
     const MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS = 90;
     const MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS = 1000;
+    const MINIMAP_LOCAL_PLAYER_RECHECK_MS = 2000;
 
     // Regex for parsing transforms
     const _RE_ROTATE3D = /rotate3d\s*\(\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*deg\s*\)/i;
@@ -241,8 +242,6 @@
                 return next;
             }
 
-            const belongsTo = (panel, root) => P.isWithin(panel, root, 32);
-
             function sync(panel, styles) {
                 if (!_isAlive(panel)) return false;
                 const result = P.syncStyles(panel, styles, layoutStyles.get(panel));
@@ -250,24 +249,39 @@
                 return result.sig !== null;
             }
 
-            let _minimapLocalMainImage = null;
+            const headingImageResolver = QOL.panelCache.createIdResolver("MainImage", {
+                ownerPath: [], retryMs: MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS, refreshMs: COMPASS_OWNER_CHECK_MS
+            });
+            let _minimapLocalMainImage = null, usingCone = false;
             let _flipClassApplied = null;
-            function resetSamples() {
-                _minimapLocalPlayerPanel = null;
-                _minimapLocalMainImage = null;
-                headingSample = playerSample = undefined;
+
+            function resetSpeed() {
                 _nextSpeedSampleMs = 0;
                 _lastPosTimeMs = 0;
                 _speedSmoothed = null;
-                _speedSamples = [];
+                _speedSamples.length = 0;
                 _lastSpeedValueText = "--";
-                _localPlayerPanelNextScanMs = 0;
-                _localPlayerPanelScanBackoffMs = 0;
+            }
+
+            function resetMotion() {
+                resetSpeed();
+                _minimapRotateSmoothedDeg = null;
+                _minimapRotateLastUpdateMs = 0;
                 _minimapRotateLastValidHeadingDeg = null;
                 _minimapRotateLastValidHeadingMs = 0;
                 _minimapRotateLastHeadingDeg = null;
                 _minimapRotateLastHeadingMs = 0;
                 _minimapRotateHeadingVelDegPerSec = 0;
+            }
+
+            function resetPlayerBinding() {
+                _minimapLocalPlayerPanel = _minimapLocalMainImage = null;
+                usingCone = false;
+                headingImageResolver.reset();
+                headingSample = playerSample = undefined;
+                _localPlayerPanelNextScanMs = 0;
+                _localPlayerPanelScanBackoffMs = 0;
+                resetMotion();
             }
 
             function discoverGameplay(hud) {
@@ -284,9 +298,8 @@
                 const renderer = mp.minimap;
                 if (minimapScope !== renderer) {
                     rotationStyles.retain(renderer ? [renderer] : []);
-                    _minimapRotateSmoothedDeg = null;
                     P.setClass(minimapScope, "qol_minimap_flip_active", false);
-                    resetSamples();
+                    resetPlayerBinding();
                 }
                 if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
                 minimapScope = renderer;
@@ -316,7 +329,7 @@
             let _lastSpeedValueText = "--";
             let _lastPosTimeMs = 0;
             let _speedSmoothed = null;
-            let _speedSamples = [];
+            const _speedSamples = [];
 
             // Minimap rotation state
             let _minimapRotateSmoothedDeg = null;
@@ -404,30 +417,34 @@
                 return (next > MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS) ? MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS : next;
             }
 
+            const isActiveCone = panel => panel.BHasClass("client_cone_fov") && panel.BHasClass("active");
+
             function _findLocalMinimapPlayerPanel(nowMs, aggressiveScan) {
-                if (_isAlive(_minimapLocalPlayerPanel) && _minimapLocalPlayerPanel.BHasClass("player")) {
-                    // Once we hold the live active FOV cone, never rescan minimap children.
-                    if (_minimapLocalPlayerPanel.BHasClass("client_cone_fov") && _minimapLocalPlayerPanel.BHasClass("active")) {
-                        return _minimapLocalPlayerPanel;
-                    }
-                    if (_minimapLocalPlayerPanel.BHasClass("localplayer") && nowMs < _localPlayerPanelNextScanMs) {
-                        return _minimapLocalPlayerPanel;
+                const cached = _minimapLocalPlayerPanel;
+                if (nowMs < _localPlayerPanelNextScanMs) {
+                    if (!cached) return null;
+                    if (_isAlive(cached) && cached.GetParent() === minimapScope && cached.BHasClass("player")) {
+                        if (usingCone ? isActiveCone(cached) : cached.BHasClass("localplayer")) return cached;
                     }
                 }
-                const cooldown = aggressiveScan ? MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS : MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MS;
-                if (!_isAlive(_minimapLocalPlayerPanel) && nowMs < _localPlayerPanelNextScanMs) return null;
-                let next = null;
+
+                // Only direct renderer children qualify. An earlier cone can appear
+                // while the previous one is still alive, so recheck order periodically.
+                let cone = null, local = null;
                 const count = _isAlive(minimapScope) ? minimapScope.GetChildCount() : 0;
                 for (let index = 0; index < count; index++) {
                     const panel = minimapScope.GetChild(index);
                     if (!_isAlive(panel) || !panel.BHasClass("player")) continue;
-                    if (panel.BHasClass("client_cone_fov") && panel.BHasClass("active")) { next = panel; break; }
-                    if (!next && panel.BHasClass("localplayer")) next = panel;
+                    if (isActiveCone(panel)) { cone = panel; break; }
+                    if (!local && panel.BHasClass("localplayer")) local = panel;
                 }
-                if (_minimapLocalPlayerPanel !== next) resetSamples();
+                const next = cone || local;
+                if (cached !== next) resetPlayerBinding();
                 _minimapLocalPlayerPanel = next;
+                usingCone = !!cone;
+                const cooldown = aggressiveScan ? MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS : MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MS;
                 _localPlayerPanelScanBackoffMs = next ? 0 : _nextScanBackoff(_localPlayerPanelScanBackoffMs, cooldown);
-                _localPlayerPanelNextScanMs = nowMs + (next ? 2000 : _localPlayerPanelScanBackoffMs);
+                _localPlayerPanelNextScanMs = nowMs + (next ? MINIMAP_LOCAL_PLAYER_RECHECK_MS : _localPlayerPanelScanBackoffMs);
                 return next;
             }
 
@@ -437,15 +454,20 @@
             }
 
             function _getLocalPlayerHeadingDegrees(nowMs, aggressiveScan) {
-                if (headingSample === undefined) {
-                    const player = _sampleLocalPlayer(nowMs, aggressiveScan);
-                    if (_isAlive(player)) {
-                        if (!_isAlive(_minimapLocalMainImage)) _minimapLocalMainImage = P.findChild(player, "MainImage");
-                        headingSample = _readPanelHeadingDegrees(_minimapLocalMainImage) ?? _readPanelHeadingDegrees(player);
-                    } else {
-                        headingSample = null;
-                    }
+                if (headingSample !== undefined) return headingSample;
+                const player = _sampleLocalPlayer(nowMs, aggressiveScan);
+                if (!player) {
+                    headingSample = null;
+                    return null;
                 }
+                const previous = _minimapLocalMainImage;
+                const moved = _isAlive(previous) && (previous.GetParent() !== player || previous.id !== "MainImage");
+                const image = headingImageResolver.resolve(player, moved);
+                if (image !== previous) {
+                    _minimapLocalMainImage = image;
+                    resetMotion();
+                }
+                headingSample = _readPanelHeadingDegrees(image) ?? _readPanelHeadingDegrees(player);
                 return headingSample;
             }
 
@@ -612,11 +634,7 @@
             }
 
             function _resetCompassRuntimeState() {
-                _nextSpeedSampleMs = 0;
-                _lastSpeedValueText = "--";
-                _lastPosTimeMs = 0;
-                _speedSmoothed = null;
-                _speedSamples = [];
+                resetSpeed();
                 _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
             }
 
@@ -634,7 +652,6 @@
                 rotationStyles.clear();
                 publishedRotationPanel = publishedRotationDegrees = null;
                 _flipClassApplied = null;
-                _minimapLocalMainImage = null;
                 [minimapScope, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {
                         panel.SetHasClass("qol_minimap_flip_active", false);
@@ -644,17 +661,7 @@
                 hudCore = gameplay = mapClamp = null;
                 nextOwnerCheck = 0;
                 _minimapContainer = null;
-                _minimapLocalPlayerPanel = null;
-                _minimapRotateSmoothedDeg = null;
-                _minimapRotateLastUpdateMs = 0;
-                _minimapRotateLastHeadingDeg = null;
-                _minimapRotateLastHeadingMs = 0;
-                _minimapRotateHeadingVelDegPerSec = 0;
-                _minimapRotateLastValidHeadingDeg = null;
-                _minimapRotateLastValidHeadingMs = 0;
-                headingSample = playerSample = undefined;
-                _localPlayerPanelNextScanMs = 0;
-                _localPlayerPanelScanBackoffMs = 0;
+                resetPlayerBinding();
             }
 
             function renderLayout(model, hud) {
@@ -779,7 +786,7 @@
                 if (!active) return;
                 const hud = _getHud();
                 if (hud !== rootOwner) {
-                    _releaseOverlay(); _releaseMinimapRuntime(); resetSamples(); rootOwner = hud;
+                    _releaseOverlay(); _releaseMinimapRuntime(); rootOwner = hud;
                     _inHideout = false;
                 }
                 if (!_isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
