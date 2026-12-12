@@ -6,7 +6,7 @@
         ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS, ITEM_MIRROR_RAPID_RETRIGGER_WINDOW_MS,
         ITEM_MIRROR_RAPID_RETRIGGER_SUPPRESS_MS, ITEM_MIRROR_READY_OVERLAY_FLASH_MS,
         ITEM_MIRROR_FORCED_IMAGE_BY_CLASS } = N.data;
-    const _nowMs = QOL.utils.PerfNowMs, _isAlive = QOL.utils.IsPanelValid;
+    const _isAlive = QOL.utils.IsPanelValid;
     function _getPanelClassTokens(panel) {
         if (!panel || !panel.GetAttributeString) return [];
         const classAttr = panel.GetClasses ? panel.GetClasses() : panel.GetAttributeString("class", "");
@@ -95,8 +95,7 @@
     }
 
     N.createRenderer = (ctx, readState, native) => {
-        const { _getStableRuntimePanelId, _getInlineStyleProperty, _probeCooldownTextFromSourceIcon } = native;
-        const ITEM_MIRROR_FLASH_DEBUG = false, ITEM_MIRROR_COOLDOWN_DEBUG = false, ITEM_MIRROR_COOLDOWN_DEBUG_THROTTLE_MS = 350;
+        const { _getStableRuntimePanelId, _getInlineStyleProperty, readCooldownText } = native;
         const readyFlashes = new Map();
 
         function _clearReadyFlash(overlayPanel) {
@@ -312,7 +311,6 @@
                 const sinceEndMs = (slotState.lastCooldownEndMs > 0) ? (nowMs - slotState.lastCooldownEndMs) : 999999;
                 if (sinceEndMs <= ITEM_MIRROR_RAPID_RETRIGGER_WINDOW_MS) {
                     slotState.rapidRetriggerSuppressUntilMs = nowMs + ITEM_MIRROR_RAPID_RETRIGGER_SUPPRESS_MS;
-                    _itemMirrorFlashLog(source.key + " rapid suppress ON (" + String(ITEM_MIRROR_RAPID_RETRIGGER_SUPPRESS_MS) + "ms)");
                 } else {
                     slotState.rapidRetriggerSuppressUntilMs = 0;
                 }
@@ -379,17 +377,16 @@
             const maskVisible = showMask ? "visible" : "collapse";
             if (mirrorMask.style.visibility !== maskVisible) mirrorMask.style.visibility = maskVisible;
 
-            let isCooldownTextVisible = false, cooldownText = "", currentDeg = null;
+            let isCooldownTextVisible = false;
             if (mirrorCooldownText) {
-                cooldownText = "";
+                let cooldownText = "";
                 let cooldownTextFromDerived = false;
                 let cooldownTextDerivedNum = null;
                 if (isOnCooldown) {
                     if (nowMs >= slotState.nextCooldownTextProbeMs) {
-                        const cooldownProbe = _probeCooldownTextFromSourceIcon(sourceIcon);
-                        slotState.lastProbeCooldownText = cooldownProbe.chosen || "";
+                        slotState.lastProbeCooldownText = readCooldownText(sourceIcon);
                         // Retry missing text: C++ may add a label after the initial scan.
-                        slotState.nextCooldownTextProbeMs = nowMs + (cooldownProbe.chosen
+                        slotState.nextCooldownTextProbeMs = nowMs + (slotState.lastProbeCooldownText
                             ? ITEM_MIRROR_TEXT_PROBE_INTERVAL_MS : ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS);
                     }
                     cooldownText = slotState.lastProbeCooldownText || "";
@@ -399,7 +396,7 @@
                 }
                 if ((!cooldownText || cooldownText.length === 0) && isOnCooldown) {
                     const calcClip = maskClip && maskClip.length > 0 ? maskClip : slotState.lastClip;
-                    currentDeg = _resolveRadialProgressDeg(calcClip, slotState.cdLastDeg);
+                    let currentDeg = _resolveRadialProgressDeg(calcClip, slotState.cdLastDeg);
                     if (isFinite(currentDeg)) {
                         if (currentDeg < 0) currentDeg = 0;
                         if (currentDeg > 360 && currentDeg <= 720) currentDeg = currentDeg % 360;
@@ -479,38 +476,6 @@
                 isCooldownTextVisible = false;
             }
 
-            if (ITEM_MIRROR_COOLDOWN_DEBUG && isOnCooldown) {
-                const probeShort = slotState.lastProbeCooldownText || "-";
-                let clipShort = maskClip || slotState.lastClip || "";
-                const currentDegText = (currentDeg === null || currentDeg === undefined || !isFinite(currentDeg)) ? "-" : currentDeg.toFixed(2);
-                const slopeText = (slotState.cdSlopeEma === null || slotState.cdSlopeEma === undefined || !isFinite(slotState.cdSlopeEma)) ? "-" : slotState.cdSlopeEma.toFixed(3);
-                if (clipShort.length > 96) clipShort = clipShort.slice(0, 96) + "...";
-                const cooldownDebugSig =
-                String(source.key) + "|" +
-                String(isVerticalCooldown ? 1 : 0) + "|" +
-                currentDegText + "|" +
-                String(slotState.cdDirection || 0) + "|" +
-                slopeText + "|" +
-                String(slotState.cdDisplayLock === null ? "-" : slotState.cdDisplayLock) + "|" +
-                String(cooldownText || "-") + "|" +
-                probeShort + "|" +
-                clipShort;
-                _itemMirrorCooldownDebugLogThrottled(
-                    cooldownDebugSig,
-                    "src=" + String(source.key) +
-                " item=" + String(sourceItemClassName || "-") +
-                " on=1 vertical=" + (isVerticalCooldown ? "1" : "0") +
-                " deg=" + currentDegText +
-                " dir=" + String(slotState.cdDirection || 0) +
-                " slope=" + slopeText +
-                " lock=" + (slotState.cdDisplayLock === null ? "-" : String(slotState.cdDisplayLock)) +
-                " probe=" + probeShort +
-                " text=" + (cooldownText || "-") +
-                " clip=" + clipShort,
-                    nowMs
-                );
-            }
-
             // Trigger ready flash on true cooldown end, with cooldown-text fallback.
             const becameReadyFromState = wasOnCooldownBefore && !isOnCooldown;
             const becameReadyFromText = slotState.wasCooldownTextVisible && !isCooldownTextVisible && !isOnCooldown;
@@ -530,29 +495,6 @@
                 _mirror.fastModeUntilMs = nowMs + 500;
             }
         }
-
-        function _itemMirrorFlashLog(msg) {
-            if (!ITEM_MIRROR_FLASH_DEBUG) return;
-            $.Msg("[QOLLock][ItemMirrorFlash] " + msg);
-        }
-
-        function _itemMirrorCooldownDebugLog(msg) {
-            if (!ITEM_MIRROR_COOLDOWN_DEBUG) return;
-            $.Msg("[QOLLock][ItemMirrorCooldown] " + msg);
-        }
-
-        function _itemMirrorCooldownDebugLogThrottled(sig, msg, nowMs) {
-            const _mirror = readState();
-            if (!ITEM_MIRROR_COOLDOWN_DEBUG) return;
-            const now = Number(nowMs) || (Date.now ? Date.now() : (new Date()).getTime());
-            const sameSig = sig && sig === _mirror.debugLastSig;
-            if (sameSig && now < (_mirror.debugLastMs || 0)) return;
-            _mirror.debugLastSig = sig || "";
-            _mirror.debugLastMs = now + ITEM_MIRROR_COOLDOWN_DEBUG_THROTTLE_MS;
-            _itemMirrorCooldownDebugLog(msg);
-        }
-
-
 
         function createSlot(row, slotIndex) {
             const mirrorIcon = $.CreatePanel("Panel", row, "QOLItemMirrorIcon_" + String(slotIndex), {

@@ -2,10 +2,10 @@
 (() => {
     "use strict";
     const N = QOL.features.itemMirror;
-    const { INLINE_STYLE_PATTERNS, EXPRESS_SHOT_EXCLUDED_MOD_CLASSES, ITEM_MIRROR_TARGETS } = N.data;
-    const _nowMs = QOL.utils.PerfNowMs, _isAlive = QOL.utils.IsPanelValid;
+    const { INLINE_STYLE_PATTERNS, ITEM_MIRROR_TARGETS } = N.data;
+    const _isAlive = QOL.utils.IsPanelValid;
+    const cooldownLabels = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
     N.createSources = readState => {
-        const ITEM_MIRROR_EXPRESS_DEBUG = false, ITEM_MIRROR_EXCEPTION_DEBUG = false;
         const stats = QOL.panelCache.createIdResolver("StatsAndModsContainer", { retryMs: 1000, ownerPath: [{ className: "HudCore" }] });
         let cachedMods = null;
         const cooldownLabelCache = new WeakMap();
@@ -39,24 +39,6 @@
                 if (ownerIcon && ownerIcon.BHasClass && ownerIcon.BHasClass(cls)) return cls;
             }
             return "";
-        }
-
-
-        function _getFirstPanelTextByClass(parent, className) {
-            if (!parent || !parent.FindChildrenWithClassTraverse) return "";
-            const list = parent.FindChildrenWithClassTraverse(className);
-            if (!list || !list.length) return "";
-            for (let i = 0; i < list.length; i++) {
-                const p = list[i];
-                if (p && p.text) return String(p.text);
-            }
-            return "";
-        }
-
-        function _getFirstPanelTextById(parent, id) {
-            if (!parent || !parent.FindChildTraverse) return "";
-            const p = parent.FindChildTraverse(id);
-            return (p && p.text) ? String(p.text) : "";
         }
 
         function _findItemOwnerFromContainer(iconContainer) {
@@ -146,53 +128,35 @@
             return best;
         }
 
-        function _probeCooldownTextFromSourceIcon(sourceIcon) {
-            const classCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
-            const idCandidates = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
-            if (!sourceIcon) return { chosen: "", chosenSource: "", byClass: {}, byId: Object.create(null), numeric: "" };
-
+        function readCooldownText(sourceIcon) {
+            if (!sourceIcon) return "";
             const cachedLabel = cooldownLabelCache.get(sourceIcon);
-            if (_isAlive(cachedLabel)) {
-                const norm = _normalizeCooldownNumberText(cachedLabel.text);
-                if (norm) return { chosen: norm, chosenSource: "cached" };
+            if (QOL.core.panel.isWithin(cachedLabel, sourceIcon)) {
+                const text = _normalizeCooldownNumberText(cachedLabel.text);
+                if (text) return text;
             }
 
-            const byClass = {};
-            const byId = Object.create(null);
-            for (let i = 0; i < classCandidates.length; i++) {
-                const cls = classCandidates[i];
-                const list = sourceIcon.FindChildrenWithClassTraverse ? sourceIcon.FindChildrenWithClassTraverse(cls) : null;
-                if (list && list.length) {
-                    for (let k = 0; k < list.length; k++) {
-                        const norm = _normalizeCooldownNumberText(list[k] && list[k].text);
-                        if (norm) {
-                            cooldownLabelCache.set(sourceIcon, list[k]);
-                            return { chosen: norm, chosenSource: "class:" + cls };
-                        }
+            for (const cls of cooldownLabels) {
+                const labels = sourceIcon.FindChildrenWithClassTraverse?.(cls);
+                if (!labels) continue;
+                for (let i = 0; i < labels.length; i++) {
+                    const text = _normalizeCooldownNumberText(labels[i]?.text);
+                    if (text) {
+                        cooldownLabelCache.set(sourceIcon, labels[i]);
+                        return text;
                     }
                 }
-                byClass[cls] = "";
             }
 
-            for (let j = 0; j < idCandidates.length; j++) {
-                const id = idCandidates[j];
-                const p = sourceIcon.FindChildTraverse ? sourceIcon.FindChildTraverse(id) : null;
-                const norm = _normalizeCooldownNumberText(p && p.text);
-                byId[id] = norm || "";
-                if (norm) {
-                    cooldownLabelCache.set(sourceIcon, p);
-                    return { chosen: norm, chosenSource: "id:" + id };
+            for (const id of cooldownLabels) {
+                const label = sourceIcon.FindChildTraverse?.(id);
+                const text = _normalizeCooldownNumberText(label?.text);
+                if (text) {
+                    cooldownLabelCache.set(sourceIcon, label);
+                    return text;
                 }
             }
-
-            const numeric = _findNumericLabelTextInTree(sourceIcon);
-            return {
-                chosen: numeric || "",
-                chosenSource: numeric ? "numeric" : "",
-                byClass: byClass,
-                byId: byId,
-                numeric: numeric || ""
-            };
+            return _findNumericLabelTextInTree(sourceIcon);
         }
 
         function _findFirstImageSrcInTree(panel) {
@@ -413,50 +377,25 @@
             // Both purchase lists are children of the same native inventory.
             const icons = QOL.utils.FindPanelsByClass(inventory, "mod_icon_single_container");
             const entries = [];
-            let scannedCount = 0;
             const seenOwnerIcons = new Set();
             for (const nested of icons) {
                 if (!nested || nested.id !== "modIconContainer") continue;
-                scannedCount++;
 
                 const ownerIcon = _findItemOwnerFromContainer(nested);
                 if (!ownerIcon?.BHasClass("hasAbility") || seenOwnerIcons.has(ownerIcon)) continue;
                 // IDs such as ModIcon0 are local to each list.
                 seenOwnerIcons.add(ownerIcon);
                 const ownerId = ownerIcon.id || "unknown";
-                const cooldownState = ownerIcon.BHasClass("OffCooldown") ? "off" : "on";
                 const sourceImage = nested.FindChildTraverse?.("ModIconImage") || ownerIcon.FindChildTraverse?.("ModIconImage");
                 const cooldownMask = ownerIcon.FindChildTraverse?.("CooldownMask");
                 const iconSrc = _getImageSrc(sourceImage) || _findFirstImageSrcInTree(nested) || _findFirstImageSrcInTree(ownerIcon);
-                if (ITEM_MIRROR_EXPRESS_DEBUG &&
-                    ownerIcon.BHasClass("isWeapon") &&
-                    ownerIcon.BHasClass("isPassiveItem") &&
-                    _ownerMatchesTier(ownerIcon, 3)) {
-                    const rawSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("src", "") : "";
-                    const rawDefaultSrc = (sourceImage && sourceImage.GetAttributeString) ? sourceImage.GetAttributeString("defaultsrc", "") : "";
-                    const exclusionHit = _findFirstExcludedModClassHit(nested, ownerIcon, EXPRESS_SHOT_EXCLUDED_MOD_CLASSES);
-                    _expressShotLog(
-                        "candidate ownerId=" + ownerId +
-                        " state=" + cooldownState +
-                        " hasAbility=" + (ownerIcon.BHasClass("hasAbility") ? "1" : "0") +
-                        " src=" + iconSrc +
-                        " rawSrc=" + rawSrc +
-                        " rawDefaultSrc=" + rawDefaultSrc +
-                        " exclusionHit=" + (exclusionHit.length > 0 ? exclusionHit : "none")
-                    );
-                }
-                entries.push({ ownerIcon, iconContainer: nested, ownerId, cooldownState, iconSrc, sourceImage, cooldownMask });
+                entries.push({ ownerIcon, iconContainer: nested, ownerId, iconSrc, sourceImage, cooldownMask });
             }
-            return {
-                modsContainersCount: _isAlive(inventory) ? 1 : 0,
-                scannedCount: scannedCount,
-                entries: entries
-            };
+            return entries;
         }
 
         function _sourceEntryMatchesTarget(entry, target, cfg) {
             if (!entry || !target) return false;
-            const isExpressTarget = (target.className === "expressShot");
             const itemClassName = target.className || "";
             const modClassName = target.modClassName || itemClassName;
             const skipClassMatch = !!target.skipClassMatch;
@@ -467,79 +406,22 @@
             const iconContainer = entry.iconContainer;
             const ownerClassName = target.ownerClassName ? target.ownerClassName : ((!skipClassMatch && target.modClassName) ? itemClassName : "");
             const requireModClass = target.requireModClass ? String(target.requireModClass) : "";
-            const requireCooldownCarrier = !!target.requireCooldownCarrier;
-            const requireCooldownState = !!target.requireCooldownState;
-            const requirePassiveItem = !!target.requirePassiveItem;
-            const requireActiveItem = !!target.requireActiveItem;
-            const excludedModClasses = target.excludedModClasses || null;
-            const itemKind = target.itemKind || "";
-            const itemTier = (target.tier === undefined) ? null : target.tier;
-
-            if (!iconContainer || !iconContainer.BHasClass) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=no_icon_container");
-                return false;
-            }
-            if (requireModClass.length > 0 && !_entryHasClass(entry, requireModClass)) return false;
+            if (!iconContainer?.BHasClass) return false;
+            if (requireModClass && !_entryHasClass(entry, requireModClass)) return false;
             if (skipClassMatch) {
-                if (!skipIconMatch) {
-                    if (!_iconSourceMatchesTarget(entry.iconSrc, target.iconSrc)) {
-                        if (isExpressTarget) {
-                            _expressShotLog(
-                                "reject ownerId=" + String(entry.ownerId || "") +
-                            " reason=icon_mismatch expected=" + String(target.iconSrc || "") +
-                            " got=" + String(entry.iconSrc || "")
-                            );
-                        }
-                        return false;
-                    }
-                }
-            } else {
-                if (!_entryHasClass(entry, modClassName)) {
-                    if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=class_mismatch expectedClass=" + String(modClassName || ""));
-                    return false;
-                }
-            }
-            if (!_entryMatchesExcludedModClasses(entry, excludedModClasses)) {
-                if (isExpressTarget) {
-                    const excludedHit = _findFirstExcludedModClassHit(iconContainer, ownerIcon, excludedModClasses);
-                    _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=excluded_mod_class class=" + String(excludedHit || ""));
-                }
+                if (!skipIconMatch && !_iconSourceMatchesTarget(entry.iconSrc, target.iconSrc)) return false;
+            } else if (!_entryHasClass(entry, modClassName)) {
                 return false;
             }
-            if (!ownerIcon || !ownerIcon.BHasClass || !ownerIcon.BHasClass("hasAbility")) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=missing_hasAbility");
-                return false;
-            }
-            if (!_ownerMatchesExtraClass(ownerIcon, ownerClassName)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=owner_class_mismatch expectedOwnerClass=" + String(ownerClassName || ""));
-                return false;
-            }
-            if (!_ownerMatchesCooldownCarrier(ownerIcon, requireCooldownCarrier)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=cooldown_carrier_missing");
-                return false;
-            }
-            if (!_ownerMatchesCooldownState(ownerIcon, requireCooldownState)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=cooldown_state_missing");
-                return false;
-            }
-            if (!_ownerMatchesUseType(ownerIcon, requirePassiveItem, requireActiveItem)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=use_type_mismatch needsPassive=" + (requirePassiveItem ? "1" : "0") + " needsActive=" + (requireActiveItem ? "1" : "0"));
-                return false;
-            }
-            if (!_ownerMatchesItemKind(ownerIcon, itemKind)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=item_kind_mismatch expected=" + String(itemKind || ""));
-                return false;
-            }
-            if (!_ownerMatchesTier(ownerIcon, itemTier)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=tier_mismatch expected=" + String(itemTier));
-                return false;
-            }
-            if (!_ownerMatchesMirrorCategory(ownerIcon, target, cfg)) {
-                if (isExpressTarget) _expressShotLog("reject ownerId=" + String(entry.ownerId || "") + " reason=filter_bucket_disabled style=" + _resolveTargetStyle(target));
-                return false;
-            }
-            if (isExpressTarget) _expressShotLog("match ownerId=" + String(entry.ownerId || "") + " src=" + String(entry.iconSrc || "") + " state=" + String(entry.cooldownState || ""));
-            return true;
+            if (!_entryMatchesExcludedModClasses(entry, target.excludedModClasses)) return false;
+            if (!ownerIcon?.BHasClass || !ownerIcon.BHasClass("hasAbility")) return false;
+            if (!_ownerMatchesExtraClass(ownerIcon, ownerClassName)) return false;
+            if (!_ownerMatchesCooldownCarrier(ownerIcon, target.requireCooldownCarrier)) return false;
+            if (!_ownerMatchesCooldownState(ownerIcon, target.requireCooldownState)) return false;
+            if (!_ownerMatchesUseType(ownerIcon, target.requirePassiveItem, target.requireActiveItem)) return false;
+            if (!_ownerMatchesItemKind(ownerIcon, target.itemKind)) return false;
+            if (!_ownerMatchesTier(ownerIcon, target.tier)) return false;
+            return _ownerMatchesMirrorCategory(ownerIcon, target, cfg);
         }
 
         function _getStableRuntimePanelId(panel) {
@@ -597,7 +479,7 @@
                     }
                 }
 
-                function assignCandidate(candidateIndex, targetMeta, reason) {
+                function assignCandidate(candidateIndex, targetMeta) {
                     if (candidateAssigned[candidateIndex]) return;
                     if (!targetMeta || targetUsed[targetMeta.targetIndex]) return;
                     const c = candidates[candidateIndex];
@@ -608,18 +490,11 @@
 
                     const assignKey = group + "|" + _getExceptionEntryKey(c.entry);
                     assignments[assignKey] = targetMeta.targetIndex;
-                    _itemMirrorExceptionLog(
-                        "group=" + group +
-                    " ownerId=" + String(c.entry.ownerId || "") +
-                    " -> " + String(targetMeta.target.className || "") +
-                    " via=" + String(reason || "unknown")
-                    );
 
                     out.push({
                         ownerIcon: c.entry.ownerIcon,
                         iconContainer: c.entry.iconContainer,
                         ownerId: c.entry.ownerId,
-                        cooldownState: c.entry.cooldownState,
                         iconSrc: c.entry.iconSrc,
                         sourceImage: c.entry.sourceImage,
                         cooldownMask: c.entry.cooldownMask,
@@ -634,7 +509,7 @@
                     if (candidateAssigned[ca]) continue;
                     const candA = candidates[ca];
                     if (!candA || candA.matchedTargets.length !== 1) continue;
-                    assignCandidate(ca, candA.matchedTargets[0], "single_match");
+                    assignCandidate(ca, candA.matchedTargets[0]);
                 }
 
                 // Pass B: icon-src tie-break when available.
@@ -650,7 +525,7 @@
                         if (_iconSourceMatchesTarget(src, metaHit.target.iconSrc)) iconHits.push(metaHit);
                     }
                     if (iconHits.length === 1 && !targetUsed[iconHits[0].targetIndex]) {
-                        assignCandidate(cb, iconHits[0], "icon_tiebreak");
+                        assignCandidate(cb, iconHits[0]);
                     }
                 }
 
@@ -671,7 +546,7 @@
                         }
                     }
                     if (stickyMeta && !targetUsed[stickyMeta.targetIndex]) {
-                        assignCandidate(cc, stickyMeta, "sticky_panel");
+                        assignCandidate(cc, stickyMeta);
                     }
                 }
 
@@ -698,7 +573,7 @@
                         }
                         if (chosen) break;
                     }
-                    if (chosen) assignCandidate(cd, chosen, "deterministic_fallback");
+                    if (chosen) assignCandidate(cd, chosen);
                 }
             }
 
@@ -708,8 +583,7 @@
 
         function _buildItemMirrorSourcesMulti(inventory, cfg) {
             const outMatches = [];
-            const sourceIndex = _buildItemMirrorSourceIndex(inventory);
-            const entries = sourceIndex.entries || [];
+            const entries = _buildItemMirrorSourceIndex(inventory);
             const usedEntryIndices = {};
             const normalTargets = [];
             const groupedExceptionTargets = [];
@@ -737,7 +611,6 @@
                         ownerIcon: entry.ownerIcon,
                         iconContainer: entry.iconContainer,
                         ownerId: entry.ownerId,
-                        cooldownState: entry.cooldownState,
                         iconSrc: entry.iconSrc,
                         sourceImage: entry.sourceImage,
                         cooldownMask: entry.cooldownMask,
@@ -773,7 +646,6 @@
                         ownerIcon: exceptionEntry.ownerIcon,
                         iconContainer: exceptionEntry.iconContainer,
                         ownerId: exceptionEntry.ownerId,
-                        cooldownState: exceptionEntry.cooldownState,
                         iconSrc: exceptionEntry.iconSrc,
                         sourceImage: exceptionEntry.sourceImage,
                         cooldownMask: exceptionEntry.cooldownMask,
@@ -782,31 +654,10 @@
                         targetIndex: exceptionChosen.targetIndex
                     });
                     usedEntryIndices[miEx] = true;
-                } else if (exceptionMatchCount > 1) {
-                    _itemMirrorExceptionLog(
-                        "reject ownerId=" + String(exceptionEntry.ownerId || "") +
-                    " reason=exception_ambiguous count=" + String(exceptionMatchCount)
-                    );
                 }
             }
 
-            const summary = [];
-            const structureSummary = [];
-            for (let si = 0; si < outMatches.length; si++) {
-                const match = outMatches[si];
-                summary.push(match.itemClassName + "::" + match.ownerId + "|" + match.cooldownState + "|" + match.iconSrc);
-                // Cooldown state changes are read from the live panel during render.
-                // They should not force a structural rescan of every owned item.
-                structureSummary.push(match.itemClassName + "::" + match.ownerId + "|" + match.iconSrc);
-            }
-
-            return {
-                modsContainersCount: sourceIndex.modsContainersCount,
-                scannedCount: sourceIndex.scannedCount,
-                matches: outMatches,
-                summary: summary,
-                structureSummary: structureSummary
-            };
+            return { matches: outMatches };
         }
 
         function _getItemMirrorSemanticKey(sourceLike) {
@@ -904,7 +755,6 @@
                     targetIconSrc: match.targetIconSrc,
                     targetIndex: match.targetIndex,
                     ownerId: match.ownerId,
-                    cooldownState: match.cooldownState,
                     iconSrc: match.iconSrc,
                     sourceImage: match.sourceImage,
                     cooldownMask: match.cooldownMask
@@ -934,19 +784,8 @@
             return next;
         }
 
-        function _expressShotLog(msg) {
-            if (!ITEM_MIRROR_EXPRESS_DEBUG) return;
-            $.Msg("[QOLLock][ItemExpressShot] " + msg);
-        }
-
-        function _itemMirrorExceptionLog(msg) {
-            if (!ITEM_MIRROR_EXCEPTION_DEBUG) return;
-            $.Msg("[QOLLock][ItemMirrorException] " + msg);
-        }
-
-
         return { _buildItemMirrorSourcesMulti, _reconcileItemMirrorSourcesMulti, _ownerMatchesMirrorCategory,
-            _getStableRuntimePanelId, _getInlineStyleProperty, _probeCooldownTextFromSourceIcon,
+            _getStableRuntimePanelId, _getInlineStyleProperty, readCooldownText,
             inventoryOwner, sourceIsCurrent, refreshNativeChildren, reset };
     };
 })();
