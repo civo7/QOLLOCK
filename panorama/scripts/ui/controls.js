@@ -1441,7 +1441,7 @@
                 step,
                 options,
                 localizedDescription,
-                null
+                [label]
             ));
             return;
         }
@@ -2856,7 +2856,8 @@
                 null,
                 searchInlineOptions,
                 localizedDescription,
-                [localize(secondaryLabel || ""), secondaryConfigId || "", secondaryDescription || ""]
+                [label, secondaryLabel, secondaryConfigId, secondaryDescription,
+                    searchInlineOptions[0].secondaryLabel, searchInlineOptions[0].secondaryDescription]
             ));
             return null;
         }
