@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { bootHud } = require("./_harness.js");
+const { hudCore } = require("../native_hud_fixture.js");
 
 test("createIdResolver caches live handles (0 extra lookups) and backs off on misses", () => {
     const hud = bootHud();
@@ -25,9 +26,13 @@ test("createIdResolver caches live handles (0 extra lookups) and backs off on mi
     assert.equal(findCalls, 1);
 
     // Repeated resolves while target is alive must perform ZERO DOM lookups
+    let parentReads = 0;
+    target.GetParent = () => { parentReads++; return core; };
+    core.GetParent = () => { parentReads++; return hud.root; };
     for (let i = 0; i < 20; i++) {
         assert.equal(resolver.resolve(hud.root), target);
     }
+    assert.equal(parentReads, 0, "Default cache hits must not validate the path");
     assert.equal(findCalls, 1, "Cached live handle must not re-walk ownerPath");
 
     // Missing panel backs off until retryMs expires
@@ -90,3 +95,161 @@ test("an explicit cache refresh rebinds a moved live panel without losing miss b
     clock.advance(500);
     assert.equal(resolver.resolve(root), late);
 });
+
+test("validated direct owners keep attached siblings cached and recover after a scoped miss", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const core = hudCore($, root);
+    const create = id => $.CreatePanel("Panel", core, id);
+    const makeResolver = id => QOL.panelCache.createIdResolver(id, {
+        ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }],
+        validateOwnerPath: true, retryMs: 500
+    });
+    const first = create("First"), sibling = create("Sibling");
+    const firstResolver = makeResolver("First"), siblingResolver = makeResolver("Sibling");
+    assert.equal(firstResolver.resolve(root), first);
+    assert.equal(siblingResolver.resolve(root), sibling);
+    first.SetParent($.CreatePanel("Panel", core, "Retired"));
+    assert.equal(firstResolver.resolve(root), null, "must not search under Retired");
+    const late = create("First");
+    let lookups = 0;
+    const find = core.FindChild.bind(core);
+    const count = root.GetChildCount.bind(root);
+    core.FindChild = id => { lookups++; return find(id); };
+    root.GetChildCount = () => { lookups++; return count(); };
+    assert.equal(firstResolver.resolve(root), null);
+    assert.equal(siblingResolver.resolve(root), sibling);
+    assert.equal(lookups, 0, "backoff and intact bindings do not repeat discovery");
+    clock.advance(500);
+    assert.equal(firstResolver.resolve(root), late);
+});
+
+test("validated paths distinguish an optional wrapper, a direct root and a scoped descendant", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const make = (parent, id) => $.CreatePanel("Panel", parent, id);
+    const scope = make(root, "Scope");
+    const direct = make(scope, "Target");
+    const resolver = QOL.panelCache.createIdResolver("Target", {
+        ownerPath: [{ id: "Wrapper", optional: true }], validateOwnerPath: true
+    });
+    assert.equal(resolver.resolve(scope), direct);
+    const wrapper = make(scope, "Wrapper");
+    const nested = make(wrapper, "Target");
+    assert.ok(resolver.resolve(scope) === nested, "a late optional wrapper takes priority");
+    wrapper.id = "Retired";
+    assert.ok(resolver.resolve(scope) === direct);
+    direct.id = "Old";
+    assert.equal(resolver.resolve(scope), null);
+    const fresh = make(scope, "Target");
+    resolver.reset();
+    assert.equal(resolver.resolve(scope), fresh);
+    assert.equal(resolver.resolve(wrapper), nested);
+
+    const local = QOL.panelCache.createIdResolver("Target", { ownerPath: [], validateOwnerPath: true, retryMs: 0 });
+    assert.equal(local.resolve(scope), fresh);
+    fresh.SetParent(wrapper);
+    assert.equal(local.resolve(scope), null);
+    assert.equal(QOL.panelCache.createIdResolver("Target").resolve(scope), nested);
+    const replacement = make(scope, "Target");
+    assert.equal(local.resolve(scope), replacement);
+    const alwaysRefresh = QOL.panelCache.createIdResolver("Target", { ownerPath: [], validateOwnerPath: true, refreshMs: 0 });
+    assert.equal(alwaysRefresh.resolve(scope), replacement);
+    const earlier = make(scope, "Target");
+    scope.MoveChildBefore(earlier, replacement);
+    assert.ok(alwaysRefresh.resolve(scope) === earlier);
+    assert.ok(local.resolve(scope, true) === earlier);
+});
+
+test("a failed native optional-step lookup cannot bind a direct decoy", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const scope = $.CreatePanel("Panel", root, "Scope");
+    const direct = $.CreatePanel("Panel", scope, "Target");
+    const makeResolver = validateOwnerPath => QOL.panelCache.createIdResolver("Target", {
+        ownerPath: [{ id: "Wrapper", optional: true }], validateOwnerPath, retryMs: 500
+    });
+    const cached = makeResolver(true);
+    assert.equal(cached.resolve(scope), direct);
+    const wrapper = $.CreatePanel("Panel", scope, "Wrapper");
+    const nested = $.CreatePanel("Panel", wrapper, "Target");
+    const find = scope.FindChild.bind(scope);
+    let failures = 3;
+    scope.FindChild = id => {
+        if (id === "Wrapper" && failures > 0) {
+            failures--;
+            throw new Error("native lookup failed");
+        }
+        return find(id);
+    };
+    const resolvers = [makeResolver(false), makeResolver(true), cached];
+    for (const resolver of resolvers) assert.ok(resolver.resolve(scope) === null);
+    for (const resolver of resolvers) assert.equal(resolver.resolve(scope), null);
+    clock.advance(500);
+    for (const resolver of resolvers) assert.equal(resolver.resolve(scope), nested);
+});
+
+test("a failed class read cannot silently skip an earlier owner", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const scope = $.CreatePanel("Panel", root, "Scope");
+    const first = hudCore($, scope);
+    const target = $.CreatePanel("Panel", first, "Target");
+    const later = $.CreatePanel("Panel", scope, "Later");
+    later.AddClass("HudCore");
+    $.CreatePanel("Panel", later, "Target");
+
+    const hasClass = first.BHasClass.bind(first);
+    let shouldThrow = true;
+    first.BHasClass = cls => {
+        if (shouldThrow) throw new Error("native class read failed");
+        return hasClass(cls);
+    };
+    const resolver = QOL.panelCache.createIdResolver("Target", {
+        ownerPath: [{ className: "HudCore" }], validateOwnerPath: true, retryMs: 500
+    });
+    assert.ok(resolver.resolve(scope) === null);
+    shouldThrow = false;
+    clock.advance(500);
+    assert.equal(resolver.resolve(scope), target);
+});
+
+for (const change of ["move targets", "move owner", "remove owner class"]) {
+    test("damage offsets follow live replacements on HUD events: " + change, () => {
+        const { sandbox, root, clock } = bootHud();
+        const { $, QOL } = sandbox.global;
+        const { ConfigStore, FeatureRegistry, EventBus } = QOL.core;
+        const features = ["ql_damage_impact", "ql_damage_report"];
+        const mount = () => ["damage_impact", "CitadelHudDamageReport"].map(id =>
+            $.CreatePanel("Panel", hudCore($, root), id));
+        const offsets = panels => panels.map(panel => panel.style.x);
+        const old = mount();
+        ConfigStore.loadFromFlat({ ENABLE_DAMAGE_IMPACT: 1, DAMAGE_IMPACT_X_OFFSET: 17, DAMAGE_REPORT_X_OFFSET: 23 });
+        for (const id of features) FeatureRegistry.enable(id);
+        assert.deepEqual(offsets(old), ["17px", "23px"]);
+
+        const retired = $.CreatePanel("Panel", root, "Retired");
+        if (change === "move targets") {
+            for (const panel of old) panel.SetParent(retired);
+        } else if (change === "move owner") {
+            hudCore($, root).SetParent(retired);
+        } else {
+            hudCore($, root).RemoveClass("HudCore");
+        }
+        const next = mount();
+        EventBus.emit("engine:game_state_changed");
+        assert.ok(old.every(panel => panel.IsValid()));
+        assert.deepEqual(offsets(next), ["17px", "23px"]);
+        assert.deepEqual(offsets(old), [undefined, undefined]);
+
+        ConfigStore.set("ql_damage_impact", "DAMAGE_IMPACT_X_OFFSET", 24);
+        ConfigStore.set("ql_damage_report", "DAMAGE_REPORT_X_OFFSET", 31);
+        assert.deepEqual(offsets(next), ["24px", "31px"]);
+        assert.deepEqual(offsets(old), [undefined, undefined]);
+        for (const id of features) FeatureRegistry.disable(id);
+        assert.deepEqual(offsets(next), [undefined, undefined]);
+        for (const id of features) FeatureRegistry.enable(id);
+        assert.deepEqual(offsets(next), ["24px", "31px"]);
+        assert.equal(clock.errors.length, 0);
+    });
+}

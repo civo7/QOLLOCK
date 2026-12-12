@@ -15,7 +15,8 @@
         create(ctx) {
             const P = QOL.core.panel;
             const resolver = QOL.panelCache.createIdResolver("damage_impact", {
-                retryMs: 500, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                retryMs: 500, validateOwnerPath: true,
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let model = null, retry = null, active = false;

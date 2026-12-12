@@ -2,7 +2,7 @@
 // QOLLOCK — ql_panelcache.js
 // =============================================================================
 // OWNS: Simple live-handle panel cache and ID resolvers.
-// Rule: If the cached panel is valid (IsValid), return it in O(1) — zero DOM walks.
+// Rule: Default hits are O(1). Event-driven owners can opt into path validation.
 //       On miss, back off for retryMs before searching again.
 // =============================================================================
 
@@ -15,37 +15,52 @@
     const lists = new Map();
     const data = new Map();
 
-    function walkPath(searchRoot, ownerPath, id) {
-        try {
-            let owner = searchRoot;
-            for (let s = 0; s < ownerPath.length; s++) {
-                const step = ownerPath[s];
-                const stepId = typeof step === "string" ? step : step.id;
-                if (stepId && owner.id === stepId) continue;
-                let child = null;
-                if (stepId) {
-                    child = owner.FindChild ? owner.FindChild(stepId) : null;
-                } else if (step.className && owner.GetChildCount) {
-                    const count = owner.GetChildCount();
-                    for (let i = 0; i < count; i++) {
-                        const candidate = owner.GetChild(i);
-                        if (valid(candidate) && candidate.BHasClass && candidate.BHasClass(step.className)) {
-                            child = candidate;
-                            break;
-                        }
-                    }
-                }
-                if (!valid(child)) {
-                    if (step.optional) continue;
-                    return null;
-                }
-                owner = child;
-            }
-            const found = owner.FindChild ? owner.FindChild(id) : null;
-            return valid(found) ? found : null;
-        } catch (_) {
-            return null;
+    function findStep(owner, stepId, className) {
+        // A failed native lookup must not look like an absent optional step.
+        if (stepId) return owner.FindChild ? owner.FindChild(stepId) : null;
+        if (!className || !owner.GetChildCount) return null;
+        const count = owner.GetChildCount();
+        for (let i = 0; i < count; i++) {
+            const child = owner.GetChild(i);
+            if (valid(child) && child.BHasClass && child.BHasClass(className)) return child;
         }
+        return null;
+    }
+
+    function walkPath(searchRoot, ownerPath, id, owners) {
+        let owner = searchRoot;
+        for (let s = 0; s < ownerPath.length; s++) {
+            const step = ownerPath[s];
+            const stepId = typeof step === "string" ? step : step.id;
+            if (stepId && owner.id === stepId) continue;
+            const child = findStep(owner, stepId, step.className);
+            if (!valid(child)) {
+                if (step.optional) continue;
+                return null;
+            }
+            if (owners) owners[s] = child;
+            owner = child;
+        }
+        return owner.FindChild ? owner.FindChild(id) : null;
+    }
+
+    function pathIsCurrent(root, ownerPath, owners, panel, id) {
+        let owner = root;
+        for (let s = 0; s < ownerPath.length; s++) {
+            const step = ownerPath[s];
+            const stepId = typeof step === "string" ? step : step.id;
+            if (stepId && owner.id === stepId) continue;
+            const child = owners[s];
+            if (!child) {
+                // A previously absent optional wrapper may now own the branch.
+                if (!step.optional || valid(findStep(owner, stepId, step.className))) return false;
+                continue;
+            }
+            if (!valid(child) || child.GetParent() !== owner) return false;
+            if (stepId ? child.id !== stepId : !child.BHasClass(step.className)) return false;
+            owner = child;
+        }
+        return panel.id === id && panel.GetParent() === owner;
     }
 
     const cache = {
@@ -95,6 +110,7 @@
             const retryMs = options.retryMs === undefined ? 1000 : Math.max(0, Number(options.retryMs) || 0);
             const refreshMs = options.refreshMs === undefined ? Infinity : Math.max(0, Number(options.refreshMs) || 0);
             const ownerPath = Array.isArray(options.ownerPath) ? options.ownerPath : null;
+            const owners = ownerPath && options.validateOwnerPath ? [] : null;
             let root = null;
             let panel = null;
             let nextSearchMs = 0;
@@ -102,27 +118,30 @@
             function reset() {
                 root = null;
                 panel = null;
+                if (owners) owners.length = 0;
                 nextSearchMs = 0;
             }
 
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                if (!force && valid(panel) && (refreshMs === Infinity || Date.now() < nextSearchMs)) return panel;
+                const cachedHit = !force && valid(panel) && (refreshMs === Infinity || Date.now() < nextSearchMs);
+                if (cachedHit && !owners) return panel;
 
                 const now = Date.now();
                 if (!force && !panel && now < nextSearchMs) return null;
 
-                if (ownerPath) {
-                    panel = walkPath(root, ownerPath, id);
-                } else {
-                    try {
-                        const found = root.FindChildTraverse ? root.FindChildTraverse(id) : null;
-                        panel = valid(found) ? found : null;
-                    } catch (_) {
-                        panel = null;
-                    }
+                try {
+                    if (cachedHit && pathIsCurrent(root, ownerPath, owners, panel, id)) return panel;
+                    if (owners) owners.length = 0;
+                    const found = ownerPath
+                        ? walkPath(root, ownerPath, id, owners)
+                        : root.FindChildTraverse?.(id);
+                    panel = valid(found) ? found : null;
+                } catch (_) {
+                    panel = null;
                 }
+                if (!panel && owners) owners.length = 0;
                 nextSearchMs = now + (panel ? refreshMs : retryMs);
                 return panel;
             }

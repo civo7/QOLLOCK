@@ -21,25 +21,29 @@ associations. Features must clear only their own keys and still invalidate any
 style signatures derived from replaced panels.
 
 `createIdResolver(id, options?)` returns a feature-owned `{resolve(root, force?),
-reset()}` without using shared cache keys. It discovers the parent through the
-existing descendant search, then checks that parent's direct child and ancestry
-on reuse. A replaced child or detached parent prompts discovery immediately.
-Periodic full refreshes preserve first-match search priority when an earlier
-duplicate ID appears while the old subtree stays alive. Missing results retry
-at a bounded interval; a root change or `force` bypasses that deadline. Optional
-`refreshMs` and `retryMs` are runtime timing controls, not persistent settings.
-Native access failures return null and remain retryable.
+reset()}` without using shared cache keys. By default a live handle under an
+unchanged search root is reused in O(1), without checking ancestry. Set
+`refreshMs` to periodically repeat discovery on a resolve, for example when
+an earlier duplicate could take priority. Misses return null and back off for
+`retryMs`. A root change or `force` bypasses both deadlines.
 
 `ownerPath` supplies an authoritative direct-child path, including an empty
 path when the root owns the target directly.
 Steps are ID strings or `{className}` selectors of immediate children. An
 `{id, optional: true}` step can account for a known outer wrapper; a step naming
 the current panel is already satisfied. The final ID is searched directly under
-the selected owner. The path is checked every call to follow replacements even
-while the old owner is alive. A miss returns null, including on forced reads.
+the selected owner. A miss returns null, including on forced reads. A thrown
+native lookup remains retryable and does not skip an optional step.
 Use a resolver without `ownerPath` only for an explicitly scoped descendant
 lookup whose supplied root is the narrowest verified owner.
 Do not infer mandatory paths from the absence of panels in a single capture.
+
+Event-driven callers such as damage impact and damage report opt into
+`validateOwnerPath: true` with `ownerPath`. Each live hit checks the cached
+parent links and selectors through the final ID. A broken link or selector
+triggers immediate discovery on the same path. An absent optional wrapper
+is rechecked directly. This does not schedule work, detect earlier duplicates
+while the chain still matches, or change descendant resolvers.
 
 Call `reset()` on disable and invalidate caller-owned style/content signatures
 when the resolved handle changes. The resolver neither restores styles nor
