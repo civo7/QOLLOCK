@@ -14,6 +14,7 @@
         create(ctx) {
             const P = QOL.core.panel;
             const resolver = QOL.panelCache.createIdResolver("gold_and_ap_container", {
+                refreshMs: 0,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true });

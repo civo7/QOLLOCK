@@ -26,14 +26,16 @@
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils;
             const lowerResolver = QOL.panelCache.createIdResolver("LowerLeft", {
+                refreshMs: 0,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer"]
             });
             const sourceResolver = QOL.panelCache.createIdResolver("SelectedBuildInfoTitle", {
+                refreshMs: 0,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroBuilds", "SelectedBuildInfo"]
             });
             const tree = P.createOwnedTree();
-            let active = false, model = null, retry = null, rootOwner = null, parent = null, panel = null, label = null;
-            let lastContent = "";
+            let active = false, model = null, retry = null, rootOwner = null, parent = null, panel = null;
+            let lastLabel = null, lastContent = "";
 
             function stopRetry() { if (retry) { retry.stop(); retry = null; } }
             function readModel() {
@@ -45,7 +47,7 @@
             }
             function releaseTree() {
                 hide(); tree.clear();
-                parent = panel = label = null;
+                parent = panel = lastLabel = null;
                 lastContent = "";
             }
             function readShopBuildName(root) {
@@ -69,25 +71,29 @@
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { releaseTree(); return; }
 
                 const nextParent = lowerResolver.resolve(root);
+                if (parent !== nextParent) {
+                    releaseTree();
+                    parent = nextParent;
+                }
                 const source = sourceResolver.resolve(root);
                 const selected = parse(P.readText(source));
-                if (!P.isAlive(nextParent) || !selected) {
+                if (!P.isAlive(parent) || !selected) {
+                    if (!tree.sweep()) lastLabel = null;
                     hide();
                     if (!retry) retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 1.5, ctx.id);
                     return;
                 }
                 stopRetry();
-                if (parent !== nextParent) releaseTree();
-                parent = nextParent;
-                if (!P.isAlive(panel)) panel = tree.child(parent, "Panel", "selected_build_info");
-                if (!P.isAlive(label) && P.isAlive(panel)) label = tree.child(panel, "Label", "build_info");
-                if (!P.isAlive(panel) || !P.isAlive(label)) return;
+                panel = tree.child(parent, "Panel", "selected_build_info");
+                const label = tree.child(panel, "Label", "build_info");
+                if (!label) return;
 
                 const name = model.title ? (selected.name || readShopBuildName(root)) : "";
                 const content = selected.visibility + " Build: " + selected.id + (name ? " - " + name : "");
-                if (content !== lastContent) {
+                if (label !== lastLabel || content !== lastContent) {
                     label.html = false;
                     label.text = content;
+                    lastLabel = label;
                     lastContent = content;
                 }
                 U.SetStyleIfChanged(panel, "visibility", "visible");
