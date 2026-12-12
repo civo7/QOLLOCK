@@ -1,0 +1,170 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { bootHud } = require("./_harness.js");
+const { matchClock, minimapHost } = require("../native_hud_fixture.js");
+
+function rejuv() {
+    const { root, doc, clock, sandbox } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { core } = QOL;
+    const add = (parent, id, ...classes) => parent.addChild(doc.create("Panel", { id, classes }));
+    const retired = add(root, "Retired");
+    const gameTime = matchClock($, root);
+    const gameClock = gameTime.GetParent();
+    const top = gameClock.GetParent();
+    gameTime.text = "12:00";
+    const charges = add(top, "RejuvenatorCharges");
+    const readout = parent => {
+        const hud = add(parent, "RejuvHUD");
+        const capture = add(parent, "RejuvBuff");
+        return {
+            hud, img: $.CreatePanel("Image", hud, "RejuvImgHUD"), text: $.CreatePanel("Label", hud, "RejuvTimeHUD"),
+            capture, remaining: $.CreatePanel("Label", capture, "RejuvTimeBuff")
+        };
+    };
+    const enable = (minimapOnly = false) => {
+        if (minimapOnly) {
+            const map = add(minimapHost($, root), "minimap_container");
+            add(add(map, "HudMinimapContainer"), "hud_minimap");
+        }
+        core.ConfigStore.loadFromFlat({ ENABLE_REJUV_HUD: minimapOnly ? 0 : 1, ENABLE_MINIMAP_REJUV_TIMER: minimapOnly ? 1 : 0 });
+        core.FeatureRegistry.enable("ql_rejuv_hud");
+        if (minimapOnly) core.FeatureRegistry.enable("ql_minimap_timers");
+        clock.advance(1000);
+    };
+    const refresh = () => core.EventBus.emit("engine:game_state_changed");
+    const tick = text => {
+        gameTime.text = text;
+        clock.advance(1000);
+        assert.equal(clock.errors.length, 0);
+    };
+    return { add, retired, root, top, gameClock, charges, readout, enable, refresh, tick, core, clock };
+}
+
+test("Rejuv discovers late charges and distinguishes partial source loss from a cleared capture", () => {
+    const { add, retired, top, charges, readout, enable, tick } = rejuv();
+    const { text, remaining, capture } = readout(top);
+    add(charges, "RejuvenatorEnemy");
+    enable();
+    assert.equal(text.text, "Spawn");
+    const friendly = add(charges, "RejuvenatorFriendly", "RejuvCount_1");
+    const timer = add(charges, "RejuvenatorTimer", "has_rejuv");
+    tick("12:01");
+    assert.equal(text.text, "7:00");
+    assert.equal(remaining.text, "3:00");
+
+    friendly.SetParent(retired);
+    timer.SetParent(retired);
+    add(charges, "RejuvenatorTimer");
+    tick("12:02");
+    assert.equal(remaining.text, "2:59");
+    add(charges, "RejuvenatorFriendly");
+    tick("12:03");
+    assert.equal(capture.BHasClass("pop-in"), true);
+    tick("12:04");
+    assert.equal(capture.style.opacity, "0.00");
+});
+
+test("a late native buff starts one capture across a live TopBar swap and a timer gap", () => {
+    const { add, retired, top, gameClock, charges, readout, enable, tick } = rejuv();
+    const old = readout(top);
+    enable();
+    add(charges, "RejuvenatorTimer", "has_rejuv");
+    tick("12:01");
+    assert.equal(old.remaining.text, "3:00");
+
+    const next = add(top.GetParent(), "TopBar");
+    top.SetParent(retired);
+    gameClock.SetParent(next);
+    const current = readout(next);
+    tick("12:02");
+    assert.equal(old.hud.BHasClass("red"), false);
+    assert.equal(old.img.BHasClass("white"), false);
+    assert.equal(old.capture.style.opacity, "0.00");
+    assert.equal(current.remaining.text, "2:59");
+    tick("15:01");
+    add(add(next, "RejuvenatorCharges"), "RejuvenatorTimer", "has_rejuv");
+    tick("15:02");
+    assert.equal(current.capture.style.opacity, "0.00");
+});
+
+test("Rejuv transfers the rotation window to the current image and survives a missing TopBar", () => {
+    const { add, retired, top, gameClock, charges, readout, enable, refresh, tick, clock, core } = rejuv();
+    const old = readout(top);
+    const friendly = add(charges, "RejuvenatorFriendly");
+    enable();
+    friendly.AddClass("RejuvCount_1");
+    refresh();
+    assert.equal(old.img.BHasClass("rotating"), true);
+
+    old.img.SetParent(retired);
+    const replacement = add(old.hud, "RejuvImgHUD");
+    clock.advance(799);
+    refresh();
+    assert.equal(old.img.BHasClass("rotating"), false);
+    assert.equal(old.img.BHasClass("reverse"), false);
+    assert.equal(replacement.BHasClass("rotating"), true);
+    clock.advance(1);
+    refresh();
+    assert.equal(replacement.BHasClass("rotating"), false);
+    assert.equal(replacement.BHasClass("reverse"), true);
+
+    const hudCore = top.GetParent();
+    top.SetParent(retired);
+    clock.advance(500);
+    assert.equal(replacement.BHasClass("reverse"), false);
+    assert.equal(old.capture.BHasClass("pop-out"), false);
+    assert.equal(old.capture.style.opacity, "0.00");
+    const next = add(hudCore, "TopBar");
+    gameClock.SetParent(next);
+    const current = readout(next);
+    tick("12:01");
+    assert.equal(old.text.text, "7:00");
+    assert.equal(current.text.text, "6:59");
+    assert.equal(current.remaining.text, "2:59");
+    assert.equal(current.img.BHasClass("reverse"), true);
+    core.FeatureRegistry.disable("ql_rejuv_hud");
+    assert.equal(current.img.BHasClass("reverse"), false);
+    assert.equal(current.capture.style.opacity, "0.00");
+});
+
+test("Rejuv ignores retired charges and updates only the minimap until the HUD is enabled", () => {
+    const { add, retired, root, top, charges, readout, enable, tick, core } = rejuv();
+    const old = readout(top);
+    const enemy = add(charges, "RejuvenatorEnemy");
+    enable(true);
+    const minimap = root.FindChildTraverse("QOLMinimapRejuvTime");
+    charges.SetParent(retired);
+    enemy.AddClass("RejuvCount_2");
+    const active = add(top, "RejuvenatorCharges");
+    tick("12:01");
+    assert.equal(minimap.text, "Spawn");
+    add(active, "RejuvenatorEnemy", "RejuvCount_1");
+    tick("12:02");
+    assert.equal(minimap.text, "7:00");
+    assert.equal(old.text.text, "");
+    assert.equal(old.capture.style.opacity, undefined);
+
+    core.ConfigStore.set("ql_rejuv_hud", "ENABLE_REJUV_HUD", 1);
+    assert.equal(old.text.text, "7:00");
+    old.hud.SetParent(retired);
+    const next = add(top, "RejuvHUD");
+    const label = add(next, "RejuvTimeHUD");
+    tick("12:03");
+    assert.equal(old.img.BHasClass("reverse"), false);
+    assert.equal(label.text, "6:59");
+    label.SetParent(retired);
+    const late = add(next, "RejuvImgHUD");
+    const fresh = add(next, "RejuvTimeHUD");
+    tick("12:04");
+    assert.equal(late.BHasClass("reverse"), true);
+    assert.equal(label.text, "6:59");
+    assert.equal(fresh.text, "6:58");
+    core.ConfigStore.set("ql_rejuv_hud", "ENABLE_REJUV_HUD", 0);
+    assert.equal(late.BHasClass("reverse"), false);
+    tick("12:05");
+    assert.equal(minimap.text, "6:57");
+    assert.equal(fresh.text, "6:58");
+});

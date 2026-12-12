@@ -10,10 +10,7 @@
     const Q = QOL;
     const P = Q.core.panel;
 
-    let cachedSource = null;
-    let cachedBar = null;
-    let cachedLabel = null;
-    let nextLabelRetryMs = 0;
+    let binding = null;
     let parsedText = null;
     let parsedSeconds = null;
     let observation = null;
@@ -40,59 +37,70 @@
 
     const parseClockSeconds = text => parseClock(text) ?? 0;
 
+    const isTopBar = panel => panel.id === "TopBar" || panel.paneltype === "CitadelHudTopBar";
+
     function resolveScope(preferred) {
-        if (P.isAlive(preferred) && (preferred.id === "TopBar" || preferred.paneltype === "CitadelHudTopBar")) return preferred;
+        if (P.isAlive(preferred) && isTopBar(preferred)) return preferred;
         return P.findHud(preferred || $.GetContextPanel());
     }
 
-    function resolveClockLabel(source) {
+    function stillOwned({ core, bar, clock, label }, source) {
+        try {
+            return P.isAlive(label) && label.GetParent() === clock && clock.GetParent() === bar &&
+                (source === bar || (bar.GetParent() === core && core.GetParent() === source));
+        } catch (_) { return false; }
+    }
+
+    function resolveClock(source) {
         if (!P.isAlive(source)) {
-            cachedSource = cachedBar = cachedLabel = null;
-            nextLabelRetryMs = 0;
+            binding = null;
             return null;
         }
-        if ((source === cachedSource || source === cachedBar) && P.isAlive(cachedLabel)) return cachedLabel;
-
         const now = Date.now();
-        if (source === cachedSource && !cachedLabel && now < nextLabelRetryMs) return null;
-
-        cachedSource = source;
-        cachedBar = (source.id === "TopBar" || source.paneltype === "CitadelHudTopBar") ?
-            source :
-            P.findChild(P.findChildByClass(source, "HudCore"), "TopBar");
-        const clock = P.findChildByClass(cachedBar, "GameClock");
-        const label = P.findChild(clock, "GameTime");
-        cachedLabel = P.isAlive(label) ? label : null;
-        nextLabelRetryMs = cachedLabel ? 0 : now + 500;
-        return cachedLabel;
-    }
-
-    function readObservation(preferred) {
-        const source = resolveScope(preferred);
-        const label = resolveClockLabel(source);
-        let seconds = null;
-        if (P.isAlive(label)) {
-            try {
-                const text = label.text;
-                if (text !== parsedText) {
-                    parsedText = text;
-                    parsedSeconds = parseClock(text);
-                }
-                seconds = parsedSeconds;
-            } catch (_) {}
+        if (binding && (source === binding.source || source === binding.bar) && now < binding.checkAt) {
+            if (!binding.label || stillOwned(binding, source)) return binding;
         }
-        return { source, bar: cachedBar, label, seconds };
+
+        const fromBar = isTopBar(source);
+        const core = fromBar ? null : P.findChildByClass(source, "HudCore");
+        const bar = fromBar ? source : P.findChild(core, "TopBar");
+        const clock = P.findChildByClass(bar, "GameClock");
+        const found = P.findChild(clock, "GameTime");
+        const label = P.isAlive(found) ? found : null;
+        // A newly promoted sibling can leave the entire old path alive and attached.
+        binding = { source, core, bar, clock, label, checkAt: now + (label ? 2000 : 500) };
+        return binding;
     }
 
-    const readGameTime = preferred => readObservation(preferred).seconds ?? 0;
+    function readSeconds(label) {
+        if (!label) return null;
+        try {
+            const text = label.text;
+            if (text !== parsedText) {
+                parsedText = text;
+                parsedSeconds = parseClock(text);
+            }
+            return parsedSeconds;
+        } catch (_) { return null; }
+    }
+
+    function readGameTime(preferred) {
+        const current = resolveClock(resolveScope(preferred));
+        return readSeconds(current?.label) ?? 0;
+    }
 
     function sampleGameSecond() {
-        const next = readObservation();
-        if (observation && next.seconds === observation.seconds && next.label === observation.label) return;
-        observation = next;
+        const source = resolveScope();
+        const current = resolveClock(source);
+        const bar = current?.bar;
+        const label = current?.label;
+        const seconds = readSeconds(label);
+        if (observation && source === observation.source && bar === observation.bar &&
+            label === observation.label && seconds === observation.seconds) return;
+        observation = { source, bar, label, seconds };
         for (const entry of listeners.slice()) {
             if (!listeners.includes(entry)) continue;
-            try { entry.callback(next.seconds ?? 0); } catch (_) {}
+            try { entry.callback(seconds ?? 0); } catch (_) {}
         }
     }
 
@@ -108,6 +116,8 @@
             if (!listeners.length) {
                 observationLoop?.stop();
                 observationLoop = observation = null;
+                binding = null;
+                parsedText = parsedSeconds = null;
             }
         };
     }
@@ -116,7 +126,7 @@
         const current = resolveScope(preferred);
         return (observation && (current === observation.source || current === observation.bar)) ?
             observation.seconds :
-            readObservation(current).seconds;
+            readSeconds(resolveClock(current)?.label);
     }
 
     const readObservedGameTime = preferred => readObservedGameTimeSample(preferred) ?? 0;

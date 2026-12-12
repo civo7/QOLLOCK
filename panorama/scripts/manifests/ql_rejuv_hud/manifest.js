@@ -12,13 +12,10 @@
         { name: "secondCd", duration: 360, number: "3" },
         { name: "thirdCd", duration: 300, number: "3" }
     ];
-    const OUTPUTS = {
-        rejuvHUD: ["RejuvHUD"], rejuvImg: ["Rejuv", "RejuvImg"], rejuvImgHUD: ["RejuvHUD", "RejuvImgHUD"],
-        rejuvTime: ["Rejuv", "RejuvTime"], rejuvTimeHUD: ["RejuvHUD", "RejuvTimeHUD"],
-        rejuvNum: ["Rejuv", "RejuvNum"], rejuvNumHUD: ["RejuvHUD", "RejuvNumHUD"],
-        capture: ["RejuvBuff"], captureTime: ["RejuvBuff", "RejuvTimeBuff"],
-        buffHUD: ["BuffHUD"], buffTime: ["Buff", "BuffTime"], buffTimeHUD: ["BuffHUD", "BuffTimeHUD"]
-    };
+    const READOUTS = [
+        { panel: "Rejuv", image: "RejuvImg", time: "RejuvTime", number: "RejuvNum", buff: "Buff", buffTime: "BuffTime" },
+        { panel: "RejuvHUD", image: "RejuvImgHUD", time: "RejuvTimeHUD", number: "RejuvNumHUD", buff: "BuffHUD", buffTime: "BuffTimeHUD" }
+    ];
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
         // The producer must run for its minimap consumer without revealing HUD panels.
@@ -33,12 +30,14 @@
             const P = QOL.core.panel;
             const time = QOL.core.time;
             const State = QOL.state;
-            const outputs = new Map();
+            const topResolver = QOL.panelCache.createIdResolver("TopBar", {
+                ownerPath: [{ className: "HudCore" }], refreshMs: 2000
+            });
+            const charges = new Map(), outputs = new Map();
             let active = false, settings = null, root = null, unsubscribe = null;
-            let topCache = null, chargeOwner = null, friendlyCache = null, enemyCache = null, timerCache = null;
+            let top = null;
             let mapOwner = null, midBoss = null, nextMidBossSearch = 0;
             let tracker = resetTracker();
-            let presentation = null;
 
             function resetTracker() {
                 return { running: false, index: 0, phaseStart: 0, counter: 0, claimCount: 0, spawnWaiting: false,
@@ -64,25 +63,36 @@
 
             const isMidBossMarker = panel => P.hasClassToken(panel, "mid_boss") && panel.BHasClass("map_button");
 
-            function readSources(now) {
+            // Validate each direct edge once, including the readout parents shared by several labels.
+            function child(bindings, owner, id, now) {
+                const previous = bindings.get(id);
+                if (!owner && !previous) return null;
+                if (previous && previous.owner === owner && now < previous.refreshAt) {
+                    const panel = previous.panel;
+                    if (!panel || (P.isAlive(panel) && panel.GetParent() === owner)) return panel;
+                }
+                const found = P.findChild(owner, id);
+                const panel = P.isAlive(found) ? found : null;
+                if (bindings === outputs && previous && previous.panel !== panel) releaseOutput(id, previous.panel);
+                if (owner) bindings.set(id, { owner, panel, refreshAt: now + (panel ? 5000 : 1000) });
+                else bindings.delete(id);
+                return panel;
+            }
+
+            function readSources(now, gameSec) {
                 const hud = P.findHud(root);
-                if (!P.isAlive(topCache)) {
-                    const core = P.findChildByClass(hud, "HudCore");
-                    topCache = P.findChild(core, "TopBar");
-                    outputs.clear();
-                    chargeOwner = friendlyCache = enemyCache = timerCache = null;
-                }
-                const top = topCache;
-                if (!P.isAlive(chargeOwner)) {
-                    chargeOwner = P.findChild(top, "RejuvenatorCharges");
-                    friendlyCache = P.findChild(chargeOwner, "RejuvenatorFriendly");
-                    enemyCache = P.findChild(chargeOwner, "RejuvenatorEnemy");
-                    timerCache = P.findChild(chargeOwner, "RejuvenatorTimer");
-                    tracker.nativeBuff = false;
-                }
-                const chargeCount = P.isAlive(friendlyCache) || P.isAlive(enemyCache)
-                    ? Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendlyCache), QOL.getHighestRejuvChargeTokenOnPanel(enemyCache)) : null;
-                const nativeBuff = P.isAlive(timerCache) ? timerCache.BHasClass("has_rejuv") : null;
+                const core = P.isAlive(top) ? top.GetParent() : null;
+                // A new clock owner can notify at the same second while the old TopBar is still attached.
+                const moved = top && (!P.hasClassToken(core, "HudCore") || core.GetParent() !== hud);
+                top = topResolver.resolve(hud, moved || gameSec === tracker.lastGameSec);
+                const owner = child(charges, top, "RejuvenatorCharges", now);
+                const friendly = child(charges, owner, "RejuvenatorFriendly", now);
+                const enemy = child(charges, owner, "RejuvenatorEnemy", now);
+                const timer = child(charges, owner, "RejuvenatorTimer", now);
+                const count = Math.max(QOL.getHighestRejuvChargeTokenOnPanel(friendly), QOL.getHighestRejuvChargeTokenOnPanel(enemy));
+                // One side proves a charge, but both must be present to prove zero.
+                const chargeCount = count || (friendly && enemy ? 0 : null);
+                const nativeBuff = timer ? timer.BHasClass("has_rejuv") : null;
                 const scope = QOL.core.hud.getMinimapPanels(hud).minimap;
                 if (scope !== mapOwner) { mapOwner = scope; midBoss = null; nextMidBossSearch = 0; }
                 if (midBoss && (!isMidBossMarker(midBoss) || midBoss.GetParent() !== scope)) { midBoss = null; nextMidBossSearch = 0; }
@@ -97,7 +107,7 @@
                     }
                 }
                 const midBossActive = P.isAlive(midBoss) ? midBoss.BHasClass("midboss_spawned") : null;
-                return { top, chargeCount, nativeBuff, midBossActive };
+                return { chargeCount, nativeBuff, midBossActive };
             }
 
             function startPhase(index, gameSec, now) {
@@ -135,7 +145,7 @@
                     tracker.nextScan = 0;
                 }
                 if (sources.nativeBuff === true && !tracker.nativeBuff) startCapture(gameSec);
-                tracker.nativeBuff = sources.nativeBuff === true;
+                if (sources.nativeBuff !== null) tracker.nativeBuff = sources.nativeBuff;
                 const remaining = Math.max(0, PHASES[tracker.index].duration - (gameSec - tracker.phaseStart));
                 tracker.counter = remaining;
                 tracker.spawnWaiting = remaining <= 0;
@@ -172,73 +182,60 @@
                 };
             }
 
-            function releaseOutput(key, panel) {
+            function releaseOutput(id, panel) {
                 if (!P.isAlive(panel)) return;
-                const classes = key === "capture" ? ["pop-in", "pop-out"]
-                    : key.includes("Img") ? ["rotating", "buff", "reverse", "white"]
-                        : key === "rejuvHUD" || key === "buffHUD" ? ["red", "yellow"] : [];
+                const classes = id === "RejuvBuff" ? ["pop-in", "pop-out"]
+                    : id.includes("Img") ? ["rotating", "buff", "reverse", "white"]
+                        : id === "RejuvHUD" || id === "BuffHUD" ? ["red", "yellow"] : [];
                 for (const name of classes) P.setClass(panel, name, false);
-                if (key === "capture") QOL.utils.SetPanelOpacitySafe(panel, 0, 0);
+                if (id === "RejuvBuff") QOL.utils.SetPanelOpacitySafe(panel, 0, 0);
             }
 
-            const outputMissUntil = new Map();
-            function release() {
-                for (const [key, panel] of outputs) releaseOutput(key, panel);
+            function releaseOutputs() {
+                for (const [id, binding] of outputs) releaseOutput(id, binding.panel);
                 outputs.clear();
-                outputMissUntil.clear();
-                topCache = chargeOwner = friendlyCache = enemyCache = timerCache = null;
-                mapOwner = midBoss = null; nextMidBossSearch = 0;
-                presentation = null;
             }
 
-            function resolveOutput(key, top, now) {
-                const cached = outputs.get(key);
-                if (P.isAlive(cached)) return cached;
-                const retryAt = outputMissUntil.get(key) || 0;
-                if (now && now < retryAt) return null;
-                let panel = top;
-                for (const id of OUTPUTS[key]) panel = P.findChild(panel, id);
-                if (cached !== panel) { releaseOutput(key, cached); outputs.set(key, panel); }
-                if (P.isAlive(panel)) outputMissUntil.delete(key);
-                else if (now) outputMissUntil.set(key, now + 5000);
-                return panel;
+            function release() {
+                releaseOutputs();
+                charges.clear();
+                topResolver.reset();
+                top = mapOwner = midBoss = null; nextMidBossSearch = 0;
             }
 
             function writeText(panel, text) { if (P.isAlive(panel) && panel.text !== text) panel.text = text; }
-            function warning(panel, remaining) {
+            function warning(panel, remaining, spawn = false) {
                 const blink = remaining % 2 === 1;
-                P.setClass(panel, "red", remaining < 10 && blink);
+                P.setClass(panel, "red", spawn || (remaining < 10 && blink));
                 P.setClass(panel, "yellow", remaining >= 10 && remaining < 20 && blink);
             }
 
-            function render(model, top, now) {
-                if (!model) return;
-                if (!settings.showCapture) {
-                    if (outputs.size) {
-                        for (const [key, panel] of outputs) releaseOutput(key, panel);
-                        outputs.clear();
-                    }
+            function render(model, now) {
+                if (!settings.showCapture || !top) {
+                    if (outputs.size) releaseOutputs();
                     return;
                 }
-                for (const key of ["rejuvTime", "rejuvTimeHUD"]) writeText(resolveOutput(key, top, now), model.rejuvText);
-                for (const key of ["rejuvNum", "rejuvNumHUD"]) writeText(resolveOutput(key, top, now), model.rejuvNumber);
-                for (const key of ["buffTime", "buffTimeHUD"]) writeText(resolveOutput(key, top, now), model.bridgeText);
-                for (const key of ["rejuvImg", "rejuvImgHUD"]) {
-                    const panel = resolveOutput(key, top, now);
-                    P.setClass(panel, "white", model.white);
-                    P.setClass(panel, "reverse", model.reverse);
-                    P.setClass(panel, "rotating", model.rotating);
-                    P.setClass(panel, "buff", false);
+                for (const ids of READOUTS) {
+                    const rejuv = child(outputs, top, ids.panel, now);
+                    const buff = child(outputs, top, ids.buff, now);
+                    writeText(child(outputs, rejuv, ids.time, now), model.rejuvText);
+                    writeText(child(outputs, rejuv, ids.number, now), model.rejuvNumber);
+                    writeText(child(outputs, buff, ids.buffTime, now), model.bridgeText);
+                    const image = child(outputs, rejuv, ids.image, now);
+                    P.setClass(image, "white", model.white);
+                    P.setClass(image, "reverse", model.reverse);
+                    P.setClass(image, "rotating", model.rotating);
+                    P.setClass(image, "buff", false);
+                    if (ids.panel === "RejuvHUD") {
+                        warning(rejuv, model.rejuvRemaining, model.white);
+                        warning(buff, model.bridgeRemaining);
+                    }
                 }
-                const rejuvHUD = resolveOutput("rejuvHUD", top, now);
-                warning(rejuvHUD, model.rejuvRemaining);
-                if (model.white) { P.setClass(rejuvHUD, "red", true); P.setClass(rejuvHUD, "yellow", false); }
-                warning(resolveOutput("buffHUD", top, now), model.bridgeRemaining);
-                const capture = resolveOutput("capture", top, now);
+                const capture = child(outputs, top, "RejuvBuff", now);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
                 P.setClass(capture, "pop-in", model.captureMode === "hide");
                 QOL.utils.SetStyleIfChanged(capture, "opacity", model.captureVisible ? "1.00" : "0.00");
-                writeText(resolveOutput("captureTime", top, now), model.captureText);
+                writeText(child(outputs, capture, "RejuvTimeBuff", now), model.captureText);
             }
 
             function update() {
@@ -251,17 +248,19 @@
                     tracker = resetTracker(); publish();
                     return;
                 }
-                const now = QOL.utils.PerfNowMs();
-                const sources = readSources(now);
-                const gameSec = time.readObservedGameTime(root);
-                if (gameSec <= 0) {
+                const gameSec = time.readObservedGameTimeSample(root);
+                if (gameSec === null || gameSec <= 0) {
                     if (tracker.running || outputs.size) release();
-                    tracker = resetTracker(); publish();
+                    // A missing TopBar also removes the clock, not the current encounter.
+                    if (gameSec !== null) tracker = resetTracker();
+                    publish();
                     return;
                 }
-                presentation = updateTracker(gameSec, now, sources);
+                const now = QOL.utils.PerfNowMs();
+                const sources = readSources(now, gameSec);
+                const presentation = updateTracker(gameSec, now, sources);
                 publish();
-                render(presentation, sources.top, now);
+                render(presentation, now);
             }
 
             function refreshSettings() {
