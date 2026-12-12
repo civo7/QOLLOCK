@@ -73,9 +73,6 @@
                 const token = String(configTokens[t] || "");
                 if (!token || token === "ENABLE" || token === "DISABLE" || token === "SHOW" || token === "HIDE" || token === "USE" || token === "MODE") continue;
                 pushAlias(token);
-                if (/^[A-Z0-9]+$/.test(token) && token.length >= 2) {
-                    pushAlias(token.toLowerCase());
-                }
                 acronym += token.charAt(0);
             }
             if (acronym.length >= 2) pushAlias(acronym);
@@ -137,6 +134,7 @@
         return freshIndex;
     };
 
+    // Standalone callers can supply a row without an index or aliases.
     const isSearchRowMatch = (row, q) => {
         return normalizeSearchText(row.label).indexOf(q) !== -1 ||
             normalizeSearchText(row.subInfo).indexOf(q) !== -1 ||
@@ -233,33 +231,28 @@
             ? LocalizeSettingsText
             : (globalThis.LocalizeSettingsText || ((s) => s));
 
-        for (let t = 0; t < tabIndex.length; t++) {
-            const tabEntry = tabIndex[t];
-            const includeWholeTab = normalizeSearchText(tabEntry.tab).indexOf(q) !== -1;
-            const matchedSections = [];
-
-            for (let s = 0; s < tabEntry.sections.length; s++) {
-                const section = tabEntry.sections[s];
-                const sectionTitleMatch = normalizeSearchText(section.title).indexOf(q) !== -1;
-                const matchedRows = [];
-                for (let r = 0; r < section.rows.length; r++) {
-                    if (isSearchRowMatch(section.rows[r], q)) {
-                        matchedRows.push(section.rows[r]);
-                    }
-                }
-                if (includeWholeTab || sectionTitleMatch) {
-                    matchedSections.push({
-                        title: section.title,
-                        rows: section.rows
-                    });
-                } else if (matchedRows.length > 0) {
-                    matchedSections.push({
-                        title: section.title,
-                        rows: matchedRows
-                    });
-                }
+        // The index includes each row's label, description and key in its normalized aliases.
+        // Only a phrase can span the space between two adjacent aliases.
+        const matchesAlias = alias => alias.includes(q);
+        const matchesRow = q.includes(" ")
+            ? row => row.aliases.join(" ").includes(q)
+            : row => row.aliases.some(matchesAlias);
+        for (const tabEntry of tabIndex) {
+            if (!tabEntry.sections.length) continue;
+            if (normalizeSearchText(tabEntry.tab).includes(q)) {
+                matchedTabs.push(tabEntry);
+                continue;
             }
 
+            const matchedSections = [];
+            for (const section of tabEntry.sections) {
+                if (normalizeSearchText(section.title).includes(q)) {
+                    matchedSections.push(section);
+                    continue;
+                }
+                const rows = section.rows.filter(matchesRow);
+                if (rows.length) matchedSections.push({ title: section.title, rows });
+            }
             if (matchedSections.length > 0) {
                 matchedTabs.push({
                     tab: tabEntry.tab,

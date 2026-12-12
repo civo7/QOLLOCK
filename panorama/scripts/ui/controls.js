@@ -245,6 +245,7 @@
         getSettingDescriptionOverride: (_c, _l, d) => d,
         getCurrentCategoryKey: () => "",
         buildPerfImpactLine: () => null,
+        getEstimatedPerfTier: () => PERF_IMPACT_TIER_NONE,
         getSettingCreatedBy: () => "",
         hasMeaningfulContent: () => false,
         maxPerfTier: (a) => a,
@@ -1415,21 +1416,15 @@
     // Main Procedural Row Builders
     // -------------------------------------------------------------------------
     function createRow(parent, label, configId, type, min, max, step, options, description) {
+        const tooltip = getTooltip();
         const localizedLabel = localize(label || "");
-        const effectiveDescription = getTooltip().getSettingDescriptionOverride(
+        const effectiveDescription = tooltip.getSettingDescriptionOverride(
             configId,
             label,
             description || "",
-            getTooltip().getCurrentCategoryKey()
+            tooltip.getCurrentCategoryKey()
         );
         const localizedDescription = localize(effectiveDescription || "");
-        const hasRowDescription = !!(effectiveDescription && effectiveDescription !== "" && localizedDescription && localizedDescription !== "");
-        const perfImpactInfo = getTooltip().buildPerfImpactLine(configId, type, options);
-        const rowPerfTier = (perfImpactInfo && perfImpactInfo.tier) ? String(perfImpactInfo.tier) : PERF_IMPACT_TIER_NONE;
-        const rowCreatedBy = getTooltip().getSettingCreatedBy(configId, label);
-        const rowTooltipPerfLine = (perfImpactInfo && perfImpactInfo.line) ? String(perfImpactInfo.line) : "";
-        const rowTooltipDescLine = hasRowDescription ? localizedDescription : "";
-        const hasRowTooltip = getTooltip().hasMeaningfulContent(rowPerfTier, rowTooltipDescLine, rowCreatedBy);
 
         if (getSearchCollectMode() && getSearchCollectState()) {
             getActiveSearchCollectSection().rows.push(buildSearchCollectedRow(
@@ -1445,6 +1440,12 @@
             ));
             return;
         }
+
+        const perfImpactInfo = tooltip.buildPerfImpactLine(configId, type, options);
+        const rowPerfTier = perfImpactInfo?.tier || PERF_IMPACT_TIER_NONE;
+        const rowTooltipPerfLine = perfImpactInfo?.line || "";
+        const rowCreatedBy = tooltip.getSettingCreatedBy(configId, label);
+        const hasRowTooltip = tooltip.hasMeaningfulContent(rowPerfTier, localizedDescription, rowCreatedBy);
 
         const row = $.CreatePanel("Panel", parent, "");
         if (getSearchResultRenderMode()) row.AddClass("SearchResultRow");
@@ -1549,7 +1550,7 @@
 
         if (hasRowTooltip) {
             showCustomRowTooltip = () => {
-                getTooltip().showRowTooltip(row, rowTooltipPerfLine, rowTooltipDescLine, rowPerfTier, rowCreatedBy);
+                getTooltip().showRowTooltip(row, rowTooltipPerfLine, localizedDescription, rowPerfTier, rowCreatedBy);
             };
             hideCustomRowTooltip = () => {
                 getTooltip().hideTooltipDeferred(row);
@@ -2818,24 +2819,15 @@
     function createInlineSecondaryCheckboxToggleRow(parent, label, configId, secondaryLabel, secondaryConfigId, description, secondaryDescription, rowOptions) {
         rowOptions = rowOptions || {};
         const invertMain = rowOptions && rowOptions.invert === true;
+        const tooltip = getTooltip();
         const localizedLabel = localize(label || "");
-        const effectiveDescription = getTooltip().getSettingDescriptionOverride(
+        const effectiveDescription = tooltip.getSettingDescriptionOverride(
             configId,
             label,
             description || "",
-            getTooltip().getCurrentCategoryKey()
+            tooltip.getCurrentCategoryKey()
         );
         const localizedDescription = localize(effectiveDescription || "");
-        const hasRowDescription = !!(effectiveDescription && effectiveDescription !== "" && localizedDescription && localizedDescription !== "");
-        const mainPerfInfo = getTooltip().buildPerfImpactLine(configId, "toggle", null);
-        const secondaryPerfInfo = getTooltip().buildPerfImpactLine(secondaryConfigId, "toggle", null);
-        let rowPerfTier = PERF_IMPACT_TIER_NONE;
-        if (mainPerfInfo && mainPerfInfo.tier) rowPerfTier = getTooltip().maxPerfTier(rowPerfTier, String(mainPerfInfo.tier));
-        if (secondaryPerfInfo && secondaryPerfInfo.tier) rowPerfTier = getTooltip().maxPerfTier(rowPerfTier, String(secondaryPerfInfo.tier));
-        const rowCreatedBy = getTooltip().getSettingCreatedBy(configId, label);
-        const rowTooltipPerfLine = getTooltip().buildPerfLineForTier(rowPerfTier);
-        const rowTooltipDescLine = hasRowDescription ? localizedDescription : "";
-        const hasRowTooltip = getTooltip().hasMeaningfulContent(rowPerfTier, rowTooltipDescLine, rowCreatedBy);
 
         if (getSearchCollectMode() && getSearchCollectState()) {
             const searchInlineOptions = [{
@@ -2861,6 +2853,14 @@
             ));
             return null;
         }
+
+        const rowPerfTier = tooltip.maxPerfTier(
+            tooltip.getEstimatedPerfTier(configId, "toggle", null),
+            tooltip.getEstimatedPerfTier(secondaryConfigId, "toggle", null)
+        );
+        const rowTooltipPerfLine = tooltip.buildPerfLineForTier(rowPerfTier);
+        const rowCreatedBy = tooltip.getSettingCreatedBy(configId, label);
+        const hasRowTooltip = tooltip.hasMeaningfulContent(rowPerfTier, localizedDescription, rowCreatedBy);
 
         const row = $.CreatePanel("Panel", parent, "");
         if (getSearchResultRenderMode()) row.AddClass("SearchResultRow");
@@ -2932,7 +2932,7 @@
         let hideCustomRowTooltip = () => {};
         if (hasRowTooltip) {
             showCustomRowTooltip = () => {
-                getTooltip().showRowTooltip(row, rowTooltipPerfLine, rowTooltipDescLine, rowPerfTier, rowCreatedBy);
+                getTooltip().showRowTooltip(row, rowTooltipPerfLine, localizedDescription, rowPerfTier, rowCreatedBy);
             };
             hideCustomRowTooltip = () => {
                 getTooltip().hideTooltipDeferred(row);
