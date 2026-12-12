@@ -65,7 +65,8 @@
         let runtimeRoot = null, contextRoot = null, sourceGeneration = [], sources = null, generation = 0;
         let modifierSources = [];
         const pendingCache = new Map();
-        let healthLabels = null, xpCache = null, barrierCache = null, dashCache = null, foodCache = null;
+        const barrierBindings = new Map();
+        let healthLabels = null, xpCache = null, dashCache = null, foodCache = null;
         const featureId = ctx && ctx.id || 'ql_healthbar';
         const healthResolver = QOL.panelCache.createIdResolver('health_and_abilities_container', {
             retryMs: 400, ownerPath: [{ id: 'Hud', optional: true }, { className: 'HudCore' }, 'gameplay_hud']
@@ -97,6 +98,8 @@
         const MC_LOW_HEALTH_HALF_SEGMENTS = 4;
         const MC_HEARTS_PER_ROW = 10;
         const MC_MAX_HEART_ROWS = 5;
+        // Shield rows stack above HP without its overflow compression. Cap the grid, not the game stat.
+        const MC_MAX_BARRIER_HP = MC_MAX_HEART_ROWS * MC_HEARTS_PER_ROW * 2 * MC_HP_PER_HALF_SEGMENT;
         const MC_HEART_ROW_HEIGHT_PX = 22;
         const MC_SOULS_BAR_MAX_HEIGHT_PX = 52;
         const MC_FOOD_PERCENT_PER_HALF = 5;
@@ -134,7 +137,6 @@
                 food: P.findChild(heartsBox, "MinecraftFoodContainer") || P.findChild(heartsRoot, "MinecraftFoodContainer"),
                 nativeNumbers: P.findChild(canvas, "HealthRegenAndTotal"),
                 bars, barBorder,
-                shields: P.findChild(content || canvas, "HudShieldsContainer"),
                 percent: P.findChild(numbers || heartsBox || canvas, "MinecraftHealthPercent"),
                 xpFill: P.findChild(xpBox || heartsRoot, "MinecraftXPBarFill"),
                 xpLevel: P.findChild(xpBox || heartsRoot, "MinecraftXPLevelLabel"),
@@ -143,7 +145,8 @@
         }
 
         function McResolveHudRoot(root) {
-            if (sources && P.isAlive(sources.heartsRoot) && P.isAlive(sources.canvas) && contextRoot === root) {
+            if (sources && P.isAlive(sources.heartsRoot) && P.isAlive(sources.canvas) && contextRoot === root &&
+                (!sources.nativeNumbers || (P.isAlive(sources.nativeNumbers) && sources.nativeNumbers.GetParent() === sources.canvas))) {
                 return sources.canvas;
             }
             const currentSources = readSources(root);
@@ -190,7 +193,8 @@
             sourceGeneration = [];
             modifierSources = [];
             pendingCache.clear();
-            healthLabels = xpCache = barrierCache = dashCache = foodCache = null;
+            barrierBindings.clear();
+            healthLabels = xpCache = dashCache = foodCache = null;
             sources = null;
             contextRoot = null;
             Object.assign(state, createState());
@@ -817,22 +821,38 @@
             ownStyle(sources && sources.totem, "visibility", hasRejuvenator ? "visible" : "collapse");
         }
 
-        function readBarrier(hudRoot) {
-            const shields = sources && sources.shields;
-            if (!P.isAlive(shields) || !shields.BHasClass("HasBulletShield")) return { hasBarrier: false, current: 0, maximum: 0 };
-            if (!barrierCache || !P.isAlive(barrierCache.current) || !P.isAlive(barrierCache.maximum)) {
-                const numbers = P.findChild(sources && sources.nativeNumbers, "BulletShieldNumbers") || P.findChild(hudRoot, "BulletShieldNumbers");
-                barrierCache = {
-                    current: U.FindFirstPanelByClass(numbers, "progress_bar_current"),
-                    maximum: U.FindFirstPanelByClass(numbers, "progress_bar_max")
-                };
+        const noBarrier = { hasBarrier: false, current: 0, maximum: 0 };
+
+        function barrierChild(owner, name, nowMs, find = P.findChild) {
+            if (!owner) return null;
+            const cached = barrierBindings.get(name);
+            if (cached && cached.owner === owner && nowMs < cached.checkAt) {
+                const panel = cached.panel;
+                if (!panel) return null;
+                if (P.isAlive(panel) && panel.GetParent() === owner &&
+                    (find === P.findChild ? panel.id === name : panel.BHasClass(name))) return panel;
             }
-            const { current, maximum } = barrierCache;
-            const parse = panel => parseInt(String(panel && panel.text || "").replace(/[^0-9]/g, ""), 10) || 0;
-            return {
-                hasBarrier: P.isAlive(current) && P.isAlive(maximum),
-                current: parse(current), maximum: parse(maximum)
-            };
+            const panel = find(owner, name);
+            barrierBindings.set(name, { owner, panel, checkAt: nowMs + (panel ? 5000 : 400) });
+            return panel;
+        }
+
+        function readBarrier(nowMs) {
+            const content = barrierChild(sources.canvas, "HealthBarContent", nowMs);
+            const shields = barrierChild(content, "HudShieldsContainer", nowMs);
+            if (!P.hasClassToken(shields, "HasBulletShield")) return noBarrier;
+
+            const group = barrierChild(sources.nativeNumbers, "shieldNumbersContainer", nowMs, P.findChildByClass);
+            const numbers = barrierChild(group, "BulletShieldNumbers", nowMs);
+            const current = barrierChild(numbers, "progress_bar_current", nowMs, P.findChildByClass);
+            const maximum = barrierChild(numbers, "progress_bar_max", nowMs, P.findChildByClass);
+            if (current?.paneltype !== "Label" || maximum?.paneltype !== "Label") return noBarrier;
+            // The native {i:...} bindings are whole integers; only the max label has a slash.
+            const value = Number(/^\s*(\d+)\s*$/.exec(current.text)?.[1]);
+            const total = Number(/^\s*\/\s*(\d+)\s*$/.exec(maximum.text)?.[1]);
+            if (!Number.isFinite(value) || !Number.isFinite(total) ||
+                total <= 0 || total > MC_MAX_BARRIER_HP || value > total) return noBarrier;
+            return { hasBarrier: true, current: value, maximum: total };
         }
 
         function readModel(root, hudRoot, nowMs) {
@@ -849,7 +869,7 @@
             const bars = sources && sources.bars;
             return { ...health, ...hp, afflicted: state.mcLastModifierResult,
                 armor: P.isAlive(bars) && bars.BHasClass("ratKingArmorActive") ? readPendingFraction(hudRoot, "ratking_armor_bar", nowMs) * health.totalHealth : 0,
-                barrier: readBarrier(hudRoot), experience: readExperience(core, nowMs),
+                barrier: readBarrier(nowMs), experience: readExperience(core, nowMs),
                 hunger: McParseChargesForHunger(root),
                 hasRejuvenator: P.isAlive(bars) && bars.BHasClass("HasRejuvenator") };
         }
