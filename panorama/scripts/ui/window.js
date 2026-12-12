@@ -969,31 +969,7 @@
 
         closeOpenSettingsDropdowns(win);
 
-        if (typeof currentSearchQuery !== "undefined") currentSearchQuery = "";
-        globalThis.currentSearchQuery = "";
-        if (typeof ClearSettingsSearchQuery === "function") {
-            ClearSettingsSearchQuery(win);
-        } else if (Q.ui?.search?.clearSettingsSearchQuery) {
-            Q.ui.search.clearSettingsSearchQuery(win);
-        }
-
-        const searchInput = win ? win.FindChildTraverse("SettingsSearchInput") : null;
-        if (searchInput && isAlive(searchInput)) {
-            try {
-                if ((searchInput.text || "") !== "") searchInput.text = "";
-                if (searchInput.ClearSelection) searchInput.ClearSelection();
-            } catch (_) {}
-        }
-        const searchWrap = win ? win.FindChildTraverse("SettingsSearchWrap") : null;
-        if (searchWrap && isAlive(searchWrap)) {
-            try { searchWrap.SetHasClass("HasSearchText", false); } catch (_) {}
-        }
-
-        if (typeof CancelSettingsSearchRender === "function") {
-            CancelSettingsSearchRender();
-        } else if (Q.ui?.search?.cancelSettingsSearchRender) {
-            Q.ui.search.cancelSettingsSearchRender();
-        }
+        Q.ui.search.clearSettingsSearchQuery(win);
         _settingsListSearchModeActive = false;
         if (typeof globalThis.gSettingsListSearchModeActive !== "undefined") {
             globalThis.gSettingsListSearchModeActive = false;
@@ -1686,16 +1662,7 @@
                         searchClearLabelExisting.hittestchildren = false;
                     }
                     searchClearExisting.SetPanelEvent("onactivate", () => {
-                        if (typeof ClearSettingsSearchQuery === "function") {
-                            ClearSettingsSearchQuery(win);
-                        } else if (Q.ui?.search?.clearSettingsSearchQuery) {
-                            Q.ui.search.clearSettingsSearchQuery(win);
-                        }
-                        if (typeof CancelSettingsSearchRender === "function") {
-                            CancelSettingsSearchRender();
-                        } else if (Q.ui?.search?.cancelSettingsSearchRender) {
-                            Q.ui.search.cancelSettingsSearchRender();
-                        }
+                        Q.ui.search.clearSettingsSearchQuery(win);
                         const liveList = (typeof GetSettingsListPanel === "function") ? GetSettingsListPanel() : list;
                         if (liveList) updateListContent(liveList, true);
                     });

@@ -434,7 +434,6 @@
     const clearSettingsSearchQuery = (rootPanel) => {
         if (typeof currentSearchQuery !== "undefined") currentSearchQuery = "";
         globalThis.currentSearchQuery = "";
-        cancelSettingsSearchRender();
 
         const root = resolveWindowOrRoot(rootPanel);
         const searchInput = root ? root.FindChildTraverse("SettingsSearchInput") : null;
@@ -449,6 +448,8 @@
             } catch (_) {}
         }
         updateSettingsSearchUiState(root);
+        // A text reset can schedule a new ontextentrychange render.
+        cancelSettingsSearchRender();
     };
 
     const searchApi = {
