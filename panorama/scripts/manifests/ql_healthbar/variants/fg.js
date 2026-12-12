@@ -34,23 +34,32 @@
 
     QOL.healthbar.registerVariant("fg", function() {
         const probe = QOL.core.heroProbe.createReader();
-        const resolver = QOL.panelCache.createIdResolver("health_and_abilities_container", {
+        const barsSource = QOL.panelCache.createIdResolver("hud_health_bars", {
             retryMs: 400,
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
+            validateOwnerPath: true,
+            refreshMs: 1000,
+            ownerPath: [
+                { id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud",
+                "health_and_abilities_container", { id: "QOLHealthbarGeometry", optional: true }, "HealthBarContent"
+            ]
         });
-        let cachedHealth = null, anchor = null, portrait = null, hero = "", styleSig = null;
+        let portrait = null, hero = "", styleSig = null;
         let portraitVisible = null, nextHeroCheckMs = 0;
 
-        function reset() {
+        function releasePortrait() {
             if (U.IsPanelValid(portrait) && portraitVisible !== false) portrait.visible = false;
             P.delete(portrait);
-            cachedHealth = anchor = portrait = null;
+            portrait = null;
             hero = "";
             styleSig = null;
             portraitVisible = null;
             nextHeroCheckMs = 0;
-            resolver.reset();
             probe.reset();
+        }
+
+        function reset() {
+            releasePortrait();
+            barsSource.reset();
         }
 
         function setPortraitVisible(visible) {
@@ -59,27 +68,14 @@
             portraitVisible = visible;
         }
 
-        function resolveAnchor(health) {
-            if (health === cachedHealth && P.isAlive(anchor)) return anchor;
-            cachedHealth = health;
-            const canvas = P.findChild(health, "QOLHealthbarGeometry") || health;
-            const content = P.findChild(canvas, "HealthBarContent");
-            const bars = P.findChild(content, "hud_health_bars") || P.findTraverse(health, "hud_health_bars");
-            const line = P.findChildByClass(bars, "health_bar_line");
-            anchor = P.findChildByClass(line, "health_bar_border") || U.FindFirstPanelByClass(bars, "health_bar_border");
-            return anchor;
-        }
-
         function update(root, cfg) {
             if (Number(cfg && cfg.HEALTHBAR_TYPE) !== 2 || !U.IsPanelValid(root)) { reset(); return; }
-            const health = resolver.resolve(root);
-            if (!P.isAlive(health)) return;
-            const currentAnchor = resolveAnchor(health);
-            if (U.IsPanelValid(portrait) && portrait.GetParent() !== currentAnchor) reset();
-            if (!U.IsPanelValid(currentAnchor)) return;
-            if (!U.IsPanelValid(portrait)) {
-                portrait = P.create("Image", currentAnchor, "QOLFGPortrait");
-                hero = ""; styleSig = null; portraitVisible = null; nextHeroCheckMs = 0;
+            const line = P.findChildByClass(barsSource.resolve(root), "health_bar_line");
+            const anchor = P.findChildByClass(line, "health_bar_border");
+            if (portrait && (!anchor || !P.isAlive(portrait) || portrait.GetParent() !== anchor)) releasePortrait();
+            if (!anchor) return;
+            if (!portrait) {
+                portrait = P.create("Image", anchor, "QOLFGPortrait");
                 if (!portrait) return;
                 portrait.AddClass("qol_fg_portrait");
                 portrait.hittest = false;
