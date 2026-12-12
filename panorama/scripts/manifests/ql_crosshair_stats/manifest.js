@@ -2,7 +2,7 @@
 (() => {
     "use strict";
     const SOURCE_PANEL_ID = "hudActivePlayerStats";
-    const BASE_X = 135, BASE_Y = 0, VALUE_BFS_LIMIT = 100, MISS_BACKOFF_MS = 1000;
+    const BASE_X = 135, BASE_Y = 0, REFRESH_MS = 2000, MISS_BACKOFF_MS = 1000;
     const STAT_DEFS = [
         { id: "fireRateContainer",        key: "fireRate",        icon: "FireRate",              cfg: "CROSSHAIR_STATS_SHOW_FIRERATE", expectsPostfix: true },
         { id: "speedDisplayContainer",    key: "moveSpeed",       icon: "MoveSpeed",             cfg: "CROSSHAIR_STATS_SHOW_MOVESPEED", expectsPostfix: true },
@@ -43,29 +43,11 @@
         return s.replace(TAG_RE, "").replace(ENTITY_RE, m => ENTITY_MAP[m] || m).replace(SPACE_RE, " ").trim();
     }
 
-    function readPanelText(panel) {
-        if (!QOL.core.panel.isAlive(panel)) return "";
-        try { return typeof panel.text === "string" ? panel.text : ""; } catch (_) { return ""; }
-    }
-
-    function readBfs(root) {
-        let queue = [];
-        try { if (root.Children) queue = (root.Children() || []).slice(); } catch (_) { return ""; }
-        for (let i = 0; i < queue.length && i < VALUE_BFS_LIMIT; i++) {
-            const node = queue[i];
-            if (!node) continue;
-            try { if (node.id === "casterList") continue; } catch (_) {}
-            try {
-                if (typeof node.text === "string" && node.text.length && node.text.charAt(0) !== "#") return node.text;
-            } catch (_) {}
-            try {
-                if (node.Children) {
-                    const kids = node.Children() || [];
-                    for (let j = 0; j < kids.length; j++) queue.push(kids[j]);
-                }
-            } catch (_) {}
-        }
-        return "";
+    function readLabel(binding) {
+        try {
+            const text = binding?.panel.text;
+            return typeof text === "string" ? stripHtml(text) : "";
+        } catch (_) { return ""; }
     }
 
     function formatDelta(def, value) {
@@ -114,12 +96,7 @@
             let active = false, rootOwner = null, model = null, loop = null;
             let overlay = null, overlayParent = null, layoutSig = null;
             const rows = new Map();
-            let sourcePanel = null, nextSourceMs = 0;
-            let scopes = {}, containers = {}, valueRefs = {}, missNextMs = {};
-
-            function resetSourceCache() {
-                scopes = {}; containers = {}; valueRefs = {}; missNextMs = {};
-            }
+            let sourceRoot = null;
 
             function removeOverlay() {
                 if (P.isAlive(overlay)) {
@@ -150,63 +127,45 @@
                 };
             }
 
-            function resolveSource(core, now) {
-                if (P.isAlive(sourcePanel)) return sourcePanel;
-                if (now < nextSourceMs) return null;
-                nextSourceMs = now + MISS_BACKOFF_MS;
-                const found = P.findChild(core, SOURCE_PANEL_ID);
-                if (found !== sourcePanel) { resetSourceCache(); sourcePanel = found; }
-                return sourcePanel;
+            function stillOwned(panel, parent) {
+                try { return P.isAlive(panel) && panel.GetParent() === parent; }
+                catch (_) { return false; }
             }
 
-            function resolveScope(source, scopeName) {
-                let sc = scopes[scopeName];
-                if (P.isAlive(sc)) return sc;
-                sc = source;
-                const path = SOURCE_PATHS[scopeName];
-                for (let i = 0; i < path.length && sc; i++) sc = P.findChild(sc, path[i]);
-                scopes[scopeName] = P.isAlive(sc) ? sc : null;
-                return scopes[scopeName];
+            // A replaced owner drops its whole branch, including missing-label deadlines.
+            function resolveChild(owner, name, now, find = P.findChild) {
+                if (!owner) return null;
+                let ref = owner.children[name];
+                if (ref && now < ref.checkAt) {
+                    if (!ref.panel) return null;
+                    if (stillOwned(ref.panel, owner.panel)) return ref;
+                }
+                // Periodic re-selection also follows a promoted sibling while both stay attached.
+                const panel = find(owner.panel, name);
+                if (!ref || ref.panel !== panel) {
+                    ref = { panel, children: {} };
+                    owner.children[name] = ref;
+                }
+                ref.checkAt = now + (panel ? REFRESH_MS : MISS_BACKOFF_MS);
+                return panel ? ref : null;
             }
 
             function resolveContainer(source, def, now) {
-                const cached = containers[def.key];
-                if (P.isAlive(cached)) return cached;
-                if (now < (missNextMs[def.key] || 0)) return null;
-                const scope = resolveScope(source, SOURCE_OWNER[def.key]);
-                const found = P.findChild(scope, def.id);
-                if (P.isAlive(found)) {
-                    containers[def.key] = found;
-                    valueRefs[def.key] = null;
-                    return found;
-                }
-                missNextMs[def.key] = now + MISS_BACKOFF_MS;
-                return null;
+                let scope = source;
+                const path = SOURCE_PATHS[SOURCE_OWNER[def.key]];
+                for (let i = 0; i < path.length && scope; i++) scope = resolveChild(scope, path[i], now);
+                return resolveChild(scope, def.id, now);
             }
 
-            function readModifierValue(container, def) {
-                let refs = valueRefs[def.key];
-                const alive = refs && refs.container === container && P.isAlive(refs.core) &&
-                    (def.deltaSelector ? P.isAlive(refs.delta) : P.isAlive(refs.num));
-                if (!alive) {
-                    const core = QOL.utils.FindFirstPanelByClass(container, "miniModifierCore");
-                    refs = {
-                        container,
-                        core,
-                        num: core && !def.deltaSelector ? QOL.utils.FindFirstPanelByClass(core, "statNumber") : null,
-                        postfix: core && !def.deltaSelector ? QOL.utils.FindFirstPanelByClass(core, "statPostfix") : null,
-                        delta: core && def.deltaSelector ? QOL.utils.FindFirstPanelByClass(core, "statNumberDelta") : null
-                    };
-                    valueRefs[def.key] = refs;
-                }
-                if (!P.isAlive(refs.core)) return readBfs(container);
-                if (def.deltaSelector) {
-                    if (!container.BHasClass("has_delta")) return "";
-                    return formatDelta(def, stripHtml(readPanelText(refs.delta)));
-                }
-                const num = stripHtml(readPanelText(refs.num));
-                const post = stripHtml(readPanelText(refs.postfix));
-                return num || post ? num + post : readBfs(refs.core);
+            function readModifierValue(container, def, now) {
+                if (def.deltaSelector && !container.panel.BHasClass("has_delta")) return "";
+                const core = resolveChild(container, "miniModifierCore", now, P.findChildByClass);
+                const name = def.deltaSelector ? "statNumberDelta" : "statNumber";
+                const value = readLabel(resolveChild(core, name, now, P.findChildByClass));
+                if (!value) return "";
+                if (def.deltaSelector) return formatDelta(def, value);
+                if (!def.expectsPostfix) return value;
+                return value + readLabel(resolveChild(core, "statPostfix", now, P.findChildByClass));
             }
 
             function ensureOverlay(parent, content) {
@@ -270,7 +229,8 @@
                 if (!active || !model) { syncLoop(false); return; }
                 const root = P.findHud($.GetContextPanel());
                 if (root !== rootOwner) {
-                    removeOverlay(); resetSourceCache(); sourcePanel = null; nextSourceMs = 0;
+                    removeOverlay();
+                    sourceRoot = null;
                     rootOwner = root;
                 }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) {
@@ -287,17 +247,18 @@
 
                 const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
                 const now = QOL.utils.PerfNowMs();
-                const source = resolveSource(core, now);
+                if (sourceRoot?.panel !== core) sourceRoot = { panel: core, children: {} };
+                const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now);
                 const content = new Map();
                 if (source) {
                     const defs = model.enabledDefs;
                     for (let i = 0; i < defs.length; i++) {
                         const def = defs[i];
                         const container = resolveContainer(source, def, now);
-                        if (!container || !container.BHasClass("shouldShow")) continue;
-                        const text = stripHtml(readModifierValue(container, def));
+                        if (!container || !container.panel.BHasClass("shouldShow")) continue;
+                        const text = readModifierValue(container, def, now);
                         if (!text) continue;
-                        const pol = classifyByGameClass(container) || classifyBySign(text);
+                        const pol = classifyByGameClass(container.panel) || classifyBySign(text);
                         const negative = pol < 0;
                         if (negative ? !model.showDebuffs : !model.showBuffs) continue;
                         content.set(def.key, { text, negative });
@@ -324,7 +285,7 @@
 
             function refreshSettings() {
                 model = readModel();
-                missNextMs = {}; nextSourceMs = 0;
+                sourceRoot = null;
                 update();
             }
 
@@ -340,8 +301,8 @@
                     active = false;
                     ctx.events.off("engine:game_state_changed", update);
                     syncLoop(false);
-                    removeOverlay(); resetSourceCache();
-                    sourcePanel = model = rootOwner = null;
+                    removeOverlay();
+                    sourceRoot = model = rootOwner = null;
                     tree.dispose();
                 }
             }, update);
