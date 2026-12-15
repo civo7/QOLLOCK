@@ -14,7 +14,7 @@
             const P = QOL.core.panel;
             const sigResolver = QOL.panelCache.createIdResolver("hud_signature", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
-                retryMs: MISS_BACKOFF_MS
+                validateOwnerPath: true, retryMs: MISS_BACKOFF_MS, refreshMs: MISS_BACKOFF_MS
             });
             const slots = [1, 2, 3, 4].map(i => ({
                 id: "slot_signature_" + i,
@@ -24,7 +24,7 @@
                 until: 0,
                 nextScanMs: 0
             }));
-            let signaturePanel = null, abilitiesPanel = null;
+            let signaturePanel = null, abilitiesGroup = null, abilitiesPanel = null;
             let enabled = false, loop = null;
 
             function releaseSlot(slot) {
@@ -37,12 +37,19 @@
 
             function release() {
                 for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
-                signaturePanel = abilitiesPanel = null;
+                signaturePanel = abilitiesGroup = abilitiesPanel = null;
                 sigResolver.reset();
             }
 
             function ensureSlot(slot, abilities, now) {
-                if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) return true;
+                if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) {
+                    const keys = slot.binding.GetParent();
+                    const button = P.isAlive(keys) ? keys.GetParent() : null;
+                    if (slot.icon.id === slot.id && slot.binding.id === "ability_binding_component" &&
+                        slot.icon.GetParent() === abilities && P.hasClassToken(keys, "ability_key_container") &&
+                        P.isAlive(button) && button.id === "button_container" && button.GetParent() === slot.icon) return true;
+                    releaseSlot(slot);
+                }
                 if (now < slot.nextScanMs) return false;
                 slot.nextScanMs = now + MISS_BACKOFF_MS;
                 const icon = P.findChild(abilities, slot.id);
@@ -79,11 +86,16 @@
                 if (current !== signaturePanel) {
                     for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                     signaturePanel = current;
-                    abilitiesPanel = null;
+                    abilitiesGroup = abilitiesPanel = null;
                 }
                 if (!P.isAlive(signaturePanel)) return;
-                if (!P.isAlive(abilitiesPanel)) {
-                    abilitiesPanel = P.findChild(P.findChildByClass(signaturePanel, "hud_abilities"), "abilities");
+                if (!P.isAlive(abilitiesPanel) || abilitiesPanel.GetParent() !== abilitiesGroup ||
+                    !P.isAlive(abilitiesGroup) || abilitiesGroup.GetParent() !== signaturePanel ||
+                    !P.hasClassToken(abilitiesGroup, "hud_abilities")) {
+                    abilitiesGroup = P.findChildByClass(signaturePanel, "hud_abilities");
+                    const nextAbilities = P.findChild(abilitiesGroup, "abilities");
+                    if (nextAbilities !== abilitiesPanel) for (const slot of slots) releaseSlot(slot);
+                    abilitiesPanel = nextAbilities;
                     if (!P.isAlive(abilitiesPanel)) return;
                 }
                 const now = Date.now();

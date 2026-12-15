@@ -38,11 +38,10 @@
             const tokenAttr = B.channels.onDeathArcadeToken.attr;
             const escapeAttr = B.channels.onDeathArcadeEscapeOwned.attr;
             const respawnResolver = QOL.panelCache.createIdResolver("respawn_timer", {
-                retryMs: 1000,
+                retryMs: 1000, refreshMs: 2000, validateOwnerPath: true,
                 ownerPath: [{ className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;
-            let cachedRespawnSource = null, cachedRespawnLabel = null;
             const ownedEscape = new Set();
 
             function clearBridge(target) {
@@ -99,12 +98,8 @@
             function readLife(hud) {
                 if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) return "unknown";
                 const source = respawnResolver.resolve(hud);
-                if (!P.isAlive(source)) { cachedRespawnSource = cachedRespawnLabel = null; return "unknown"; }
-                if (source !== cachedRespawnSource || !P.isAlive(cachedRespawnLabel)) {
-                    cachedRespawnSource = source;
-                    cachedRespawnLabel = findRespawnLabel(P, source);
-                }
-                const timer = cachedRespawnLabel;
+                if (!P.isAlive(source)) return "unknown";
+                const timer = findRespawnLabel(P, source);
                 if (!P.isAlive(timer)) return "unknown";
                 const hidden = panel => panel.BHasClass("HudHiddenPanel") || panel.BHasClass("hidden") ||
                     ["collapse", "collapsed", "hidden"].includes(String(panel.style.visibility || "").toLowerCase());
@@ -184,7 +179,6 @@
                     ctx.events.off("engine:game_state_changed", update);
                     syncLoop(false);
                     clearSession(); root = null; bridgeTargets = []; pool = []; lastTrigger = null;
-                    cachedRespawnSource = cachedRespawnLabel = null;
                     respawnResolver.reset();
                 }
             };

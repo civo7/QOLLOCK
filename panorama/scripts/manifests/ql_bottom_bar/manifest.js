@@ -21,10 +21,12 @@
             const P = QOL.core.panel;
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             const barResolver = QOL.panelCache.createIdResolver("hud_signature", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
+                validateOwnerPath: true
             });
             const itemsResolver = QOL.panelCache.createIdResolver("ActiveAbilitiesMenu", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
+                validateOwnerPath: true
             });
             let model = null, retry = null, active = false;
 
@@ -66,13 +68,13 @@
                 retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.5, ctx.id);
             }
 
-            function update() {
+            function update(force = false) {
                 if (!active || !model) return;
                 if (!model.customized) { stopRetry(); styles.clear(); return; }
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { styles.clear(); scheduleRetry(); return; }
-                const bar = barResolver.resolve(root);
-                const activeItems = itemsResolver.resolve(root);
+                const bar = barResolver.resolve(root, force === true);
+                const activeItems = itemsResolver.resolve(root, force === true);
                 if (!bar && !activeItems) { styles.clear(); scheduleRetry(); return; }
                 stopRetry();
                 styles.retain([bar, activeItems].filter(Boolean));
@@ -86,7 +88,7 @@
                 update();
             }
 
-            const onEvent = () => { if (active && model?.customized) update(); };
+            const onEvent = () => { if (active && model?.customized) update(true); };
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {

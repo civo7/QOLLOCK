@@ -79,3 +79,43 @@ test("Minimalist Item Bar follows the setting and releases its HUD class while t
     ConfigStore.set(owner, "ENABLE_SIMPLIFY_ITEMS", 0);
     assert.equal(active(), false);
 });
+
+test("Hero Shop stats release live retired and disabled panels without polling", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { ConfigStore, FeatureRegistry, EventBus } = QOL.core;
+    const add = (parent, id) => $.CreatePanel("Panel", parent, id);
+    const core = add(root, "");
+    core.AddClass("HudCore");
+    const heroShop = add(core, "CitadelHudHeroShop");
+    const shop = add(heroShop, "Shop");
+    const nav = add(shop, "NavPanel");
+    const old = add(nav, "TestPanel");
+    add(shop, "MainPanel");
+    const owner = "ql_heroshop";
+    const pollOwners = [];
+    const createLoop = QOL.core.Scheduler.createPollLoop;
+    QOL.core.Scheduler.createPollLoop = (callback, seconds, feature) => {
+        pollOwners.push(feature);
+        return createLoop(callback, seconds, feature);
+    };
+    ConfigStore.set(owner, "ENABLE_SIMPLIFY_ITEMS", 1);
+    ConfigStore.set(owner, "SHOP_STATS_X_OFFSET", 40);
+    ConfigStore.set(owner, "ENABLE_SHOP_STATS", 1);
+    FeatureRegistry.enable(owner);
+    assert.equal(old.style.x, "40px");
+
+    old.SetParent(add(root, "RetiredShopStats"));
+    const current = add(nav, "TestPanel");
+    EventBus.emit("engine:shop_opened");
+    clock.advance(1);
+    assert.equal(old.IsValid(), true);
+    assert.notEqual(old.style.x, "40px");
+    assert.equal(current.style.x, "40px");
+
+    ConfigStore.set(owner, "ENABLE_SHOP_STATS", 0);
+    assert.notEqual(current.style.x, "40px");
+    assert.equal(heroShop.BHasClass("simplify_items_active"), true);
+    assert.equal(pollOwners.includes(owner), false);
+    assert.deepEqual(clock.errors, []);
+});

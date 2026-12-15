@@ -299,6 +299,8 @@
             } else if (reload) {
                 options.ownerPath = [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive",
                     "crosshair", "gun", "gun_data", "reticle_status"];
+                options.validateOwnerPath = true;
+                options.refreshMs = 500;
             }
             owner = { id: childId, resolver: Q.panelCache.createIdResolver(childId, options) };
             nativeResolvers.set(cacheKey, owner);
@@ -477,7 +479,7 @@
         const id = kind === "quickbuy" ? "CitadelHudQuickbuy" : "health_and_abilities_container";
         let resolver = kind === "quickbuy" ? quickbuyResolver : healthBridgeResolver;
         if (!resolver && Q.panelCache?.createIdResolver) {
-            resolver = Q.panelCache.createIdResolver(id, { retryMs: 1000,
+            resolver = Q.panelCache.createIdResolver(id, { retryMs: 1000, refreshMs: 5000, validateOwnerPath: true,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" },
                     ...(kind === "quickbuy" ? ["StatsAndModsContainer", "LowerLeft"] : ["gameplay_hud"])]
             });

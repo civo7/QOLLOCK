@@ -1,7 +1,8 @@
-// OWNS: Custom hit-marker lines, styling and preview state (0 Hz event-driven).
+// OWNS: Custom hit-marker lines and preview. Only owner recovery polls while enabled.
 (() => {
     "use strict";
     const P = QOL.core.panel;
+    const OWNER_CHECK_SECONDS = 0.75;
     const KEYS = ["CUSTOM_HITMARKER_SIZE", "CUSTOM_HITMARKER_CRIT_SIZE", "CUSTOM_HITMARKER_THICKNESS", "CUSTOM_HITMARKER_OFFSET"];
 
     QOL.core.FeatureRegistry.register({
@@ -15,7 +16,8 @@
         ],
         create(ctx) {
             const hostResolver = QOL.panelCache.createIdResolver("hit_markers", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
+                validateOwnerPath: true, retryMs: OWNER_CHECK_SECONDS * 1000, refreshMs: OWNER_CHECK_SECONDS * 1000
             });
             const tree = P.createOwnedTree();
             const native = P.createNativeStyleOwner();
@@ -24,12 +26,11 @@
                 id: "QOLHitMarker" + name,
                 entries: [0, 1, 2, 3].map(index => ({ id: "QOLHitMarker" + name + "Line" + index }))
             }));
-            let running = false, host = null, model = null, retry = null;
+            let running = false, host = null, model = null, root = null, ownerCheck = null, renderIncomplete = false;
 
-            function stopRetry() { if (retry) { retry.stop(); retry = null; } }
             function release() {
-                stopRetry();
                 native.clear(); tree.clear(); signatures.clear(); host = null;
+                renderIncomplete = false;
             }
 
             function readModel() {
@@ -51,17 +52,17 @@
                 return { enabled: QOL.utils.IsCfgEnabled(cfg, "ENABLE_CUSTOM_HITMARKER"), plans };
             }
 
-            function update() {
-                if (!running || !model) return;
-                if (!model.enabled) { release(); return; }
-                const root = P.findHud($.GetContextPanel());
-                const current = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? hostResolver.resolve(root) : null;
-                if (current !== host) { release(); host = current; }
-                if (!P.isAlive(host)) {
-                    if (!retry) retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.75, ctx.id);
-                    return;
-                }
-                stopRetry();
+            function checkOwner(force = false) {
+                const currentRoot = P.findHud($.GetContextPanel());
+                const currentHost = P.isAlive(currentRoot) && (currentRoot.id === "Hud" || currentRoot.paneltype === "CitadelHud")
+                    ? hostResolver.resolve(currentRoot, force) : null;
+                if (currentRoot === root && currentHost === host) return false;
+                release(); root = currentRoot; host = currentHost;
+                return true;
+            }
+
+            function render() {
+                if (!P.isAlive(host)) return;
                 if (!tree.sweep()) signatures.clear();
                 let complete = true;
                 for (let g = 0; g < groups.length; g++) {
@@ -77,27 +78,45 @@
                     }
                 }
                 const preview = complete && QOL.presentation.preview.selected(root, "hitMarker");
-                native.apply(host, preview ? { opacity: "1" } : {}, {
+                const applied = native.apply(host, preview ? { opacity: "1" } : {}, {
                     "qol-custom-hitmarker": complete, "qol-hitmarker-preview": preview
                 });
+                renderIncomplete = !complete || !applied;
             }
 
-            function refresh() { if (running) { model = readModel(); update(); } }
-            const onEvent = () => { if (running) update(); };
+            function update(force = false) {
+                if (!running || !model?.enabled) return;
+                checkOwner(force);
+                render();
+            }
+
+            function refresh() {
+                if (!running) return;
+                model = readModel();
+                if (!model.enabled) { ownerCheck?.stop(); ownerCheck = null; release(); hostResolver.reset(); root = null; return; }
+                update();
+                if (!ownerCheck) ownerCheck = QOL.core.Scheduler.createPollLoop(() => {
+                    if (checkOwner() || renderIncomplete) render();
+                }, OWNER_CHECK_SECONDS, ctx.id);
+            }
+
+            const onGameState = () => update(true);
+            const onPreview = () => update();
 
             return {
                 onEnable() {
                     running = true;
-                    ctx.events.on("engine:game_state_changed", onEvent);
-                    ctx.events.on("presentation:preview_changed", onEvent);
+                    ctx.events.on("engine:game_state_changed", onGameState);
+                    ctx.events.on("presentation:preview_changed", onPreview);
                     refresh();
                 },
                 onSettingsChanged: refresh,
                 onDisable() {
                     running = false;
-                    ctx.events.off("engine:game_state_changed", onEvent);
-                    ctx.events.off("presentation:preview_changed", onEvent);
-                    release(); tree.dispose(); hostResolver.reset(); model = null;
+                    ctx.events.off("engine:game_state_changed", onGameState);
+                    ctx.events.off("presentation:preview_changed", onPreview);
+                    ownerCheck?.stop(); ownerCheck = null;
+                    release(); tree.dispose(); hostResolver.reset(); model = root = null;
                 }
             };
         }

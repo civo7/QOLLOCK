@@ -21,11 +21,12 @@
             const P = QOL.core.panel;
             const U = QOL.utils;
             const sourceResolver = QOL.panelCache.createIdResolver(SOURCE_ID, {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }],
+                validateOwnerPath: true, refreshMs: 2000
             });
             const styles = P.createNativeStyleOwner();
             const owners = new Set();
-            let root = null, source = null, lastChildCount = -1, model = null, loop = null, active = false;
+            let root = null, source = null, model = null, loop = null, active = false;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -43,10 +44,9 @@
             function releaseAll() {
                 styles.clear();
                 owners.clear();
-                lastChildCount = -1;
             }
 
-            function update(force = false) {
+            function update() {
                 if (!active || !model) return;
                 if (!model.active) { releaseAll(); return; }
                 const current = P.findHud($.GetContextPanel());
@@ -56,9 +56,9 @@
                 if (nextSource !== source) { releaseAll(); source = nextSource; }
                 if (!P.isAlive(source)) return;
 
-                const count = source.GetChildCount ? source.GetChildCount() : -1;
-                if (!force && count === lastChildCount && count >= 0) return;
-                lastChildCount = count;
+                // Fixed row count does not imply stable indicator identity.
+                // Use the scoped Panorama class query only on active ticks.
+                if (source.GetChildCount() === 0) { releaseAll(); return; }
 
                 const found = source.FindChildrenWithClassTraverse("HudIndicatorText") || [];
                 owners.clear();
@@ -78,8 +78,8 @@
                 if (!active) return;
                 model = readModel();
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
-                update(true);
-                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(() => update(false), 0.75, ctx.id);
+                update();
+                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.75, ctx.id);
                 else if (!model.active && loop) { loop.stop(); loop = null; }
             }
 

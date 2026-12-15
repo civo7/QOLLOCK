@@ -372,9 +372,8 @@
 
     const activate = (panel) => {
         if (!isPanelAlive(panel)) return false;
-        try { $.DispatchEvent("Activated", panel, "mouse"); return true; } catch (_) {}
-        try { $.DispatchEvent("Activated", panel); return true; } catch (_) {}
-        return false;
+        // Activated has one source payload in addition to its optional target.
+        try { $.DispatchEvent("Activated", panel, "mouse"); return true; } catch (_) { return false; }
     };
 
     const isVisible = (panel) => {

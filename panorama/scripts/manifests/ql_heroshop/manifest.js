@@ -32,13 +32,13 @@
             const U = QOL.utils;
             const S = QOL.core.Scheduler;
             const shopResolver = QOL.panelCache.createIdResolver("CitadelHudHeroShop", {
-                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }], validateOwnerPath: true
             });
             const mainResolver = QOL.panelCache.createIdResolver("MainPanel", {
-                retryMs: 1000, ownerPath: ["Shop"]
+                retryMs: 1000, ownerPath: ["Shop"], validateOwnerPath: true
             });
             const owners = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
-            let shop = null, main = null, stats = null, model = null, pending = null, retry = null, enabled = false;
+            let shop = null, model = null, pending = null, retry = null, enabled = false;
 
             const number = (cfg, key) => QOL.settings.readNumber(key, cfg[key]);
             const on = (cfg, key) => Number(cfg[key] === undefined ? QOL_DEFAULT_CONFIG[key] : cfg[key]) === 1;
@@ -87,7 +87,7 @@
                 const currentShop = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ?
                     shopResolver.resolve(root, force) : null;
                 if (currentShop !== shop) {
-                    shop = currentShop; main = null; stats = null;
+                    shop = currentShop;
                     mainResolver.reset();
                 }
                 if (!P.isAlive(shop)) {
@@ -96,11 +96,10 @@
                     return;
                 }
                 stopRetry();
-                main = mainResolver.resolve(shop, force);
-                if (model.statsStyles && !P.isAlive(stats)) {
-                    const nav = P.findChild(P.findChild(shop, "Shop"), "NavPanel");
-                    stats = P.findChild(nav, "TestPanel");
-                }
+                const main = mainResolver.resolve(shop, force);
+                // Stats are optional and may move while still valid. This runs on
+                // settings/native transitions, not a per-frame lookup.
+                const stats = model.statsStyles ? P.findChild(P.findChild(P.findChild(shop, "Shop"), "NavPanel"), "TestPanel") : null;
                 owners.retain([shop, main, stats].filter(P.isAlive));
                 owners.apply(shop, {}, model.classes);
                 if (P.isAlive(main)) owners.apply(main, QOL.presentation.visibilityStyles("shop", QOL.presentation.visibilityConfig(ctx), root, model.styles), { "qol-hidden": model.hidden });
@@ -136,7 +135,7 @@
                     if (pending) { pending.stop(); pending = null; }
                     stopRetry();
                     owners.clear();
-                    shop = main = stats = model = null;
+                    shop = model = null;
                     shopResolver.reset(); mainResolver.reset();
                 }
             }, update);

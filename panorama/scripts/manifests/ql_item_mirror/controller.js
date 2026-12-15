@@ -15,11 +15,11 @@
         let _mirror = emptyInventory();
         const native = N.createSources(() => _mirror);
         const renderer = N.createRenderer(ctx, () => _mirror, native);
-        const gameplay = Q.panelCache.createIdResolver("gameplay_hud", { ownerPath: [{ className: "HudCore" }] });
-        const abilities = Q.panelCache.createIdResolver("AbilitiesContainer", { ownerPath: [{ className: "HudCore" }] });
+        const hudSources = Q.core.hud;
 
-        function _isItemMirrorGameplayShown(root) {
-            return !!Q.core.hud.isGameplayHudShown(root);
+        function gameplayParent(hud, preview) {
+            return preview ? hudSources.resolveCachedPanel(hud, "gameplayHud", hudSources.PANEL_ID_GAMEPLAY_HUD)
+                : hudSources.findShownGameplayHud(hud);
         }
         function deriveSettings() {
             const cfg = Q.presentation.captureVisibility(ctx, ctx.config.view ? ctx.config.view() : ctx.config.all());
@@ -50,14 +50,12 @@
         }
         function release() {
             releasePresentation();
-            gameplay.reset(); abilities.reset(); native.reset();
+            native.reset();
             _mirror = emptyInventory(); inventoryOwner = null;
             hudOwner = null; nextScanMs = 0; lastShopOpen = false;
         }
-        function ensureOverlay(hud) {
-            const parent = gameplay.resolve(hud);
-            if (!alive(parent)) { releasePresentation(); return false; }
-            if (overlayParent !== parent || !alive(overlay)) releasePresentation();
+        function ensureOverlay(parent) {
+            if (overlayParent !== parent || !alive(overlay) || overlay.GetParent() !== parent) releasePresentation();
             if (!overlay) {
                 const abandoned = parent.FindChild("QOLItemMirrorRoot");
                 if (alive(abandoned)) abandoned.DeleteAsync(0);
@@ -68,11 +66,12 @@
                         overflow: "noclip", x: "0px", y: "150px", visibility: "collapse" });
                 } catch (error) { releasePresentation(); throw error; }
             }
-            if (!alive(row)) {
+            if (!alive(row) || row.GetParent() !== overlay) {
                 renderer.releaseSlot(sampleSlot); sampleSlot = null;
                 renderer.release();
                 for (const slot of slots) renderer.releaseSlot(slot);
                 slots = [];
+                if (alive(row)) row.DeleteAsync(0);
                 row = null; rowLayoutSig = null;
                 const abandoned = overlay.FindChild("QOLItemMirrorRow");
                 if (alive(abandoned)) abandoned.DeleteAsync(0);
@@ -85,7 +84,6 @@
             rootLayoutSig = Q.core.panel.syncStyles(overlay, model.rootStyles, rootLayoutSig).sig;
             rowLayoutSig = Q.core.panel.syncStyles(row, model.rowStyles, rowLayoutSig).sig;
             _mirror.visualOpacityText = model.rowStyles.opacity;
-            return true;
         }
         function ensureSlot(index) {
             if (!renderer.slotIsCurrent(slots[index], row)) {
@@ -101,12 +99,13 @@
         function tick() {
             if (!running) return;
             const hud = Q.core.panel.findHud($.GetContextPanel());
+            if (!alive(hud) || !model.enabled) { release(); idle(); return; }
             const preview = Q.presentation.preview.selected(hud, "cooldowns");
-            if (!alive(hud) || !model.enabled || (!preview && !_isItemMirrorGameplayShown(hud))) {
-                release(); idle(); return;
-            }
-            if (hudOwner !== hud) { release(); hudOwner = hud; }
-            const abilityOwner = abilities.resolve(hud);
+            const parent = gameplayParent(hud, preview);
+            if (!alive(parent)) { release(); idle(); return; }
+            const ownerChanged = hudOwner !== hud;
+            if (ownerChanged) { release(); hudOwner = hud; }
+            const abilityOwner = hudSources.resolveCachedPanel(hud, "abilitiesContainer", "AbilitiesContainer", ownerChanged);
             const shopOpen = !!(abilityOwner && Q.utils.HasClassInHierarchy(abilityOwner, "gShopOpen"));
             const shopJustClosed = lastShopOpen && !shopOpen;
             lastShopOpen = shopOpen;
@@ -124,7 +123,7 @@
                 nextScanMs = time + (scan.matches.length ? ITEM_MIRROR_PROBE_SCAN_MS : 1500);
                 sources = native._reconcileItemMirrorSourcesMulti(scan.matches);
             }
-            if (!ensureOverlay(hud)) { idle(); return; }
+            ensureOverlay(parent);
             const visible = sources.filter(source => native._ownerMatchesMirrorCategory(source.ownerIcon, ITEM_MIRROR_TARGETS[source.targetIndex], model.filters));
             const visibility = (preview || visible.length) && !Q.presentation.shouldHide("cooldowns", QOL.presentation.visibilityConfig(ctx), hud) ? "visible" : "collapse";
             if (overlay.style.visibility !== visibility) overlay.style.visibility = visibility;

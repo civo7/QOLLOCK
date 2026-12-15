@@ -11,7 +11,7 @@ Top-level application boot coordinator and native engine event bridge. Orchestra
 - `boot()`: Main entry point. Resolves HUD panel, restores configuration from `Deadlock_Mod_Settings_v1` attribute, boots all enabled features, starts cross-isolate config synchronization, and registers native engine event listeners.
 - `shutdown()`: Retires the current event handlers and scheduled callbacks, saves modified settings only to its captured living HUD when no newer publication is pending, and shuts down all active features.
 - `isBooted()`: Returns `true` if application initialization succeeded.
-- `getHud()`: Returns the cached HUD reference, or attempts discovery when no reference is cached.
+- `getHud()`: Returns the bound HUD while valid, otherwise attempts discovery. The application checks ownership at lifecycle boundaries, not on every read.
 - `syncRootClasses(hudPanel?, flatConfig?)`: Projects root classes from a complete flat config. Without explicit arguments, resolves the HUD and the current stress/runtime/exported config, including an applicable Customize preview. Do not pass a feature-local bucket.
 - `syncDiagnosticState(hudPanel)`: Handles diagnostic requests and publishes telemetry to panel attributes. An active benchmark owns a five-second reporting callback.
 - `writeDiagSnapshot(hudPanel, forceToken?)`: Writes the structured snapshot as JSON to the panel's `QOL_Diag` attribute. Without a panel it does nothing; this is not a disk save.
@@ -50,11 +50,14 @@ Customize has a one-shot lease expiry check. A rejected delivery gets one deferr
 retry, and an open editor can signal again when its draft is unsettled. Dev sends
 notifications for explicit requests. Only an active benchmark needs its heartbeat.
 
-The one-second presentation refresh still tracks mutable reload state and
-late or replaced native presentation hosts. Invalid HUD detection during that
-refresh or `CitadelGameStateChanged` shuts down the session. Session generations
-guard outstanding callbacks even if native cancellation fails. Teardown uses its
-captured HUD and preserves publications it has yet to consume.
+A five-second presentation watchdog tracks HUD lifetime and late reload-circle
+sources. Boot, the watchdog, native transitions and queued bridge delivery can
+detect a new verified Hud even when the previous one remains valid. A handoff
+retires old callbacks, preview state and publication search paths, projects the
+replacement's settings and notifies feature owners without saving to the old
+Hud. An invalid Hud with no confirmed successor still follows normal teardown.
+Session generations guard callbacks even if native cancellation fails. Ordinary
+teardown uses its captured Hud and preserves publications it has yet to consume.
 
 Runtime enable-state reconciliation uses the registry's automatic mode. It preserves explicit, failed-enable and error-triggered retirement across unrelated settings changes; an explicit retry, deliberate setting off/on transition, or new session may restore the owner. This transient policy does not change stored defaults or configuration.
 

@@ -37,7 +37,8 @@
         create(ctx) {
             const P = QOL.core.panel;
             const resolver = QOL.panelCache.createIdResolver("TopBar", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }],
+                validateOwnerPath: true
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             let model = null, retry = null, active = false;
@@ -73,7 +74,7 @@
                 retry = QOL.core.Scheduler.scheduleOnce(() => { retry = null; update(); }, 0.5, ctx.id);
             }
 
-            function update() {
+            function update(force = false) {
                 if (!active || !model) return;
                 if (!model.customized) {
                     stopRetry();
@@ -81,7 +82,7 @@
                     return;
                 }
                 const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
+                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root, force === true) : null;
                 if (!panel) {
                     styles.clear();
                     scheduleRetry();
@@ -99,7 +100,7 @@
                 update();
             }
 
-            const onEvent = () => { if (active && model?.customized) update(); };
+            const onEvent = () => { if (active && model?.customized) update(true); };
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {

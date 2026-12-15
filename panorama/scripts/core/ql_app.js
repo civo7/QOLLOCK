@@ -84,13 +84,10 @@
         return map;
     };
 
-    const _findHud = () => {
-        if (_hudPanel && PanelHelpers?.isPanelAlive(_hudPanel)) return _hudPanel;
-        if (PanelHelpers?.findHud) {
-            _hudPanel = PanelHelpers.findHud();
-            return _hudPanel;
-        }
-        return null;
+    const _findHud = () => PanelHelpers?.findHud?.() || null;
+    const _clearSearchPanels = () => {
+        _cachedSearchPanels = _cachedSearchHud = _cachedSearchContext = null;
+        _cachedSearchParents = [];
     };
 
     const _getSearchPanels = (hudPanel) => {
@@ -267,7 +264,7 @@
                 _previewRetryTimer = $.Schedule(0.05, () => {
                     if (!_booted || generation !== _sessionGeneration) return;
                     _previewRetryTimer = null;
-                    if (PanelHelpers.isPanelAlive(hud)) _syncPreview(hud, false);
+                    if (!_refreshHudOwner() && PanelHelpers.isPanelAlive(hud)) _syncPreview(hud, false);
                 });
             }
         }
@@ -277,7 +274,7 @@
         _previewExpiryTimer = $.Schedule((waitMs + 1) / 1000, () => {
             if (!_booted || generation !== _sessionGeneration) return;
             _previewExpiryTimer = null;
-            if (PanelHelpers.isPanelAlive(hud)) _syncPreview(hud);
+            if (!_refreshHudOwner() && PanelHelpers.isPanelAlive(hud)) _syncPreview(hud);
         });
     };
 
@@ -295,6 +292,7 @@
         const refresh = () => {
             if (!_booted || generation !== _sessionGeneration) return;
             _presentationTimer = null;
+            if (_refreshHudOwner()) return;
             if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
             // Keep a slow 5s watchdog for HUD lifetime / late-mounted reload circle;
             // all real config and state transitions are driven by engine events.
@@ -313,15 +311,18 @@
         _pendingBridgeMessages.add(message);
         if (_bridgeTimer !== null) return;
         const generation = _sessionGeneration;
-        const hud = _hudPanel;
         _bridgeTimer = $.Schedule(0, () => {
             if (!_booted || generation !== _sessionGeneration) return;
             _bridgeTimer = null;
             const pending = new Set(_pendingBridgeMessages);
             _pendingBridgeMessages.clear();
+            const rebound = _refreshHudOwner();
+            const hud = _hudPanel;
             if (!PanelHelpers.isPanelAlive(hud)) return;
-            if (pending.has("QOLLOCK:HUD:config")) _syncPublishedConfig(hud);
-            else if (pending.has("QOLLOCK:HUD:preview")) _syncPreview(hud);
+            if (!rebound) {
+                if (pending.has("QOLLOCK:HUD:config")) _syncPublishedConfig(hud);
+                else if (pending.has("QOLLOCK:HUD:preview")) _syncPreview(hud);
+            }
             if (pending.has("QOLLOCK:HUD:diagnostic")) _writeDiagSnapshot(hud, "");
         });
     };
@@ -352,11 +353,12 @@
         try { track("ClientUI_FireOutput", $.RegisterForUnhandledEvent("ClientUI_FireOutput", wrap(_receiveBridgeMessage))); } catch (_) {}
         try {
             track("CitadelGameStateChanged", $.RegisterForUnhandledEvent("CitadelGameStateChanged", wrap(() => {
-                const hud = _hudPanel || _findHud();
-                if (hud && typeof hud.IsValid === "function" && !hud.IsValid()) { shutdown(); return; }
+                if (_refreshHudOwner()) return;
+                const hud = _hudPanel;
+                if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
                 try { QOL.panelCache?.clear?.(); } catch (_) {}
                 if (hud) { _syncPublishedConfig(hud); _syncRootClasses(hud); }
-                try { QOL.core.EventBus?.emit("engine:game_state_changed"); } catch (_) {}
+                _emitGameStateChanged();
             })));
         } catch (_) {}
         try { track("CitadelOpenUpgradeShop", $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", wrap(() => { try { QOL.core.EventBus?.emit("engine:shop_opened"); } catch (_) {} }))); } catch (_) {}
@@ -373,6 +375,7 @@
         } catch (_) {}
         try {
             track("CitadelToggleEscapeMenu", $.RegisterForUnhandledEvent("CitadelToggleEscapeMenu", wrap(() => {
+                _refreshHudOwner();
                 try { QOL.core.EventBus?.emit("engine:escape_menu_toggled"); } catch (_) {}
                 if (PanelHelpers.isPanelAlive(_hudPanel)) _syncPublishedConfig(_hudPanel);
             })));
@@ -390,13 +393,46 @@
         }
     };
 
+    const _emitGameStateChanged = () => {
+        try { QOL.core.EventBus?.emit("engine:game_state_changed"); } catch (_) {}
+    };
+
+    const _refreshHudOwner = () => {
+        const next = _findHud();
+        const previous = _hudPanel;
+        // A layout's temporary fallback root isn't a confirmed replacement Hud.
+        if (next === previous || !PanelHelpers.isPanelAlive(next) || (next.id !== "Hud" && next.paneltype !== "CitadelHud")) return false;
+
+        const pending = [..._pendingBridgeMessages];
+        _stopSessionTimers();
+        _hudPanel = next;
+        _clearSearchPanels();
+        QOL.panelCache?.clear();
+
+        const preview = QOL.presentation?.preview;
+        const canonical = _getGlobalState()?.lastConfig || QOL.buildDefaultConfig();
+        if (preview) {
+            const hadDraft = preview.effective(canonical) !== canonical;
+            preview.reset(previous);
+            if (hadDraft) {
+                ConfigAdapter?.loadFromFlat(canonical, _enableKeyMap);
+                _syncFeatureEnabledState();
+            }
+        }
+
+        // Read the new mailbox; never save a snapshot into the retired Hud.
+        _syncPublishedConfig(next);
+        _syncRootClasses(next);
+        _emitGameStateChanged();
+        _startPresentationRefresh(next);
+        for (const message of pending) _receiveBridgeMessage(message);
+        return true;
+    };
+
     const boot = () => {
         if (_booted) {
-            if (_hudPanel && typeof _hudPanel.IsValid === "function" && !_hudPanel.IsValid()) {
-                shutdown();
-            } else {
-                return true;
-            }
+            if (_refreshHudOwner() || PanelHelpers.isPanelAlive(_hudPanel)) return true;
+            shutdown();
         }
 
         $.Msg(`[QOLLock] App: booting QOLLock v${QOL.VERSION || "?.?.?"}`);
@@ -407,6 +443,7 @@
             return false;
         }
 
+        _hudPanel = hud;
         _registerEngineEvents();
         _enableKeyMap = _buildEnableKeyMap();
 
@@ -463,15 +500,15 @@
                 Logger?.logWarn?.("App", `config save failed: ${e.message || e}`);
             }
         }
-        _cachedSearchPanels = _cachedSearchHud = _cachedSearchContext = null;
-        _cachedSearchParents = [];
+        _clearSearchPanels();
+        _hudPanel = null;
     };
 
     const appApi = {
         boot,
         shutdown,
         isBooted: () => _booted,
-        getHud: () => _hudPanel || _findHud(),
+        getHud: () => PanelHelpers.isPanelAlive(_hudPanel) ? _hudPanel : _findHud(),
         syncRootClasses: _syncRootClasses,
         writeDiagSnapshot: _writeDiagSnapshot,
         buildDiagSnapshot: _buildDiagSnapshot

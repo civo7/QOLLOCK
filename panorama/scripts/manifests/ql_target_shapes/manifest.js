@@ -34,11 +34,12 @@
         ],
         create(ctx) {
             const scopeResolver = QOL.panelCache.createIdResolver("unit_target_container", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair"]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair"],
+                validateOwnerPath: true, refreshMs: 2000
             });
             const defaults = styleTexts(QOL.buildDefaultConfig());
             const styleOwner = P.createNativeStyleOwner();
-            let root = null, targetScope = null, lastChildCount = -1, model = null, loop = null, active = false;
+            let root = null, targetScope = null, model = null, loop = null, active = false;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -56,10 +57,9 @@
             function releaseAll() {
                 styleOwner.clear();
                 targetScope = null;
-                lastChildCount = -1;
             }
 
-            function update(force = false) {
+            function update() {
                 if (!active || !model) return;
                 if (!model.active) { releaseAll(); return; }
                 const current = P.findHud($.GetContextPanel());
@@ -69,10 +69,9 @@
                 if (scope !== targetScope) { releaseAll(); targetScope = scope; }
                 if (!P.isAlive(scope)) return;
 
-                // Fast path: skip traversal if container child count has not changed.
-                const count = scope.GetChildCount ? scope.GetChildCount() : -1;
-                if (!force && count === lastChildCount && count >= 0) return;
-                lastChildCount = count;
+                // Instances and their leaves may turn over with an unchanged child count.
+                // Compare the current scoped matches; the style owner diffs the writes.
+                if (scope.GetChildCount() === 0) { styleOwner.clear(); return; }
 
                 const shapes = model.shapeActive ? QOL.utils.FindPanelsByClass(scope, "target_shape") : [];
                 const hints = model.hintActive ? hintSources(scope) : [];
@@ -85,8 +84,8 @@
                 if (!active) return;
                 model = readModel();
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
-                update(true);
-                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(() => update(false), 0.5, ctx.id);
+                update();
+                if (model.active && !loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
                 else if (!model.active && loop) { loop.stop(); loop = null; }
             }
 

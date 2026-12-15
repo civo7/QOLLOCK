@@ -24,7 +24,7 @@ object is exposed as `QOL.core.panel`, `QOL.core.PanelHelpers`, and
 | `setVisible(panel, visible)` | Set the panel's `visible` property; this does not compare before assignment. |
 | `syncStyles(panel, styleMap, lastSig)` | Compare serialized style map with caller-owned signature; if changed, write the whole map. Return `{changed, sig}`. |
 | `clearStyleProperty(panel, property)` | Try native `ClearPropertyFromCode`; return success. |
-| `activate(panel)` | Dispatch native Activated event, returning success/failure. |
+| `activate(panel)` | Dispatch native `Activated` once with an explicit target and the `mouse` source. Returns false on rejection; no target-only fallback. |
 | `isVisible(panel)` | Check validity, local visible flag, and a few local hidden classes; does not compute CSS or ancestor visibility. |
 | `readText(panel)` | Read string text, then text attribute fallback; return empty string on failure. |
 | `readTextDeep(panel, maxDepth = 4)` | First nonempty text from a bounded descendant search; not necessarily the desired numeric/gameplay label. |

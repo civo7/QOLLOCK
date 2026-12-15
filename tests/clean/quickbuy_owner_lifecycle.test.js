@@ -9,7 +9,7 @@ const { counters } = require("../../scripts/simulator/perf/instrument.js");
 const { quickbuyEnvironment } = require("../../scripts/audit_runtime_lifecycle.js");
 const { hudCore, lowerLeft } = require("../native_hud_fixture.js");
 
-function quickbuy(t) {
+function quickbuy(t, options = {}) {
     const sandbox = new Sandbox({ name: "quickbuy" });
     const { clock, doc } = sandbox;
     const { $ } = sandbox.global;
@@ -73,7 +73,7 @@ function quickbuy(t) {
     t.after(() => {
         assert.deepEqual(clock.errors, []);
         assert.deepEqual(doc.eventErrors, []);
-        assert.deepEqual(sandbox.messages, []);
+        if (!options.allowMessages) assert.deepEqual(sandbox.messages, []);
     });
     clock.advance(0);
     assert.equal(total.text, "800");
@@ -345,4 +345,63 @@ test("the lifecycle audit's reduced context still renders its direct rows and pr
     assert.equal(context.FindChild("QuickbuyShopTotalCostLabel").text, "1000");
     assert.equal(context.FindChild("QuickbuyNextSoulsNeededLabel").text, "500");
     assert.equal(readImages().changed, 1);
+});
+
+for (const rejectFocus of [false, true]) {
+    test("Quickbuy close settles drag state and price with native dispatch constraints: " + rejectFocus, t => {
+        const { $, host, first, total, refresh, clock } = quickbuy(t, { allowMessages: rejectFocus });
+        const scope = host.GetParent().GetParent();
+        host.AddClass("gShopOpen");
+        scope.AddClass("gShopOpen");
+        refresh();
+        clock.advance(50);
+        const calls = [];
+        const dispatch = $.DispatchEvent;
+        $.DispatchEvent = (name, ...args) => {
+            if (name === "DropInputFocus") {
+                calls.push(["focus", args.length]);
+                assert.equal(args[0] === host, true);
+                if (rejectFocus) throw new Error("Retired input target");
+            }
+            if (name === "CitadelUIHideTextTooltip") {
+                calls.push(["hide", ...args]);
+                if (args.length !== 1 || typeof args[0] !== "string") throw new Error("Source2 payload contract");
+            }
+            return dispatch(name, ...args);
+        };
+        host.RemoveClass("gShopOpen");
+        scope.RemoveClass("gShopOpen");
+        first.panel.AddClass("Dragging");
+        first.cost.text = "900";
+        refresh();
+        assert.equal(first.panel.BHasClass("Dragging"), false);
+        assert.equal(total.text, "1200");
+        clock.advance(5000);
+        assert.deepEqual(calls, [["focus", 1], ["hide", ""]]);
+        assert.equal(clock.pendingCount(), 1);
+    });
+}
+
+test("the native StatsAndModsContainer shop listener is sufficient to detect a close", t => {
+    const { host, first, refresh, clock } = quickbuy(t);
+    const stats = host.GetParent().GetParent();
+    stats.AddClass("gShopOpen");
+    refresh();
+    clock.advance(50);
+    first.reorder.AddClass("Dragging");
+    stats.RemoveClass("gShopOpen");
+    refresh();
+    assert.equal(first.reorder.BHasClass("Dragging"), false);
+});
+
+test("the QOL Hud shop listener alone detects a close without a host marker", t => {
+    const { core, first, refresh, clock } = quickbuy(t);
+    const hud = core.GetParent();
+    hud.AddClass("gShopOpen");
+    refresh();
+    clock.advance(50);
+    first.reorder.AddClass("Dragging");
+    hud.RemoveClass("gShopOpen");
+    refresh();
+    assert.equal(first.reorder.BHasClass("Dragging"), false);
 });

@@ -7,15 +7,6 @@
     const IDLE_SECONDS = 0.5;
     const LABEL_ID = "QOLReloadCooldownText";
 
-    function findReticle(hud) {
-        const P = QOL.core.panel;
-        let panel = P.findChildByClass(hud, "HudCore");
-        for (const id of ["gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"]) {
-            panel = P.findChild(panel, id);
-        }
-        return panel;
-    }
-
     function readAngle(panel) {
         let clip = "";
         try { clip = String(panel.style.clip || ""); } catch (_) {}
@@ -84,6 +75,10 @@
             const P = QOL.core.panel;
             const estimate = createEstimate();
             const tree = P.createOwnedTree();
+            const reticleResolver = QOL.panelCache.createIdResolver("reticle_status", {
+                ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
+                validateOwnerPath: true, retryMs: 500, refreshMs: 500
+            });
             let running = false, rootOwner = null;
             let reticle = null, progress = null, label = null, model = null, signature = null, loop = null;
 
@@ -111,7 +106,7 @@
             function releaseSources() { retireLabel(); estimate.reset(); reticle = progress = null; }
 
             function ensureLabel() {
-                if (P.isAlive(label)) return true;
+                if (P.isAlive(label) && label.GetParent() === reticle) return true;
                 label = tree.child(reticle, "Label", LABEL_ID);
                 signature = null;
                 if (!P.isAlive(label)) return false;
@@ -128,14 +123,10 @@
                     loop?.reschedule(IDLE_SECONDS);
                     return;
                 }
-                if (!P.isAlive(reticle)) {
-                    const nextReticle = findReticle(hud);
-                    if (reticle !== nextReticle) { retireLabel(); estimate.reset(); reticle = nextReticle; progress = null; }
-                }
-                if (P.isAlive(reticle) && !P.isAlive(progress)) {
-                    const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
-                    if (progress !== nextProgress) { estimate.reset(); renderText(""); progress = nextProgress; }
-                }
+                const nextReticle = reticleResolver.resolve(hud);
+                if (reticle !== nextReticle) { releaseSources(); reticle = nextReticle; }
+                const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
+                if (progress !== nextProgress) { estimate.reset(); renderText(""); progress = nextProgress; }
                 const preview = QOL.presentation.preview.selected(hud, "reload");
                 if (!P.isAlive(reticle) || (!P.isAlive(progress) && !preview)) {
                     P.setClass(label, "QOLCustomizeSample", false);
@@ -177,7 +168,7 @@
                 onDisable() {
                     running = false;
                     if (loop) { loop.stop(); loop = null; }
-                    releaseSources(); tree.dispose(); model = rootOwner = null;
+                    releaseSources(); tree.dispose(); reticleResolver.reset(); model = rootOwner = null;
                 }
             }, update);
         },

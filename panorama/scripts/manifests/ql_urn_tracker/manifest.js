@@ -11,13 +11,13 @@
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, model = QOL.features.urnDifferenceModel;
             const topResolver = QOL.panelCache.createIdResolver("TopBar", {
-                retryMs: 1000,
+                retryMs: 1000, refreshMs: 2000, validateOwnerPath: true,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const tree = P.createOwnedTree();
             let running = false, enabled = false, unsubscribe = null, root = null;
             let parent = null, overlay = null, label = null, icon = null, overlayVisible = null;
-            let cachedScores = null; // { networth, friendly, enemy }
+            let cachedScores = null;
 
             function clearOverlay() {
                 tree.clear();
@@ -32,7 +32,8 @@
                 }
             }
             function ensure(nextParent) {
-                if (parent === nextParent && P.isAlive(overlay) && P.isAlive(label) && P.isAlive(icon)) return true;
+                if (parent === nextParent && P.isAlive(overlay) && overlay.GetParent() === nextParent &&
+                    P.isAlive(label) && label.GetParent() === overlay && P.isAlive(icon) && icon.GetParent() === overlay) return true;
                 clearOverlay();
                 parent = nextParent;
                 overlay = tree.child(parent, "Panel", "UrnTracker", { "class": "UrnTracker" });
@@ -43,18 +44,17 @@
                 return P.isAlive(label) && P.isAlive(icon);
             }
             function readSource(top, networth) {
-                if (cachedScores && cachedScores.networth === networth &&
-                    cachedScores.friendly.length && cachedScores.enemy.length &&
-                    cachedScores.friendly.every(P.isAlive) && cachedScores.enemy.every(P.isAlive)) {
-                    return cachedScores;
-                }
+                const friendOwner = P.findChild(networth, "TeamScoreFriendly");
+                const enemyOwner = P.findChild(networth, "TeamScoreEnemy");
+                const under = (panel, owner) => P.hasClassToken(panel, "ScoreLabel") && P.isWithin(panel, owner);
+                if (cachedScores && cachedScores.friendOwner === friendOwner && cachedScores.enemyOwner === enemyOwner &&
+                    cachedScores.friendly.every(panel => under(panel, friendOwner)) &&
+                    cachedScores.enemy.every(panel => under(panel, enemyOwner))) return cachedScores;
                 const labels = (owner, className) => P.isAlive(owner) ? U.FindPanelsByClass(owner, className) : [];
-                const friendly = labels(P.findChild(networth, "TeamScoreFriendly"), "ScoreLabel");
-                const enemy = labels(P.findChild(networth, "TeamScoreEnemy"), "ScoreLabel");
-                if (friendly.length && enemy.length) {
-                    cachedScores = { networth, friendly, enemy };
-                    return cachedScores;
-                }
+                const friendly = labels(friendOwner, "ScoreLabel");
+                const enemy = labels(enemyOwner, "ScoreLabel");
+                cachedScores = friendly.length && enemy.length ? { friendOwner, enemyOwner, friendly, enemy } : null;
+                if (cachedScores) return cachedScores;
                 const teams = P.findChild(top, "TeamsContainer");
                 const siblings = P.isAlive(teams) ? teams.Children().filter(P.isAlive) : [];
                 const team = (preferred, fallback) => siblings.find(p => p.BHasClass(preferred)) || siblings.find(p => p.BHasClass(fallback));
@@ -71,7 +71,8 @@
                     QOL.core.hud.isInHideout(root)) { clearOverlay(); return; }
                 const top = topResolver.resolve(root);
                 if (!P.isAlive(top)) { clearOverlay(); return; }
-                const networth = P.isAlive(parent) ? parent : P.findChildByClass(top, "TeamNetworth");
+                const networth = P.hasClassToken(parent, "TeamNetworth") && parent.GetParent() === top
+                    ? parent : P.findChildByClass(top, "TeamNetworth");
                 if (!P.isAlive(networth)) { clearOverlay(); return; }
                 const source = readSource(top, networth);
                 const total = values => values.reduce((sum, panel) => sum + model.parse(panel.text), 0);

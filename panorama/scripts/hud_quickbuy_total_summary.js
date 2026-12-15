@@ -252,12 +252,13 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const root = chain[chain.length - 1];
         const hud = root.id === 'Hud' ? root : child(root, 'Hud') || root;
         const core = childClass(hud, 'HudCore');
-        const lower = child(child(core, 'StatsAndModsContainer'), 'LowerLeft');
+        const stats = child(core, 'StatsAndModsContainer');
+        const lower = child(stats, 'LowerLeft');
         // Only the reduced layout has a separate context under a direct HUD host.
         const reduced = hud.id === 'Hud' && !core && chain[2] === hud;
         const host = child(reduced ? hud : lower, 'CitadelHudQuickbuy');
         if (!host || (host !== context && host !== chain[1])) return null;
-        return { context, chain, core, lower, host, reduced };
+        return { context, chain, hud, core, stats, lower, host, reduced };
     }
 
     function queueOwner() {
@@ -274,7 +275,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     }
 
     function readModel() {
-        const { chain, host } = owner;
+        const { chain, hud, host, stats } = owner;
         const active = name => chain.some(panel => panel.BHasClass(name));
         let count = 3;
         for (let i = 0; i < chain.length && i < 6; i++) {
@@ -283,7 +284,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         }
         return { enhanced: active('enhanced_quickbuy_active'), notify: active('shop_click_to_notify_active'),
             count: Math.max(1, Math.min(quickbuyUpcomingPreviewSlots.length + 1, Math.round(Number(count)) || 3)),
-            shopOpen: !!host?.BHasClass('gShopOpen'), hideout: active('connectedToHideout') };
+            shopOpen: !!(stats?.BHasClass('gShopOpen') || hud.BHasClass('gShopOpen') || host.BHasClass('gShopOpen')),
+            hideout: active('connectedToHideout') };
     }
 
     function record(panel) {
@@ -581,9 +583,14 @@ function ResolveQuickbuyItemKey(img, itemName){
             for (const name of DRAG_CLASSES) if (panel.BHasClass(name)) panel.SetHasClass(name, false);
             for (let i = 0; i < panel.GetChildCount(); i++) visit(panel.GetChild(i), depth + 1);
         };
-        visit(sourceHost, 0);
-        $.DispatchEvent('DropInputFocus', sourceHost);
-        $.DispatchEvent('CitadelUIHideTextTooltip');
+        const cleanup = [
+            ['classes', () => visit(sourceHost, 0)],
+            ['focus', () => $.DispatchEvent('DropInputFocus', sourceHost)],
+            ['tooltip', () => $.DispatchEvent('CitadelUIHideTextTooltip', '')]
+        ];
+        for (const [part, run] of cleanup) {
+            try { run(); } catch (e) { $.Msg('[QOLLock][QuickBuy] drag ' + part + ': ' + String(e)); }
+        }
     }
 
     function bindDrag(panel, queue, item = panel) {
@@ -746,8 +753,9 @@ function ResolveQuickbuyItemKey(img, itemName){
             const active = model.enhanced || model.notify;
             if (notifyEnabled && !model.notify) { cancelTasks('chat'); cancelTasks('focus'); }
             notifyEnabled = model.notify;
-            if (lastShopOpen && (!model.shopOpen || !active)) { cancelTasks('drag'); clearDragState(owner.host); }
+            const shopClosed = lastShopOpen && (!model.shopOpen || !active);
             lastShopOpen = active && model.shopOpen;
+            if (shopClosed) { cancelTasks('drag'); clearDragState(owner.host); }
             if (!active) {
                 cancelTasks(); sweep(true); owner.layout = null;
                 return;

@@ -20,7 +20,8 @@
             const panelAPI = QOL.core.panel;
             const resolver = QOL.panelCache.createIdResolver("hud_passive_items", {
                 retryMs: 500,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"]
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
+                validateOwnerPath: true
             });
             const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             const sampleTree = panelAPI.createOwnedTree();
@@ -65,7 +66,7 @@
             function stopRetry() { if (loop) { loop.stop(); loop = null; } }
             function ensureRetry() { if (!loop && active) loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id); }
 
-            function update() {
+            function update(force = false) {
                 if (!active) return;
                 const currentRoot = QOL.core.hud.findHud();
                 if (currentRoot !== root) {
@@ -81,7 +82,7 @@
                 const mode = presentationMode();
                 const basic = mode === "basic";
                 styles.apply(root, {}, { passive_cooldown_basic_active: basic, passive_cooldown_advanced_active: mode === "advanced" });
-                const current = resolver.resolve(root);
+                const current = resolver.resolve(root, force === true);
                 if (current !== panel) {
                     sampleTree.clear();
                     releasePanel(panel);
@@ -122,6 +123,7 @@
                 resolver.reset();
                 update();
             }
+            const onGameState = () => update(true);
             function presentationChanged(payload) {
                 if (payload?.featureId === "ql_item_mirror" && model) update();
             }
@@ -131,7 +133,7 @@
                     active = true;
                     ctx.events?.on("feature:presentation_changed", presentationChanged);
                     ctx.events?.on("presentation:preview_changed", update);
-                    ctx.events?.on("engine:game_state_changed", update);
+                    ctx.events?.on("engine:game_state_changed", onGameState);
                     refreshSettings();
                 },
                 onSettingsChanged: refreshSettings,
@@ -139,7 +141,7 @@
                     active = false;
                     ctx.events?.off("feature:presentation_changed", presentationChanged);
                     ctx.events?.off("presentation:preview_changed", update);
-                    ctx.events?.off("engine:game_state_changed", update);
+                    ctx.events?.off("engine:game_state_changed", onGameState);
                     stopRetry();
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();

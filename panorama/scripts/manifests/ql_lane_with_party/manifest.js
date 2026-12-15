@@ -36,7 +36,6 @@
                 select(selector, id);
                 P.activate(option);
                 select(selector, id);
-                $.DispatchEvent("Activated", selector);
                 return true;
             };
             const release = () => {
@@ -59,7 +58,8 @@
                 if (!Q.core.hud.isInHideout(root)) { release(); syncLoop(false); return; }
                 syncLoop(true);
                 const popups = P.findChild(root, "PopupManager");
-                const current = selectorResolver.resolve(popups);
+                let current = selectorResolver.resolve(popups);
+                if (current && !P.isWithin(current, popups)) current = selectorResolver.resolve(popups, true);
                 if (selector !== current) {
                     selector = current;
                     nextApplyMs = 0;
