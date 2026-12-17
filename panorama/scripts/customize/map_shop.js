@@ -47,6 +47,7 @@
             t("MINIMAP_FIXED_ICON_SIZE", "Fixed Icon Size"), f("MINIMAP_ICON_COLOR", "Map Tint", "palette"),
             t("MINIMAP_FLIP", "Flip"), t("MINIMAP_ROTATE_WITH_PLAYER", "Spinny Mode"),
             t("ENABLE_MINIMAP_ELEVATION_MARKERS", "Elevation Markers"),
+            t("ENABLE_MINIMAP_HERO_HEALTH", "Minimap Hero Health"),
             t("ENABLE_MINIMAP_BUFF_TIMER", "Bridge Buff Timer"),
             t("ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", "On Bridge", { when: session => Number(session.value("ENABLE_MINIMAP_BUFF_TIMER")) === 1 }),
             t("ENABLE_MINIMAP_REJUV_TIMER", "Mid Boss Timer"),

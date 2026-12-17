@@ -38,6 +38,7 @@ which numeric label, or which live HUD instance is authoritative.
 | Clamp a config number | `QOL_UTILS.ClampConfigNumber(value, fallback, min, max, shouldRound)` | Optional rounding before clamp, not schema-step snapping. |
 | Format an offset / scale | `QOL_UTILS.FormatHudPx(value, fallback)` / `QOL_UTILS.NormalizeHudScaleNumber(value, fallback)` | Pixel offsets are integers; the scale helper has its own bounds. |
 | Angle / layout math | `QOL_UTILS.ShortestDegreesDelta(fromDeg, toDeg)` / `QOL_UTILS.GetPanelPositionRelativeToAncestor(panel, ancestor)` | Validate input and ancestor identity; this is not universal DPI conversion. |
+| Read a top-bar player's health | `QOL.core.topbarHealth.resolveFill(slot)` / `readClipText(fill)` / `percentFromClip(clip)` | Pure reads; callers own roster discovery, caching and visibility gates such as `HealthVisible`. |
 | Read / format match time | `QOL.core.time.readGameTime(topBar)` / `QOL.core.time.formatSeconds(seconds)` | Missing or unreadable clock can return zero. |
 | Parse an account ID | `QOL_UTILS.ParseAccountId(value)` | Parsing does not establish which player owns the source. |
 | Read the current clock | `QOL_UTILS.PerfNowMs()` | Date-based milliseconds, not a high-resolution frame clock. |
