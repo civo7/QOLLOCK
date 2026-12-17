@@ -12,7 +12,11 @@
             toggle("ENABLE_CUSTOM_HITMARKER"), f("CUSTOM_HITMARKER_SIZE", "Line Length"), f("CUSTOM_HITMARKER_CRIT_SIZE", "Crit Line Length"),
             f("CUSTOM_HITMARKER_THICKNESS", "Thickness"), f("CUSTOM_HITMARKER_OFFSET", "Spacing"),
             f("CUSTOM_HITMARKER_COLOR", "Color", "palette"), f("CUSTOM_HITMARKER_CRIT_COLOR", "Crit Color", "palette"),
-            t("ENABLE_CUSTOM_HITMARKER_SHADOW", "Outline Shadow"), t("ENABLE_CUSTOM_HITMARKER_HIDE_GLOW", "Hide Crit Glow")
+            t("ENABLE_CUSTOM_HITMARKER_SHADOW", "Outline Shadow"), t("ENABLE_CUSTOM_HITMARKER_HIDE_GLOW", "Hide Crit Glow"),
+            t("ENABLE_CUSTOM_HITMARKER_SWAY", "Sway Hit Markers"),
+            f("CUSTOM_HITMARKER_SWAY_ANGLE", "Sway Angle"), f("CUSTOM_HITMARKER_SWAY_DISTANCE", "Sway Distance"),
+            f("CUSTOM_HITMARKER_SWAY_DURATION", "Sway Duration"), f("CUSTOM_HITMARKER_SWAY_SPEED", "Sway Speed"),
+            f("CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER", "Crit Sway Multiplier"), t("CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION", "Random Sway Direction")
         ] },
         overlay("activeStats", "Active Stats", "QOLCrosshairStatsOverlay", [
             toggle("ENABLE_CROSSHAIR_STATS"), ...geometry("CROSSHAIR_STATS_", true), opacity("CROSSHAIR_STATS_"),

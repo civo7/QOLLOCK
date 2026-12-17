@@ -5,6 +5,13 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["zh"] = {
+    "Sway Hit Markers": "命中标记摆动",
+    "Sway Angle": "摆动角度",
+    "Sway Distance": "摆动距离",
+    "Sway Duration": "持续时间",
+    "Sway Speed": "摆动速度",
+    "Crit Sway Multiplier": "暴击摆动倍率",
+    "Random Sway Direction": "随机摆动方向",
     "<font color=\"#66cc99\">Free</font> updates for new features, <font color=\"#66cc99\">$5</font> for arbitrary changes": "新功能更新<font color=\"#66cc99\">免费</font>，其他自定义修改每次 <font color=\"#66cc99\">$5</font>",
     "16:10 Support": "16:10 支持",
     "1st": "第 1",

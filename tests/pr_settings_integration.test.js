@@ -10,6 +10,7 @@ test("new native-default features round-trip changed settings through both realm
         CUSTOM_HITMARKER_THICKNESS: 5, CUSTOM_HITMARKER_OFFSET: 17, CUSTOM_HITMARKER_COLOR: 0x1112233,
         CUSTOM_HITMARKER_CRIT_COLOR: 0x1000000, ENABLE_CUSTOM_HITMARKER_SHADOW: 1, ENABLE_CUSTOM_HITMARKER_HIDE_GLOW: 1 };
     const additional = {
+        ql_hit_marker: { ENABLE_CUSTOM_HITMARKER_SWAY: 1, CUSTOM_HITMARKER_SWAY_DURATION: 0.65 },
         ql_hit_kill_sounds: { ENABLE_HITSOUND: 1, HITSOUND_VOLUME: 0, ENABLE_KILLSOUND: 1, KILLSOUND_TYPE: 5 },
         ql_minimap_hero_health: { ENABLE_MINIMAP_HERO_HEALTH: 1 },
         ql_legacy_audio_passive: { MUTE_DL4D_RUNE: 1 }
