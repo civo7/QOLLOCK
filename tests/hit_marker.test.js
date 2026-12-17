@@ -5,11 +5,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHud } = require("../scripts/simulator");
 
-function setup() {
+function setup(overrides = {}) {
     const e = createHud({ inHideout: false }); e.assertLoaded();
     const { QOL: Q, $ } = e.sandbox.global; Q.core.App.shutdown();
     const manifest = Q.core.FeatureRegistry.getManifest("ql_hit_marker"); assert.ok(manifest);
-    Q.core.ConfigAdapter.loadFromFlat({ ...Q.buildDefaultConfig(), ENABLE_CUSTOM_HITMARKER: 1 });
+    Q.core.ConfigAdapter.loadFromFlat({ ...Q.buildDefaultConfig(), ENABLE_CUSTOM_HITMARKER: 1, ...overrides });
     const feature = manifest.create({ id: manifest.id, events: Q.core.EventBus,
         config: { view: () => Q.core.ConfigStore.view(manifest.id) } });
     const add = (parent, id) => $.CreatePanel("Panel", parent, id);
@@ -93,4 +93,61 @@ test("hit marker CSS preserves native hit-state control and critical priority in
     assert.match(css, /\.show_crit_hit_marker #hit_markers\.qol-custom-hitmarker #QOLHitMarkerNormal\s*\{\s*visibility: collapse/);
     assert.match(css, /\.show_crit_hit_marker #hit_markers\.qol-custom-hitmarker #QOLHitMarkerCrit/);
     assert.doesNotMatch(css, /!important/);
+});
+
+test("optional sway follows native normal and critical hit states, then settles at rest", () => {
+    const e = setup({ ENABLE_CUSTOM_HITMARKER_SWAY: 1 });
+    e.sandbox.eval("Math.random = () => 0.1;");
+    e.feature.onEnable(); e.clock.advance(20);
+    const restNormal = e.line(false).style.transform, restCrit = e.line(true).style.transform;
+    assert.equal(e.group(false).style.transform, "none"); assert.equal(e.group(true).style.transform, "none");
+    e.gun.AddClass("show_hit_marker");
+    e.clock.advance(16);
+    assert.match(e.group(false).style.transform, /rotateZ\(0\.00deg\)/, "sway starts at rest on the hit edge");
+    e.clock.advance(46);
+    assert.match(e.group(false).style.transform, /translateX\(-/, "normal marker tilts and shifts left with the fixed roll");
+    assert.notEqual(e.line(false).style.transform, restNormal, "lines open and close slightly while swaying");
+    assert.equal(e.group(true).style.transform, "none"); assert.equal(e.line(true).style.transform, restCrit);
+    e.clock.advance(450);
+    assert.equal(e.group(false).style.transform, "none", "sway settles even while the native hit class remains");
+    assert.equal(e.line(false).style.transform, restNormal);
+
+    e.gun.RemoveClass("show_hit_marker"); e.clock.advance(20);
+    e.gun.AddClass("show_crit_hit_marker"); e.clock.advance(62);
+    assert.match(e.group(true).style.transform, /rotateZ\(-/, "critical marker sways independently");
+    assert.notEqual(e.line(true).style.transform, restCrit);
+    assert.equal(e.group(false).style.transform, "none"); assert.equal(e.line(false).style.transform, restNormal);
+    assert.deepEqual(e.clock.errors, []);
+    e.feature.onDisable();
+});
+
+test("sway can be toggled at runtime, releases its style lease and follows custom amplitude", () => {
+    const e = setup();
+    e.sandbox.eval("Math.random = () => 0.1;");
+    e.feature.onEnable(); e.clock.advance(20);
+    const original = e.line(false).style.transform;
+    e.set("CUSTOM_HITMARKER_SWAY_ANGLE", 9);
+    e.set("ENABLE_CUSTOM_HITMARKER_SWAY", 1);
+    e.clock.advance(600);
+    e.gun.AddClass("show_hit_marker"); e.clock.advance(62);
+    const wider = e.group(false).style.transform;
+    assert.match(wider, /rotateZ\(-/);
+    const angle = Number(wider.match(/rotateZ\((-?[0-9.]+)deg\)/)[1]);
+    assert.ok(Math.abs(angle) > 4.5, `custom angle widens the sway (${angle})`);
+    e.set("ENABLE_CUSTOM_HITMARKER_SWAY", 0);
+    assert.equal(e.group(false).style.transform, "none", "turning sway off settles immediately");
+    assert.equal(e.line(false).style.transform, original);
+    e.set("ENABLE_CUSTOM_HITMARKER_SWAY", 1);
+    e.clock.advance(600);
+    e.gun.RemoveClass("show_hit_marker"); e.clock.advance(20);
+    e.gun.AddClass("show_crit_hit_marker"); e.clock.advance(32);
+    assert.match(e.group(true).style.transform, /rotateZ\(-/);
+    e.gun.AddClass("show_hit_marker");
+    e.clock.advance(32);
+    assert.match(e.group(true).style.transform, /translateX\(-/, "critical state keeps priority when both native classes are present");
+    assert.equal(e.group(false).style.transform, "none");
+    e.feature.onDisable(); e.clock.advance(20);
+    assert.equal(e.host.BHasClass("qol-custom-hitmarker"), false);
+    assert.equal(e.host.GetChildCount(), 4);
+    assert.deepEqual(e.clock.errors, []);
 });
