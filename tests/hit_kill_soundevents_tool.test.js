@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { stripVTControlCharacters } = require("node:util");
 
 const ROOT = path.resolve(__dirname, "..");
 const TOOL = path.join(ROOT, "tools", "update_hit_kill_soundevents.ps1");
@@ -96,7 +97,9 @@ test("a misnamed clip stops the tool with a clear message instead of being skipp
     const before = fs.readFileSync(path.join(temp, EVENTS), "utf8");
     const run = runTool(temp);
     assert.notEqual(run.status, 0);
-    assert.match(`${run.stdout}${run.stderr}`, /quake31\.wav: clips must be named quake300\.wav to quake399\.wav/);
+    // PowerShell's concise error view wraps long messages with a colored gutter.
+    const message = stripVTControlCharacters(run.stdout + run.stderr).replace(/\r?\n[ \t]*\|[ \t]*/g, " ");
+    assert.match(message, /quake31\.wav: clips must be named quake300\.wav to quake399\.wav/);
     assert.equal(fs.readFileSync(path.join(temp, EVENTS), "utf8"), before, "nothing is written when a clip is misnamed");
 });
 
