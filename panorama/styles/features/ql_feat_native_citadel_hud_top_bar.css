@@ -33,9 +33,11 @@ CitadelHudTopBar CitadelHudItemBarGraph
 	margin-left: 20px;
 }
 
+.urn_diff_disabled #UrnTracker,
 .urn_diff_disabled #UrnTracker.show
 {
 	opacity: 0;
+	visibility: collapse;
 }
 
 .missing_hero_disabled CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
@@ -289,9 +291,8 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #00000090;
+	background-color: #000000b8;
 	ignore-parent-flow: true;
-	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	height: 30px;
@@ -327,8 +328,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-right: 40px !important;
 	y: 34px;
 	x: -58px;
-	opacity-mask: url("s2r://panorama/images/masks/dust_01_psd.vtex");
-    flow-children: right;
+	flow-children: right;
 }
 
 #UrnTracker.show
@@ -355,6 +355,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 #UrnTracker[visible="false"]
 {
 	opacity: 0 !important;
+	visibility: collapse;
 	pointer-events: none;
 }
 
@@ -392,7 +393,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 {
 	width: 145px !important;
 	height: 18px;
-	background-color: gradient(linear, 0% 0%, 100% 0%, from(#000000FF), color-stop(0.70, #000000FF), color-stop(0.85, #00000008), to(#00000000))
+	background-color: gradient(linear, 0% 0%, 100% 0%, from(#000000FF), color-stop(0.70, #000000FF), color-stop(0.85, #00000008), to(#00000000));
 	wash-color: #FFFFFF;
 	border-radius: 0px;
 	border-bottom-left-radius: 10px;
@@ -400,7 +401,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-left: 40px !important;
 	y: 34px;
 	x: 57px;
-	opacity-mask: url("s2r://panorama/images/masks/dust_01_psd.vtex");
 }
 
 #RiftTimer.show
@@ -427,12 +427,14 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 #RiftTimer[visible="false"]
 {
 	opacity: 0 !important;
+	visibility: collapse;
 	pointer-events: none;
 }
 
 .rift_timer_disabled #RiftTimer
 {
 	opacity: 0;
+	visibility: collapse;
 }
 
 .RiftTimerRiftIcon
@@ -472,7 +474,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 
 #Buff
 {
-	background-color: rgba(12, 12, 12, 0.6);
+	background-color: rgba(12, 12, 12, 0.78);
 	width: 32%;
 	height: 10%;
 	margin-bottom: 10%;
@@ -482,9 +484,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	perspective: 900;
 	opacity: 1;
 	transform: translateX(0px);
-	transition-property: width,height;
-	transition-duration: 0.15s;
-	world-blur: ingameHudBlur;
 	z-index: 99999;
 	border-radius: 10px;
 	visibility: collapse;
@@ -492,7 +491,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 
 #Rejuv
 {
-	background-color: rgba(12, 12, 12, 0.6);
+	background-color: rgba(12, 12, 12, 0.78);
 	width: 32%;
 	height: 10%;
 	margin-bottom: 10%;
@@ -502,9 +501,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	perspective: 900;
 	opacity: 1;
 	transform: translateX(0px);
-	transition-property: width,height;
-	transition-duration: 0.15s;
-	world-blur: ingameHudBlur;
 	z-index: 99999;
 	border-radius: 10px;
 	overflow: clip;
@@ -516,14 +512,14 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 50px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #00000090;
+	background-color: #000000b8;
 	ignore-parent-flow: true;
-	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	height: 20px;
 	y: 100px;
 	opacity: 0;
+	visibility: collapse;
 }
 
 #RejuvBuff.pop-out
@@ -533,6 +529,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	animation-iteration-count: 1;
 	animation-fill-mode: forwards;
 	opacity: 1;
+	visibility: visible;
 }
 
 #RejuvBuff.pop-in
@@ -542,6 +539,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	animation-iteration-count: 1;
 	animation-fill-mode: forwards;
 	opacity: 0;
+	visibility: visible;
 }
 
 #BuffTime
@@ -632,9 +630,8 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #00000090;
+	background-color: #000000b8;
 	ignore-parent-flow: true;
-	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	border-top-right-radius: 15px;
@@ -649,9 +646,8 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #00000090;
+	background-color: #000000b8;
 	ignore-parent-flow: true;
-	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	border-top-left-radius: 15px;
