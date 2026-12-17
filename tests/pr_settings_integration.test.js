@@ -9,6 +9,16 @@ test("new native-default features round-trip changed settings through both realm
         ENABLE_CUSTOM_HITMARKER: 1, CUSTOM_HITMARKER_SIZE: 31, CUSTOM_HITMARKER_CRIT_SIZE: 12,
         CUSTOM_HITMARKER_THICKNESS: 5, CUSTOM_HITMARKER_OFFSET: 17, CUSTOM_HITMARKER_COLOR: 0x1112233,
         CUSTOM_HITMARKER_CRIT_COLOR: 0x1000000, ENABLE_CUSTOM_HITMARKER_SHADOW: 1, ENABLE_CUSTOM_HITMARKER_HIDE_GLOW: 1 };
+    const additional = {
+        ql_hit_kill_sounds: { ENABLE_HITSOUND: 1, HITSOUND_VOLUME: 0, ENABLE_KILLSOUND: 1, KILLSOUND_TYPE: 5 },
+        ql_minimap_hero_health: { ENABLE_MINIMAP_HERO_HEALTH: 1 },
+        ql_legacy_audio_passive: { MUTE_DL4D_RUNE: 1 }
+    };
+    const owners = new Map();
+    for (const [owner, entries] of Object.entries(additional)) {
+        Object.assign(changes, entries);
+        for (const key of Object.keys(entries)) owners.set(key, owner);
+    }
     const code = g.QOL.ui.configTab.getCurrentExportSettingsString({ ...g.MOD_CONFIG, ...changes });
     const imported = g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code);
     assert.equal(imported.ok, true);
@@ -18,8 +28,8 @@ test("new native-default features round-trip changed settings through both realm
     for (const [key, value] of Object.entries(changes)) {
         assert.equal(imported.candidateConfig[key], value, key);
         assert.equal(decoded[key], value, key);
-        const owner = key.startsWith("AMMO_") ? "ql_ammo" : key === "ENABLE_BETTER_DISABLED_ABILITIES" ? "ql_disabled_abilities" : "ql_hit_marker";
-        assert.equal(Q.core.ConfigStore.get(owner, key), key.startsWith("ENABLE_") ? !!value : value, owner + "/" + key);
+        const owner = owners.get(key) || (key.startsWith("AMMO_") ? "ql_ammo" : key === "ENABLE_BETTER_DISABLED_ABILITIES" ? "ql_disabled_abilities" : "ql_hit_marker");
+        assert.equal(Q.core.ConfigStore.get(owner, key), Q.settings.get(key).kind === "toggle" ? !!value : value, owner + "/" + key);
     }
     assert.equal(Q.core.ConfigStore.set("ql_ammo", "AMMO_CURRENT_FONT_STYLE", 3), false);
     assert.equal(Q.core.ConfigStore.get("ql_ammo", "AMMO_CURRENT_FONT_STYLE"), 2);
