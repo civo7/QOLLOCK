@@ -4,16 +4,20 @@
     const Q = QOL;
     const P = Q.core.panel;
     const STATS_ID = "StatsAndModsContainer";
-    const STATS_ORDER_CHECK_MS = 500;
-    let statsOwner = null, nextStatsCheck = 0;
+    const LISTENER_ID = "DamageReportGlobalClassListener";
+    const STATS_ORDER_CHECK_MS = 2500;
+    let statsOwner = null, listenerOwner = null, nextStatsCheck = 0;
 
     function findStationaryListener(core) {
         const now = Date.now();
         if (now >= nextStatsCheck || !P.isAlive(statsOwner) || statsOwner.GetParent() !== core || statsOwner.id !== STATS_ID) {
             statsOwner = P.findChild(core, STATS_ID);
+            listenerOwner = P.findChild(statsOwner, LISTENER_ID);
             nextStatsCheck = now + STATS_ORDER_CHECK_MS;
+        } else if (!P.isAlive(listenerOwner) || listenerOwner.GetParent() !== statsOwner || listenerOwner.id !== LISTENER_ID) {
+            listenerOwner = P.findChild(statsOwner, LISTENER_ID);
         }
-        return P.findChild(statsOwner, "DamageReportGlobalClassListener");
+        return listenerOwner;
     }
     // Read persistent native class state; an engine toggle notification is only
     // a reason to refresh it. Prefer the stationary GlobalClassListener because

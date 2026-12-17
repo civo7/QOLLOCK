@@ -43,30 +43,31 @@
     /**
      * Whether the match is in street brawl mode.
      */
+    const STREET_BRAWL_CLASSES = [
+        "gamemode_streetbrawl",
+        "StreetBrawlInterstitial",
+        "StreetBrawlBuyPhase",
+        "GameMode_StreetBrawl"
+    ];
+    const hasBrawlClass = (p) => {
+        if (!isAlive(p)) return false;
+        for (let i = 0; i < STREET_BRAWL_CLASSES.length; i++) {
+            if (p.BHasClass(STREET_BRAWL_CLASSES[i])) return true;
+        }
+        return false;
+    };
+
     let _lastStreetBrawlCheckMs = 0;
     let _lastStreetBrawlResult = false;
     let _lastStreetBrawlHud = null;
+    let _streetBrawlRefs = null;
 
     const isStreetBrawl = (root) => {
         const now = Date.now ? Date.now() : (new Date()).getTime();
         const hud = findHud(root || $.GetContextPanel());
-        if (hud && hud === _lastStreetBrawlHud && (now - _lastStreetBrawlCheckMs < 2000)) {
+        if (hud && hud === _lastStreetBrawlHud && (now - _lastStreetBrawlCheckMs < 5000)) {
             return _lastStreetBrawlResult;
         }
-
-        const BRAWL_CLASSES = [
-            "gamemode_streetbrawl",
-            "StreetBrawlInterstitial",
-            "StreetBrawlBuyPhase",
-            "GameMode_StreetBrawl"
-        ];
-        const hasBrawlClass = (p) => {
-            if (!isAlive(p)) return false;
-            for (const cls of BRAWL_CLASSES) {
-                if (p.BHasClass(cls)) return true;
-            }
-            return false;
-        };
 
         let result = false;
         try {
@@ -76,20 +77,16 @@
                 } else {
                     // hud.xml owns TopBar/gameplay_hud directly under HudCore;
                     // citadel_hud_top_bar.xml owns the round counter directly.
-                    const core = _panelHelpers.findChildByClass(hud, "HudCore");
-                    const topBar = _panelHelpers.findChild(core, "TopBar");
-                    const sb = _panelHelpers.findChild(topBar, "StretBrawlContainer");
+                    let refs = _streetBrawlRefs && _streetBrawlRefs.hud === hud ? _streetBrawlRefs : null;
+                    let core = refs && directParent(refs.core) === hud ? refs.core : _panelHelpers.findChildByClass(hud, "HudCore");
+                    let topBar = refs && directParent(refs.topBar) === core ? refs.topBar : _panelHelpers.findChild(core, "TopBar");
+                    let sb = refs && refs.sb && directParent(refs.sb) === topBar ? refs.sb : _panelHelpers.findChild(topBar, "StretBrawlContainer");
+                    let gpHud = refs && directParent(refs.gpHud) === core ? refs.gpHud : _panelHelpers.findChild(core, "gameplay_hud");
+                    _streetBrawlRefs = { hud, core, topBar, sb, gpHud };
                     if (isAlive(sb) && (sb.BHasClass("visible") || sb.style?.visibility === "visible")) {
                         result = true;
-                    } else {
-                        const gpHud = _panelHelpers.findChild(core, "gameplay_hud");
-                        if (hasBrawlClass(gpHud)) {
-                            result = true;
-                        } else {
-                            if (hasBrawlClass(topBar)) {
-                                result = true;
-                            }
-                        }
+                    } else if (hasBrawlClass(gpHud) || hasBrawlClass(topBar)) {
+                        result = true;
                     }
                 }
             }
@@ -382,7 +379,10 @@
         return getTopBarRosters(hud);
     }
 
-    Q.core.EventBus?.on("engine:game_state_changed", () => { rosterDirty = true; });
+    Q.core.EventBus?.on("engine:game_state_changed", () => {
+        rosterDirty = true;
+        _lastStreetBrawlCheckMs = 0;
+    });
 
     let _minimapHud = null;
     let _minimapCache = null;

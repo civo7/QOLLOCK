@@ -69,13 +69,22 @@
                 if (!owner && !previous) return null;
                 if (previous && previous.owner === owner && now < previous.refreshAt) {
                     const panel = previous.panel;
-                    if (!panel || (P.isAlive(panel) && panel.GetParent() === owner)) return panel;
+                    if (!panel) {
+                        if (bindings !== outputs || !P.isAlive(owner) || owner.GetChildCount() === previous.ownerChildCount) return null;
+                    } else if (P.isAlive(panel) && panel.GetParent() === owner) {
+                        return panel;
+                    }
                 }
                 const found = P.findChild(owner, id);
                 const panel = P.isAlive(found) ? found : null;
                 if (bindings === outputs && previous && previous.panel !== panel) releaseOutput(id, previous.panel);
-                if (owner) bindings.set(id, { owner, panel, refreshAt: now + (panel ? 5000 : 1000) });
-                else bindings.delete(id);
+                if (owner) {
+                    const ttl = panel ? 5000 : (bindings === outputs ? 5000 : 1000);
+                    const ownerChildCount = !panel && bindings === outputs && P.isAlive(owner) ? owner.GetChildCount() : -1;
+                    bindings.set(id, { owner, panel, refreshAt: now + ttl, ownerChildCount });
+                } else {
+                    bindings.delete(id);
+                }
                 return panel;
             }
 
