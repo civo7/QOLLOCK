@@ -30,12 +30,13 @@
             const renderer = P.findChild(nativeContainer, "hud_minimap");
             const next = [host, container, P.findChild(container, "minimap_frame"), nativeContainer, renderer].filter(P.isAlive);
             const changed = next.length !== panels.length || next.some((panel, index) => panel !== panels[index]);
-            if (changed || location !== nextLocation) {
+            const locChanged = location !== nextLocation;
+            if (changed || locChanged) {
                 location = nextLocation;
                 owned.retain(location ? [...next, location] : next);
                 panels = next;
             }
-            return { host, viewport: container, renderer };
+            return { host, viewport: container, renderer, changed: changed || locChanged };
         }
 
         function plan(view, fixedIcons, hidden) {

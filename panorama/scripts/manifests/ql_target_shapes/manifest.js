@@ -35,11 +35,12 @@
         create(ctx) {
             const scopeResolver = QOL.panelCache.createIdResolver("unit_target_container", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair"],
-                validateOwnerPath: true, refreshMs: 2000
+                validateOwnerPath: true, refreshMs: 4000
             });
             const defaults = styleTexts(QOL.buildDefaultConfig());
             const styleOwner = P.createNativeStyleOwner();
             let root = null, targetScope = null, model = null, loop = null, active = false;
+            let lastShapes = null, lastHints = null, lastAppliedModel = null;
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -57,6 +58,13 @@
             function releaseAll() {
                 styleOwner.clear();
                 targetScope = null;
+                lastShapes = lastHints = lastAppliedModel = null;
+            }
+
+            function sameList(a, b) {
+                if (!a || !b || a.length !== b.length) return false;
+                for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+                return true;
             }
 
             function update() {
@@ -71,13 +79,20 @@
 
                 // Instances and their leaves may turn over with an unchanged child count.
                 // Compare the current scoped matches; the style owner diffs the writes.
-                if (scope.GetChildCount() === 0) { styleOwner.clear(); return; }
+                if (scope.GetChildCount() === 0) {
+                    if (lastShapes || lastHints) { styleOwner.clear(); lastShapes = lastHints = lastAppliedModel = null; }
+                    return;
+                }
 
                 const shapes = model.shapeActive ? QOL.utils.FindPanelsByClass(scope, "target_shape") : [];
                 const hints = model.hintActive ? hintSources(scope) : [];
+                if (lastAppliedModel === model && sameList(lastShapes, shapes) && sameList(lastHints, hints)) return;
                 styleOwner.retain([...shapes, ...hints]);
                 for (let i = 0; i < shapes.length; i++) styleOwner.apply(shapes[i], model.shapeStyles);
                 for (let i = 0; i < hints.length; i++) styleOwner.apply(hints[i], model.hintStyles);
+                lastShapes = shapes;
+                lastHints = hints;
+                lastAppliedModel = model;
             }
 
             function refreshSettings() {

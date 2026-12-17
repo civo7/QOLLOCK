@@ -29,7 +29,8 @@
     const COMPASS_INTERVAL_SEC = 0.05;
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
     const COMPASS_OWNER_CHECK_MS = 500;
-    const MINIMAP_OWNER_CHECK_MS = 250;
+    const COMPASS_GAMEPLAY_CHECK_MS = 3000;
+    const MINIMAP_OWNER_CHECK_MS = 2000;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
     const COMPASS_VISIBLE_TICKS = 17;
@@ -129,34 +130,55 @@
         return isFinite(val) ? val : null;
     }
 
-    function _readPanelHeadingDegrees(panel) {
+    function _readHeadingFromProp(panel, mode) {
         if (!_isAlive(panel)) return null;
-        let preRotate = "";
-        try {
-            const value = panel.style && panel.style.preTransformRotate2d;
-            if (typeof value === "string") {
-                preRotate = value;
-            }
-        } catch (e) {}
-        const preVal = _parsePlainRotateDegrees(preRotate);
-        if (preVal !== null) return _norm360(preVal);
-
-        let transformText = "";
-        try {
-            const value = panel.style && panel.style.transform;
-            if (typeof value === "string") {
-                transformText = value;
-            }
-        } catch (e2) {}
-        let tVal = _parseRotateTransformDegrees(transformText);
-        if (tVal !== null) return _norm360(tVal);
-
-        if (panel.GetAttributeString) {
-            let styleAttr = "";
-            try { styleAttr = panel.GetAttributeString("style", ""); } catch (e3) {}
-            tVal = _parseRotateTransformDegrees(styleAttr);
-            if (tVal !== null) return _norm360(tVal);
+        if (mode === 1) {
+            try {
+                const value = panel.style && panel.style.preTransformRotate2d;
+                if (typeof value === "string" && value.length > 0) {
+                    const preVal = _parsePlainRotateDegrees(value);
+                    if (preVal !== null) return _norm360(preVal);
+                }
+            } catch (e) {}
+            return null;
         }
+        if (mode === 2) {
+            try {
+                const value = panel.style && panel.style.transform;
+                if (typeof value === "string" && value.length > 0) {
+                    const tVal = _parseRotateTransformDegrees(value);
+                    if (tVal !== null) return _norm360(tVal);
+                }
+            } catch (e2) {}
+            return null;
+        }
+        if (mode === 3 && panel.GetAttributeString) {
+            try {
+                const styleAttr = panel.GetAttributeString("style", "");
+                if (styleAttr) {
+                    const tVal = _parseRotateTransformDegrees(styleAttr);
+                    if (tVal !== null) return _norm360(tVal);
+                }
+            } catch (e3) {}
+        }
+        return null;
+    }
+
+    function _readPanelHeadingDegrees(panel, hint) {
+        if (!_isAlive(panel)) return null;
+        if (hint && hint.mode) {
+            const fast = _readHeadingFromProp(panel, hint.mode);
+            if (fast !== null) return fast;
+        }
+        for (let mode = 1; mode <= 3; mode++) {
+            if (hint && hint.mode === mode) continue;
+            const val = _readHeadingFromProp(panel, mode);
+            if (val !== null) {
+                if (hint) hint.mode = mode;
+                return val;
+            }
+        }
+        if (hint) hint.mode = 0;
         return null;
     }
 
@@ -255,6 +277,10 @@
             });
             let _minimapLocalMainImage = null, usingCone = false;
             let _flipClassApplied = null;
+            const _imageHeadingHint = { mode: 0 };
+            const _playerHeadingHint = { mode: 0 };
+            let _lastAppliedRotateTarget = null, _lastAppliedRotateDeg = null;
+            let _lastShiftContainer = null, _lastShiftText = null;
 
             function resetSpeed() {
                 _nextSpeedSampleMs = 0;
@@ -278,6 +304,8 @@
             function resetPlayerBinding() {
                 _minimapLocalPlayerPanel = _minimapLocalMainImage = null;
                 usingCone = false;
+                _imageHeadingHint.mode = 0;
+                _playerHeadingHint.mode = 0;
                 headingImageResolver.reset();
                 headingSample = playerSample = undefined;
                 _localPlayerPanelNextScanMs = 0;
@@ -291,7 +319,7 @@
                     hudCore.GetParent() === hud && hudCore.BHasClass("HudCore")) return;
                 hudCore = P.findChildByClass(hud, "HudCore");
                 gameplay = P.findChild(hudCore, "gameplay_hud");
-                nextGameplayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                nextGameplayCheck = nowMs + COMPASS_GAMEPLAY_CHECK_MS;
             }
 
             function discoverMinimap(hud, nowMs, force) {
@@ -302,6 +330,8 @@
                 const renderer = mp.minimap;
                 if (minimapScope !== renderer) {
                     rotationStyles.retain(renderer ? [renderer] : []);
+                    _lastAppliedRotateTarget = null;
+                    _lastAppliedRotateDeg = null;
                     P.setClass(minimapScope, "qol_minimap_flip_active", false);
                     resetPlayerBinding();
                 }
@@ -477,9 +507,10 @@
                 const image = headingImageResolver.resolve(player, moved);
                 if (image !== previous) {
                     _minimapLocalMainImage = image;
+                    _imageHeadingHint.mode = 0;
                     resetMotion();
                 }
-                headingSample = _readPanelHeadingDegrees(image) ?? _readPanelHeadingDegrees(player);
+                headingSample = _readPanelHeadingDegrees(image, _imageHeadingHint) ?? _readPanelHeadingDegrees(player, _playerHeadingHint);
                 return headingSample;
             }
 
@@ -489,6 +520,8 @@
                 // Add the user half-turn independently of the native team's
                 // transform; CSS transform alone can lose to native code styles.
                 if (!rotationStyles.apply(target, flip ? staticFlipStyles : {})) return;
+                _lastAppliedRotateTarget = null;
+                _lastAppliedRotateDeg = null;
                 const degrees = flip ? 180 : 0;
                 publishRotation(target, degrees);
                 _minimapRotateSmoothedDeg = degrees;
@@ -602,7 +635,11 @@
                 }
 
                 let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 5) / 5;
-                if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                if (_lastAppliedRotateTarget !== target || _lastAppliedRotateDeg !== roundedDeg) {
+                    if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                    _lastAppliedRotateTarget = target;
+                    _lastAppliedRotateDeg = roundedDeg;
+                }
                 publishRotation(target, roundedDeg);
             }
 
@@ -643,7 +680,15 @@
                 const phase = Math.floor(unit) % COMPASS_TICK_PERIOD;
                 const windowReady = updateTickWindow(phase);
                 const shift = -(unit % COMPASS_TICK_PERIOD) * layout.spacing;
-                const shifted = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(1) + "px)" });
+                const shiftText = shift.toFixed(1);
+                let shifted = true;
+                if (_lastShiftContainer !== _compassTicksContainer || _lastShiftText !== shiftText) {
+                    shifted = sync(_compassTicksContainer, { transform: "translateX(" + shiftText + "px)" });
+                    if (shifted) {
+                        _lastShiftContainer = _compassTicksContainer;
+                        _lastShiftText = shiftText;
+                    }
+                }
                 _lastRenderedHeadingDeg = appliedTickLayout === layout && windowReady && shifted ? heading360 : null;
             }
 
@@ -651,6 +696,7 @@
                 resetSpeed();
                 _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
                 _lastDegreeLabel = _lastDegreeText = _lastSpeedLabelPanel = _lastWrittenSpeedText = null;
+                _lastShiftContainer = _lastShiftText = null;
             }
 
             function _hideCompassOverlay() {
@@ -666,6 +712,7 @@
                 // can be absent while the HUD root remains alive.
                 rotationStyles.clear();
                 publishedRotationPanel = publishedRotationDegrees = null;
+                _lastAppliedRotateTarget = _lastAppliedRotateDeg = null;
                 _flipClassApplied = null;
                 [minimapScope, _minimapContainer].forEach(function(panel) {
                     if (_isAlive(panel) && panel.BHasClass("qol_minimap_flip_active")) {

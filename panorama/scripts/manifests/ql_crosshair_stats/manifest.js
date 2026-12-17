@@ -2,7 +2,7 @@
 (() => {
     "use strict";
     const SOURCE_PANEL_ID = "hudActivePlayerStats";
-    const BASE_X = 135, BASE_Y = 0, REFRESH_MS = 2000, MISS_BACKOFF_MS = 1000;
+    const BASE_X = 135, BASE_Y = 0, REFRESH_MS = 2000, INNER_REFRESH_MS = 6000, MISS_BACKOFF_MS = 1000;
     const STAT_DEFS = [
         { id: "fireRateContainer",        key: "fireRate",        icon: "FireRate",              cfg: "CROSSHAIR_STATS_SHOW_FIRERATE", expectsPostfix: true },
         { id: "speedDisplayContainer",    key: "moveSpeed",       icon: "MoveSpeed",             cfg: "CROSSHAIR_STATS_SHOW_MOVESPEED", expectsPostfix: true },
@@ -100,6 +100,7 @@
             let active = false, rootOwner = null, model = null, loop = null;
             let overlay = null, layoutSig = null, overlayHidden = null;
             const rows = new Map();
+            const content = new Map();
             let sourceRoot = null;
 
             function removeOverlay() {
@@ -137,7 +138,7 @@
             }
 
             // A replaced owner drops its whole branch, including missing-label deadlines.
-            function resolveChild(owner, name, now, find = P.findChild) {
+            function resolveChild(owner, name, now, find = P.findChild, refreshMs = INNER_REFRESH_MS) {
                 if (!owner) return null;
                 let ref = owner.children[name];
                 if (ref && now < ref.checkAt) {
@@ -150,7 +151,7 @@
                     ref = { panel, children: {} };
                     owner.children[name] = ref;
                 }
-                ref.checkAt = now + (panel ? REFRESH_MS : MISS_BACKOFF_MS);
+                ref.checkAt = now + (panel ? refreshMs : MISS_BACKOFF_MS);
                 return panel ? ref : null;
             }
 
@@ -273,8 +274,8 @@
                 const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
                 const now = QOL.utils.PerfNowMs();
                 if (sourceRoot?.panel !== core) sourceRoot = { panel: core, children: {} };
-                const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now);
-                const content = new Map();
+                const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild, REFRESH_MS);
+                content.clear();
                 if (source) {
                     const defs = model.enabledDefs;
                     for (let i = 0; i < defs.length; i++) {

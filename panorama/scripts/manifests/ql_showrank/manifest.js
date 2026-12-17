@@ -66,7 +66,11 @@
                 };
             }
             function makeRecord(source) {
-                return { source, identity: null, account: "", failed: false, base: null, overlay: null, accountLabel: null, imageAccount: "" };
+                return {
+                    source, identity: null, account: "", failed: false,
+                    base: null, overlay: null, accountLabel: null, imageAccount: "",
+                    cachedRefs: null, refsCheckAt: 0
+                };
             }
             function clearPresentation(record) {
                 P.setClass(record.base, "ShowRankVisible", false);
@@ -77,16 +81,54 @@
             function releaseRecord(record) {
                 try { clearPresentation(record); } catch (_) { /* native generation retiring */ }
             }
+            function resolveTopRefs(record) {
+                const now = U.PerfNowMs();
+                const source = record.source;
+                const c = record.cachedRefs;
+                if (c && now < record.refsCheckAt &&
+                    (!c.main || parent(c.main) === source) &&
+                    (!c.base || parent(c.base) === c.owner) &&
+                    (!c.overlay || parent(c.overlay) === c.owner) &&
+                    (!c.accountLabel || parent(c.accountLabel) === c.main)) {
+                    return c;
+                }
+                const main = P.findChild(source, "PlayerNameNWContainer");
+                const owner = P.findChildByClass(P.findChild(P.findChild(source, "PlayerDetailsContainer"), "HeroContents"), "HeroInnerContent");
+                const base = P.findChild(owner, "RankPredictionBadgeTopBar");
+                const overlay = P.findChild(owner, "RankPredictionBadgeTopBarOverlay");
+                const accountLabel = P.findChildByClass(main, "PlayerAccountHiddenTopBar");
+                const info = P.findChildByClass(main, "PlayerInfoContainer");
+                const refs = {
+                    main, owner, base, overlay, accountLabel,
+                    infoName: P.findChildByClass(info, "PlayerName"),
+                    alwaysName: P.findChildByClass(source, "AlwaysPlayerName"),
+                    heroHidden: P.findChildByClass(source, "HeroNameHidden"),
+                    infoHero: P.findChildByClass(info, "HeroName")
+                };
+                record.cachedRefs = refs;
+                record.refsCheckAt = now + (base && overlay ? 3000 : 1000);
+                return refs;
+            }
             function refreshRecord(record, isRow) {
                 const source = record.source;
-                const main = isRow ? P.findChild(source, "MainContents") : P.findChild(source, "PlayerNameNWContainer");
-                const owner = isRow ? main : P.findChildByClass(P.findChild(P.findChild(source, "PlayerDetailsContainer"), "HeroContents"), "HeroInnerContent");
-                const suffix = isRow ? "" : "TopBar";
-                const base = P.findChild(owner, "RankPredictionBadge" + suffix);
-                const overlay = P.findChild(owner, "RankPredictionBadge" + suffix + "Overlay");
-                const details = isRow ? rowDetails(main) : null;
-                const accountLabel = isRow ? P.findChildByClass(details, "PlayerAccountHidden") : P.findChildByClass(main, "PlayerAccountHiddenTopBar");
-                const identity = isRow ? readRowIdentity(details) : readTopIdentity(source, main);
+                let base, overlay, accountLabel, identity;
+                if (isRow) {
+                    const main = P.findChild(source, "MainContents");
+                    const details = rowDetails(main);
+                    base = P.findChild(main, "RankPredictionBadge");
+                    overlay = P.findChild(main, "RankPredictionBadgeOverlay");
+                    accountLabel = P.findChildByClass(details, "PlayerAccountHidden");
+                    identity = readRowIdentity(details);
+                } else {
+                    const refs = resolveTopRefs(record);
+                    base = refs.base;
+                    overlay = refs.overlay;
+                    accountLabel = refs.accountLabel;
+                    identity = {
+                        name: text(refs.infoName) || text(refs.alwaysName),
+                        hero: text(refs.heroHidden) || text(refs.infoHero)
+                    };
+                }
                 if (base !== record.base || overlay !== record.overlay || accountLabel !== record.accountLabel) {
                     clearPresentation(record);
                     record.base = base; record.overlay = overlay; record.accountLabel = accountLabel;
@@ -335,6 +377,16 @@
                     if (!probe && !deferred && !settingsOpen() && Array.from(rows.values()).some(pending)) defer(startNextProbe, scoreboardOpen ? 0.1 : 0.2);
                 } else if (probe || deferred) abortProbe();
                 scoreboardOpen = open;
+                const hasKnownRanks = rankByHero.size > 0 || rankByName.size > 0;
+                if (!open && !hasKnownRanks) {
+                    if (players.size > 0) {
+                        for (const record of players.values()) releaseRecord(record);
+                        players.clear();
+                    }
+                    if (averages.some(state => state.panel) || !averageStyles.isReleased()) updateAverages(null);
+                    if (loop) loop.reschedule(1.5);
+                    return;
+                }
                 const top = model.topbar || model.teamAverage ? topResolver.resolve(root) : null;
                 const container = P.findChild(top, "TeamsContainer");
                 const rosters = container ? teams.map(id => teamPlayers(container, id)) : [];
@@ -348,7 +400,7 @@
                 updateAverages(model.teamAverage ? top : null, rosters);
                 if (loop) {
                     const allDone = !open && !probe && players.size >= 12 && resolvedTop >= 12;
-                    loop.reschedule(allDone ? 2.5 : open ? 0.5 : 1.0);
+                    loop.reschedule(allDone ? 4.0 : open ? 0.5 : 1.0);
                 }
             }
             function onPreviewChanged() {
@@ -372,12 +424,16 @@
                     enabled = true; lifecycle++;
                     refreshSettings();
                     ctx.events.on("presentation:preview_changed", onPreviewChanged);
+                    ctx.events.on("engine:escape_menu_toggled", update);
+                    ctx.events.on("engine:game_state_changed", update);
                     loop = S.createPollLoop(update, 0.5, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     enabled = false; lifecycle++;
                     ctx.events.off("presentation:preview_changed", onPreviewChanged);
+                    ctx.events.off("engine:escape_menu_toggled", update);
+                    ctx.events.off("engine:game_state_changed", update);
                     if (loop) { loop.stop(); loop = null; }
                     abortProbe(); clearPublication();
                     updateAverages(null);

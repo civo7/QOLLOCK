@@ -61,6 +61,8 @@
             let tunnel = null, crates = null, markers = null;
             let crateReady = false;
             let crateImage = null;
+            let shownState = new WeakMap();
+            let lastPollSig = null;
 
             function readModel() {
                 const cfg = Q.presentation.captureVisibility(ctx, ctx.config.view());
@@ -109,8 +111,12 @@
             }
 
             function show(panel, visible) {
-                P.setClass(panel, "qol-hidden", !visible);
-                if (P.isAlive(panel)) U.SetStyleIfChanged(panel, "visibility", visible ? "visible" : "collapse");
+                if (!P.isAlive(panel)) return;
+                const flag = Boolean(visible);
+                if (shownState.get(panel) === flag) return;
+                shownState.set(panel, flag);
+                P.setClass(panel, "qol-hidden", !flag);
+                panel.style.visibility = flag ? "visible" : "collapse";
             }
 
             function releaseOverlays() {
@@ -119,6 +125,8 @@
                 tunnel = crates = markers = null;
                 crateImage = null;
                 crateReady = false;
+                shownState = new WeakMap();
+                lastPollSig = null;
             }
 
             function discover(root, force) {
@@ -127,7 +135,9 @@
                 if (anchor !== nextAnchor) releaseOverlays();
                 if (renderer !== found.renderer) {
                     releasePanel(renderer);
+                    lastPollSig = null;
                 }
+                if (found.changed) lastPollSig = null;
                 anchor = nextAnchor;
                 renderer = found.renderer;
                 return found.host;
@@ -248,13 +258,23 @@
                     releasePresentation(); syncLoop(false); return;
                 }
                 const host = discover(root, force);
-                if (!P.isAlive(host)) { show(tunnel, false); show(crates, false); syncLoop(true); return; }
+                if (!P.isAlive(host)) { lastPollSig = null; show(tunnel, false); show(crates, false); syncLoop(true); return; }
                 const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
                 discoverDecoration(model.minimalist);
-                render(model, view);
+                const hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
+                const midtown = hasClass(renderer, "dl_midtown");
+                const underground = midtown && hasClass(renderer, "is_underground");
+                const tunnels = midtown && hasClass(renderer, "in_tunnels");
+                const hideout = Q.core.hud.isInHideout(rootOwner);
+                const streetBrawl = Boolean(Q.isStreetBrawlModeActive?.(rootOwner));
+                const pollSig = `${hidden ? 1 : 0}|${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
+                if (force || lastPollSig !== pollSig || !crateReady && model.crates && !hideout && !streetBrawl) {
+                    render(model, view);
+                    lastPollSig = pollSig;
+                }
                 // Only poll when minimalist map tracks underground/tunnel class flips dynamically.
-                syncLoop(Boolean(model.minimalist && backgroundImages.length > 0 && hasClass(renderer, "dl_midtown")));
+                syncLoop(Boolean(model.minimalist && backgroundImages.length > 0 && midtown));
             }
 
             function queueViewRefresh() {
@@ -283,6 +303,7 @@
                 releaseOverlays();
                 anchor = renderer = canvas = mapRender = bgOwner = null;
                 backgroundImages = [];
+                lastPollSig = null;
             }
 
             function refresh() {
@@ -291,6 +312,7 @@
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
                 bgOwner = null;
+                lastPollSig = null;
                 update();
             }
 
