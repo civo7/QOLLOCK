@@ -139,6 +139,7 @@
 {
     background-color: #00000000;
     border: 0px solid #00000000;
+    border-radius: 0px;
 }
 
 .simplify_compass_active #QOLCompassBox .QOLCompassTick

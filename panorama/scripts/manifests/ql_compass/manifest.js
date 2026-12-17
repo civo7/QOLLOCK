@@ -36,8 +36,6 @@
     const COMPASS_VISIBLE_TICKS = 17;
     const COMPASS_TICK_PERIOD = 4;
     const COMPASS_TICK_CENTER = Math.floor(COMPASS_VISIBLE_TICKS / 2);
-    const TICK_SHOWN = { opacity: "1.00" };
-    const TICK_HIDDEN = { opacity: "0.00" };
     // Each phase sees a different 17-tick window over one repeating strip.
     const COMPASS_TICK_ENTRIES = Array.from({ length: COMPASS_VISIBLE_TICKS + COMPASS_TICK_PERIOD - 1 }, (_, index) => {
         const offset = index - COMPASS_TICK_CENTER;
@@ -666,8 +664,12 @@
                     if (visibleTickPhase !== null && shown === (visibleTickPhase <= i && i < visibleTickPhase + COMPASS_VISIBLE_TICKS)) continue;
                     // Opacity masks the edge independently of the stylesheet's
                     // simplified visibility rules. Geometry has its own signature.
-                    const result = P.syncStyles(_compassTicks[i], shown ? TICK_SHOWN : TICK_HIDDEN, null);
-                    complete = result.sig !== null && complete;
+                    const tick = _compassTicks[i];
+                    if (_isAlive(tick) && tick.style) {
+                        tick.style.opacity = shown ? "1.00" : "0.00";
+                    } else {
+                        complete = false;
+                    }
                 }
                 visibleTickPhase = complete ? phase : null;
                 return complete;

@@ -39,7 +39,7 @@
         create(ctx) {
             const U = QOL.utils, findLabel = QOL.core.chatMessages.findLabel;
             const channels = paths.map(path => ({
-                path, refs: [], nextHostCheck: 0, container: null, lastCount: -1, records: new Map(), nextScan: 0, idle: 0
+                path, refs: [], nextHostCheck: 0, container: null, lastCount: -1, records: new Map(), activeImages: 0, nextScan: 0, idle: 0
             }));
             let running = false, model = null, root = null, loop = null, imageSerial = 0;
             function parent(panel) { return P.isAlive(panel) ? panel.GetParent() : null; }
@@ -50,7 +50,7 @@
             }
             function releaseChannel(source) {
                 for (const record of source.records.values()) retireImage(record);
-                source.records.clear(); source.container = null; source.lastCount = -1; source.nextScan = 0; source.idle = 0;
+                source.records.clear(); source.activeImages = 0; source.container = null; source.lastCount = -1; source.nextScan = 0; source.idle = 0;
             }
             function release() {
                 for (const source of channels) {
@@ -107,6 +107,7 @@
                     retireImage(record); source.records.delete(message); changed = true;
                 }
                 let succeeded = true;
+                let activeImages = 0;
                 for (const message of messages) {
                     if (!P.isAlive(message)) continue;
                     const label = findLabel(message), text = P.isAlive(label) ? String(label.text || "").trim() : "";
@@ -120,16 +121,22 @@
                         retireImage(record); record.label = label; record.text = text;
                         record.url = POSTIMAGES_IMAGE.test(text) ? text : null;
                     }
-                    if (record.url && !render(record)) succeeded = false;
+                    if (record.url) {
+                        activeImages++;
+                        if (!render(record)) succeeded = false;
+                    }
                 }
+                source.activeImages = activeImages;
                 source.idle = changed ? 0 : Math.min(8, source.idle + 1);
                 return succeeded;
             }
             function rowsChanged(source) {
+                if (source.activeImages === 0) return false;
                 for (const [message, record] of source.records) {
+                    if (!record.url) continue;
                     if (!P.isWithin(message, source.container) || !message.BHasClass("ChatMessage")) return true;
                     if (record.label && !P.isWithin(record.label, message)) return true;
-                    if (record.url && parent(record.image) !== parent(record.label)) return true;
+                    if (parent(record.image) !== parent(record.label)) return true;
                 }
                 return false;
             }

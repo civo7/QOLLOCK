@@ -63,6 +63,20 @@
             let crateImage = null;
             let shownState = new WeakMap();
             let lastPollSig = null;
+            let nextVisCheckMs = 0, cachedHidden = false;
+
+            function scanRendererFlags(startPanel, checkDetail) {
+                let midtown = false, underground = false, tunnels = false, detail = false;
+                let cur = startPanel;
+                for (let depth = 0; P.isAlive(cur) && depth < 32; depth++) {
+                    if (!midtown && cur.BHasClass("dl_midtown")) midtown = true;
+                    if (!underground && cur.BHasClass("is_underground")) underground = true;
+                    if (!tunnels && cur.BHasClass("in_tunnels")) tunnels = true;
+                    if (checkDetail && !detail && cur.BHasClass("gDetailView")) detail = true;
+                    cur = cur.GetParent ? cur.GetParent() : null;
+                }
+                return { midtown, underground, tunnels, detail };
+            }
 
             function readModel() {
                 const cfg = Q.presentation.captureVisibility(ctx, ctx.config.view());
@@ -259,13 +273,19 @@
                 }
                 const host = discover(root, force);
                 if (!P.isAlive(host)) { lastPollSig = null; show(tunnel, false); show(crates, false); syncLoop(true); return; }
-                const alt = model.alt && (hasClass(host, "gDetailView") || Q.core.hud.isClassActive("gDetailView"));
+                const flags = scanRendererFlags(P.isAlive(renderer) ? renderer : host, model.alt);
+                const alt = model.alt && (flags.detail || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
                 discoverDecoration(model.minimalist);
-                const hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
-                const midtown = hasClass(renderer, "dl_midtown");
-                const underground = midtown && hasClass(renderer, "is_underground");
-                const tunnels = midtown && hasClass(renderer, "in_tunnels");
+                const now = U.PerfNowMs();
+                if (force || now >= nextVisCheckMs) {
+                    cachedHidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
+                    nextVisCheckMs = now + 1500;
+                }
+                const hidden = cachedHidden;
+                const midtown = flags.midtown;
+                const underground = midtown && flags.underground;
+                const tunnels = midtown && flags.tunnels;
                 const hideout = Q.core.hud.isInHideout(rootOwner);
                 const streetBrawl = Boolean(Q.isStreetBrawlModeActive?.(rootOwner));
                 const pollSig = `${hidden ? 1 : 0}|${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
@@ -304,6 +324,7 @@
                 anchor = renderer = canvas = mapRender = bgOwner = null;
                 backgroundImages = [];
                 lastPollSig = null;
+                nextVisCheckMs = 0;
             }
 
             function refresh() {

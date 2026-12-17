@@ -26,11 +26,19 @@
             host = nextHost;
             const nextLocation = P.findChild(host, "minimap_location");
             const container = P.findChild(host, "minimap_container");
+            const frame = P.findChild(container, "minimap_frame");
             const nativeContainer = P.findChild(container, "HudMinimapContainer");
             const renderer = P.findChild(nativeContainer, "hud_minimap");
-            const next = [host, container, P.findChild(container, "minimap_frame"), nativeContainer, renderer].filter(P.isAlive);
-            const changed = next.length !== panels.length || next.some((panel, index) => panel !== panels[index]);
             const locChanged = location !== nextLocation;
+            if (!locChanged && panels.length === 5 &&
+                panels[0] === host && panels[1] === container && panels[2] === frame &&
+                panels[3] === nativeContainer && panels[4] === renderer &&
+                P.isAlive(host) && P.isAlive(container) && P.isAlive(frame) &&
+                P.isAlive(nativeContainer) && P.isAlive(renderer)) {
+                return { host, viewport: container, renderer, changed: false };
+            }
+            const next = [host, container, frame, nativeContainer, renderer].filter(P.isAlive);
+            const changed = next.length !== panels.length || next.some((panel, index) => panel !== panels[index]);
             if (changed || locChanged) {
                 location = nextLocation;
                 owned.retain(location ? [...next, location] : next);

@@ -104,7 +104,8 @@
             let sourceRoot = null;
             let flatContainers = new Map();
             let flatSourcePanel = null;
-            let nextVisCheckMs = 0, cachedHidden = false;
+            let nextVisCheckMs = 0, cachedHidden = false, lastShopOpen = false;
+            const resolvedOwners = Object.create(null);
 
             function removeOverlay() {
                 if (P.isAlive(overlay)) {
@@ -156,13 +157,6 @@
                 }
                 ref.checkAt = now + (panel ? refreshMs : MISS_BACKOFF_MS);
                 return panel ? ref : null;
-            }
-
-            function resolveContainer(source, def, now) {
-                let scope = source;
-                const path = SOURCE_PATHS[SOURCE_OWNER[def.key]];
-                for (let i = 0; i < path.length && scope; i++) scope = resolveChild(scope, path[i], now);
-                return resolveChild(scope, def.id, now);
             }
 
             function readModifierValue(container, def, now) {
@@ -274,6 +268,11 @@
                 }
                 syncLoop(true);
                 const now = QOL.utils.PerfNowMs();
+                const shopOpen = root.BHasClass("gShopOpen");
+                if (shopOpen !== lastShopOpen) {
+                    lastShopOpen = shopOpen;
+                    nextVisCheckMs = 0;
+                }
                 if (now >= nextVisCheckMs) {
                     cachedHidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
                     nextVisCheckMs = now + 300;
@@ -291,27 +290,35 @@
                 }
                 content.clear();
                 if (source) {
+                    // Resolve each shared column/core owner once per tick instead of repeating per stat.
+                    resolvedOwners.WeaponColumn = resolvedOwners.SpiritColumn = resolvedOwners.VitalityColumn =
+                        resolvedOwners.Weapon = resolvedOwners.Spirit = undefined;
                     const defs = model.enabledDefs;
                     for (let i = 0; i < defs.length; i++) {
                         const def = defs[i];
+                        const ownerKey = SOURCE_OWNER[def.key];
+                        let ownerRef = resolvedOwners[ownerKey];
+                        if (ownerRef === undefined) {
+                            let scope = source;
+                            const path = SOURCE_PATHS[ownerKey];
+                            for (let p = 0; p < path.length && scope; p++) scope = resolveChild(scope, path[p], now);
+                            ownerRef = resolvedOwners[ownerKey] = scope;
+                        }
+                        if (!ownerRef) {
+                            flatContainers.delete(def.key);
+                            continue;
+                        }
                         let entry = flatContainers.get(def.key);
                         let container;
-                        if (entry && now < entry.checkAt && stillOwned(entry.ref.panel, entry.parent) &&
-                            stillOwned(entry.parent, entry.grandParent) &&
-                            (entry.grandParent === flatSourcePanel || stillOwned(entry.grandParent, entry.topParent) &&
-                                (entry.topParent === flatSourcePanel || stillOwned(entry.topParent, flatSourcePanel)))) {
+                        if (entry && now < entry.checkAt && entry.parent === ownerRef.panel &&
+                            stillOwned(entry.ref.panel, ownerRef.panel)) {
                             container = entry.ref;
                         } else {
-                            container = resolveContainer(source, def, now);
+                            container = resolveChild(ownerRef, def.id, now);
                             if (container) {
-                                const par = container.panel.GetParent();
-                                const gpar = par?.GetParent();
-                                const tpar = gpar === flatSourcePanel ? flatSourcePanel : gpar?.GetParent();
                                 flatContainers.set(def.key, {
                                     ref: container,
-                                    parent: par,
-                                    grandParent: gpar,
-                                    topParent: tpar,
+                                    parent: ownerRef.panel,
                                     checkAt: now + INNER_REFRESH_MS
                                 });
                             } else {

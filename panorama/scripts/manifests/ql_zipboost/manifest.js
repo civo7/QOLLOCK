@@ -34,6 +34,25 @@
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
             let cachedContextSource = null, cachedContextLabel = null;
             let lastVisOverlay = null, lastVisHidden = null, lastVisModel = null;
+            let nextVisCheckMs = 0, cachedVisHidden = false;
+            let lastHintsOwner = null, lastHintsSig = null, nextHintFallbackMs = 0;
+
+            function hintsBucketSig(container) {
+                if (!P.isAlive(container)) return "";
+                const n = container.GetChildCount();
+                let sig = String(n);
+                for (let i = 0; i < n; i++) {
+                    const bucket = container.GetChild(i);
+                    if (!P.isAlive(bucket)) continue;
+                    const bn = bucket.GetChildCount();
+                    sig += ":" + bn;
+                    for (let j = 0; j < bn; j++) {
+                        const sub = bucket.GetChild(j);
+                        if (P.isAlive(sub)) sig += "," + sub.GetChildCount();
+                    }
+                }
+                return sig;
+            }
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -89,11 +108,13 @@
                 overlay = null; textContainer = null; titleLabel = null; stateLabel = null;
                 lastTitleSet = false; lastStateText = null;
                 lastVisOverlay = null; lastVisHidden = null; lastVisModel = null;
+                nextVisCheckMs = 0;
                 if (resetTracking) {
                     rootOwner = null;
                     alive = crosshair = hints = effects = null;
                     lastEffectsOwner = null; lastEffectsCount = -1; cachedBuff = null;
                     cachedContextSource = null; cachedContextLabel = null;
+                    lastHintsOwner = null; lastHintsSig = null; nextHintFallbackMs = 0;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -142,20 +163,45 @@
                     lastState = null; readyFlashUntilMs = 0;
                     return;
                 }
-                const visHidden = QOL.presentation.shouldHide("zipBoost", QOL.presentation.visibilityConfig(ctx), root);
+                const now = QOL.utils.PerfNowMs();
+                if (now >= nextVisCheckMs || lastVisOverlay !== overlay || lastVisModel !== model) {
+                    cachedVisHidden = QOL.presentation.shouldHide("zipBoost", QOL.presentation.visibilityConfig(ctx), root);
+                    nextVisCheckMs = now + 1000;
+                }
+                const visHidden = cachedVisHidden;
                 if (lastVisOverlay !== overlay || lastVisHidden !== visHidden || lastVisModel !== model) {
                     presentation.apply(overlay, visHidden ? { ...model.styles, opacity: "0.00" } : model.styles);
                     lastVisOverlay = overlay;
                     lastVisHidden = visHidden;
                     lastVisModel = model;
                 }
-                const now = QOL.utils.PerfNowMs();
                 alive = currentChild(gameplay, alive, "gameplay_hud_alive");
                 crosshair = currentChild(alive, crosshair, "crosshair");
                 hints = currentChild(crosshair, hints, "button_hints_container");
                 effects = currentChild(alive, effects, "StatusEffects");
-                let source = hint.resolve(hints);
-                if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
+                let source = null;
+                if (P.isAlive(hints)) {
+                    const hSig = hintsBucketSig(hints);
+                    const sigChanged = hints !== lastHintsOwner || hSig !== lastHintsSig;
+                    if (sigChanged) {
+                        lastHintsOwner = hints;
+                        lastHintsSig = hSig;
+                        source = hint.resolve(hints, true);
+                        nextHintFallbackMs = now + 3000;
+                    } else {
+                        source = hint.resolve(hints, false);
+                        if (!source && now >= nextHintFallbackMs) {
+                            source = hint.resolve(hints, true);
+                            nextHintFallbackMs = now + 3000;
+                        }
+                    }
+                    if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
+                } else {
+                    lastHintsOwner = null;
+                    lastHintsSig = null;
+                    nextHintFallbackMs = 0;
+                    hint.reset();
+                }
                 let buff = null;
                 if (P.isAlive(effects)) {
                     const count = effects.GetChildCount();
@@ -222,6 +268,12 @@
 
             function refreshSettings() {
                 model = readModel();
+                nextVisCheckMs = 0;
+                update();
+            }
+
+            function onVisibilityEvent() {
+                nextVisCheckMs = 0;
                 update();
             }
 
@@ -239,7 +291,7 @@
                     model = null;
                     tree.dispose();
                 }
-            }, update);
+            }, onVisibilityEvent);
         },
         test() {
             try {
