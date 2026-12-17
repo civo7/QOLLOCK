@@ -74,13 +74,18 @@
                 return value > 0 && value <= 600 ? value : null;
             }
 
+            let lastEffectsOwner = null, lastEffectsCount = -1, cachedBuff = null;
+            let lastTitleSet = false, lastStateText = null;
+
             function release(resetTracking = true) {
                 presentation.clear();
                 tree.clear();
                 overlay = null; titleLabel = null; stateLabel = null;
+                lastTitleSet = false; lastStateText = null;
                 if (resetTracking) {
                     rootOwner = null;
                     alive = crosshair = hints = effects = null;
+                    lastEffectsOwner = null; lastEffectsCount = -1; cachedBuff = null;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -97,12 +102,15 @@
                 if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
                     release(false);
                 }
+                const prevTitle = titleLabel, prevState = stateLabel;
                 overlay = tree.child(parent, "Panel", "QOLZipBoostOverlay");
                 if (!overlay) return false;
                 const icon = tree.child(overlay, "Panel", "QOLZipBoostIcon");
                 const text = tree.child(overlay, "Panel", "QOLZipBoostTextContainer");
                 titleLabel = tree.child(text, "Label", "QOLZipBoostLabel");
                 stateLabel = tree.child(text, "Label", "QOLZipBoostState");
+                if (titleLabel !== prevTitle) lastTitleSet = false;
+                if (stateLabel !== prevState) lastStateText = null;
                 return !!(icon && titleLabel && stateLabel);
             }
 
@@ -128,8 +136,26 @@
                 effects = currentChild(alive, effects, "StatusEffects");
                 let source = hint.resolve(hints);
                 if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
-                const buff = P.isAlive(effects) && effects.GetChildCount() > 0 ?
-                    P.findTraverse(effects, "status_citadel_ability_zipline_boost") : null;
+                let buff = null;
+                if (P.isAlive(effects)) {
+                    const count = effects.GetChildCount();
+                    if (effects === lastEffectsOwner && count === lastEffectsCount &&
+                        (!cachedBuff || P.isWithin(cachedBuff, effects))) {
+                        buff = cachedBuff;
+                    } else {
+                        lastEffectsOwner = effects;
+                        lastEffectsCount = count;
+                        cachedBuff = count > 0
+                            ? (P.findChild(effects, "status_citadel_ability_zipline_boost") ||
+                                P.findTraverse(effects, "status_citadel_ability_zipline_boost"))
+                            : null;
+                        buff = cachedBuff;
+                    }
+                } else {
+                    lastEffectsOwner = null;
+                    lastEffectsCount = -1;
+                    cachedBuff = null;
+                }
                 const buttonReady = source && source.BHasClass("active");
                 const buttonInUse = source && source.BHasClass("in_use");
                 const buttonCooldown = source && (source.BHasClass("on_cooldown") || source.BHasClass("cooling_down"));
@@ -158,8 +184,14 @@
                 P.setClass(overlay, "on_cooldown", onCooldown);
                 P.setClass(overlay, "in_use", inUse);
                 P.setClass(overlay, "ready_flash", state === "ready" && now < readyFlashUntilMs);
-                if (titleLabel.text !== "Zip Boost") titleLabel.text = "Zip Boost";
-                if (stateLabel.text !== status) stateLabel.text = status;
+                if (!lastTitleSet) {
+                    titleLabel.text = "Zip Boost";
+                    lastTitleSet = true;
+                }
+                if (lastStateText !== status) {
+                    stateLabel.text = status;
+                    lastStateText = status;
+                }
             }
 
             function refreshSettings() {

@@ -149,16 +149,22 @@
                 presentation.clear();
                 tree.clear();
                 overlay = title = stateLabel = null;
+                lastFontSize = null;
+                lastRenderedStatus = undefined;
+                lastDanger = -1;
             }
+
+            let lastFontSize = null, lastRenderedStatus = undefined, lastDanger = -1;
 
             function release() {
                 releaseOverlay();
-                gameplayCache = goldOwner = goldLabel = rootOwner = null;
+                coreCache = gameplayCache = goldOwner = goldDeathContainer = goldLabel = rootOwner = null;
                 topBarCache = scoreLabel = economy = null;
                 nextScanMs = nextScoreCheck = 0;
                 lastAmountText = undefined; lastGameSeconds = null;
                 souls = multipliers = null; status = "--"; nextEconomySample = 0;
             }
+            let coreCache = null, goldDeathContainer = null;
 
             function ensureOverlay() {
                 if (!P.isAlive(gameplayCache)) return false;
@@ -176,22 +182,27 @@
             }
 
             function refreshSources(hudRoot, now) {
-                if (now < nextScanMs) return;
-                nextScanMs = now + SOURCE_REFRESH_MS;
+                const detached = (goldLabel && goldDeathContainer && goldLabel.GetParent() !== goldDeathContainer) ||
+                    (gameplayCache && (!P.isAlive(coreCache) || gameplayCache.GetParent() !== coreCache || coreCache.GetParent() !== hudRoot));
+                if (!detached && now < nextScanMs) return;
                 const core = P.findChildByClass(hudRoot, "HudCore");
+                coreCache = core;
                 const gameplay = P.findChild(core, "gameplay_hud");
                 if (gameplayCache !== gameplay || !tree.sweep()) releaseOverlay();
                 gameplayCache = gameplay;
                 const stats = P.findChild(core, "StatsAndModsContainer");
                 goldOwner = P.findChild(P.findChild(stats, "LowerLeft"), "gold_and_ap_container");
                 const body = P.findChild(goldOwner, "hudGoldContainer");
-                goldLabel = P.findChild(P.findChildByClass(body, "hudDeathGoldContainer"), "hudDeathGoldLabel");
+                goldDeathContainer = P.findChildByClass(body, "hudDeathGoldContainer");
+                goldLabel = P.findChild(goldDeathContainer, "hudDeathGoldLabel");
                 const top = P.findChild(core, "TopBar");
                 if (top !== topBarCache) {
                     topBarCache = top;
                     scoreLabel = economy = null;
                     nextScoreCheck = nextEconomySample = 0;
                 }
+                const allBound = P.isAlive(gameplayCache) && P.isAlive(goldOwner) && P.isAlive(goldLabel) && P.isAlive(topBarCache);
+                nextScanMs = now + (allBound ? 2000 : SOURCE_REFRESH_MS);
             }
 
             function resolveScoreLabel(top, side, now) {
@@ -287,7 +298,10 @@
 
                 P.setClass(overlay, "qol-hidden", false);
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("unsecuredTimer", QOL.presentation.visibilityConfig(ctx), root, model.styles));
-                QOL.utils.SetStyleIfChanged(stateLabel, "fontSize", model.fontSize);
+                if (lastFontSize !== model.fontSize) {
+                    stateLabel.style.fontSize = model.fontSize;
+                    lastFontSize = model.fontSize;
+                }
 
                 const hasGold = P.isAlive(goldOwner) && P.isAlive(goldLabel);
                 const amountText = hasGold ? goldLabel.text : undefined;
@@ -313,11 +327,19 @@
                 }
 
                 const danger = hasGold ? dangerLevel(goldOwner, souls?.value ?? 0) : 0;
-                for (let level = 1; level <= 4; level++) P.setClass(overlay, "danger_" + level, danger === level);
-                P.setClass(overlay, "has_souls", souls?.max > 0);
-                P.setClass(overlay, "is_safe", status === "");
-                P.setClass(overlay, "is_syncing", status === "--");
-                if (stateLabel.text !== status) stateLabel.text = status;
+                if (danger !== lastDanger) {
+                    for (let level = 1; level <= 4; level++) P.setClass(overlay, "danger_" + level, danger === level);
+                    lastDanger = danger;
+                }
+                if (lastRenderedStatus !== status || amountChanged) {
+                    P.setClass(overlay, "has_souls", souls?.max > 0);
+                    P.setClass(overlay, "is_safe", status === "");
+                    P.setClass(overlay, "is_syncing", status === "--");
+                    if (lastRenderedStatus !== status) {
+                        stateLabel.text = status;
+                        lastRenderedStatus = status;
+                    }
+                }
             }
 
             function refreshSettings() { model = readModel(); update(); }

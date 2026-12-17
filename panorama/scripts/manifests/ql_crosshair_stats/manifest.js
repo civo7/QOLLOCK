@@ -43,9 +43,14 @@
     }
 
     function readLabel(binding) {
+        if (!binding?.panel) return "";
         try {
-            const text = binding?.panel.text;
-            return typeof text === "string" ? stripHtml(text) : "";
+            const text = binding.panel.text;
+            if (typeof text !== "string") return "";
+            if (binding.lastRaw === text) return binding.lastStripped;
+            binding.lastRaw = text;
+            binding.lastStripped = stripHtml(text);
+            return binding.lastStripped;
         } catch (_) { return ""; }
     }
 
@@ -93,7 +98,7 @@
             const P = QOL.core.panel;
             const tree = P.createOwnedTree();
             let active = false, rootOwner = null, model = null, loop = null;
-            let overlay = null, layoutSig = null;
+            let overlay = null, layoutSig = null, overlayHidden = null;
             const rows = new Map();
             let sourceRoot = null;
 
@@ -103,7 +108,7 @@
                     QOL.utils.SetStyleIfChanged(overlay, "visibility", "collapse");
                 }
                 tree.clear();
-                overlay = layoutSig = null;
+                overlay = layoutSig = overlayHidden = null;
                 rows.clear();
             }
 
@@ -190,7 +195,7 @@
                 P.setClass(icon, "PropertiesIcon", true);
                 P.setClass(icon, def.icon, true);
                 P.setClass(value, "QOLCrosshairStatValue", true);
-                const entry = { row, icon, value };
+                const entry = { row, icon, value, lastText: null };
                 rows.set(def.key, entry);
                 return entry;
             }
@@ -201,6 +206,7 @@
                 if (current !== overlay) {
                     overlay = current;
                     layoutSig = null;
+                    overlayHidden = null;
                     rows.clear();
                 }
                 if (!overlay) return;
@@ -219,21 +225,25 @@
                     shown = true;
                     P.setClass(r.row, "isDebuff", entry.negative);
                     P.setClass(r.row, "isBuff", !entry.negative && !entry.neutral);
-                    if (r.value.text !== entry.text) r.value.text = entry.text;
+                    if (r.lastText !== entry.text) {
+                        r.value.text = entry.text;
+                        r.lastText = entry.text;
+                    }
                 }
                 hideOverlay(!shown);
             }
 
             function hideOverlay(hidden) {
                 if (!P.isAlive(overlay)) return;
+                if (overlayHidden === hidden) return;
+                overlayHidden = hidden;
                 P.setClass(overlay, "qol-hidden", hidden);
-                QOL.utils.SetStyleIfChanged(overlay, "visibility", hidden ? "collapse" : "visible");
+                overlay.style.visibility = hidden ? "collapse" : "visible";
             }
 
             function syncLoop(runningWanted) {
                 if (runningWanted) {
-                    // rate-exempt: 10Hz preserves responsive live crosshair modifiers.
-                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.1, "ql_crosshair_stats");
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.15, "ql_crosshair_stats");
                 } else if (loop) {
                     loop.stop();
                     loop = null;

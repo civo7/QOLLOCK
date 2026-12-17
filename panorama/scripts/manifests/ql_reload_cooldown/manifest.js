@@ -77,10 +77,11 @@
             const tree = P.createOwnedTree();
             const reticleResolver = QOL.panelCache.createIdResolver("reticle_status", {
                 ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
-                validateOwnerPath: true, retryMs: 500, refreshMs: 500
+                validateOwnerPath: true, retryMs: 500, refreshMs: 3000
             });
             let running = false, rootOwner = null;
             let reticle = null, progress = null, label = null, model = null, signature = null, loop = null;
+            let lastLabelText = null, lastLabelVis = "";
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -97,20 +98,29 @@
 
             function renderText(text) {
                 if (!P.isAlive(label)) return;
-                if (label.text !== text) label.text = text;
+                if (lastLabelText !== text) {
+                    label.text = text;
+                    lastLabelText = text;
+                }
                 const visibility = text && !QOL.presentation.shouldHide("reload", QOL.presentation.visibilityConfig(ctx), rootOwner) ? "visible" : "collapse";
-                if (label.style.visibility !== visibility) label.style.visibility = visibility;
+                if (lastLabelVis !== visibility) {
+                    label.style.visibility = visibility;
+                    lastLabelVis = visibility;
+                }
             }
 
-            function retireLabel() { tree.clear(); label = null; signature = null; }
+            function retireLabel() { tree.clear(); label = null; signature = null; lastLabelText = null; lastLabelVis = ""; }
             function releaseSources() { retireLabel(); estimate.reset(); reticle = progress = null; }
 
             function ensureLabel() {
                 if (P.isAlive(label) && label.GetParent() === reticle) return true;
                 label = tree.child(reticle, "Label", LABEL_ID);
                 signature = null;
+                lastLabelText = null;
+                lastLabelVis = "";
                 if (!P.isAlive(label)) return false;
                 label.style.visibility = "collapse";
+                lastLabelVis = "collapse";
                 return true;
             }
 

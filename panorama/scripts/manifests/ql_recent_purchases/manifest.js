@@ -553,22 +553,27 @@
                 card.boundName = card.name;
                 return card.name;
             }
+            let nextCardNameScanMs = 0;
             function syncCards(now) {
                 const source = Q.core.hud.getTopBarRosters(P.findHud(rootPanel), refreshRoster);
                 refreshRoster = false;
                 const recheck = source !== rosterSource;
-                if (recheck) cardMap.clear();
-                for (const { roster, players } of source.teams) {
-                    for (const row of players) {
-                        const card = recheck ? bindCard(row, roster, now) : cards.get(row.player);
-                        const name = cardName(card, now);
-                        if (!recheck && name === card.mapped) continue;
-                        if (cardMap.get(card.mapped) === card) cardMap.delete(card.mapped);
-                        card.mapped = name;
-                        if (name) cardMap.set(name, card);
+                const needsScan = recheck || pendingPurchases.length > 0 || heroPanels.size > 0 || now >= nextCardNameScanMs;
+                if (needsScan) {
+                    nextCardNameScanMs = now + 1000;
+                    if (recheck) cardMap.clear();
+                    for (const { roster, players } of source.teams) {
+                        for (const row of players) {
+                            const card = recheck ? bindCard(row, roster, now) : cards.get(row.player);
+                            const name = cardName(card, now);
+                            if (!recheck && name === card.mapped) continue;
+                            if (cardMap.get(card.mapped) === card) cardMap.delete(card.mapped);
+                            card.mapped = name;
+                            if (name) cardMap.set(name, card);
+                        }
                     }
+                    rosterSource = source;
                 }
-                rosterSource = source;
                 for (const [name, item] of heroPanels) {
                     const card = cardMap.get(name);
                     if (card && P.isAlive(item.panel) && item.panel.GetParent() === card.player &&
@@ -599,6 +604,7 @@
                 return x;
             }
             function renderHeroOverlaps() {
+                if (heroPanels.size === 0) return;
                 const active = [];
                 const styles = Q.presentation.visibilityStyles("purchaseNotifications", QOL.presentation.visibilityConfig(ctx), rootPanel, geometry(model.x, model.y, model.opacity, model.scale, 100));
                 for (const item of heroPanels.values()) {
