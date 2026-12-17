@@ -34,8 +34,7 @@
 
 .LiveGame .ObjectiveCtn
 {
-	background-color: #00000030;
-	world-blur: ingameHudBlur;
+	background-color: #0b0d10b8;
 	visibility: visible;
 }
 
