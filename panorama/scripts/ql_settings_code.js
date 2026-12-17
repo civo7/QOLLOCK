@@ -504,7 +504,14 @@
         ["AMMO_VISUAL_X_OFFSET",0],
         ["AMMO_VISUAL_Y_OFFSET",0],
         ["AMMO_VISUAL_COLOR",0],
-        ["AMMO_VISUAL_SCALE",100]
+        ["AMMO_VISUAL_SCALE",100],
+        ["ENABLE_CUSTOM_HITMARKER_SWAY",0],
+        ["CUSTOM_HITMARKER_SWAY_ANGLE",4.5],
+        ["CUSTOM_HITMARKER_SWAY_DISTANCE",2],
+        ["CUSTOM_HITMARKER_SWAY_DURATION",0.42],
+        ["CUSTOM_HITMARKER_SWAY_SPEED",3.6],
+        ["CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER",1.35],
+        ["CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION",1]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both

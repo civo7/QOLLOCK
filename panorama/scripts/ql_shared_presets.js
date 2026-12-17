@@ -800,6 +800,13 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"CUSTOM_HITMARKER_OFFSET","min":4,"max":40,"step":1,"kind":"number","role":"distance","unit":"px","displayFactor":1,"owners":["ql_hit_marker"]},
     {"key":"CUSTOM_HITMARKER_COLOR","min":0,"max":33554431,"step":1,"kind":"color","role":"color","unit":"","displayFactor":1,"owners":["ql_hit_marker"]},
     {"key":"CUSTOM_HITMARKER_CRIT_COLOR","min":0,"max":33554431,"step":1,"kind":"color","role":"color","unit":"","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"ENABLE_CUSTOM_HITMARKER_SWAY","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_ANGLE","min":0,"max":15,"step":0.5,"kind":"number","role":"rotation","unit":"°","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_DISTANCE","min":0,"max":12,"step":0.5,"kind":"number","role":"distance","unit":"px","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_DURATION","min":0.15,"max":1.2,"step":0.01,"kind":"number","role":"duration","unit":"s","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_SPEED","min":1,"max":8,"step":0.1,"kind":"number","role":"duration","unit":"Hz","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER","min":1,"max":3,"step":0.05,"kind":"number","role":"count","unit":"×","displayFactor":1,"owners":["ql_hit_marker"]},
+    {"key":"CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_hit_marker"]},
     {"key":"AMMO_CURRENT_FONT_STYLE","min":0,"max":2,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Default"],[1,"Stylized Ammo"],[2,"Old"]],"owners":["ql_ammo"]},
     {"key":"AMMO_TOTAL_FONT_STYLE","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Default"],[1,"Stylized Ammo"],[2,"Stylized Alternative"],[3,"Old"]],"owners":["ql_ammo"]},
     {"key":"AMMO_TEXT_COLOR","min":0,"max":33554431,"step":1,"kind":"color","role":"color","unit":"","displayFactor":1,"owners":["ql_ammo"]},
@@ -1189,6 +1196,13 @@ var QOL_DEFAULT_CONFIG = {
         CUSTOM_HITMARKER_OFFSET: 40,
         CUSTOM_HITMARKER_COLOR: 0,
         CUSTOM_HITMARKER_CRIT_COLOR: 0,
+        ENABLE_CUSTOM_HITMARKER_SWAY: 0,
+        CUSTOM_HITMARKER_SWAY_ANGLE: 4.5,
+        CUSTOM_HITMARKER_SWAY_DISTANCE: 2,
+        CUSTOM_HITMARKER_SWAY_DURATION: 0.42,
+        CUSTOM_HITMARKER_SWAY_SPEED: 3.6,
+        CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER: 1.35,
+        CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION: 1,
         AMMO_TEXT_COLOR: 0,
         AMMO_CURRENT_FONT_STYLE: 0,
         AMMO_TOTAL_FONT_STYLE: 0,
@@ -5428,4 +5442,3 @@ if (typeof QOL_PRESETS === "object" && QOL_PRESETS) {
         globalThis.PRESETS = QOL_PRESETS;
     }
 }
-
