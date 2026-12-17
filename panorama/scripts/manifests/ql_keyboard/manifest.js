@@ -135,8 +135,7 @@
                         hittest: "false", hittestchildren: "false" });
                     P.setVisible(generation.overlay, false);
                     generation.box = createOwned("Panel", generation.overlay, "AllBindingsBox", {
-                        hittest: "false", hittestchildren: "false",
-                        "require-composition-layer": "true" });
+                        hittest: "false", hittestchildren: "false" });
                     generation.geometry = buildKeyboardLayout(createOwned, generation.box, model.layout, model.full);
                     return true;
                 } catch (error) {

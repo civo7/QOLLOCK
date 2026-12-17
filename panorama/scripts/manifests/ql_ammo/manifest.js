@@ -85,6 +85,9 @@
             let maxLabel = null;
             let flatWidth = null;
             let flatRotation = null;
+            let lastFlatCurRaw = undefined;
+            let lastFlatMaxRaw = undefined;
+            let lastFlatFrac = 1;
             let visualState = null;
             // Customize delivers a drag's final color after a brief canonical revert. Hold the last
             // ring color for a couple of refreshes so that revert never flashes the native color.
@@ -249,10 +252,6 @@
                 for (const [baseline, owner] of clipStyles) owner.retain(retained.get(baseline));
             }
 
-            function hasClassUp(start, className) {
-                return QOL.utils.HasClassInHierarchy(start, className);
-            }
-
             function firstByClass(root, className) {
                 for (const target of QOL.utils.FindPanelsByClass(root, className)) return target;
                 return null;
@@ -268,6 +267,8 @@
                 if (panelAPI.isAlive(flatPanel)) flatPanel.DeleteAsync(0);
                 flatPanel = flatFill = ammoLabel = maxLabel = null;
                 flatWidth = flatRotation = null;
+                lastFlatCurRaw = lastFlatMaxRaw = undefined;
+                lastFlatFrac = 1;
             }
 
             function releaseSources() {
@@ -328,12 +329,21 @@
                 if (!panelAPI.isAlive(ammoLabel) || !panelAPI.isAlive(maxLabel)) {
                     ammoLabel = panelAPI.isAlive(panel) ? firstByClass(panel, "weapon_ammo") : null;
                     maxLabel = panelAPI.isAlive(panel) ? firstByClass(panel, "weapon_ammo_max") : null;
+                    lastFlatCurRaw = lastFlatMaxRaw = undefined;
                 }
                 let fraction = 1;
                 if (ammoLabel && maxLabel) {
-                    const current = readLabelNumber(ammoLabel);
-                    const total = readLabelNumber(maxLabel);
-                    if (total > 0 && Number.isFinite(current)) fraction = Math.min(1, Math.max(0, current / total));
+                    const curRaw = ammoLabel.text, maxRaw = maxLabel.text;
+                    if (curRaw === lastFlatCurRaw && maxRaw === lastFlatMaxRaw) {
+                        fraction = lastFlatFrac;
+                    } else {
+                        lastFlatCurRaw = curRaw;
+                        lastFlatMaxRaw = maxRaw;
+                        const current = readLabelNumber(ammoLabel);
+                        const total = readLabelNumber(maxLabel);
+                        fraction = total > 0 && Number.isFinite(current) ? Math.min(1, Math.max(0, current / total)) : 1;
+                        lastFlatFrac = fraction;
+                    }
                 }
                 const width = Math.round(fraction * 100) + "%";
                 if (width !== flatWidth) {
@@ -345,9 +355,12 @@
                     flatPanel.style.transform = rotation;
                     flatRotation = rotation;
                 }
-                const low = hasClassUp(ammoLabel, "lowAmmo", 8);
-                const bonus = hasClassUp(ammoLabel, "has_bonus_clip", 8);
-                const infinite = hasClassUp(ammoLabel, "infinite_ammo", 8);
+                let low = false, bonus = false, infinite = false;
+                for (let cur = ammoLabel, depth = 0; panelAPI.isAlive(cur) && depth < 8; depth++, cur = cur.GetParent?.()) {
+                    if (!low && cur.BHasClass("lowAmmo")) low = true;
+                    if (!bonus && cur.BHasClass("has_bonus_clip")) bonus = true;
+                    if (!infinite && cur.BHasClass("infinite_ammo")) infinite = true;
+                }
                 panelAPI.setClass(flatFill, "qol-ammo-flat-low", low);
                 panelAPI.setClass(flatFill, "qol-ammo-flat-bonus", bonus);
                 panelAPI.setClass(flatFill, "qol-ammo-flat-infinite", infinite);

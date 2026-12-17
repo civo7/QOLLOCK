@@ -43,13 +43,14 @@
                 "health_and_abilities_container", { id: "QOLHealthbarGeometry", optional: true }, "HealthBarContent"
             ]
         });
-        let portrait = null, hero = "", styleSig = null;
+        let portrait = null, anchorCache = null, hero = "", styleSig = null;
         let portraitVisible = null, nextHeroCheckMs = 0;
 
         function releasePortrait() {
             if (U.IsPanelValid(portrait) && portraitVisible !== false) portrait.visible = false;
             P.delete(portrait);
             portrait = null;
+            anchorCache = null;
             hero = "";
             styleSig = null;
             portraitVisible = null;
@@ -70,8 +71,15 @@
 
         function update(root, cfg) {
             if (Number(cfg && cfg.HEALTHBAR_TYPE) !== 2 || !U.IsPanelValid(root)) { reset(); return; }
-            const line = P.findChildByClass(barsSource.resolve(root), "health_bar_line");
-            const anchor = P.findChildByClass(line, "health_bar_border");
+            const now = U.PerfNowMs();
+            const bars = barsSource.resolve(root);
+            let anchor = anchorCache;
+            if (!anchor || !P.isAlive(anchor) || !P.isAlive(portrait) || portrait.GetParent() !== anchor ||
+                !P.isWithin(anchor, bars)) {
+                const line = P.findChildByClass(bars, "health_bar_line");
+                anchor = P.findChildByClass(line, "health_bar_border");
+                anchorCache = anchor;
+            }
             if (portrait && (!anchor || !P.isAlive(portrait) || portrait.GetParent() !== anchor)) releasePortrait();
             if (!anchor) return;
             if (!portrait) {
@@ -81,8 +89,7 @@
                 portrait.hittest = false;
                 setPortraitVisible(false);
             }
-            styleSig = P.syncStyles(portrait, portraitStyles, styleSig).sig;
-            const now = U.PerfNowMs();
+            if (styleSig === null) styleSig = P.syncStyles(portrait, portraitStyles, styleSig).sig;
             if (now < nextHeroCheckMs) {
                 setPortraitVisible(!!hero);
                 return;

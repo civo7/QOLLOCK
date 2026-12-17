@@ -51,7 +51,8 @@
         const state = createState();
         const heartsTree = P.createOwnedTree(), barrierTree = P.createOwnedTree(), armorTree = P.createOwnedTree();
         const armorHearts = [];
-        const ownedStyles = new Map(), ownedText = new Map(), imageSignatures = new Map(), foodOwners = new Set();
+        const ownedStyles = new Map(), ownedText = new Map(), imageSignatures = new Map(), fillStates = new Map(), foodOwners = new Set();
+        let lastFoodPercent = null, lastBarrierCurRaw = undefined, lastBarrierMaxRaw = undefined, lastBarrierResult = null;
         function setImage(panel, image) {
             if (!P.isAlive(panel) || imageSignatures.get(panel) === image) return;
             panel.SetImage(image);
@@ -186,6 +187,10 @@
             ownedText.clear();
             releaseFood();
             imageSignatures.clear();
+            fillStates.clear();
+            lastFoodPercent = null;
+            lastBarrierCurRaw = lastBarrierMaxRaw = undefined;
+            lastBarrierResult = null;
             rootResolver.reset();
             chargeResolver.reset();
             for (const [owner, properties] of ownedStyles) {
@@ -206,9 +211,9 @@
         }
 
         function McCanAnimate() {
-            if (IsPanelValid(runtimeRoot) && belongs(runtimeRoot, contextRoot) &&
+            if (IsPanelValid(runtimeRoot) && (runtimeRoot === contextRoot || runtimeRoot.GetParent() === contextRoot || belongs(runtimeRoot, contextRoot)) &&
                 (!QOL.core.hud.isInHideout(contextRoot) || QOL.core.hud.isGameplayHudShown(contextRoot)) &&
-                sourceGeneration.every(panel => !panel || belongs(panel, runtimeRoot)) &&
+                sourceGeneration.every(panel => !panel || panel === runtimeRoot || panel.GetParent() === runtimeRoot || belongs(panel, runtimeRoot)) &&
                 sources && rootResolver.resolve(P.findHud(contextRoot)) === sources.heartsRoot &&
                 sources.heartsRoot.GetParent() === runtimeRoot) return true;
             McResetRuntime();
@@ -474,11 +479,15 @@
         }
 
         function renderHeartFill(fill, index, fullHearts, hasHalfHeart, texturePrefix) {
+            const nextKind = index < fullHearts ? "full" : (index === fullHearts && hasHalfHeart ? "half" : "empty");
+            const nextKey = nextKind === "empty" ? "empty" : (nextKind + "|" + texturePrefix);
+            if (fillStates.get(fill) === nextKey) return;
+            fillStates.set(fill, nextKey);
             fill.RemoveClass("full"); fill.RemoveClass("half"); fill.RemoveClass("empty");
-            if (index < fullHearts) {
+            if (nextKind === "full") {
                 fill.AddClass("full"); fill.style.visibility = "visible";
                 setImage(fill, "s2r://panorama/images/minecraft/" + texturePrefix + "full_8x_png.vtex");
-            } else if (index === fullHearts && hasHalfHeart) {
+            } else if (nextKind === "half") {
                 fill.AddClass("half"); fill.style.visibility = "visible";
                 setImage(fill, "s2r://panorama/images/minecraft/" + texturePrefix + "half_8x_png.vtex");
             } else {
@@ -542,7 +551,13 @@
             state.mcLastDeferredStartSlots = fillFullSlots;
             for (let i = 0; i < state.mcHeartDeferredImages.length; i += 1) {
                 let deferred = state.mcHeartDeferredImages[i];
-                if (i < fillFullSlots) { deferred.style.visibility = "collapse"; continue; }
+                if (i < fillFullSlots) {
+                    if (fillStates.get(deferred) !== "collapsed") {
+                        deferred.style.visibility = "collapse";
+                        fillStates.set(deferred, "collapsed");
+                    }
+                    continue;
+                }
                 renderHeartFill(deferred, i, fullHearts, hasHalfHeart, "orange_");
             }
         }
@@ -562,7 +577,13 @@
             state.mcLastHealingStartSlots = healingStartSlots;
             for (let i = 0; i < state.mcHeartHealingImages.length; i += 1) {
                 let healing = state.mcHeartHealingImages[i];
-                if (i < healingStartSlots) { healing.style.visibility = "collapse"; continue; }
+                if (i < healingStartSlots) {
+                    if (fillStates.get(healing) !== "collapsed") {
+                        healing.style.visibility = "collapse";
+                        fillStates.set(healing, "collapsed");
+                    }
+                    continue;
+                }
                 renderHeartFill(healing, i, fullHearts, hasHalfHeart, "green_");
             }
         }
@@ -692,17 +713,22 @@
                 const group = P.findChildByClass(sources.nativeNumbers, "healthContainer");
                 const current = P.findChildByClass(group, "currentHealthLabel");
                 const total = P.findChildByClass(group, "totalHealthLabel");
-                healthLabels = { current, total };
+                healthLabels = { current, total, lastCur: undefined, lastTot: undefined, lastVal: null };
             }
             const { current, total } = healthLabels;
             if (!P.isAlive(current) || !P.isAlive(total)) return null;
-            const parse = panel => {
-                const text = String(panel.text || "").replace(/[^0-9]/g, "");
+            const curRaw = current.text, totRaw = total.text;
+            if (curRaw === healthLabels.lastCur && totRaw === healthLabels.lastTot) return healthLabels.lastVal;
+            healthLabels.lastCur = curRaw;
+            healthLabels.lastTot = totRaw;
+            const parse = raw => {
+                const text = String(raw || "").replace(/[^0-9]/g, "");
                 return text ? Number(text) : NaN;
             };
-            const hp = parse(current), max = parse(total);
-            return Number.isFinite(hp) && Number.isFinite(max) && max > 0
+            const hp = parse(curRaw), max = parse(totRaw);
+            healthLabels.lastVal = Number.isFinite(hp) && Number.isFinite(max) && max > 0
                 ? { currentHealth: hp, totalHealth: max } : null;
+            return healthLabels.lastVal;
         }
 
         function McComputeHealthState(currentHealth, totalHealth, hudRoot, nowMs) {
@@ -774,13 +800,16 @@
             }
             foodOwners.clear();
             foodCache = null;
+            lastFoodPercent = null;
         }
 
         function McUpdateFood(percent) {
             const food = sources && sources.food;
             if (!P.isAlive(food)) return;
             const count = food.GetChildCount();
+            let cacheRebuilt = false;
             if (!foodCache || foodCache.food !== food || foodCache.count !== count) {
+                cacheRebuilt = true;
                 const icons = [];
                 for (let i = 0; i < count; i++) {
                     const ch = food.GetChild(i);
@@ -793,6 +822,8 @@
                     foodOwners.delete(previous); imageSignatures.delete(previous);
                 }
             }
+            if (!cacheRebuilt && lastFoodPercent === percent) return;
+            lastFoodPercent = percent;
             const icons = foodCache.icons;
             const half = Math.round(Math.max(0, Math.min(100, percent)) / MC_FOOD_PERCENT_PER_HALF);
             const full = Math.floor(half / 2), hasHalf = half % 2 === 1;
@@ -865,11 +896,21 @@
             const maximum = sourceChild(numbers, "progress_bar_max", nowMs, P.findChildByClass);
             if (current?.paneltype !== "Label" || maximum?.paneltype !== "Label") return noBarrier;
             // The native {i:...} bindings are whole integers; only the max label has a slash.
-            const value = Number(/^\s*(\d+)\s*$/.exec(current.text)?.[1]);
-            const total = Number(/^\s*\/\s*(\d+)\s*$/.exec(maximum.text)?.[1]);
+            const curText = current.text, maxText = maximum.text;
+            if (curText === lastBarrierCurRaw && maxText === lastBarrierMaxRaw && lastBarrierResult !== null) {
+                return lastBarrierResult;
+            }
+            lastBarrierCurRaw = curText;
+            lastBarrierMaxRaw = maxText;
+            const value = Number(/^\s*(\d+)\s*$/.exec(curText)?.[1]);
+            const total = Number(/^\s*\/\s*(\d+)\s*$/.exec(maxText)?.[1]);
             if (!Number.isFinite(value) || !Number.isFinite(total) ||
-                total <= 0 || total > MC_MAX_BARRIER_HP || value > total) return noBarrier;
-            return { hasBarrier: true, current: value, maximum: total };
+                total <= 0 || total > MC_MAX_BARRIER_HP || value > total) {
+                lastBarrierResult = noBarrier;
+                return noBarrier;
+            }
+            lastBarrierResult = { hasBarrier: true, current: value, maximum: total };
+            return lastBarrierResult;
         }
 
         function readModel(hud, hudRoot, nowMs, preview) {
@@ -918,6 +959,10 @@
                 if (key.startsWith("mcLast") && key !== "mcLastModifierResult" && key !== "mcLastVisibleHeartsCount") state[key] = null;
             }
             imageSignatures.clear();
+            fillStates.clear();
+            lastFoodPercent = null;
+            lastBarrierCurRaw = lastBarrierMaxRaw = undefined;
+            lastBarrierResult = null;
         }
 
         function UpdateMinecraftHealthbar(root, cfg, nowMs, enabled) {

@@ -12,6 +12,8 @@
         let activeRoot = null, group = null, current = null, total = null, percent = null;
         let created = false, nextUpdateMs = 0, nextRefreshMs = 0;
         let textSignature = null, styleSignature = null;
+        let lastCurRaw = undefined, lastTotRaw = undefined, lastHealthVal = null;
+        let lastColorEnabled = null, lastColorVal = undefined;
 
         function releaseLabels() {
             if (P.isAlive(percent)) {
@@ -27,6 +29,8 @@
             group = current = total = percent = null;
             created = false;
             textSignature = styleSignature = null;
+            lastCurRaw = lastTotRaw = undefined; lastHealthVal = null;
+            lastColorEnabled = null; lastColorVal = undefined;
         }
 
         function release() {
@@ -68,12 +72,17 @@
         }
 
         function readHealth() {
+            const curRaw = current.text, totRaw = total.text;
+            if (curRaw === lastCurRaw && totRaw === lastTotRaw) return lastHealthVal;
+            lastCurRaw = curRaw;
+            lastTotRaw = totRaw;
             const parse = text => {
                 const digits = String(text || "").replace(/[^0-9]/g, "");
                 return digits ? Number(digits) : NaN;
             };
-            const hp = parse(current.text), max = parse(total.text);
-            return Number.isFinite(hp) && Number.isFinite(max) && max > 0 ? Math.max(0, hp / max * 100) : null;
+            const hp = parse(curRaw), max = parse(totRaw);
+            lastHealthVal = Number.isFinite(hp) && Number.isFinite(max) && max > 0 ? Math.max(0, hp / max * 100) : null;
+            return lastHealthVal;
         }
 
         function update(root, cfg, type, nowMs) {
@@ -86,13 +95,21 @@
             if (value === null) { nextUpdateMs = now + 200; return; }
             const text = Math.floor(value) + "%";
             if (textSignature !== text) { percent.text = text; textSignature = text; }
-            const styles = { visibility: "visible" };
-            if (QOL.isColorWarningEnabled(cfg)) {
-                styles.color = current.style.color || U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_WHITE);
-            } else {
-                P.clearStyleProperty(percent, "color");
+            const colorEnabled = QOL.isColorWarningEnabled(cfg);
+            const nextColor = colorEnabled ? (current.style.color || U.ToRgbString(U.COLORED_HEALTHBAR_COLOR_WHITE)) : null;
+            if (styleSignature === null || lastColorEnabled !== colorEnabled || lastColorVal !== nextColor) {
+                const styles = { visibility: "visible" };
+                if (colorEnabled) {
+                    styles.color = nextColor;
+                } else {
+                    P.clearStyleProperty(percent, "color");
+                }
+                styleSignature = P.syncStyles(percent, styles, styleSignature).sig;
+                if (styleSignature !== null) {
+                    lastColorEnabled = colorEnabled;
+                    lastColorVal = nextColor;
+                }
             }
-            styleSignature = P.syncStyles(percent, styles, styleSignature).sig;
             nextUpdateMs = now + 100;
         }
 

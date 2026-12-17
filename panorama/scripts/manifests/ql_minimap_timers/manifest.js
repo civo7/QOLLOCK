@@ -397,10 +397,11 @@
             }
 
             function onRotationChanged({ panel, degrees }) {
-                if (!active || !model?.bridge || !model.spin || panel !== renderer ||
-                    rootOwner !== P.findHud($.GetContextPanel()) || !panelsReady || !P.isAlive(panels?.root) ||
-                    !P.isAlive(panels.left) || panels.left.GetParent() !== panels.root ||
+                if (!active || !model?.bridge || !model.spin || panel !== renderer || !panelsReady ||
+                    !P.isAlive(panels?.root) || !P.isAlive(panels.left) || panels.left.GetParent() !== panels.root ||
                     !P.isAlive(panels.right) || panels.right.GetParent() !== panels.root) return;
+                const ctxPanel = $.GetContextPanel();
+                if (rootOwner !== ctxPanel && rootOwner !== P.findHud(ctxPanel)) return;
                 positionBridge(Number.parseFloat(degrees) || 0);
             }
 

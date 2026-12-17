@@ -9,7 +9,7 @@
     animation-name: none;
     brightness: 1;
     pre-transform-scale2d: 1;
-    transition-property: background-color, transform;
+    transition-property: none;
     transition-duration: 0s;
 }
 
@@ -75,7 +75,7 @@
     horizontal-align: center;
     vertical-align: center;
     padding: 0px;
-    transition-property: wash-color, transform;
+    transition-property: none;
     transition-duration: 0s;
 }
 
@@ -91,7 +91,7 @@
     font-size: 15px;
     letter-spacing: 0px;
     line-height: normal;
-    transition-property: color, transform;
+    transition-property: none;
     transition-duration: 0s;
 }
 
