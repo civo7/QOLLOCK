@@ -21,12 +21,51 @@
     const transport = Q.core.storageTransport;
     const { save, load, remove } = transport;
     const SETTINGS_STORAGE_KEY = "qollock_settings";
+    const IDLE_DISPOSE_DELAY_SEC = 5.0;
     const _isPanelAlive = Q.core.panel.isAlive;
     let _hasAutoloaded = false;
     let _autoloadAttempts = 0;
     let _autoloadEnabled = false;
     let _autoloadState = null;
     let _settingsIntentGeneration = 0;
+    let _idleDisposeHandle = null;
+    let _idleDisposeGeneration = 0;
+
+    const _cancelIdleDispose = () => {
+        _idleDisposeGeneration++;
+        const handle = _idleDisposeHandle;
+        _idleDisposeHandle = null;
+        if (handle === null || handle === undefined) return;
+        if (typeof $.CancelScheduled === "function") {
+            try { $.CancelScheduled(handle); } catch (_) {}
+        }
+    };
+
+    const _disposeIfIdle = () => {
+        _cancelIdleDispose();
+        if (transport.isIdle?.() && transport.getPanel?.()) {
+            transport.dispose?.();
+            _log("Disposed idle CEF storage panel.");
+        }
+    };
+
+    const _scheduleIdleDispose = (delaySec = IDLE_DISPOSE_DELAY_SEC) => {
+        _cancelIdleDispose();
+        if (!transport.getPanel?.()) return;
+        if (typeof $.Schedule !== "function") {
+            _disposeIfIdle();
+            return;
+        }
+        const gen = _idleDisposeGeneration;
+        _idleDisposeHandle = $.Schedule(delaySec, () => {
+            if (gen !== _idleDisposeGeneration) return;
+            _idleDisposeHandle = null;
+            if (transport.isIdle?.() && transport.getPanel?.()) {
+                transport.dispose?.();
+                _log("Disposed idle CEF storage panel.");
+            }
+        });
+    };
 
     const _log = (msg) => {
         if (typeof QOL_INFO === "function") {
@@ -125,6 +164,7 @@
     };
 
     const init = (parent, options) => {
+        _cancelIdleDispose();
         if (typeof options?.autoload === "boolean") _setAutoloadEnabled(options.autoload);
         return transport.init(parent, _runAutoload);
     };
@@ -144,6 +184,7 @@
 
     /** Save a validated snapshot. Acknowledgment confirms CEF, not just UI sync. */
     const _saveSettings = (configOrRaw, publish, callback) => {
+        _cancelIdleDispose();
         let rawToSave;
         const saveTarget = publish ? Q.ui?.presets?.getSaveTarget?.() : undefined;
         try {
@@ -159,14 +200,18 @@
             return _withCallback(Promise.reject(err), callback);
         }
         const promise = (async () => {
-            if (publish && Q.ui?.presets?.savePersonalSettings) {
-                await Q.ui.presets.savePersonalSettings(rawToSave, saveTarget);
-            } else {
-                await save(SETTINGS_STORAGE_KEY, rawToSave);
-                await _refreshDefaultPreset(rawToSave, publish, saveTarget);
+            try {
+                if (publish && Q.ui?.presets?.savePersonalSettings) {
+                    await Q.ui.presets.savePersonalSettings(rawToSave, saveTarget);
+                } else {
+                    await save(SETTINGS_STORAGE_KEY, rawToSave);
+                    await _refreshDefaultPreset(rawToSave, publish, saveTarget);
+                }
+                _log(`${publish ? "saveSettings" : "saveStartupSettings"} succeeded (${rawToSave.length} characters).`);
+                return { ok: true, timestamp: Date.now() };
+            } finally {
+                _scheduleIdleDispose();
             }
-            _log(`${publish ? "saveSettings" : "saveStartupSettings"} succeeded (${rawToSave.length} characters).`);
-            return { ok: true, timestamp: Date.now() };
         })();
         return _withCallback(promise, callback);
     };
@@ -218,20 +263,27 @@
 
     /** Explicit load may replace preceding edits, never edits made while waiting. */
     const loadSettings = (callback) => {
+        _cancelIdleDispose();
         Q.ui?.cloudSync?.autoSave?.cancel();
         const root = _findRootPanel();
         _markSettingsIntent(root);
-        return _withCallback(_loadSettings(_captureRestoreState()), callback);
+        const loading = _loadSettings(_captureRestoreState()).finally(() => _scheduleIdleDispose());
+        return _withCallback(loading, callback);
     };
 
     const clearSettings = (callback) => {
+        _cancelIdleDispose();
         Q.ui?.cloudSync?.autoSave?.cancel();
         // Clearing storage is also user intent: an older restore must not undo it.
         _markSettingsIntent(_findRootPanel());
         const clearing = (async () => {
-            await remove(SETTINGS_STORAGE_KEY);
-            await _refreshDefaultPreset(null, false);
-            return { ok: true };
+            try {
+                await remove(SETTINGS_STORAGE_KEY);
+                await _refreshDefaultPreset(null, false);
+                return { ok: true };
+            } finally {
+                _scheduleIdleDispose();
+            }
         })();
         return _withCallback(clearing, callback);
     };
@@ -240,6 +292,7 @@
         init,
         isReady: transport.isReady,
         getPanel: transport.getPanel,
+        disposeIfIdle: _disposeIfIdle,
         enableAutoload: _setAutoloadEnabled,
         save, load, remove,
         saveSettings, saveStartupSettings, loadSettings, clearSettings,
