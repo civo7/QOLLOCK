@@ -2,7 +2,7 @@
 // QOLLOCK — core/ql_scheduler.js
 // =============================================================================
 // OWNS: Lightweight self-cancelling $.Schedule wrappers (createPollLoop,
-//       scheduleOnce, cancelAllForFeature, cancelAll) with phase jitter.
+//       scheduleOnce, cancelAllForFeature, cancelAll) with frame coalescing.
 // =============================================================================
 
 (() => {
@@ -20,9 +20,47 @@
     const nowMs = QOL_UTILS.PerfNowMs;
     const simulatedClock = typeof __hostNowMs !== "undefined";
     const loops = new Map();
+    const activePolls = new Set();
 
-    const jitterDelay = rate => simulatedClock ? rate : rate * (0.90 + Math.random() * 0.20);
-    const initialJitter = rate => simulatedClock ? rate : rate * (0.15 + Math.random() * 0.85);
+    // Live clients pay a fixed V8-entry + Panorama dirty-check cost on every frame
+    // that runs JS. Quantize poll due times onto a shared 50ms grid driven by one
+    // master $.Schedule timer so independent loops coalesce onto fewer frames while
+    // slow loops (>=400ms) spread across 4 deterministic 50ms phase slots.
+    const GRID_MS = 50;
+    const COALESCE_WINDOW_MS = 8;
+    const SLOW_STAGGER_RATE_MS = 400;
+    const SLOW_STAGGER_SLOTS = 4;
+
+    let masterHandle = null;
+    let masterDueMs = Infinity;
+    let masterRunning = false;
+
+    const hashPhaseSlot = (featureId) => {
+        if (typeof featureId !== "string" || !featureId) return 0;
+        let h = 2166136261;
+        for (let i = 0; i < featureId.length; i++) {
+            h ^= featureId.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0) % SLOW_STAGGER_SLOTS;
+    };
+
+    const computeNextDueMs = (now, rateMs, phaseSlot, isInitial) => {
+        if (simulatedClock) return now + rateMs;
+        if (rateMs < GRID_MS) return now + rateMs;
+        const target = now + rateMs;
+        if (rateMs >= SLOW_STAGGER_RATE_MS) {
+            const period = GRID_MS * SLOW_STAGGER_SLOTS;
+            const offset = phaseSlot * GRID_MS;
+            const slotBase = Math.round((target - offset) / period) * period + offset;
+            const snapped = slotBase <= now + (isInitial ? GRID_MS : Math.min(GRID_MS, rateMs * 0.5))
+                ? slotBase + period
+                : slotBase;
+            return snapped;
+        }
+        const snapped = Math.round(target / GRID_MS) * GRID_MS;
+        return snapped <= now + 16 ? snapped + GRID_MS : snapped;
+    };
 
     const getState = () => Q.state || (typeof State !== "undefined" ? State : globalThis.State) || null;
 
@@ -60,58 +98,123 @@
         if (list.length === 0) loops.delete(featureId);
     };
 
+    const cancelMaster = () => {
+        if (masterHandle !== null) {
+            try { $.CancelScheduled(masterHandle); } catch (_) {}
+            masterHandle = null;
+        }
+        masterDueMs = Infinity;
+    };
+
+    const syncMasterSchedule = () => {
+        if (masterRunning) return;
+        if (activePolls.size === 0) {
+            cancelMaster();
+            return;
+        }
+        let earliest = Infinity;
+        for (const entry of activePolls) {
+            if (entry.nextDueMs < earliest) earliest = entry.nextDueMs;
+        }
+        if (!Number.isFinite(earliest)) {
+            cancelMaster();
+            return;
+        }
+        if (masterHandle !== null && earliest >= masterDueMs) return;
+        cancelMaster();
+        const delayMs = Math.max(0, earliest - nowMs());
+        masterDueMs = earliest;
+        masterHandle = $.Schedule(delayMs / 1000, runMasterTick);
+    };
+
+    const runMasterTick = () => {
+        masterHandle = null;
+        masterDueMs = Infinity;
+        if (activePolls.size === 0) return;
+
+        const now = nowMs();
+        const windowMs = simulatedClock ? 0.001 : COALESCE_WINDOW_MS;
+        const due = [];
+        for (const entry of activePolls) {
+            if (!entry.stopped && entry.nextDueMs <= now + windowMs) {
+                due.push(entry);
+            }
+        }
+
+        masterRunning = true;
+        try {
+            for (let i = 0; i < due.length; i++) {
+                const entry = due[i];
+                if (entry.stopped) continue;
+                if (entry.owner && !QOL_UTILS.IsPanelValid(entry.owner)) {
+                    entry.loop.stop();
+                    continue;
+                }
+                const perfActive = !!getState()?.perfEnabled;
+                const t0 = perfActive ? nowMs() : 0;
+                try {
+                    entry.callback();
+                    if (entry.hadError && entry.featureId && EventBus) {
+                        entry.hadError = false;
+                        EventBus.emit("scheduler:tick_ok", { featureId: entry.featureId });
+                    }
+                } catch (e) {
+                    entry.hadError = true;
+                    if (entry.featureId && EventBus) {
+                        EventBus.emit("scheduler:error", { featureId: entry.featureId, error: e?.message || String(e) });
+                    }
+                }
+                if (perfActive && entry.featureId) recordPerf(entry.featureId, nowMs() - t0);
+                if (!entry.stopped) {
+                    entry.nextDueMs = computeNextDueMs(now, entry.rateMs, entry.phaseSlot, false);
+                }
+            }
+        } finally {
+            masterRunning = false;
+        }
+        syncMasterSchedule();
+    };
+
     const createPollLoop = (callback, rateSec, featureId) => {
         if (typeof callback !== "function") return { stop: () => {}, reschedule: () => {} };
 
-        let stopped = false;
-        let rate = (typeof rateSec === "number" && rateSec > 0) ? rateSec : 0.2;
-        let handle = null;
-        let hadError = false;
+        const rateMs = (typeof rateSec === "number" && rateSec > 0 ? rateSec : 0.2) * 1000;
         const owner = typeof $.GetContextPanel === "function" ? $.GetContextPanel() : null;
+        const phaseSlot = hashPhaseSlot(featureId);
+
+        const entry = {
+            callback,
+            rateMs,
+            featureId,
+            owner,
+            phaseSlot,
+            stopped: false,
+            hadError: false,
+            nextDueMs: computeNextDueMs(nowMs(), rateMs, phaseSlot, true),
+            loop: null
+        };
 
         const loop = {
             kind: "poll",
             stop() {
-                if (stopped) return;
-                stopped = true;
-                if (handle !== null) {
-                    try { $.CancelScheduled(handle); } catch (_) {}
-                    handle = null;
-                }
+                if (entry.stopped) return;
+                entry.stopped = true;
+                activePolls.delete(entry);
                 unregisterTask(featureId, loop);
+                if (activePolls.size === 0) cancelMaster();
             },
             reschedule(newRateSec) {
                 // Only tick queues its successor, even when the callback changes the rate.
-                if (!stopped && Number.isFinite(newRateSec) && newRateSec > 0) rate = newRateSec;
-            }
-        };
-
-        const tick = () => {
-            if (stopped) return;
-            if (owner && !QOL_UTILS.IsPanelValid(owner)) {
-                loop.stop();
-                return;
-            }
-            const perfActive = !!getState()?.perfEnabled;
-            const t0 = perfActive ? nowMs() : 0;
-            try {
-                callback();
-                if (hadError && featureId && EventBus) {
-                    hadError = false;
-                    EventBus.emit("scheduler:tick_ok", { featureId });
-                }
-            } catch (e) {
-                hadError = true;
-                if (featureId && EventBus) {
-                    EventBus.emit("scheduler:error", { featureId, error: e?.message || String(e) });
+                if (!entry.stopped && Number.isFinite(newRateSec) && newRateSec > 0) {
+                    entry.rateMs = newRateSec * 1000;
                 }
             }
-            if (perfActive && featureId) recordPerf(featureId, nowMs() - t0);
-            if (!stopped) handle = $.Schedule(jitterDelay(rate), tick);
         };
+        entry.loop = loop;
 
         registerTask(featureId, loop);
-        handle = $.Schedule(initialJitter(rate), tick);
+        activePolls.add(entry);
+        syncMasterSchedule();
         return loop;
     };
 

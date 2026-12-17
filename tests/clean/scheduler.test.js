@@ -31,3 +31,21 @@ test("an external rate change preserves the pending tick and affects the next de
     loop.stop();
     assert.deepEqual(calls, [200, 300]);
 });
+
+test("multiple active poll loops share a single master $.Schedule timer and clean up on stop", () => {
+    const { sandbox, clock } = bootHud();
+    const S = sandbox.global.QOL.core.Scheduler;
+    S.cancelAll();
+    const baselinePending = clock.pendingCount();
+    const hits = { a: 0, b: 0, c: 0 };
+    const a = S.createPollLoop(() => { hits.a++; }, 0.1, "coalesce_a");
+    const b = S.createPollLoop(() => { hits.b++; }, 0.2, "coalesce_b");
+    const c = S.createPollLoop(() => { hits.c++; }, 0.2, "coalesce_c");
+    assert.equal(S.getActiveCount(), 3);
+    assert.equal(clock.pendingCount() - baselinePending, 1, "3 poll loops should share 1 master timer");
+    clock.advance(401);
+    assert.deepEqual(hits, { a: 4, b: 2, c: 2 });
+    a.stop(); b.stop(); c.stop();
+    assert.equal(S.getActiveCount(), 0);
+    assert.equal(clock.pendingCount(), baselinePending, "master timer should cancel when 0 loops remain");
+});

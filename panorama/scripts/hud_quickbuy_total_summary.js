@@ -203,6 +203,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 
 
     const POLL_SECONDS = 2.0;
+    const DISABLED_POLL_SECONDS = 5.0;
     const ACTIVE_POLL_SECONDS = 0.25;
     const EVENT_REFRESH_SECONDS = 0.05;
     const RECHECK_MS = 1000;
@@ -218,7 +219,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const bindings = new WeakMap();
     const tasks = new Map();
     let owner = null, running = true, frame = 0, generation = 0;
-    let pollHandle = null, eventHandle = null, lastShopOpen = false, lastChatSubmitMs = 0, notifyEnabled = false;
+    let pollHandle = null, eventHandle = null, lastShopOpen = false, lastChatSubmitMs = 0, notifyEnabled = false, wasActive = false;
 
     function isAlive(panel) {
         try { return !!panel && typeof panel.IsValid === 'function' && panel.IsValid(); } catch (_) { return false; }
@@ -709,10 +710,9 @@ function ResolveQuickbuyItemKey(img, itemName){
         }
     }
 
-    function renderIcon(target, source, itemName) {
+    function renderIcon(target, source, itemName, syncClasses) {
         if (!isAlive(target.icon)) return;
         const sourceIcon = isAlive(source.icon) ? source.icon : null;
-        for (const name of ICON_CLASSES) cls(target.icon, name, !!sourceIcon?.BHasClass(name));
         const sourceImage = isAlive(source.image) ? source.image : null;
         // Native Debugger captures use "none" for an unset image. It is not a path.
         let path = '';
@@ -726,19 +726,33 @@ function ResolveQuickbuyItemKey(img, itemName){
             path = MOD_ICONS[itemName]?.match(/^url\("([^"]+)"\)$/)?.[1] || '';
         }
         const targetImage = target.image;
+        const prevPath = isAlive(targetImage) ? record(targetImage).imagePath : undefined;
         image(targetImage, path);
         // Native CSS reveals this image only with hasAbility. Our unbound preview
         // owns a manually supplied image, without changing the native source.
         if (path) style(targetImage, 'visibility', 'visible');
         const sourceTier = isAlive(source.tier) ? source.tier : null;
-        for (const name of TIER_CLASSES) cls(target.tier, name, !!sourceTier?.BHasClass(name));
+        const iconRec = record(target.icon);
+        const tierRec = isAlive(target.tier) ? record(target.tier) : null;
+        const needsClassSync = syncClasses || prevPath !== path ||
+            iconRec.lastSourceIcon !== sourceIcon || (tierRec && tierRec.lastSourceTier !== sourceTier);
+        if (needsClassSync) {
+            iconRec.lastSourceIcon = sourceIcon;
+            for (const name of ICON_CLASSES) cls(target.icon, name, !!sourceIcon?.BHasClass(name));
+            if (tierRec) tierRec.lastSourceTier = sourceTier;
+            for (const name of TIER_CLASSES) cls(target.tier, name, !!sourceTier?.BHasClass(name));
+        } else {
+            // Keep ownership timestamps fresh so sweep() does not revert cached classes.
+            for (const name of iconRec.classes.keys()) iconRec.classes.set(name, frame);
+            if (tierRec) for (const name of tierRec.classes.keys()) tierRec.classes.set(name, frame);
+        }
     }
 
-    function renderPreviews(previews) {
+    function renderPreviews(previews, syncClasses) {
         for (const { entry, panel, label, icon } of previews) {
             cls(panel, 'HasPreviewItem', true); cls(panel, 'CanAffordUpcoming', entry.remainingSoulsCost <= 0);
             text(label, entry.remainingSoulsCost);
-            renderIcon(icon, entry.icon, entry.itemName);
+            renderIcon(icon, entry.icon, entry.itemName, syncClasses);
         }
     }
 
@@ -757,9 +771,14 @@ function ResolveQuickbuyItemKey(img, itemName){
             lastShopOpen = active && model.shopOpen;
             if (shopClosed) { cancelTasks('drag'); clearDragState(owner.host); }
             if (!active) {
-                cancelTasks(); sweep(true); owner.layout = null;
+                if (wasActive || records.size > 0 || owner.layout) {
+                    cancelTasks(); sweep(true); owner.layout = null;
+                }
+                wasActive = false;
+                pollSeconds = DISABLED_POLL_SECONDS;
                 return;
             }
+            wasActive = true;
 
             const count = model.enhanced ? model.count : 0;
             if (needsLayout(owner.layout, count)) owner.layout = bindLayout(count);
@@ -772,7 +791,7 @@ function ResolveQuickbuyItemKey(img, itemName){
                 bindDrag(sale.itemPanel, sellQueue);
                 bindDrag(sale.reorder, sellQueue, sale.itemPanel);
             }
-            renderPreviews(previews);
+            renderPreviews(previews, force || model.shopOpen || (frame % 4 === 0));
             sweep();
         } catch (e) { $.Msg('[QOLLock][QuickBuy] update: ' + String(e)); }
         finally {
