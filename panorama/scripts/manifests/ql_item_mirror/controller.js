@@ -10,6 +10,7 @@
         let overlay = null, row = null, overlayParent = null, slots = [], inventoryOwner = null;
         let sampleSlot = null;
         let nextScanMs = 0, rootLayoutSig = null, rowLayoutSig = null, lastShopOpen = false;
+        let overlayVis = "", tickCount = 0;
         const emptyInventory = () => ({ sources: [], slotStates: {}, runtimePanelIds: new WeakMap(),
             exceptionGroupAssignments: {}, nextSourceId: 0, nextAcquireOrder: 0 });
         let _mirror = emptyInventory();
@@ -46,7 +47,7 @@
             if (alive(row)) row.DeleteAsync(0);
             if (alive(overlay)) overlay.DeleteAsync(0);
             overlay = null; row = null; overlayParent = null;
-            rootLayoutSig = null; rowLayoutSig = null;
+            rootLayoutSig = null; rowLayoutSig = null; overlayVis = "";
         }
         function release() {
             releasePresentation();
@@ -85,9 +86,13 @@
             rowLayoutSig = Q.core.panel.syncStyles(row, model.rowStyles, rowLayoutSig).sig;
             _mirror.visualOpacityText = model.rowStyles.opacity;
         }
-        function ensureSlot(index) {
-            if (!renderer.slotIsCurrent(slots[index], row)) {
-                renderer.releaseSlot(slots[index]);
+        function ensureSlot(index, fullCheck) {
+            const existing = slots[index];
+            const ok = existing && (fullCheck
+                ? renderer.slotIsCurrent(existing, row)
+                : (alive(existing.icon) && existing.icon.GetParent() === row));
+            if (!ok) {
+                renderer.releaseSlot(existing);
                 slots[index] = null;
                 slots[index] = renderer.createSlot(row, index);
             }
@@ -111,25 +116,37 @@
             lastShopOpen = shopOpen;
             if (shopOpen && !preview) {
                 renderer.release();
-                if (alive(overlay) && overlay.style.visibility !== "collapse") overlay.style.visibility = "collapse";
+                if (alive(overlay) && overlayVis !== "collapse") {
+                    overlay.style.visibility = "collapse";
+                    overlayVis = "collapse";
+                }
                 idle(); return;
             }
             const time = now(), inventory = native.inventoryOwner(hud);
             const inventoryChanged = inventory !== inventoryOwner;
             inventoryOwner = inventory;
             let sources = _mirror.sources;
+            let rescanned = false;
             if (inventoryChanged || shopJustClosed || time >= nextScanMs || sources.some(source => !native.sourceIsCurrent(source, inventory))) {
                 const scan = native._buildItemMirrorSourcesMulti(inventory, null);
                 nextScanMs = time + (scan.matches.length ? ITEM_MIRROR_PROBE_SCAN_MS : 1500);
                 sources = native._reconcileItemMirrorSourcesMulti(scan.matches);
+                rescanned = true;
             }
             ensureOverlay(parent);
             const visible = sources.filter(source => native._ownerMatchesMirrorCategory(source.ownerIcon, ITEM_MIRROR_TARGETS[source.targetIndex], model.filters));
             const visibility = (preview || visible.length) && !Q.presentation.shouldHide("cooldowns", QOL.presentation.visibilityConfig(ctx), hud) ? "visible" : "collapse";
-            if (overlay.style.visibility !== visibility) overlay.style.visibility = visibility;
+            if (overlayVis !== visibility) {
+                overlay.style.visibility = visibility;
+                overlayVis = visibility;
+            }
+            const fullSlotCheck = rescanned || (++tickCount % 5 === 0);
             for (let i = 0; i < visible.length; i++) {
-                const slot = ensureSlot(i);
-                if (slot.icon.style.visibility !== "visible") slot.icon.style.visibility = "visible";
+                const slot = ensureSlot(i, fullSlotCheck);
+                if (slot.iconVisibility !== "visible") {
+                    slot.icon.style.visibility = "visible";
+                    slot.iconVisibility = "visible";
+                }
                 slot.sourceKey = visible[i].key;
                 native.refreshNativeChildren(visible[i]);
                 renderer._syncMirrorItemFromSourceMulti(slot, visible[i]);
@@ -138,7 +155,10 @@
                 const slot = slots[i];
                 if (!slot) continue;
                 renderer._clearReadyFlash(slot.readyOverlay);
-                if (alive(slot.icon) && slot.icon.style.visibility !== "collapse") slot.icon.style.visibility = "collapse";
+                if (alive(slot.icon) && slot.iconVisibility !== "collapse") {
+                    slot.icon.style.visibility = "collapse";
+                    slot.iconVisibility = "collapse";
+                }
             }
             if (preview) {
                 // Use the production slot tree, independent of inventory and

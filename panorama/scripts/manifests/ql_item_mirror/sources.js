@@ -6,6 +6,39 @@
     const _isAlive = QOL.utils.IsPanelValid;
     const MASK_RETRY_MS = 250;
     const cooldownLabels = ["Countdown", "cooldown_text", "CooldownText", "CooldownLabel"];
+
+    // Pre-partition targets once at load by kind+tier so inventory scans test ~5
+    // candidates per item instead of all 70+ targets.
+    const PRE_GROUPED_EXCEPTIONS = [];
+    const PRE_EXCEPTIONS = [];
+    const PRE_NORMAL_BY_BUCKET = Object.create(null);
+    const PRE_NORMAL_FALLBACK = [];
+    const _normKind = kind => {
+        const k = String(kind || "").toLowerCase();
+        if (k === "weapon") return "weapon";
+        if (k === "armor" || k === "vitality") return "armor";
+        if (k === "tech" || k === "spirit") return "tech";
+        return "";
+    };
+    for (let i = 0; i < ITEM_MIRROR_TARGETS.length; i++) {
+        const t = ITEM_MIRROR_TARGETS[i];
+        const meta = { target: t, targetIndex: i };
+        if (t && t.skipClassMatch && t.exceptionGroup) {
+            PRE_GROUPED_EXCEPTIONS.push(meta);
+        } else if (t && t.skipClassMatch) {
+            PRE_EXCEPTIONS.push(meta);
+        } else {
+            const k = _normKind(t?.itemKind);
+            const tierNum = parseInt(t?.tier, 10);
+            if (k && tierNum >= 1 && tierNum <= 4) {
+                const bkey = `${k}|${tierNum}`;
+                if (!PRE_NORMAL_BY_BUCKET[bkey]) PRE_NORMAL_BY_BUCKET[bkey] = [];
+                PRE_NORMAL_BY_BUCKET[bkey].push(meta);
+            } else {
+                PRE_NORMAL_FALLBACK.push(meta);
+            }
+        }
+    }
     N.createSources = readState => {
         // A retired inventory can stay alive with all its item handles intact.
         const inventory = QOL.panelCache.createIdResolver("ModsContainer", {
@@ -570,46 +603,62 @@
             const outMatches = [];
             const entries = _buildItemMirrorSourceIndex(inventory);
             const usedEntryIndices = {};
-            const normalTargets = [];
-            const groupedExceptionTargets = [];
-            const exceptionTargets = [];
 
-            for (let tiSplit = 0; tiSplit < ITEM_MIRROR_TARGETS.length; tiSplit++) {
-                const splitTarget = ITEM_MIRROR_TARGETS[tiSplit];
-                if (splitTarget && splitTarget.skipClassMatch && splitTarget.exceptionGroup) {
-                    groupedExceptionTargets.push({ target: splitTarget, targetIndex: tiSplit });
-                } else if (splitTarget && splitTarget.skipClassMatch) {
-                    exceptionTargets.push({ target: splitTarget, targetIndex: tiSplit });
-                } else {
-                    normalTargets.push({ target: splitTarget, targetIndex: tiSplit });
-                }
-            }
-
-            // Pass 1: strict class-based targets take priority.
+            // Pass 1: strict class-based targets take priority, bucketed by kind+tier.
             for (let mi = 0; mi < entries.length; mi++) {
                 const entry = entries[mi];
-                for (let nt = 0; nt < normalTargets.length; nt++) {
-                    const normal = normalTargets[nt];
-                    const normalTarget = normal.target;
-                    if (!_sourceEntryMatchesTarget(entry, normalTarget, cfg)) continue;
-                    outMatches.push({
-                        ownerIcon: entry.ownerIcon,
-                        iconContainer: entry.iconContainer,
-                        ownerId: entry.ownerId,
-                        iconSrc: entry.iconSrc,
-                        sourceImage: entry.sourceImage,
-                        cooldownMask: entry.cooldownMask,
-                        itemClassName: normalTarget.className,
-                        targetIconSrc: normalTarget.iconSrc,
-                        targetIndex: normal.targetIndex
-                    });
-                    usedEntryIndices[mi] = true;
-                    break;
+                const ownerIcon = entry.ownerIcon;
+                const kind = ownerIcon?.BHasClass("isWeapon") ? "weapon"
+                    : (ownerIcon?.BHasClass("isArmor") ? "armor"
+                        : (ownerIcon?.BHasClass("isTech") ? "tech" : ""));
+                const tier = _detectOwnerTier(ownerIcon);
+                const bucket = (kind && tier) ? (PRE_NORMAL_BY_BUCKET[`${kind}|${tier}`] || null) : null;
+                let matched = false;
+                if (bucket) {
+                    for (let nt = 0; nt < bucket.length; nt++) {
+                        const normal = bucket[nt];
+                        const normalTarget = normal.target;
+                        if (!_sourceEntryMatchesTarget(entry, normalTarget, cfg)) continue;
+                        outMatches.push({
+                            ownerIcon: entry.ownerIcon,
+                            iconContainer: entry.iconContainer,
+                            ownerId: entry.ownerId,
+                            iconSrc: entry.iconSrc,
+                            sourceImage: entry.sourceImage,
+                            cooldownMask: entry.cooldownMask,
+                            itemClassName: normalTarget.className,
+                            targetIconSrc: normalTarget.iconSrc,
+                            targetIndex: normal.targetIndex
+                        });
+                        usedEntryIndices[mi] = true;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched && PRE_NORMAL_FALLBACK.length > 0) {
+                    for (let nt = 0; nt < PRE_NORMAL_FALLBACK.length; nt++) {
+                        const normal = PRE_NORMAL_FALLBACK[nt];
+                        const normalTarget = normal.target;
+                        if (!_sourceEntryMatchesTarget(entry, normalTarget, cfg)) continue;
+                        outMatches.push({
+                            ownerIcon: entry.ownerIcon,
+                            iconContainer: entry.iconContainer,
+                            ownerId: entry.ownerId,
+                            iconSrc: entry.iconSrc,
+                            sourceImage: entry.sourceImage,
+                            cooldownMask: entry.cooldownMask,
+                            itemClassName: normalTarget.className,
+                            targetIconSrc: normalTarget.iconSrc,
+                            targetIndex: normal.targetIndex
+                        });
+                        usedEntryIndices[mi] = true;
+                        break;
+                    }
                 }
             }
 
             // Pass 2: grouped classless exceptions (structural twins).
-            const groupedMatches = _buildGroupedExceptionMatches(entries, usedEntryIndices, groupedExceptionTargets, cfg);
+            const groupedMatches = _buildGroupedExceptionMatches(entries, usedEntryIndices, PRE_GROUPED_EXCEPTIONS, cfg);
             for (let gmIdx = 0; gmIdx < groupedMatches.length; gmIdx++) {
                 outMatches.push(groupedMatches[gmIdx]);
             }
@@ -620,8 +669,8 @@
                 const exceptionEntry = entries[miEx];
                 let exceptionMatchCount = 0;
                 let exceptionChosen = null;
-                for (let et = 0; et < exceptionTargets.length; et++) {
-                    const exceptionMeta = exceptionTargets[et];
+                for (let et = 0; et < PRE_EXCEPTIONS.length; et++) {
+                    const exceptionMeta = PRE_EXCEPTIONS[et];
                     if (!_sourceEntryMatchesTarget(exceptionEntry, exceptionMeta.target, cfg)) continue;
                     exceptionMatchCount++;
                     exceptionChosen = exceptionMeta;

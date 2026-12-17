@@ -5,7 +5,7 @@
     const { FEATURE_ID, ITEM_MIRROR_ICON_BASE_SIZE_PX, ITEM_MIRROR_TEXT_PROBE_INTERVAL_MS,
         ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS, ITEM_MIRROR_RAPID_RETRIGGER_WINDOW_MS,
         ITEM_MIRROR_RAPID_RETRIGGER_SUPPRESS_MS, ITEM_MIRROR_READY_OVERLAY_FLASH_MS,
-        ITEM_MIRROR_FORCED_IMAGE_BY_CLASS } = N.data;
+        ITEM_MIRROR_FORCED_IMAGE_BY_CLASS, INLINE_STYLE_PATTERNS } = N.data;
     const _isAlive = QOL.utils.IsPanelValid;
     function _getPanelClassTokens(panel) {
         if (!panel || !panel.GetAttributeString) return [];
@@ -95,7 +95,7 @@
     }
 
     N.createRenderer = (ctx, readState, native) => {
-        const { _getStableRuntimePanelId, _getInlineStyleProperty, readCooldownText } = native;
+        const { _getStableRuntimePanelId, readCooldownText } = native;
         const readyFlashes = new Map();
 
         function _clearReadyFlash(overlayPanel) {
@@ -188,8 +188,17 @@
             if (!slotState) {
                 slotState = {
                     lastSrc: "",
+                    lastSourceImage: null,
                     lastClip: "",
+                    lastWrittenClip: "",
+                    lastMaskOpacity: "",
                     lastMaskScaleSig: "",
+                    lastSlotVis: "",
+                    lastImageVis: "",
+                    lastIconInnerVis: "",
+                    lastMaskVis: "",
+                    lastCdText: null,
+                    lastCdTextVis: "",
                     wasOnCooldown: false,
                     cdLastDeg: null,
                     cdLastMs: 0,
@@ -218,6 +227,15 @@
                 slotState.lastCooldownClassSig = "";
                 slotState.lastMaskScaleSig = "";
                 slotState.lastMirrorImagePanel = null;
+                slotState.lastSourceImage = null;
+                slotState.lastSlotVis = "";
+                slotState.lastImageVis = "";
+                slotState.lastIconInnerVis = "";
+                slotState.lastMaskVis = "";
+                slotState.lastWrittenClip = "";
+                slotState.lastMaskOpacity = "";
+                slotState.lastCdText = null;
+                slotState.lastCdTextVis = "";
             }
             // Acquisition identity can survive a rebuilt inventory, but radial
             // velocity and text samples cannot cross a native panel generation.
@@ -230,6 +248,8 @@
                 slotState.nextCooldownTextProbeMs = 0;
                 slotState.lastProbeCooldownText = "";
                 slotState.lastClip = "";
+                slotState.lastWrittenClip = "";
+                slotState.lastMaskOpacity = "";
                 slotState.wasOnCooldown = false;
                 slotState.wasCooldownTextVisible = false;
                 resetCooldownEstimate(slotState);
@@ -237,6 +257,7 @@
                 slotState.rapidRetriggerSuppressUntilMs = 0;
                 if (mirrorMask) {
                     mirrorMask.style.clip = "radial(50% 50%, 0deg, 0deg)";
+                    slotState.lastWrittenClip = "radial(50% 50%, 0deg, 0deg)";
                     QOL_UTILS.SetPanelOpacitySafe(mirrorMask, 1, 1);
                 }
             }
@@ -250,50 +271,65 @@
             source.sourceImage = sourceImage || null;
             _syncItemMirrorStaticSlotState(slotObj, source, sourceIcon, sourceMod, slotState);
 
-            if (mirrorSlot.style.visibility !== "visible") mirrorSlot.style.visibility = "visible";
+            if (slotState.lastSlotVis !== "visible") {
+                mirrorSlot.style.visibility = "visible";
+                slotState.lastSlotVis = "visible";
+            }
 
             let hasImageSrc = false;
             if (mirrorImage && sourceImage) {
                 if (slotState.lastMirrorImagePanel !== mirrorImage) {
                     slotState.lastMirrorImagePanel = mirrorImage;
                     slotState.lastSrc = "";
+                    slotState.lastSourceImage = null;
                 }
-                let forcedSrc = "";
-                if (sourceTargetIconSrc && sourceTargetIconSrc.length > 0) {
-                    forcedSrc = sourceTargetIconSrc;
-                } else if (sourceItemClassName && ITEM_MIRROR_FORCED_IMAGE_BY_CLASS.hasOwnProperty(sourceItemClassName)) {
-                    forcedSrc = ITEM_MIRROR_FORCED_IMAGE_BY_CLASS[sourceItemClassName];
-                }
-
-                let srcVal = forcedSrc;
-                if (!srcVal || srcVal.length === 0) {
-                    srcVal = sourceImage.GetAttributeString ? sourceImage.GetAttributeString("src", "") : "";
-                    if ((!srcVal || srcVal === "none") && sourceImage.GetAttributeString) {
-                        srcVal = sourceImage.GetAttributeString("defaultsrc", "");
+                if (!renderSlotChanged && slotState.lastSourceImage === sourceImage && slotState.lastSrc) {
+                    hasImageSrc = true;
+                } else {
+                    let forcedSrc = "";
+                    if (sourceTargetIconSrc && sourceTargetIconSrc.length > 0) {
+                        forcedSrc = sourceTargetIconSrc;
+                    } else if (sourceItemClassName && ITEM_MIRROR_FORCED_IMAGE_BY_CLASS.hasOwnProperty(sourceItemClassName)) {
+                        forcedSrc = ITEM_MIRROR_FORCED_IMAGE_BY_CLASS[sourceItemClassName];
                     }
-                }
-                if (srcVal && srcVal !== "none") {
-                    try {
-                        if (slotState.lastSrc !== srcVal) {
-                            if (mirrorImage.SetImage) {
-                                mirrorImage.SetImage(srcVal);
-                            } else {
-                                mirrorImage.style.backgroundImage = 'url("' + srcVal + '")';
-                            }
-                            slotState.lastSrc = srcVal;
+
+                    let srcVal = forcedSrc;
+                    if (!srcVal || srcVal.length === 0) {
+                        srcVal = sourceImage.GetAttributeString ? sourceImage.GetAttributeString("src", "") : "";
+                        if ((!srcVal || srcVal === "none") && sourceImage.GetAttributeString) {
+                            srcVal = sourceImage.GetAttributeString("defaultsrc", "");
                         }
-                        hasImageSrc = true;
-                    } catch(e) { QOL.core.Logger.logWarn("core", "op failed: " + (e && e.message ? e.message : String(e || ""))); }
+                    }
+                    if (srcVal && srcVal !== "none") {
+                        try {
+                            if (slotState.lastSrc !== srcVal) {
+                                if (mirrorImage.SetImage) {
+                                    mirrorImage.SetImage(srcVal);
+                                } else {
+                                    mirrorImage.style.backgroundImage = 'url("' + srcVal + '")';
+                                }
+                                slotState.lastSrc = srcVal;
+                            }
+                            slotState.lastSourceImage = sourceImage;
+                            hasImageSrc = true;
+                        } catch(e) { QOL.core.Logger.logWarn("core", "op failed: " + (e && e.message ? e.message : String(e || ""))); }
+                    }
                 }
             }
 
             if (mirrorImage) {
                 const imageVisibility = hasImageSrc ? "visible" : "collapse";
-                if (mirrorImage.style.visibility !== imageVisibility) mirrorImage.style.visibility = imageVisibility;
+                if (slotState.lastImageVis !== imageVisibility) {
+                    mirrorImage.style.visibility = imageVisibility;
+                    slotState.lastImageVis = imageVisibility;
+                }
             }
             if (mirrorIconInner) {
                 const iconInnerVisibility = hasImageSrc ? "collapse" : "visible";
-                if (mirrorIconInner.style.visibility !== iconInnerVisibility) mirrorIconInner.style.visibility = iconInnerVisibility;
+                if (slotState.lastIconInnerVis !== iconInnerVisibility) {
+                    mirrorIconInner.style.visibility = iconInnerVisibility;
+                    slotState.lastIconInnerVis = iconInnerVisibility;
+                }
             }
 
             if (!mirrorMask) return;
@@ -331,36 +367,55 @@
             let maskClip = "";
             let maskOpacity = "";
             let maskVisibility = "";
-            if (sourceMask && sourceMask.style) {
-                const clipVal = sourceMask.style.clip;
-                const opacityVal = sourceMask.style.opacity;
-                const visibilityVal = sourceMask.style.visibility;
+            // Skip expensive sourceMask inline-style + attribute readbacks when the item is
+            // stably off cooldown; only inspect the mask during active cooldown or transitions.
+            if (sourceMask && (isOnCooldown || wasOnCooldownBefore || renderSlotChanged)) {
+                if (sourceMask.style) {
+                    const clipVal = sourceMask.style.clip;
+                    const opacityVal = sourceMask.style.opacity;
+                    const visibilityVal = sourceMask.style.visibility;
 
-                if (clipVal !== undefined && clipVal !== null && clipVal !== "") maskClip = clipVal;
-                if (opacityVal !== undefined && opacityVal !== null && opacityVal !== "") maskOpacity = opacityVal;
-                if (visibilityVal !== undefined && visibilityVal !== null && visibilityVal !== "") maskVisibility = visibilityVal;
+                    if (clipVal !== undefined && clipVal !== null && clipVal !== "") maskClip = clipVal;
+                    if (opacityVal !== undefined && opacityVal !== null && opacityVal !== "") maskOpacity = opacityVal;
+                    if (visibilityVal !== undefined && visibilityVal !== null && visibilityVal !== "") maskVisibility = visibilityVal;
+                }
+
+                if ((!maskClip || !maskOpacity || !maskVisibility) && sourceMask.GetAttributeString) {
+                    const styleAttr = sourceMask.GetAttributeString("style", "");
+                    if (styleAttr && styleAttr.length > 0) {
+                        if (!maskClip) {
+                            const m = INLINE_STYLE_PATTERNS.clip.exec(styleAttr);
+                            if (m && m[1]) maskClip = m[1].trim();
+                        }
+                        if (!maskOpacity) {
+                            const m = INLINE_STYLE_PATTERNS.opacity.exec(styleAttr);
+                            if (m && m[1]) maskOpacity = m[1].trim();
+                        }
+                        if (!maskVisibility) {
+                            const m = INLINE_STYLE_PATTERNS.visibility.exec(styleAttr);
+                            if (m && m[1]) maskVisibility = m[1].trim();
+                        }
+                    }
+                }
             }
-
-            if (!maskClip && sourceMask) maskClip = _getInlineStyleProperty(sourceMask, "clip");
-            if (!maskOpacity && sourceMask) maskOpacity = _getInlineStyleProperty(sourceMask, "opacity");
-            if (!maskVisibility && sourceMask) maskVisibility = _getInlineStyleProperty(sourceMask, "visibility");
 
             if (maskClip && maskClip.length > 0) {
                 if (slotState.lastClip !== maskClip || renderSlotChanged) {
                     try {
                         mirrorMask.style.clip = maskClip;
                         slotState.lastClip = maskClip;
+                        slotState.lastWrittenClip = maskClip;
                     } catch(e1) { slotState.renderSlot = null; QOL.core.Logger.logWarn("core", "op failed: " + (e1 && e1.message ? e1.message : String(e1 || ""))); }
                 }
-            } else if (slotState.lastClip && slotState.lastClip.length > 0) {
+            } else if (slotState.lastClip && slotState.lastClip.length > 0 && slotState.lastWrittenClip !== slotState.lastClip) {
                 try {
-                    if (mirrorMask.style.clip !== slotState.lastClip) {
-                        mirrorMask.style.clip = slotState.lastClip;
-                    }
+                    mirrorMask.style.clip = slotState.lastClip;
+                    slotState.lastWrittenClip = slotState.lastClip;
                 } catch(e2) { QOL.core.Logger.logWarn("core", "op failed: " + (e2 && e2.message ? e2.message : String(e2 || ""))); }
             }
-            if (maskOpacity && maskOpacity.length > 0) {
+            if (maskOpacity && maskOpacity.length > 0 && slotState.lastMaskOpacity !== maskOpacity) {
                 QOL_UTILS.SetPanelOpacitySafe(mirrorMask, maskOpacity, 1.0);
+                slotState.lastMaskOpacity = maskOpacity;
             }
 
             const maskScaleSig = isVerticalCooldown ? "1.00, 1.00" : "-1.00, 1.00";
@@ -373,7 +428,10 @@
             let showMask = !!isOnCooldown;
             if (!showMask && maskVisibility) showMask = (maskVisibility === "visible");
             const maskVisible = showMask ? "visible" : "collapse";
-            if (mirrorMask.style.visibility !== maskVisible) mirrorMask.style.visibility = maskVisible;
+            if (slotState.lastMaskVis !== maskVisible) {
+                mirrorMask.style.visibility = maskVisible;
+                slotState.lastMaskVis = maskVisible;
+            }
 
             let isCooldownTextVisible = false;
             if (mirrorCooldownText) {
@@ -463,11 +521,20 @@
                 }
 
                 if (cooldownText && cooldownText.length > 0) {
-                    if (mirrorCooldownText.text !== cooldownText) mirrorCooldownText.text = cooldownText;
-                    if (mirrorCooldownText.style.visibility !== "visible") mirrorCooldownText.style.visibility = "visible";
+                    if (slotState.lastCdText !== cooldownText) {
+                        mirrorCooldownText.text = cooldownText;
+                        slotState.lastCdText = cooldownText;
+                    }
+                    if (slotState.lastCdTextVis !== "visible") {
+                        mirrorCooldownText.style.visibility = "visible";
+                        slotState.lastCdTextVis = "visible";
+                    }
                     isCooldownTextVisible = true;
                 } else {
-                    if (mirrorCooldownText.style.visibility !== "collapse") mirrorCooldownText.style.visibility = "collapse";
+                    if (slotState.lastCdTextVis !== "collapse") {
+                        mirrorCooldownText.style.visibility = "collapse";
+                        slotState.lastCdTextVis = "collapse";
+                    }
                     if (!isOnCooldown) slotState.lastProbeCooldownText = "";
                 }
             } else {

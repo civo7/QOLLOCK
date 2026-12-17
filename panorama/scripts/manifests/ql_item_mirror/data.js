@@ -3,10 +3,9 @@
     "use strict";
     const FEATURE_ID = "ql_item_mirror";
     const ITEM_MIRROR_ICON_BASE_SIZE_PX = 45;
-    // rate-exempt: 20Hz (50ms) active cadence during item drag mirror operation
-    const ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE = 50;
-    const ITEM_MIRROR_RENDER_INTERVAL_MS_IDLE = 120;
-    const ITEM_MIRROR_TEXT_PROBE_INTERVAL_MS = 80;
+    const ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE = 100;
+    const ITEM_MIRROR_RENDER_INTERVAL_MS_IDLE = 200;
+    const ITEM_MIRROR_TEXT_PROBE_INTERVAL_MS = 100;
     const ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS = 1000;
     const INLINE_STYLE_PATTERNS = {
         clip: /(?:^|;)\s*clip\s*:\s*([^;]+)/i,
