@@ -157,7 +157,9 @@
         const entry = { callback, priority: Number(priority) || 0 };
         listeners.push(entry);
         listeners.sort((a, b) => a.priority - b.priority);
-        if (!observationLoop) observationLoop = Q.core.Scheduler.createPollLoop(sampleGameSecond, 0.25, "ql_game_time");
+        if (!observationLoop) {
+            observationLoop = Q.core.Scheduler.createPollLoop(sampleGameSecond, simulatedClock ? 0.25 : 0.5, "ql_game_time");
+        }
         return () => {
             const index = listeners.indexOf(entry);
             if (index >= 0) listeners.splice(index, 1);

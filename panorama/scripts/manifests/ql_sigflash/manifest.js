@@ -21,6 +21,7 @@
                 icon: null,
                 binding: null,
                 pressed: false,
+                lastActive: false,
                 until: 0,
                 nextScanMs: 0
             }));
@@ -28,9 +29,10 @@
             let enabled = false, loop = null;
 
             function releaseSlot(slot) {
-                P.setClass(slot.icon, FLASH_CLASS, false);
+                if (slot.lastActive || P.isAlive(slot.icon)) P.setClass(slot.icon, FLASH_CLASS, false);
                 slot.icon = slot.binding = null;
                 slot.pressed = false;
+                slot.lastActive = false;
                 slot.until = 0;
                 slot.nextScanMs = 0;
             }
@@ -108,7 +110,10 @@
                     slot.pressed = pressed;
                     const active = slot.until > now;
                     if (!cooling && !active) slot.until = 0;
-                    P.setClass(slot.icon, FLASH_CLASS, active);
+                    if (slot.lastActive !== active) {
+                        P.setClass(slot.icon, FLASH_CLASS, active);
+                        slot.lastActive = active;
+                    }
                 }
             }
 

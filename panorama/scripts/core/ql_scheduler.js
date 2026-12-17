@@ -21,15 +21,16 @@
     const simulatedClock = typeof __hostNowMs !== "undefined";
     const loops = new Map();
     const activePolls = new Set();
+    const activeOnes = new Set();
 
     // Live clients pay a fixed V8-entry + Panorama dirty-check cost on every frame
-    // that runs JS. Quantize poll due times onto a shared 50ms grid driven by one
-    // master $.Schedule timer so independent loops coalesce onto fewer frames while
-    // slow loops (>=400ms) spread across 4 deterministic 50ms phase slots.
+    // that runs JS. Quantize poll and >=40ms one-shot due times onto a shared 50ms
+    // grid driven by one master $.Schedule timer so independent tasks coalesce onto
+    // fewer frames while spreading slow loops across existing grid slots.
     const GRID_MS = 50;
     const COALESCE_WINDOW_MS = 8;
-    const SLOW_STAGGER_RATE_MS = 400;
     const SLOW_STAGGER_SLOTS = 4;
+    const ONCE_COALESCE_MIN_SEC = 0.04;
 
     let masterHandle = null;
     let masterDueMs = Infinity;
@@ -45,20 +46,36 @@
         return (h >>> 0) % SLOW_STAGGER_SLOTS;
     };
 
+    const hasFastPoll = () => {
+        for (const entry of activePolls) {
+            if (!entry.stopped && entry.rateMs <= GRID_MS * 2) return true;
+        }
+        return false;
+    };
+
     const computeNextDueMs = (now, rateMs, phaseSlot, isInitial) => {
         if (simulatedClock) return now + rateMs;
         if (rateMs < GRID_MS) return now + rateMs;
         const target = now + rateMs;
         if (rateMs >= GRID_MS * 2) {
-            const slots = Math.min(SLOW_STAGGER_SLOTS, Math.floor(rateMs / GRID_MS));
-            const period = GRID_MS * slots;
-            const offset = (phaseSlot % slots) * GRID_MS;
+            const fast = hasFastPoll();
+            const stepMs = fast ? GRID_MS : GRID_MS * 2;
+            const maxSlots = fast ? SLOW_STAGGER_SLOTS : 2;
+            const slots = Math.max(1, Math.min(maxSlots, Math.floor(rateMs / stepMs)));
+            const period = stepMs * slots;
+            const offset = (phaseSlot % slots) * stepMs;
             const slotBase = Math.round((target - offset) / period) * period + offset;
-            const minAhead = isInitial ? 16 : Math.min(GRID_MS, rateMs * 0.5);
+            const minAhead = isInitial ? 16 : Math.min(stepMs, rateMs * 0.5);
             return slotBase <= now + minAhead ? slotBase + period : slotBase;
         }
         const snapped = Math.round(target / GRID_MS) * GRID_MS;
         return snapped <= now + 16 ? snapped + GRID_MS : snapped;
+    };
+
+    const computeOnceDueMs = (now, delayMs) => {
+        const stepMs = hasFastPoll() ? GRID_MS : GRID_MS * 2;
+        const snapped = Math.round((now + delayMs) / stepMs) * stepMs;
+        return snapped <= now + 16 ? snapped + stepMs : snapped;
     };
 
     const getState = () => Q.state || (typeof State !== "undefined" ? State : globalThis.State) || null;
@@ -107,12 +124,15 @@
 
     const syncMasterSchedule = () => {
         if (masterRunning) return;
-        if (activePolls.size === 0) {
+        if (activePolls.size === 0 && activeOnes.size === 0) {
             cancelMaster();
             return;
         }
         let earliest = Infinity;
         for (const entry of activePolls) {
+            if (entry.nextDueMs < earliest) earliest = entry.nextDueMs;
+        }
+        for (const entry of activeOnes) {
             if (entry.nextDueMs < earliest) earliest = entry.nextDueMs;
         }
         if (!Number.isFinite(earliest)) {
@@ -129,21 +149,27 @@
     const runMasterTick = () => {
         masterHandle = null;
         masterDueMs = Infinity;
-        if (activePolls.size === 0) return;
+        if (activePolls.size === 0 && activeOnes.size === 0) return;
 
         const now = nowMs();
         const windowMs = simulatedClock ? 0.001 : COALESCE_WINDOW_MS;
-        const due = [];
+        const duePolls = [];
         for (const entry of activePolls) {
             if (!entry.stopped && entry.nextDueMs <= now + windowMs) {
-                due.push(entry);
+                duePolls.push(entry);
+            }
+        }
+        const dueOnes = [];
+        for (const entry of activeOnes) {
+            if (!entry.cancelled && entry.nextDueMs <= now + windowMs) {
+                dueOnes.push(entry);
             }
         }
 
         masterRunning = true;
         try {
-            for (let i = 0; i < due.length; i++) {
-                const entry = due[i];
+            for (let i = 0; i < duePolls.length; i++) {
+                const entry = duePolls[i];
                 if (entry.stopped) continue;
                 if (entry.owner && !QOL_UTILS.IsPanelValid(entry.owner)) {
                     entry.loop.stop();
@@ -166,6 +192,21 @@
                 if (perfActive && entry.featureId) recordPerf(entry.featureId, nowMs() - t0);
                 if (!entry.stopped) {
                     entry.nextDueMs = computeNextDueMs(now, entry.rateMs, entry.phaseSlot, false);
+                }
+            }
+            for (let i = 0; i < dueOnes.length; i++) {
+                const entry = dueOnes[i];
+                if (entry.cancelled) continue;
+                entry.cancelled = true;
+                activeOnes.delete(entry);
+                unregisterTask(entry.featureId, entry.task);
+                if (entry.owner && !QOL_UTILS.IsPanelValid(entry.owner)) continue;
+                try {
+                    entry.callback();
+                } catch (e) {
+                    if (entry.featureId && EventBus) {
+                        EventBus.emit("scheduler:error", { featureId: entry.featureId, error: e?.message || String(e) });
+                    }
                 }
             }
         } finally {
@@ -200,7 +241,7 @@
                 entry.stopped = true;
                 activePolls.delete(entry);
                 unregisterTask(featureId, loop);
-                if (activePolls.size === 0) cancelMaster();
+                if (activePolls.size === 0 && activeOnes.size === 0) cancelMaster();
             },
             reschedule(newRateSec) {
                 // Only tick queues its successor, even when the callback changes the rate.
@@ -219,11 +260,37 @@
 
     const scheduleOnce = (callback, delaySec, featureId) => {
         if (typeof callback !== "function") return { stop: () => {} };
-        let cancelled = false;
-        let handle = null;
         const delay = (typeof delaySec === "number" && delaySec >= 0) ? delaySec : 0;
         const owner = typeof $.GetContextPanel === "function" ? $.GetContextPanel() : null;
 
+        if (!simulatedClock && delay >= ONCE_COALESCE_MIN_SEC && (activePolls.size > 0 || activeOnes.size > 0)) {
+            const entry = {
+                callback,
+                featureId,
+                owner,
+                cancelled: false,
+                nextDueMs: computeOnceDueMs(nowMs(), delay * 1000),
+                task: null
+            };
+            const task = {
+                kind: "once",
+                stop() {
+                    if (entry.cancelled) return;
+                    entry.cancelled = true;
+                    activeOnes.delete(entry);
+                    unregisterTask(featureId, task);
+                    if (activePolls.size === 0 && activeOnes.size === 0) cancelMaster();
+                }
+            };
+            entry.task = task;
+            registerTask(featureId, task);
+            activeOnes.add(entry);
+            syncMasterSchedule();
+            return task;
+        }
+
+        let cancelled = false;
+        let handle = null;
         const task = {
             kind: "once",
             stop() {

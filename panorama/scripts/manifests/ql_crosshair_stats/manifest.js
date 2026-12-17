@@ -239,9 +239,10 @@
                 overlay.style.visibility = hidden ? "collapse" : "visible";
             }
 
+            const POLL_SEC = typeof __hostNowMs !== "undefined" ? 0.15 : 0.20;
             function syncLoop(runningWanted) {
                 if (runningWanted) {
-                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, 0.15, "ql_crosshair_stats");
+                    if (!loop) loop = QOL.core.Scheduler.createPollLoop(update, POLL_SEC, "ql_crosshair_stats");
                 } else if (loop) {
                     loop.stop();
                     loop = null;

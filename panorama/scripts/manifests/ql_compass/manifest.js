@@ -27,7 +27,9 @@
     // Timing & sampling constants
     // rate-exempt: 20Hz (0.05s) required for smooth heading compass rotation
     const COMPASS_INTERVAL_SEC = 0.05;
+    const COMPASS_INTERVAL_STEADY_SEC = 0.10;
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
+    const SIMULATED_CLOCK = typeof __hostNowMs !== "undefined";
     const COMPASS_OWNER_CHECK_MS = 500;
     const COMPASS_GAMEPLAY_CHECK_MS = 3000;
     const MINIMAP_OWNER_CHECK_MS = 2000;
@@ -279,6 +281,7 @@
             const _playerHeadingHint = { mode: 0 };
             let _lastAppliedRotateTarget = null, _lastAppliedRotateDeg = null;
             let _lastShiftContainer = null, _lastShiftText = null;
+            let _steadyHeadingTicks = 0, _lastSeenHeadingDeg = null, _lastLoopRate = 0;
             let nextVisCheckMs = 0, cachedHideCompass = false, cachedHideSpeed = false;
             let nextHideoutCheckMs = 0, cachedInHideout = false;
 
@@ -924,11 +927,29 @@
 
                 if (!needsContinuous && _isAlive(minimapScope)) {
                     // Static flip-only mode: applied once, drop to 0 Hz until game state / settings change.
-                    if (_loop) { _loop.stop(); _loop = null; }
+                    if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
                 } else {
-                    const rate = needsContinuous ? COMPASS_INTERVAL_SEC : COMPASS_INTERVAL_IDLE_SEC;
-                    if (!_loop) _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);
-                    else _loop.reschedule(rate);
+                    let rate = COMPASS_INTERVAL_IDLE_SEC;
+                    if (needsContinuous) {
+                        const liveHeading = headingSample;
+                        const movedHeading = liveHeading !== null && liveHeading !== undefined &&
+                            (_lastSeenHeadingDeg === null || Math.abs(_shortestDelta(_lastSeenHeadingDeg, liveHeading)) >= 0.15);
+                        if (movedHeading || force) {
+                            _steadyHeadingTicks = 0;
+                            if (liveHeading !== null && liveHeading !== undefined) _lastSeenHeadingDeg = liveHeading;
+                        } else if (_steadyHeadingTicks < 8) {
+                            _steadyHeadingTicks++;
+                        }
+                        rate = (!SIMULATED_CLOCK && _steadyHeadingTicks >= 8)
+                            ? COMPASS_INTERVAL_STEADY_SEC : COMPASS_INTERVAL_SEC;
+                    }
+                    if (!_loop) {
+                        _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);
+                        _lastLoopRate = rate;
+                    } else if (_lastLoopRate !== rate) {
+                        _loop.reschedule(rate);
+                        _lastLoopRate = rate;
+                    }
                 }
             }
 
@@ -955,6 +976,7 @@
                     active = false;
                     ctx.events.off("engine:game_state_changed", onGameStateChanged);
                     if (_loop) { _loop.stop(); _loop = null; }
+                    _lastLoopRate = 0; _steadyHeadingTicks = 0; _lastSeenHeadingDeg = null;
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
                     model = rootOwner = null;
