@@ -1680,6 +1680,27 @@
 	background-color: gradient( linear, 0% 0%, 0% 100%, from( rgba(12, 14, 16, 0.92) ), to( rgba(8, 10, 12, 0.92) ) );
 }
 
+/* Export Commands box: about six lines tall, scrolls once more commands are listed. */
+#SettingsWindow #ConsoleExportCard #ConsoleExportTextEntry
+{
+	height: 118px;
+	min-height: 118px;
+	max-height: 118px;
+	overflow: squish scroll;
+}
+
+#SettingsWindow #ConsoleExportTextEntry VerticalScrollBar
+{
+	width: 6px;
+	margin-left: 4px;
+}
+
+#SettingsWindow #ConsoleExportTextEntry VerticalScrollBar .ScrollThumb
+{
+	border-radius: 6px;
+	background-color: rgba(95, 230, 162, 0.45);
+}
+
 #SettingsWindow .ConfigTabCard .ConfigTextEntry:focus
 {
 	border: 1px solid rgba(106, 231, 154, 0.22);
@@ -1687,6 +1708,7 @@
 }
 
 #SettingsWindow #ConfigCardExport #ConfigCopyBtn.SuccessState .SectionTitleActionIcon,
+#SettingsWindow #ConsoleExportCard #ConsoleCopyBtn.SuccessState .SectionTitleActionIcon,
 #SettingsWindow #ConfigCardImport #ConfigApplyBtn.SuccessState .SectionTitleActionIcon
 {
 	wash-color: #f4fff8;
