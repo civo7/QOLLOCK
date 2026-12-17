@@ -214,18 +214,17 @@
 #QOLItemMirrorRoot .QOLItemMirrorReadyOverlay
 {
     ignore-parent-flow: true;
-    background-color: #cfc3b800;
-    box-shadow: fill #cfc3b800 0px 0px 0px 0px;
-    border: 0px solid #cfc3b800;
+    background-color: #cfc3b820;
+    box-shadow: fill #cfc3b866 0px 0px 6px 1px;
+    border: 1px solid #cfc3b855;
     border-radius: 50%;
     overflow: clip clip;
-    clip: radial(50% 50%, 0deg, 360deg);
     opacity: 0;
     brightness: 1.0;
     visibility: visible;
     z-index: 30;
-    transition-property: opacity, background-color, box-shadow, border, brightness;
-    transition-duration: 0.20s, 0.24s, 0.24s, 0.24s, 0.20s;
+    transition-property: opacity, brightness;
+    transition-duration: 0.20s, 0.20s;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -233,9 +232,6 @@
 {
     opacity: 1;
     brightness: 1.05;
-    background-color: #cfc3b820;
-    box-shadow: fill #cfc3b866 0px 0px 6px 1px;
-    border: 1px solid #cfc3b855;
 }
 
 #QOLItemMirrorRoot .QOLItemMirrorModContainer.just_ready
