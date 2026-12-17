@@ -46,7 +46,7 @@
     });
     const COMPASS_SPEED_SCALE = 2.12;
     const COMPASS_SPEED_QUANT = 2;
-    const COMPASS_SPEED_SAMPLE_MS = 40;
+    const COMPASS_SPEED_SAMPLE_MS = 100;
     const COMPASS_SPEED_WINDOW_MS = 260;
     const COMPASS_SPEED_MIN_SPAN_MS = 90;
     const COMPASS_SPEED_EMA_TAU_SEC = 0.11;
@@ -281,6 +281,8 @@
             const _playerHeadingHint = { mode: 0 };
             let _lastAppliedRotateTarget = null, _lastAppliedRotateDeg = null;
             let _lastShiftContainer = null, _lastShiftText = null;
+            let nextVisCheckMs = 0, cachedHideCompass = false, cachedHideSpeed = false;
+            let nextHideoutCheckMs = 0, cachedInHideout = false;
 
             function resetSpeed() {
                 _nextSpeedSampleMs = 0;
@@ -636,7 +638,12 @@
 
                 let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 5) / 5;
                 if (_lastAppliedRotateTarget !== target || _lastAppliedRotateDeg !== roundedDeg) {
-                    if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
+                    const degText = roundedDeg.toFixed(2) + "deg";
+                    if (_lastAppliedRotateTarget === target && target.style) {
+                        target.style.preTransformRotate2d = degText;
+                    } else if (!rotationStyles.apply(target, { preTransformRotate2d: degText })) {
+                        return;
+                    }
                     _lastAppliedRotateTarget = target;
                     _lastAppliedRotateDeg = roundedDeg;
                 }
@@ -683,10 +690,12 @@
                 const shiftText = shift.toFixed(1);
                 let shifted = true;
                 if (_lastShiftContainer !== _compassTicksContainer || _lastShiftText !== shiftText) {
-                    shifted = sync(_compassTicksContainer, { transform: "translateX(" + shiftText + "px)" });
-                    if (shifted) {
+                    if (_isAlive(_compassTicksContainer) && _compassTicksContainer.style) {
+                        _compassTicksContainer.style.transform = "translateX(" + shiftText + "px)";
                         _lastShiftContainer = _compassTicksContainer;
                         _lastShiftText = shiftText;
+                    } else {
+                        shifted = false;
                     }
                 }
                 _lastRenderedHeadingDeg = appliedTickLayout === layout && windowReady && shifted ? heading360 : null;
@@ -725,10 +734,15 @@
                 resetPlayerBinding();
             }
 
-            function renderLayout(model, hud) {
-                const config = QOL.presentation.visibilityConfig(ctx);
-                const visible = model.compass && !QOL.presentation.shouldHide("compass", config, hud) ? "visible" : "collapse";
-                const speedVisibility = model.speed && !QOL.presentation.shouldHide("speed", config, hud) ? "visible" : "collapse";
+            function renderLayout(model, hud, nowMs, force) {
+                if (force || nowMs >= nextVisCheckMs || appliedLayout !== model.layout) {
+                    const config = QOL.presentation.visibilityConfig(ctx);
+                    cachedHideCompass = model.compass && QOL.presentation.shouldHide("compass", config, hud);
+                    cachedHideSpeed = model.speed && QOL.presentation.shouldHide("speed", config, hud);
+                    nextVisCheckMs = nowMs + 250;
+                }
+                const visible = model.compass && !cachedHideCompass ? "visible" : "collapse";
+                const speedVisibility = model.speed && !cachedHideSpeed ? "visible" : "collapse";
                 const layout = model.layout;
                 if (appliedLayout === layout && layout.root.visibility === visible && layout.speedRoot.visibility === speedVisibility) return;
                 layout.root.visibility = layout.box.visibility = layout.degree.visibility = visible;
@@ -742,13 +756,13 @@
                 appliedLayout = complete ? layout : null;
             }
 
-            function _updateCompass(hud, gameplay, cfg, nowMs) {
+            function _updateCompass(hud, gameplay, cfg, nowMs, force) {
                 const showCompass = cfg.compass, showSpeed = cfg.speed;
                 if (!showCompass && !showSpeed) { _hideCompassOverlay(); return; }
                 const root = _ensureCompassOverlay(gameplay, nowMs);
                 if (!root) return;
                 _overlayHidden = false;
-                renderLayout(cfg, hud);
+                renderLayout(cfg, hud, nowMs, force);
                 if (!showSpeed && _speedLabel) {
                     if (_lastSpeedLabelPanel !== _speedLabel || _lastWrittenSpeedText !== "") {
                         _speedLabel.text = "";
@@ -859,15 +873,24 @@
 
             function _tick(force = false) {
                 if (!active) return;
-                const hud = _getHud();
+                const nowMs = _nowMs();
+                const hud = (!force && nowMs < nextHideoutCheckMs && _isAlive(rootOwner) &&
+                    (rootOwner.id === "Hud" || rootOwner.paneltype === "CitadelHud"))
+                    ? rootOwner : _getHud();
                 if (hud !== rootOwner) {
                     _releaseOverlay(); _releaseMinimapRuntime(); rootOwner = hud;
                     _inHideout = false;
+                    nextHideoutCheckMs = 0;
+                    nextVisCheckMs = 0;
                 }
                 if (!_isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) {
                     _releaseOverlay(); _releaseMinimapRuntime(); return;
                 }
-                const inHideout = _isInHideout(hud);
+                if (force || nowMs >= nextHideoutCheckMs) {
+                    cachedInHideout = _isInHideout(hud);
+                    nextHideoutCheckMs = nowMs + 250;
+                }
+                const inHideout = cachedInHideout;
                 if (inHideout) _hideCompassOverlay();
                 const previewMap = inHideout && ["minimap", "minimapAlt", "minimapTab"]
                     .some(id => QOL.presentation.preview.selected(hud, id));
@@ -890,12 +913,11 @@
                     return;
                 }
 
-                const nowMs = _nowMs();
                 headingSample = playerSample = undefined;
                 const previousGameplay = gameplay;
                 if (!inHideout && (cfg.compass || cfg.speed)) discoverGameplay(hud, nowMs, force);
                 discoverMinimap(hud, nowMs, force || previousGameplay !== gameplay);
-                if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs);
+                if (!inHideout) _updateCompass(hud, gameplay, cfg, nowMs, force);
                 _updateMinimapRotate(cfg, nowMs);
 
                 if (!needsContinuous && _isAlive(minimapScope)) {
@@ -909,9 +931,11 @@
             }
 
             const onGameStateChanged = () => _tick(true);
+            const onVisibilityChanged = () => { nextVisCheckMs = 0; nextHideoutCheckMs = 0; _tick(false); };
 
             function refresh() {
                 if (!active) return;
+                nextVisCheckMs = 0;
                 const previous = model;
                 model = readModel();
                 _tick(model.compass !== previous.compass || model.speed !== previous.speed ||
@@ -932,11 +956,12 @@
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
                     model = rootOwner = null;
+                    nextVisCheckMs = nextHideoutCheckMs = 0;
                     _resetCompassRuntimeState();
                     _inHideout = false;
                 },
                 onSettingsChanged: refresh
-            }, _tick);
+            }, onVisibilityChanged);
         },
         test: function (ctx) {
             try {

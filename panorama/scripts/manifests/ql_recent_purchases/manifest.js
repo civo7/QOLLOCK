@@ -33,34 +33,57 @@
     const PURCHASE_TEXT_PARTS = ["recentModPurchaseName", "recentTimePurchased", "recentModPurchaserHero"];
     const PURCHASE_SHOP_PARTS = ["recentModPurchaseName", "mod_icon"];
     const PURCHASE_ALL_PARTS = [...PURCHASE_TEXT_PARTS, "mod_icon"];
+    const rowPartsCache = new WeakMap();
     function purchaseParts(row, shop, notifications, slots) {
         const names = shop ? (notifications ? PURCHASE_ALL_PARTS : PURCHASE_SHOP_PARTS) : PURCHASE_TEXT_PARTS;
+        let cached = rowPartsCache.get(row);
+        if (!cached) {
+            cached = {};
+            rowPartsCache.set(row, cached);
+        }
         const parts = {};
         let remaining = names.length;
+        for (let i = 0; i < names.length; i++) {
+            const name = names[i];
+            const prev = cached[name];
+            if (prev && P.isAlive(prev) && P.isWithin(prev, row) && prev.BHasClass(name)) {
+                parts[name] = prev;
+                remaining--;
+            }
+        }
+        if (remaining === 0) return parts;
         const count = row.GetChildCount();
         // Keep only slot hints; native rows can replace a live leaf in-place.
-        for (const name of names) {
+        for (let i = 0; i < names.length; i++) {
+            const name = names[i];
+            if (parts[name]) continue;
             const slot = slots[name];
             if (slot === undefined || slot >= count) continue;
             const child = row.GetChild(slot);
             if (P.hasClassToken(child, name)) {
-                parts[name] = child;
+                parts[name] = cached[name] = child;
                 if (--remaining === 0) return parts;
             }
         }
         for (let i = 0; i < count; i++) {
             const child = row.GetChild(i);
             if (!P.isAlive(child)) continue;
-            for (const name of names) {
+            for (let j = 0; j < names.length; j++) {
+                const name = names[j];
                 if (parts[name] || !child.BHasClass(name)) continue;
-                parts[name] = child;
+                parts[name] = cached[name] = child;
                 slots[name] = i;
                 if (--remaining === 0) return parts;
             }
         }
         // Older nested layouts are still scoped to the current purchase row.
-        for (const name of names) {
-            if (!parts[name]) parts[name] = row.FindChildrenWithClassTraverse(name)[0] || null;
+        for (let i = 0; i < names.length; i++) {
+            const name = names[i];
+            if (!parts[name]) {
+                const found = row.FindChildrenWithClassTraverse(name)[0] || null;
+                parts[name] = found;
+                if (found) cached[name] = found;
+            }
         }
         return parts;
     }
@@ -186,6 +209,7 @@
                 quickPanel = null; quickEntries = []; heroPanels.clear(); overlayStyles.clear();
                 sampleHost = null; sampleRows = [];
                 history = new Map(); historyReady = false; pendingPurchases = [];
+                lastShopRenderKey = ""; lastShopRowCount = -1;
                 cards = new WeakMap(); rosterSource = null; cardMap.clear(); overlapPending = false;
             }
             function removeControls() {
@@ -339,35 +363,72 @@
                 return hidden;
             }
             let lastFilterKey = "";
+            const iconStyleCache = new Map();
+            let lastShopRenderKey = "";
+            let lastShopRowCount = -1;
+            function iconStylePlan(image) {
+                let plan = iconStyleCache.get(image);
+                if (!plan) {
+                    plan = { backgroundImage: image, washColor: "none" };
+                    iconStyleCache.set(image, plan);
+                }
+                return plan;
+            }
             function renderShop(purchases) {
-                const usedStyles = new Set(), usedClasses = new Set();
                 if (model.shop && P.isAlive(shop)) {
-                    nativeStyles.apply(shop, Q.presentation.visibilityStyles("recentPurchases", QOL.presentation.visibilityConfig(ctx), rootPanel, geometry(model.shopX, model.shopY, model.shopOpacity, model.shopScale, SHOP_SCALE)));
-                    usedStyles.add(shop);
+                    const shopStyles = Q.presentation.visibilityStyles("recentPurchases", QOL.presentation.visibilityConfig(ctx), rootPanel, geometry(model.shopX, model.shopY, model.shopOpacity, model.shopScale, SHOP_SCALE));
+                    nativeStyles.apply(shop, shopStyles);
                     createControls();
                     const preview = Q.presentation.preview.selected(rootPanel, "recentPurchases") || Q.presentation.preview.selected(rootPanel, "shop");
                     renderShopSample(preview);
-                    nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview); usedClasses.add(shop);
-                    if (purchases.length > 0 || !lastFilterKey || preview) {
-                        const hiddenClasses = syncFilters(purchases.length > 0);
-                        lastFilterKey = hiddenClasses.join("|") || "none";
-                        const imageMap = icons();
-                        for (const purchase of purchases) {
-                            nativeClass(purchase.row, "filterHidden", hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
-                            usedClasses.add(purchase.row);
-                            const icon = purchase.icon;
-                            const image = imageMap[purchase.name];
-                            if (!P.isAlive(icon) || !image) continue;
-                            const complete = nativeStyles.apply(icon, { backgroundImage: image, washColor: "none" });
-                            nativeClass(icon, "iconSet", complete);
-                            usedStyles.add(icon); usedClasses.add(icon);
+                    nativeClass(shop, "QOLCustomizeRecentPurchasesPreview", preview);
+                    const hiddenClasses = (purchases.length > 0 || !lastFilterKey || preview) ? syncFilters(purchases.length > 0) : null;
+                    const filterKey = hiddenClasses ? (hiddenClasses.join("|") || "none") : lastFilterKey;
+                    const shopKey = `${filterKey}|${preview ? 1 : 0}|${purchases.length}`;
+                    let rowsStable = shopKey === lastShopRenderKey && purchases.length === lastShopRowCount && purchases.length > 0;
+                    if (rowsStable) {
+                        for (let i = 0; i < purchases.length; i++) {
+                            const purchase = purchases[i];
+                            const prev = history.get(purchase.row);
+                            if (!prev || prev.name !== purchase.name || prev.icon !== purchase.icon || !prev.shopStyled) {
+                                rowsStable = false;
+                                break;
+                            }
                         }
+                    }
+                    if (!rowsStable) {
+                        const usedStyles = new Set([shop]), usedClasses = new Set([shop]);
+                        if (hiddenClasses) {
+                            lastFilterKey = filterKey;
+                            const imageMap = icons();
+                            for (let i = 0; i < purchases.length; i++) {
+                                const purchase = purchases[i];
+                                nativeClass(purchase.row, "filterHidden", hiddenClasses.length > 0 && hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
+                                usedClasses.add(purchase.row);
+                                const icon = purchase.icon;
+                                const image = imageMap[purchase.name];
+                                if (!P.isAlive(icon) || !image) continue;
+                                const complete = nativeStyles.apply(icon, iconStylePlan(image));
+                                nativeClass(icon, "iconSet", complete);
+                                usedStyles.add(icon); usedClasses.add(icon);
+                                const h = history.get(purchase.row);
+                                if (h && h.name === purchase.name) {
+                                    h.icon = icon;
+                                    h.shopStyled = complete;
+                                }
+                            }
+                        }
+                        releaseNative(usedStyles, usedClasses);
+                        lastShopRenderKey = shopKey;
+                        lastShopRowCount = purchases.length;
                     }
                 } else {
                     lastFilterKey = "";
+                    lastShopRenderKey = "";
+                    lastShopRowCount = -1;
                     removeControls();
+                    releaseNative();
                 }
-                releaseNative(usedStyles, usedClasses);
             }
             function collectNew(purchases) {
                 const next = new Map(), fresh = [];

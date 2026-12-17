@@ -29,9 +29,11 @@
             const presentation = P.createNativeStyleOwner();
             // Native button hints can move between directional buckets.
             const hint = QOL.panelCache.createIdResolver("citadel_ability_zipline_boost_", { retryMs: SEARCH_MS });
-            let running = false, rootOwner = null, loop = null, model = null, overlay = null, titleLabel = null, stateLabel = null;
+            let running = false, rootOwner = null, loop = null, model = null, overlay = null, textContainer = null, titleLabel = null, stateLabel = null;
             let alive = null, crosshair = null, hints = null, effects = null;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
+            let cachedContextSource = null, cachedContextLabel = null;
+            let lastVisOverlay = null, lastVisHidden = null, lastVisModel = null;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -63,7 +65,11 @@
 
             function cooldownSeconds(panel) {
                 if (!P.isAlive(panel)) return null;
-                for (const candidate of [P.findTraverse(panel, "context_label"), panel]) {
+                if (cachedContextSource !== panel || (cachedContextLabel && !P.isWithin(cachedContextLabel, panel))) {
+                    cachedContextSource = panel;
+                    cachedContextLabel = P.findTraverse(panel, "context_label");
+                }
+                for (const candidate of [cachedContextLabel, panel]) {
                     if (!P.isAlive(candidate) || typeof candidate.text !== "string") continue;
                     const match = candidate.text.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
                         candidate.text.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || candidate.text.match(/\b(\d{1,4})\b/);
@@ -80,12 +86,14 @@
             function release(resetTracking = true) {
                 presentation.clear();
                 tree.clear();
-                overlay = null; titleLabel = null; stateLabel = null;
+                overlay = null; textContainer = null; titleLabel = null; stateLabel = null;
                 lastTitleSet = false; lastStateText = null;
+                lastVisOverlay = null; lastVisHidden = null; lastVisModel = null;
                 if (resetTracking) {
                     rootOwner = null;
                     alive = crosshair = hints = effects = null;
                     lastEffectsOwner = null; lastEffectsCount = -1; cachedBuff = null;
+                    cachedContextSource = null; cachedContextLabel = null;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -99,6 +107,12 @@
 
             function ensureOverlay(parent) {
                 if (!P.isAlive(parent)) { release(false); return false; }
+                if (P.isAlive(overlay) && overlay.GetParent() === parent &&
+                    P.isAlive(textContainer) && textContainer.GetParent() === overlay &&
+                    P.isAlive(titleLabel) && titleLabel.GetParent() === textContainer &&
+                    P.isAlive(stateLabel) && stateLabel.GetParent() === textContainer) {
+                    return true;
+                }
                 if (!P.isAlive(overlay) || overlay.GetParent() !== parent) {
                     release(false);
                 }
@@ -106,12 +120,12 @@
                 overlay = tree.child(parent, "Panel", "QOLZipBoostOverlay");
                 if (!overlay) return false;
                 const icon = tree.child(overlay, "Panel", "QOLZipBoostIcon");
-                const text = tree.child(overlay, "Panel", "QOLZipBoostTextContainer");
-                titleLabel = tree.child(text, "Label", "QOLZipBoostLabel");
-                stateLabel = tree.child(text, "Label", "QOLZipBoostState");
+                textContainer = tree.child(overlay, "Panel", "QOLZipBoostTextContainer");
+                titleLabel = tree.child(textContainer, "Label", "QOLZipBoostLabel");
+                stateLabel = tree.child(textContainer, "Label", "QOLZipBoostState");
                 if (titleLabel !== prevTitle) lastTitleSet = false;
                 if (stateLabel !== prevState) lastStateText = null;
-                return !!(icon && titleLabel && stateLabel);
+                return !!(icon && textContainer && titleLabel && stateLabel);
             }
 
             function update() {
@@ -128,7 +142,13 @@
                     lastState = null; readyFlashUntilMs = 0;
                     return;
                 }
-                presentation.apply(overlay, QOL.presentation.visibilityStyles("zipBoost", QOL.presentation.visibilityConfig(ctx), root, model.styles));
+                const visHidden = QOL.presentation.shouldHide("zipBoost", QOL.presentation.visibilityConfig(ctx), root);
+                if (lastVisOverlay !== overlay || lastVisHidden !== visHidden || lastVisModel !== model) {
+                    presentation.apply(overlay, visHidden ? { ...model.styles, opacity: "0.00" } : model.styles);
+                    lastVisOverlay = overlay;
+                    lastVisHidden = visHidden;
+                    lastVisModel = model;
+                }
                 const now = QOL.utils.PerfNowMs();
                 alive = currentChild(gameplay, alive, "gameplay_hud_alive");
                 crosshair = currentChild(alive, crosshair, "crosshair");
@@ -145,11 +165,17 @@
                     } else {
                         lastEffectsOwner = effects;
                         lastEffectsCount = count;
-                        cachedBuff = count > 0
-                            ? (P.findChild(effects, "status_citadel_ability_zipline_boost") ||
-                                P.findTraverse(effects, "status_citadel_ability_zipline_boost"))
-                            : null;
-                        buff = cachedBuff;
+                        let found = count > 0 ? P.findChild(effects, "status_citadel_ability_zipline_boost") : null;
+                        if (!found && count > 0) {
+                            for (let i = 0; i < count; i++) {
+                                const child = effects.GetChild(i);
+                                if (!P.isAlive(child) || child.GetChildCount() === 0) continue;
+                                found = P.findChild(child, "status_citadel_ability_zipline_boost");
+                                if (found) break;
+                            }
+                        }
+                        cachedBuff = found;
+                        buff = found;
                     }
                 } else {
                     lastEffectsOwner = null;

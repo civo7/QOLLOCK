@@ -49,14 +49,13 @@
         if (simulatedClock) return now + rateMs;
         if (rateMs < GRID_MS) return now + rateMs;
         const target = now + rateMs;
-        if (rateMs >= SLOW_STAGGER_RATE_MS) {
-            const period = GRID_MS * SLOW_STAGGER_SLOTS;
-            const offset = phaseSlot * GRID_MS;
+        if (rateMs >= GRID_MS * 2) {
+            const slots = Math.min(SLOW_STAGGER_SLOTS, Math.floor(rateMs / GRID_MS));
+            const period = GRID_MS * slots;
+            const offset = (phaseSlot % slots) * GRID_MS;
             const slotBase = Math.round((target - offset) / period) * period + offset;
-            const snapped = slotBase <= now + (isInitial ? GRID_MS : Math.min(GRID_MS, rateMs * 0.5))
-                ? slotBase + period
-                : slotBase;
-            return snapped;
+            const minAhead = isInitial ? 16 : Math.min(GRID_MS, rateMs * 0.5);
+            return slotBase <= now + minAhead ? slotBase + period : slotBase;
         }
         const snapped = Math.round(target / GRID_MS) * GRID_MS;
         return snapped <= now + 16 ? snapped + GRID_MS : snapped;

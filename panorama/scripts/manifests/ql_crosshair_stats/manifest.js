@@ -102,6 +102,9 @@
             const rows = new Map();
             const content = new Map();
             let sourceRoot = null;
+            let flatContainers = new Map();
+            let flatSourcePanel = null;
+            let nextVisCheckMs = 0, cachedHidden = false;
 
             function removeOverlay() {
                 if (P.isAlive(overlay)) {
@@ -257,6 +260,9 @@
                 if (root !== rootOwner) {
                     removeOverlay();
                     sourceRoot = null;
+                    flatContainers.clear();
+                    flatSourcePanel = null;
+                    nextVisCheckMs = 0;
                     rootOwner = root;
                 }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) {
@@ -267,20 +273,51 @@
                     removeOverlay(); syncLoop(false); return;
                 }
                 syncLoop(true);
-                const hidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
+                const now = QOL.utils.PerfNowMs();
+                if (now >= nextVisCheckMs) {
+                    cachedHidden = QOL.presentation.shouldHide("activeStats", QOL.presentation.visibilityConfig(ctx), root);
+                    nextVisCheckMs = now + 300;
+                }
+                const hidden = cachedHidden;
                 const gameplay = !hidden && !preview ? QOL.core.hud.findShownGameplayHud(root) : null;
                 if (hidden || (!preview && !gameplay)) { hideOverlay(true); return; }
 
                 const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
-                const now = QOL.utils.PerfNowMs();
                 if (sourceRoot?.panel !== core) sourceRoot = { panel: core, children: {} };
                 const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild, REFRESH_MS);
+                if (source?.panel !== flatSourcePanel) {
+                    flatContainers.clear();
+                    flatSourcePanel = source?.panel || null;
+                }
                 content.clear();
                 if (source) {
                     const defs = model.enabledDefs;
                     for (let i = 0; i < defs.length; i++) {
                         const def = defs[i];
-                        const container = resolveContainer(source, def, now);
+                        let entry = flatContainers.get(def.key);
+                        let container;
+                        if (entry && now < entry.checkAt && stillOwned(entry.ref.panel, entry.parent) &&
+                            stillOwned(entry.parent, entry.grandParent) &&
+                            (entry.grandParent === flatSourcePanel || stillOwned(entry.grandParent, entry.topParent) &&
+                                (entry.topParent === flatSourcePanel || stillOwned(entry.topParent, flatSourcePanel)))) {
+                            container = entry.ref;
+                        } else {
+                            container = resolveContainer(source, def, now);
+                            if (container) {
+                                const par = container.panel.GetParent();
+                                const gpar = par?.GetParent();
+                                const tpar = gpar === flatSourcePanel ? flatSourcePanel : gpar?.GetParent();
+                                flatContainers.set(def.key, {
+                                    ref: container,
+                                    parent: par,
+                                    grandParent: gpar,
+                                    topParent: tpar,
+                                    checkAt: now + INNER_REFRESH_MS
+                                });
+                            } else {
+                                flatContainers.delete(def.key);
+                            }
+                        }
                         if (!container || !container.panel.BHasClass("shouldShow")) continue;
                         const text = readModifierValue(container, def, now);
                         if (!text) continue;
@@ -294,7 +331,10 @@
                     const key = model.enabledDefs[0]?.key || STAT_DEFS[0].key;
                     content.set(key, { text: "--", negative: false, neutral: true });
                 }
-                if (!content.size && !P.isAlive(overlay)) return;
+                if (!content.size) {
+                    if (P.isAlive(overlay)) hideOverlay(true);
+                    return;
+                }
                 const parent = gameplay || P.findChild(core, "gameplay_hud");
                 renderOverlay(parent, content);
             }
@@ -302,6 +342,14 @@
             function refreshSettings() {
                 model = readModel();
                 sourceRoot = null;
+                flatContainers.clear();
+                flatSourcePanel = null;
+                nextVisCheckMs = 0;
+                update();
+            }
+
+            function onVisibilityEvent() {
+                nextVisCheckMs = 0;
                 update();
             }
 
@@ -309,19 +357,21 @@
                 onEnable() {
                     active = true;
                     model = readModel();
-                    ctx.events.on("engine:game_state_changed", update);
+                    ctx.events.on("engine:game_state_changed", onVisibilityEvent);
                     update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    ctx.events.off("engine:game_state_changed", update);
+                    ctx.events.off("engine:game_state_changed", onVisibilityEvent);
                     syncLoop(false);
                     removeOverlay();
-                    sourceRoot = model = rootOwner = null;
+                    sourceRoot = model = rootOwner = flatSourcePanel = null;
+                    flatContainers.clear();
+                    nextVisCheckMs = 0;
                     tree.dispose();
                 }
-            }, update);
+            }, onVisibilityEvent);
         },
         test() {
             const stats = QOL.core.panel.findTraverse($.GetContextPanel(), SOURCE_PANEL_ID);
