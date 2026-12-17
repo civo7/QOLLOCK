@@ -3,6 +3,8 @@
     "use strict";
     const Q = QOL, P = Q.core.panel, U = Q.utils;
     const MISS_BACKOFF_MS = 1000;
+    const PULSE_POLL_SECONDS = 0.2;
+    const IDLE_POLL_SECONDS = 0.3;
     const channels = {
         self: {
             enabled: "ENABLE_COLORED_HEALTHBAR",
@@ -60,18 +62,26 @@
         };
     }
 
-    function readClipText(fill) {
-        let clip = "";
-        try { clip = String(fill.style.clip || ""); } catch (_) {}
-        if (!clip) {
-            const attr = U.SafeGetAttribute(fill, "style", "");
-            clip = /clip\s*:\s*([^;]+)/i.exec(attr)?.[1] || "";
-        }
-        return clip.replace(/;+$/, "").trim();
-    }
-
     function readTopbarPercent(entry) {
-        const clip = readClipText(entry.fill);
+        const fill = entry.fill;
+        let raw = "";
+        try { raw = String(fill.style.clip || ""); } catch (_) {}
+        if (raw) {
+            entry.hasStyleClip = true;
+            if (entry.rawClip === raw) return entry.percent;
+            entry.rawClip = raw;
+        } else {
+            if (!entry.hasStyleClip) {
+                const attr = U.SafeGetAttribute(fill, "style", "");
+                if (entry.rawAttr === attr) return entry.percent;
+                entry.rawAttr = attr;
+                raw = /clip\s*:\s*([^;]+)/i.exec(attr)?.[1] || "";
+            } else {
+                if (entry.rawClip === "") return entry.percent;
+                entry.rawClip = "";
+            }
+        }
+        const clip = raw.replace(/;+$/, "").trim();
         if (entry.clip !== clip) {
             const m = healthClipRe.exec(clip);
             entry.clip = clip;
@@ -119,27 +129,45 @@
             const border = P.findChildByClass(P.findChildByClass(bars, "health_bar_line"), "health_bar_border");
             const bar = P.findChild(border, "health_bar");
             const fill = P.findChild(bar, "health_bar_Left");
-            src = { container, currentHealth, totalHealth, bar, fill };
+            src = { container, currentHealth, totalHealth, bar, fill, lastCurRaw: undefined, lastTotRaw: undefined, lastPct: NaN, lastColor: null };
             return src;
         }
 
         function readPercent(s) {
-            const cur = parseInt(P.readTextDeep(s.currentHealth, 0).replace(/[^0-9]/g, ""), 10);
-            const tot = parseInt(P.readTextDeep(s.totalHealth, 0).replace(/[^0-9]/g, ""), 10);
-            if (Number.isFinite(cur) && Number.isFinite(tot) && tot > 0) return cur / tot * 100;
+            const curRaw = typeof s.currentHealth?.text === "string" ? s.currentHealth.text : P.readTextDeep(s.currentHealth, 0);
+            const totRaw = typeof s.totalHealth?.text === "string" ? s.totalHealth.text : P.readTextDeep(s.totalHealth, 0);
+            if (curRaw === s.lastCurRaw && totRaw === s.lastTotRaw && Number.isFinite(s.lastPct)) {
+                return s.lastPct;
+            }
+            s.lastCurRaw = curRaw;
+            s.lastTotRaw = totRaw;
+            const cur = parseInt(curRaw.replace(/[^0-9]/g, ""), 10);
+            const tot = parseInt(totRaw.replace(/[^0-9]/g, ""), 10);
+            if (Number.isFinite(cur) && Number.isFinite(tot) && tot > 0) {
+                s.lastPct = cur / tot * 100;
+                return s.lastPct;
+            }
             const progress = P.isAlive(s.fill) ? s.bar : null;
             const val = Number(progress?.value), max = Number(progress?.max);
-            return Number.isFinite(val) && Number.isFinite(max) && max > 0 ? val / max * 100 : NaN;
+            s.lastPct = Number.isFinite(val) && Number.isFinite(max) && max > 0 ? val / max * 100 : NaN;
+            return s.lastPct;
         }
 
         return {
             update(hudRoot, m, now, force) {
-                if (!m.enabled) { release(); return; }
+                if (!m.enabled) { release(); return false; }
                 const s = resolve(hudRoot, now, force);
                 const pct = s ? readPercent(s) : NaN;
-                if (!Number.isFinite(pct)) { owner.clear(); return; }
-                if (m.warnings[0] && pct <= thresholds[0]) pulse.advance();
+                if (!Number.isFinite(pct)) {
+                    if (s) s.lastColor = null;
+                    owner.clear();
+                    return false;
+                }
+                const pulsing = !!(m.warnings[0] && pct <= thresholds[0]);
+                if (pulsing) pulse.advance();
                 const color = pulse.color(channels.self, m, Math.max(0, Math.min(100, pct)));
+                if (!force && s.lastColor === color) return pulsing;
+                s.lastColor = color;
                 const keep = [];
                 if (P.isAlive(s.fill)) {
                     keep.push(s.fill);
@@ -150,6 +178,7 @@
                     owner.apply(s.currentHealth, { color });
                 }
                 owner.retain(keep);
+                return pulsing;
             },
             release
         };
@@ -160,6 +189,7 @@
         const pulses = { enemy: createPulse(), ally: createPulse() };
         let source = null;
         let fills = new Map();
+        let lastKeepCount = -1;
 
         function release() {
             owner.clear();
@@ -167,15 +197,17 @@
             pulses.ally.reset();
             fills.clear();
             source = null;
+            lastKeepCount = -1;
         }
 
         return {
             update(hudRoot, m, force, refreshRoster) {
-                if (!m.enemy.enabled && !m.ally.enabled) { release(); return; }
+                if (!m.enemy.enabled && !m.ally.enabled) { release(); return false; }
                 const next = Q.core.hud.getTopBarRosters(hudRoot, refreshRoster);
                 const recheck = next !== source || force;
                 const current = recheck ? new Map() : fills;
                 const values = { enemy: [], ally: [] };
+                let membershipChanged = recheck;
                 for (const { team, players } of next.teams) {
                     if (!P.isAlive(team)) continue;
                     const enemy = team.BHasClass("enemy");
@@ -186,11 +218,16 @@
                         if (!row.details) continue;
                         let entry = fills.get(row);
                         if (recheck || !entry || (entry.fill && !P.isAlive(entry.fill))) {
-                            if (!entry) entry = { resolver: createTopbarFillResolver() };
+                            if (!entry) entry = { resolver: createTopbarFillResolver(), lastColor: null };
                             const fill = entry.resolver.resolve(row.details, force && !!entry.fill);
                             if (entry.fill !== fill) {
                                 entry.fill = fill;
                                 entry.clip = undefined;
+                                entry.rawClip = undefined;
+                                entry.rawAttr = undefined;
+                                entry.hasStyleClip = false;
+                                entry.lastColor = null;
+                                membershipChanged = true;
                             }
                             current.set(row, entry);
                         }
@@ -201,21 +238,34 @@
                 }
                 source = next;
                 fills = current;
-                const keep = [];
+                let anyPulsing = false;
+                const keep = membershipChanged ? [] : null;
+                let validCount = 0;
                 for (const name of ["enemy", "ally"]) {
                     const cm = m[name], p = pulses[name];
                     if (cm.enabled) {
-                        if (cm.warnings[0] && values[name].some(v => v.percent <= thresholds[0])) p.advance();
+                        const pulsing = !!(cm.warnings[0] && values[name].some(v => v.percent <= thresholds[0]));
+                        if (pulsing) { p.advance(); anyPulsing = true; }
                         for (let i = 0; i < values[name].length; i++) {
                             const v = values[name][i];
-                            keep.push(v.fill);
-                            owner.apply(v.fill, { backgroundColor: p.color(channels[name], cm, v.percent) });
+                            validCount++;
+                            if (keep) keep.push(v.fill);
+                            const color = p.color(channels[name], cm, v.percent);
+                            if (membershipChanged || v.lastColor !== color) {
+                                v.lastColor = color;
+                                owner.apply(v.fill, { backgroundColor: color });
+                            }
                         }
                     } else {
                         p.reset();
                     }
                 }
-                owner.retain(keep);
+                if (membershipChanged || validCount !== lastKeepCount) {
+                    const retainList = keep || [...values.enemy, ...values.ally].map(v => v.fill);
+                    owner.retain(retainList);
+                    lastKeepCount = validCount;
+                }
+                return anyPulsing;
             },
             release
         };
@@ -228,15 +278,22 @@
         settings: Object.values(channels).flatMap(ch => [ch.enabled, ...ch.warnings]).map(key => ({ key, type: "toggle" })),
         create(ctx) {
             const self = createSelfWarnings(), topbar = createTopbarWarnings();
-            let model = null, loop = null, root = null;
+            let model = null, loop = null, root = null, currentRate = IDLE_POLL_SECONDS;
 
-            function syncLoop(wanted) {
+            function syncLoop(wanted, pulsing = false) {
+                const desiredRate = pulsing ? PULSE_POLL_SECONDS : IDLE_POLL_SECONDS;
                 if (wanted) {
-                    // rate-exempt: warning pulses retain their native 0.16s update cadence.
-                    if (!loop) loop = Q.core.Scheduler.createPollLoop(() => update(false), 0.16, ctx.id);
+                    if (!loop) {
+                        currentRate = desiredRate;
+                        loop = Q.core.Scheduler.createPollLoop(() => update(false), currentRate, ctx.id);
+                    } else if (currentRate !== desiredRate) {
+                        currentRate = desiredRate;
+                        loop.reschedule(currentRate);
+                    }
                 } else if (loop) {
                     loop.stop();
                     loop = null;
+                    currentRate = IDLE_POLL_SECONDS;
                 }
             }
 
@@ -246,10 +303,10 @@
                 if (!model || !P.isAlive(hud) || QOL.core.hud.isInHideout(hud)) {
                     self.release(); topbar.release(); syncLoop(false); return;
                 }
-                syncLoop(true);
                 const now = U.PerfNowMs();
-                self.update(hud, model.self, now, force);
-                topbar.update(hud, model, force, refreshRoster);
+                const selfPulsing = self.update(hud, model.self, now, force);
+                const topbarPulsing = topbar.update(hud, model, force, refreshRoster);
+                syncLoop(true, selfPulsing || topbarPulsing);
             }
 
             function onStateChanged() { update(true); }
