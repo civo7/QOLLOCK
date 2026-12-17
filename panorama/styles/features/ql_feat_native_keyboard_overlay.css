@@ -10,7 +10,7 @@
     brightness: 1;
     pre-transform-scale2d: 1;
     transition-property: background-color, transform;
-    transition-duration: 0.05s;
+    transition-duration: 0s;
 }
 
 .keyboard_overlay_active #QOLKeyboardOverlayRoot CitadelBinding.Key.IsPressed
@@ -76,7 +76,7 @@
     vertical-align: center;
     padding: 0px;
     transition-property: wash-color, transform;
-    transition-duration: 0.05s;
+    transition-duration: 0s;
 }
 
 .keyboard_overlay_active #QOLKeyboardOverlayRoot .Key Label
@@ -92,7 +92,7 @@
     letter-spacing: 0px;
     line-height: normal;
     transition-property: color, transform;
-    transition-duration: 0.05s;
+    transition-duration: 0s;
 }
 
 .keyboard_overlay_active.gShopOpen #QOLKeyboardOverlayRoot #AllBindingsBox,

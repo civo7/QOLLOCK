@@ -76,6 +76,10 @@
                 };
             }
 
+            const visibilityCache = new WeakMap();
+            let lastBridgeLeftTransform = "";
+            let lastBridgeRightTransform = "";
+
             function releaseOverlay() {
                 teamChat.cancel();
                 syncTimerInput(null);
@@ -85,6 +89,8 @@
                 panelsReady = false;
                 layoutModel = null;
                 signatures.clear();
+                lastBridgeLeftTransform = "";
+                lastBridgeRightTransform = "";
             }
 
             function discover(root) {
@@ -130,6 +136,8 @@
                 if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) {
                     signatures.clear();
                     layoutModel = null;
+                    lastBridgeLeftTransform = "";
+                    lastBridgeRightTransform = "";
                 }
                 panels = next;
                 panelsReady = Object.values(next).every(P.isAlive);
@@ -146,7 +154,12 @@
 
             function show(panel, visible) {
                 P.setClass(panel, "qol-hidden", !visible);
-                if (P.isAlive(panel)) U.SetStyleIfChanged(panel, "visibility", visible ? "visible" : "collapse");
+                if (!P.isAlive(panel)) return;
+                const next = visible ? "visible" : "collapse";
+                if (visibilityCache.get(panel) !== next) {
+                    panel.style.visibility = next;
+                    visibilityCache.set(panel, next);
+                }
             }
 
             function hide() {
@@ -188,7 +201,7 @@
                 if (count === bridgeChildCount && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
                 bridgeMarkers = [];
                 bridgeChildCount = count;
-                nextBridgeScan = now + 1000;
+                nextBridgeScan = now + 3000;
                 // Native bridge markers are direct children in the minimap
                 // layout and in the Debugger captures before and after pickup.
                 for (let index = 0; index < count; index++) {
@@ -366,13 +379,21 @@
             }
 
             function positionBridge(degrees) {
-                const angle = degrees * Math.PI / 180, distance = 144 * bridgeSize / 400;
-                const x = distance * Math.cos(angle), y = distance * Math.sin(angle);
-                const px = value => (Math.round(value * 1000) / 1000) + "px";
-                U.SetStyleIfChanged(panels.left, "marginLeft", px(-x));
-                U.SetStyleIfChanged(panels.left, "marginTop", px(-y));
-                U.SetStyleIfChanged(panels.right, "marginLeft", px(x));
-                U.SetStyleIfChanged(panels.right, "marginTop", px(y));
+                // Centered panel with marginLeft=d, marginRight=0 shifts by d/2; match the exact
+                // pixel offset via GPU-composited translate3d so map rotation triggers zero relayouts.
+                const angle = degrees * Math.PI / 180, halfDistance = 72 * bridgeSize / 400;
+                const hx = Math.round(halfDistance * Math.cos(angle) * 2) / 2;
+                const hy = Math.round(halfDistance * Math.sin(angle) * 2) / 2;
+                const leftTf = `translate3d(${-hx}px, ${-hy}px, 0px)`;
+                const rightTf = `translate3d(${hx}px, ${hy}px, 0px)`;
+                if (lastBridgeLeftTransform !== leftTf) {
+                    panels.left.style.transform = leftTf;
+                    lastBridgeLeftTransform = leftTf;
+                }
+                if (lastBridgeRightTransform !== rightTf) {
+                    panels.right.style.transform = rightTf;
+                    lastBridgeRightTransform = rightTf;
+                }
             }
 
             function onRotationChanged({ panel, degrees }) {

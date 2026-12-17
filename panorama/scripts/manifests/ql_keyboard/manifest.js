@@ -136,8 +136,7 @@
                     P.setVisible(generation.overlay, false);
                     generation.box = createOwned("Panel", generation.overlay, "AllBindingsBox", {
                         hittest: "false", hittestchildren: "false",
-                        "require-composition-layer": "true",
-                        "always-cache-composition-layer": "true" });
+                        "require-composition-layer": "true" });
                     generation.geometry = buildKeyboardLayout(createOwned, generation.box, model.layout, model.full);
                     return true;
                 } catch (error) {

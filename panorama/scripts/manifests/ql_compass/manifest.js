@@ -601,7 +601,7 @@
                     _minimapRotateLastUpdateMs = nowMs;
                 }
 
-                let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 100) / 100;
+                let roundedDeg = Math.round(_minimapRotateSmoothedDeg * 5) / 5;
                 if (!rotationStyles.apply(target, { preTransformRotate2d: roundedDeg.toFixed(2) + "deg" })) return;
                 publishRotation(target, roundedDeg);
             }
@@ -609,6 +609,10 @@
             let _lastRenderedHeadingDeg = null;
             let appliedTickLayout = null;
             let visibleTickPhase = null;
+            let _lastDegreeLabel = null;
+            let _lastDegreeText = null;
+            let _lastSpeedLabelPanel = null;
+            let _lastWrittenSpeedText = null;
 
             function updateTickWindow(phase) {
                 if (phase === visibleTickPhase) return true;
@@ -639,13 +643,14 @@
                 const phase = Math.floor(unit) % COMPASS_TICK_PERIOD;
                 const windowReady = updateTickWindow(phase);
                 const shift = -(unit % COMPASS_TICK_PERIOD) * layout.spacing;
-                const shifted = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(4) + "px)" });
+                const shifted = sync(_compassTicksContainer, { transform: "translateX(" + shift.toFixed(1) + "px)" });
                 _lastRenderedHeadingDeg = appliedTickLayout === layout && windowReady && shifted ? heading360 : null;
             }
 
             function _resetCompassRuntimeState() {
                 resetSpeed();
                 _lastRenderedHeadingDeg = appliedTickLayout = visibleTickPhase = null;
+                _lastDegreeLabel = _lastDegreeText = _lastSpeedLabelPanel = _lastWrittenSpeedText = null;
             }
 
             function _hideCompassOverlay() {
@@ -697,18 +702,30 @@
                 if (!root) return;
                 _overlayHidden = false;
                 renderLayout(cfg, hud);
-                if (!showSpeed && _speedLabel && _speedLabel.text !== "") _speedLabel.text = "";
+                if (!showSpeed && _speedLabel) {
+                    if (_lastSpeedLabelPanel !== _speedLabel || _lastWrittenSpeedText !== "") {
+                        _speedLabel.text = "";
+                        _lastSpeedLabelPanel = _speedLabel;
+                        _lastWrittenSpeedText = "";
+                    }
+                }
 
                 if (showCompass) {
                     const heading360 = _getLocalPlayerHeadingDegrees(nowMs);
                     if (heading360 === null) {
-                        if (_compassDegree && _compassDegree.text !== "N/A") _compassDegree.text = "N/A";
+                        if (_compassDegree && (_lastDegreeLabel !== _compassDegree || _lastDegreeText !== "N/A")) {
+                            _compassDegree.text = "N/A";
+                            _lastDegreeLabel = _compassDegree;
+                            _lastDegreeText = "N/A";
+                        }
                     } else {
                         _updateCompassTicks(heading360, cfg.tickLayout);
                         if (_compassDegree) {
                             let degreeText = String(Math.round(heading360)) + "\u00B0";
-                            if (_compassDegree.text !== degreeText) {
+                            if (_lastDegreeLabel !== _compassDegree || _lastDegreeText !== degreeText) {
                                 _compassDegree.text = degreeText;
+                                _lastDegreeLabel = _compassDegree;
+                                _lastDegreeText = degreeText;
                             }
                         }
                     }
@@ -786,8 +803,10 @@
                     _lastSpeedValueText = speedValueText;
                     _nextSpeedSampleMs = nowMs + COMPASS_SPEED_SAMPLE_MS;
                 }
-                if (_speedLabel && _speedLabel.text !== speedValueText) {
+                if (_speedLabel && (_lastSpeedLabelPanel !== _speedLabel || _lastWrittenSpeedText !== speedValueText)) {
                     _speedLabel.text = speedValueText;
+                    _lastSpeedLabelPanel = _speedLabel;
+                    _lastWrittenSpeedText = speedValueText;
                 }
             }
 
