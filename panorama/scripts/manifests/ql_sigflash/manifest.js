@@ -14,7 +14,7 @@
             const P = QOL.core.panel;
             const sigResolver = QOL.panelCache.createIdResolver("hud_signature", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
-                validateOwnerPath: true, retryMs: MISS_BACKOFF_MS, refreshMs: MISS_BACKOFF_MS
+                validateOwnerPath: true, retryMs: MISS_BACKOFF_MS, refreshMs: 4000
             });
             const slots = [1, 2, 3, 4].map(i => ({
                 id: "slot_signature_" + i,

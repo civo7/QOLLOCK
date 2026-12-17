@@ -34,6 +34,8 @@
             let overlay = null, mirror = null, icon = null, text = null;
             let statsCache = null, containerCache = null, sourceCache = null, nativeLabelCache = null;
             let nextScanMs = 0;
+            let lastSourceText = null, lastHasAmount = false, lastShown = null;
+            let lastCaption = null, lastMirrorText = null, lastMirrorFontSize = null;
 
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
@@ -63,6 +65,8 @@
                 overlay = mirror = icon = text = null;
                 statsCache = containerCache = sourceCache = nativeLabelCache = null;
                 nextScanMs = 0;
+                lastSourceText = lastCaption = lastMirrorText = lastMirrorFontSize = null;
+                lastHasAmount = false; lastShown = null;
                 if (resetRoot) rootOwner = null;
             }
 
@@ -84,6 +88,8 @@
                 if (P.isAlive(overlay) && P.isAlive(icon) && P.isAlive(mirror) && P.isAlive(text)) return true;
                 presentation.clear();
                 tree.clear();
+                lastCaption = lastMirrorText = lastMirrorFontSize = null;
+                lastShown = null;
                 if (!P.isAlive(parent)) return false;
                 overlay = tree.child(parent, "Panel", "QOLBetterUnsecuredOverlay");
                 if (!P.isAlive(overlay)) return false;
@@ -124,19 +130,35 @@
                 }
                 if (!ensureOverlay(statsCache)) return;
                 const sourceText = P.isAlive(sourceCache) && P.hasClassToken(sourceCache, "death_penalty_gold") && typeof sourceCache.text === "string" ? sourceCache.text : "";
-                const hasAmount = parseSouls(sourceText) > 0;
+                if (sourceText !== lastSourceText) {
+                    lastSourceText = sourceText;
+                    lastHasAmount = parseSouls(sourceText) > 0;
+                }
+                const hasAmount = lastHasAmount;
                 const shown = hasAmount || preview;
-                P.setClass(overlay, "qol-hidden", !shown);
+                if (lastShown !== shown) {
+                    P.setClass(overlay, "qol-hidden", !shown);
+                    lastShown = shown;
+                }
                 if (!shown) return;
                 presentation.apply(overlay, QOL.presentation.visibilityStyles("unsecuredSouls", QOL.presentation.visibilityConfig(ctx), root, model.styles));
                 P.setClass(icon, "qol-hidden", !model.showIcon);
                 P.setClass(text, "qol-hidden", !model.showText);
                 P.setClass(mirror, "qol-hidden", false);
                 const caption = P.isAlive(nativeLabelCache) && typeof nativeLabelCache.text === "string" && nativeLabelCache.text ? nativeLabelCache.text : "UNSECURED";
-                if (text.text !== caption) text.text = caption;
+                if (lastCaption !== caption) {
+                    text.text = caption;
+                    lastCaption = caption;
+                }
                 const amountText = hasAmount ? sourceText : "100";
-                if (mirror.text !== amountText) mirror.text = amountText;
-                QOL.utils.SetStyleIfChanged(mirror, "fontSize", model.fontSize);
+                if (lastMirrorText !== amountText) {
+                    mirror.text = amountText;
+                    lastMirrorText = amountText;
+                }
+                if (lastMirrorFontSize !== model.fontSize) {
+                    mirror.style.fontSize = model.fontSize;
+                    lastMirrorFontSize = model.fontSize;
+                }
             }
 
             function refreshSettings() { model = readModel(); nextScanMs = 0; update(); }

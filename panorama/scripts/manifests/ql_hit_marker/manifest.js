@@ -17,7 +17,7 @@
         create(ctx) {
             const hostResolver = QOL.panelCache.createIdResolver("hit_markers", {
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
-                validateOwnerPath: true, retryMs: OWNER_CHECK_SECONDS * 1000, refreshMs: OWNER_CHECK_SECONDS * 1000
+                validateOwnerPath: true, retryMs: OWNER_CHECK_SECONDS * 1000, refreshMs: 3000
             });
             const tree = P.createOwnedTree();
             const native = P.createNativeStyleOwner();

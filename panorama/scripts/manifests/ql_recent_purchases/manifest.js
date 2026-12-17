@@ -117,6 +117,7 @@
             const purchaseSlots = {};
             let running = false, loop = null, model = null, generation = 0, controlsGeneration = 0;
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
+            let coreCache = null, navCache = null;
             let nextOwnerCheck = 0;
             let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
@@ -195,15 +196,22 @@
             function releaseShop() { removeControls(); releaseNative(); }
             function resetSources() {
                 nextOwnerCheck = 0;
+                coreCache = navCache = null;
                 for (const source of [shopSource, rejuvSource, objectiveSource, urnSource]) source.reset();
             }
             function resolveSources(root) {
                 const now = Q.utils.PerfNowMs();
-                if (!forceSearch && now < nextOwnerCheck) return;
-                nextOwnerCheck = now + ownerCheckMs;
-                const core = P.findChildByClass(P.findHud(root), "HudCore");
+                const hud = P.findHud(root);
+                const detached = (shop && (!P.isAlive(navCache) || shop.GetParent() !== navCache || shop.id !== "RecentPurchasesPanel")) ||
+                    (container && (!P.isAlive(shop) || container.GetParent() !== shop)) ||
+                    (topBar && (!P.isAlive(coreCache) || topBar.GetParent() !== coreCache || coreCache.GetParent() !== hud)) ||
+                    (navCache && (!P.isAlive(coreCache) || !P.isWithin(navCache, coreCache)));
+                if (!forceSearch && !detached && now < nextOwnerCheck) return;
+                const core = P.findChildByClass(hud, "HudCore");
+                coreCache = core;
                 const heroShop = P.findChild(core, "CitadelHudHeroShop");
                 const nav = P.findChild(P.findChild(heroShop, "Shop"), "NavPanel");
+                navCache = nav;
                 const movedShop = P.isAlive(shop) && (shop.GetParent() !== nav || shop.id !== "RecentPurchasesPanel");
                 const nextShop = shopSource.resolve(nav, forceSearch || movedShop);
                 forceSearch = false;
@@ -219,6 +227,8 @@
                     refreshRoster = mode === 2 && !!topBar;
                     rejuvSource.reset(); objectiveSource.reset(); urnSource.reset();
                 }
+                const allBound = P.isAlive(shop) && P.isAlive(container) && (!model.mode || P.isAlive(topBar));
+                nextOwnerCheck = now + (allBound ? 2000 : ownerCheckMs);
             }
             function readPurchases() {
                 if (!P.isAlive(container)) return [];
