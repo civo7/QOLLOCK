@@ -17,12 +17,14 @@
             const tree = P.createOwnedTree();
             let running = false, enabled = false, unsubscribe = null, root = null;
             let parent = null, overlay = null, label = null, icon = null, overlayVisible = null;
-            let cachedScores = null;
+            let cachedScores = null, cachedFallback = null, nextFallbackScanMs = 0, lastDisplay = null;
 
             function clearOverlay() {
                 tree.clear();
-                parent = overlay = label = icon = cachedScores = null;
+                parent = overlay = label = icon = cachedScores = cachedFallback = null;
                 overlayVisible = null;
+                nextFallbackScanMs = 0;
+                lastDisplay = null;
             }
             function release() { clearOverlay(); topResolver.reset(); root = null; }
             function hideOverlay() {
@@ -56,12 +58,21 @@
                 cachedScores = friendly.length && enemy.length ? { friendOwner, enemyOwner, friendly, enemy } : null;
                 if (cachedScores) return cachedScores;
                 const teams = P.findChild(top, "TeamsContainer");
+                const now = U.PerfNowMs();
+                const teamsCount = P.isAlive(teams) ? teams.GetChildCount() : -1;
+                if (cachedFallback && cachedFallback.teams === teams && cachedFallback.teamsCount === teamsCount &&
+                    now < nextFallbackScanMs &&
+                    cachedFallback.friendly.every(p => P.isAlive(p)) &&
+                    cachedFallback.enemy.every(p => P.isAlive(p))) {
+                    return cachedFallback;
+                }
                 const siblings = P.isAlive(teams) ? teams.Children().filter(P.isAlive) : [];
                 const team = (preferred, fallback) => siblings.find(p => p.BHasClass(preferred)) || siblings.find(p => p.BHasClass(fallback));
-                return {
-                    friendly: labels(team("friend", "team1"), "hiddenGoldValue"),
-                    enemy: labels(team("enemy", "team2"), "hiddenGoldValue")
-                };
+                const fbFriendly = labels(team("friend", "team1"), "hiddenGoldValue");
+                const fbEnemy = labels(team("enemy", "team2"), "hiddenGoldValue");
+                nextFallbackScanMs = now + 5000;
+                cachedFallback = { teams, teamsCount, friendly: fbFriendly, enemy: fbEnemy };
+                return cachedFallback;
             }
             function update() {
                 if (!running) return;
@@ -78,7 +89,10 @@
                 const total = values => values.reduce((sum, panel) => sum + model.parse(panel.text), 0);
                 const result = model.derive(total(source.friendly), total(source.enemy), QOL.core.time.readObservedGameTime(root));
                 if (!ensure(networth)) { hideOverlay(); return; }
-                if (label.text !== result.display) label.text = result.display;
+                if (lastDisplay !== result.display) {
+                    label.text = result.display;
+                    lastDisplay = result.display;
+                }
                 for (const mood of MOODS) P.setClass(overlay, mood, result.mood === mood);
                 P.setClass(overlay, "show", true);
                 if (overlayVisible !== true) {

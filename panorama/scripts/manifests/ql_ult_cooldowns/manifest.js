@@ -81,7 +81,10 @@
                         }
                         // Events refresh hits, never bypass a pending label retry.
                         const shown = entry.output.resolve(entry.status, force && !!entry.shown);
-                        if (entry.shown !== shown) clearShown(entry.shown);
+                        if (entry.shown !== shown) {
+                            clearShown(entry.shown);
+                            entry.lastShownText = undefined;
+                        }
                         entry.shown = shown;
                         entry.hidden = entry.input.resolve(entry.status, force && !!entry.hidden);
                     }
@@ -90,11 +93,15 @@
                 for (const [player, entry] of entries) {
                     if (entry.source !== source) releasePlayer(player, entry);
                 }
-                for (const { shown, hidden } of entries.values()) {
+                for (const entry of entries.values()) {
+                    const { shown, hidden } = entry;
                     if (!shown) continue;
                     const text = String(hidden?.text ?? "").trim();
                     const content = text === "0" ? "" : text;
-                    if (shown.text !== content) shown.text = content;
+                    if (entry.lastShownText !== content) {
+                        shown.text = content;
+                        entry.lastShownText = content;
+                    }
                 }
             }
 

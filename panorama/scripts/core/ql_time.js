@@ -15,7 +15,18 @@
     let parsedSeconds = null;
     let observation = null;
     let observationLoop = null;
+    let dispatchGeneration = 0;
+    const pendingBatches = [];
     const listeners = [];
+    const simulatedClock = typeof __hostNowMs !== "undefined";
+
+    function cancelPendingBatches() {
+        dispatchGeneration++;
+        while (pendingBatches.length) {
+            const task = pendingBatches.pop();
+            try { task.stop(); } catch (_) {}
+        }
+    }
 
     function formatSeconds(seconds) {
         const numeric = Number(seconds);
@@ -89,6 +100,14 @@
         return readSeconds(current?.label) ?? 0;
     }
 
+    function runEntries(entries, secondValue) {
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            if (!listeners.includes(entry)) continue;
+            try { entry.callback(secondValue); } catch (_) {}
+        }
+    }
+
     function sampleGameSecond() {
         const source = resolveScope();
         const current = resolveClock(source);
@@ -98,9 +117,38 @@
         if (observation && source === observation.source && bar === observation.bar &&
             label === observation.label && seconds === observation.seconds) return;
         observation = { source, bar, label, seconds };
-        for (const entry of listeners.slice()) {
-            if (!listeners.includes(entry)) continue;
-            try { entry.callback(seconds ?? 0); } catch (_) {}
+        const value = seconds ?? 0;
+        const snapshot = listeners.slice();
+        if (simulatedClock || snapshot.length <= 2) {
+            runEntries(snapshot, value);
+            return;
+        }
+        // In live clients, stagger priority >= 1 subscribers across existing 50ms
+        // scheduler slots so 6+ 1 Hz features do not spike a single frame.
+        cancelPendingBatches();
+        const gen = dispatchGeneration;
+        const immediate = [];
+        const deferred = [];
+        for (let i = 0; i < snapshot.length; i++) {
+            if (snapshot[i].priority <= 0) immediate.push(snapshot[i]);
+            else deferred.push(snapshot[i]);
+        }
+        runEntries(immediate, value);
+        if (deferred.length === 0) return;
+        const mid = Math.ceil(deferred.length / 2);
+        const batchA = deferred.slice(0, mid);
+        const batchB = deferred.slice(mid);
+        if (batchA.length) {
+            pendingBatches.push(Q.core.Scheduler.scheduleOnce(() => {
+                if (gen !== dispatchGeneration) return;
+                runEntries(batchA, value);
+            }, 0.05, "ql_game_time"));
+        }
+        if (batchB.length) {
+            pendingBatches.push(Q.core.Scheduler.scheduleOnce(() => {
+                if (gen !== dispatchGeneration) return;
+                runEntries(batchB, value);
+            }, 0.1, "ql_game_time"));
         }
     }
 
@@ -114,6 +162,7 @@
             const index = listeners.indexOf(entry);
             if (index >= 0) listeners.splice(index, 1);
             if (!listeners.length) {
+                cancelPendingBatches();
                 observationLoop?.stop();
                 observationLoop = observation = null;
                 binding = null;
