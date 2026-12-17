@@ -110,7 +110,15 @@
                 if (currentFont === 1) Object.assign(currentStyles, { fontFamily: numericFont, fontWeight: "bold", textShadow: "0px 0px 0px 5.0 #10130d" });
                 if (currentFont === 2) Object.assign(currentStyles, { fontFamily: "Radiance", fontWeight: "bold" });
                 if (totalFont === 1) Object.assign(totalStyles, { fontFamily: numericFont, textShadow: "0px 0px 0px 5.0 #10130d", color: color || "rgba(255, 255, 255, 0.1)" });
-                if (totalFont === 2) Object.assign(totalStyles, { fontWeight: "bold", textShadow: "0px 0px 0px 2.0 #aaaaaa", color: color || "#10130d", opacity: "0.95" });
+                if (totalFont === 2 || totalFont === 4) {
+                    if (totalFont === 4) totalStyles.fontFamily = "Radiance";
+                    Object.assign(totalStyles, {
+                        fontWeight: "bold",
+                        textShadow: "0px 0px 0px 2.0 #aaaaaa",
+                        color: color || "#10130d",
+                        opacity: "0.95"
+                    });
+                }
                 if (totalFont === 3) Object.assign(totalStyles, { fontFamily: "Radiance", fontWeight: "normal", color: color || "rgba(255, 255, 255, 0.1)" });
                 const infiniteStyles = { color: color || null };
                 if (current !== 100) {
