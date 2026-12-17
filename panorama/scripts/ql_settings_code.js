@@ -523,7 +523,14 @@
         ["MUTE_DL4D_WALKER_WEAK",0],
         ["MUTE_DL4D_RUNE_FAST_TROOPERS",0],
         ["MUTE_DL4D_RUNE_GOLD_BUFFS",0],
-        ["MUTE_DL4D_RUNE_TROOPERS20_HP",0]
+        ["MUTE_DL4D_RUNE_TROOPERS20_HP",0],
+        ["ENABLE_CUSTOM_HITMARKER_SWAY",0],
+        ["CUSTOM_HITMARKER_SWAY_ANGLE",4.5],
+        ["CUSTOM_HITMARKER_SWAY_DISTANCE",2],
+        ["CUSTOM_HITMARKER_SWAY_DURATION",0.42],
+        ["CUSTOM_HITMARKER_SWAY_SPEED",3.6],
+        ["CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER",1.35],
+        ["CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION",1]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both
