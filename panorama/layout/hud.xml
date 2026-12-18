@@ -143,6 +143,9 @@
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/manifest.vjs_c" />
 		<!-- ==== -->
+		<!-- ==== QOLLOCK: Remember active item slots ==== -->
+		<include src="s2r://panorama/scripts/manifests/ql_active_item_slots/manifest.vjs_c" />
+		<!-- ==== End QOLLOCK: Remember active item slots ==== -->
 		<include src="s2r://panorama/scripts/core/ql_app.vjs_c" />
 	</scripts>
 	<!-- ============================================================= -->

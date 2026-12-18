@@ -8,6 +8,8 @@
     "All": "???",
     "Better Builds": "Улучшенные сборки",
     "Adds a High Elo tab and author badges to the build browser using a third-party live feed.": "Добавляет вкладку «Высокий рейтинг» и значки авторов в список сборок. Данные загружаются из стороннего источника.",
+    "Remember Active Item Slots": "Запоминать слоты активных предметов",
+    "Moves each active item you buy to the slot you last dragged it to, in every match.": "Перемещает каждый купленный активный предмет в слот, куда вы перетащили его в последний раз, в каждом матче.",
     "High Elo": "Высокий рейтинг",
     "Favourites": "Избранное",
     "Updated": "Обновлено",
