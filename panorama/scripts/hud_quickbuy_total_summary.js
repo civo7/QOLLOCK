@@ -205,6 +205,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const POLL_SECONDS = 2.0;
     const DISABLED_POLL_SECONDS = 5.0;
     const ACTIVE_POLL_SECONDS = 0.25;
+    const COMBAT_CLOSED_SHOP_POLL_SECONDS = typeof __hostNowMs !== 'undefined' ? 0.25 : 0.5;
     const EVENT_REFRESH_SECONDS = 0.05;
     const RECHECK_MS = 1000;
     const CHAT_COOLDOWN_MS = 1000;
@@ -783,7 +784,9 @@ function ResolveQuickbuyItemKey(img, itemName){
             const count = model.enhanced ? model.count : 0;
             if (needsLayout(owner.layout, count)) owner.layout = bindLayout(count);
             const { queue, sellQueue, entries, sales, total, next, previews } = owner.layout;
-            if (model.enhanced && entries.length && !model.hideout) pollSeconds = ACTIVE_POLL_SECONDS;
+            if (model.enhanced && entries.length && !model.hideout) {
+                pollSeconds = model.shopOpen ? ACTIVE_POLL_SECONDS : COMBAT_CLOSED_SHOP_POLL_SECONDS;
+            }
             text(total, readProgress(owner.layout));
             text(next, entries[0]?.remainingSoulsCost || 0);
             renderEntries(entries, queue, model);

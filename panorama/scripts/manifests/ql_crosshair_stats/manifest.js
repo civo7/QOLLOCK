@@ -113,7 +113,7 @@
                     QOL.utils.SetStyleIfChanged(overlay, "visibility", "collapse");
                 }
                 tree.clear();
-                overlay = layoutSig = overlayHidden = null;
+                overlay = layoutSig = overlayHidden = lastRenderSig = null;
                 rows.clear();
             }
 
@@ -193,10 +193,12 @@
                 P.setClass(icon, "PropertiesIcon", true);
                 P.setClass(icon, def.icon, true);
                 P.setClass(value, "QOLCrosshairStatValue", true);
-                const entry = { row, icon, value, lastText: null };
+                const entry = { row, icon, value, lastText: null, lastHidden: null, lastDebuff: null, lastBuff: null };
                 rows.set(def.key, entry);
                 return entry;
             }
+
+            let lastRenderSig = null;
 
             function renderOverlay(parent, content) {
                 if (!P.isAlive(parent)) { removeOverlay(); return; }
@@ -205,10 +207,19 @@
                     overlay = current;
                     layoutSig = null;
                     overlayHidden = null;
+                    lastRenderSig = null;
                     rows.clear();
                 }
                 if (!overlay) return;
-                layoutSig = P.syncStyles(overlay, model.styles, layoutSig).sig;
+                const synced = P.syncStyles(overlay, model.styles, layoutSig);
+                if (synced.changed) lastRenderSig = null;
+                layoutSig = synced.sig;
+                let renderSig = "";
+                for (const [k, entry] of content) {
+                    renderSig += k + ":" + entry.text + ":" + (entry.negative ? 1 : 0) + (entry.neutral ? 1 : 0) + "|";
+                }
+                if (renderSig === lastRenderSig && overlayHidden === false) return;
+                lastRenderSig = renderSig;
                 // Insert late or repaired rows before their next sibling in stat order.
                 let nextRow = null, shown = false;
                 for (let i = STAT_DEFS.length - 1; i >= 0; i--) {
@@ -218,11 +229,23 @@
                     const r = ensureRow(def, nextRow);
                     if (!r) continue;
                     nextRow = r.row;
-                    P.setClass(r.row, "qol-hidden", !entry);
+                    const isHidden = !entry;
+                    if (r.lastHidden !== isHidden) {
+                        P.setClass(r.row, "qol-hidden", isHidden);
+                        r.lastHidden = isHidden;
+                    }
                     if (!entry) continue;
                     shown = true;
-                    P.setClass(r.row, "isDebuff", entry.negative);
-                    P.setClass(r.row, "isBuff", !entry.negative && !entry.neutral);
+                    const isDebuff = !!entry.negative;
+                    const isBuff = !entry.negative && !entry.neutral;
+                    if (r.lastDebuff !== isDebuff) {
+                        P.setClass(r.row, "isDebuff", isDebuff);
+                        r.lastDebuff = isDebuff;
+                    }
+                    if (r.lastBuff !== isBuff) {
+                        P.setClass(r.row, "isBuff", isBuff);
+                        r.lastBuff = isBuff;
+                    }
                     if (r.lastText !== entry.text) {
                         r.value.text = entry.text;
                         r.lastText = entry.text;
