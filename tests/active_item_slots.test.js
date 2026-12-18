@@ -227,6 +227,8 @@ test("the slot text format drops malformed pairs, keeps unknown ids and round-tr
 test("the Shop settings list writes the chosen slot and the HUD moves the bought item there", () => {
     const env = loadSettings();
     const g = env.global;
+    // Deadlock's Panorama throws from localeCompare, which once dropped every choice after the first.
+    require("node:vm").runInContext("String.prototype.localeCompare = () => { throw new Error('unavailable in Panorama'); };", env.settings.context);
     const hud = env.hud.sandbox.global;
     const bar = activeBar(hud.$, env.hud.root);
     g.QOL.getSettingsConfig().ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS = 1;
@@ -250,8 +252,13 @@ test("the Shop settings list writes the chosen slot and the HUD moves the bought
     bar.buy(DISPEL);
     env.clock.advance(1000);
     assert.deepEqual(bar.contents(), ["", DISPEL, "", ""]);
+    const knockdownButtons = rows.find(row => row.FindChildrenWithClassTraverse("SettingLabel")[0].text === "Knockdown")
+        .FindChildrenWithClassTraverse("SegmentBtn");
+    knockdownButtons[3]._fire("onactivate");
+    assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "upgrade_reduce_debuff_duration:2,upgrade_target_stun:4", "a second item gets its own slot");
+    assert.equal(knockdownButtons[3].BHasClass("Active"), true);
     slotButtons[1]._fire("onactivate");
-    assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "", "clicking the chosen slot again clears it");
+    assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "upgrade_target_stun:4", "clicking the chosen slot again clears it");
     assert.equal(slotButtons[1].BHasClass("Active"), false);
     assert.deepEqual(env.hud.clock.errors, []);
 });
