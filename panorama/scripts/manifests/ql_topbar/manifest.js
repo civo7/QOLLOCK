@@ -92,6 +92,7 @@
                 styles.retain([panel]);
                 const suppress = model.needsVisibilityCheck && !QOL.isHudVisibleForTopBarRuntime(root, panel);
                 styles.apply(panel, QOL.presentation.visibilityStyles("topBar", QOL.presentation.visibilityConfig(ctx), root, suppress ? {} : model.styles), { "qol-hidden": !model.enabled });
+                if (suppress) scheduleRetry();
             }
 
             function refreshSettings() {

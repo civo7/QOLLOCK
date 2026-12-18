@@ -664,7 +664,7 @@
 	border-radius: 0px;
 	background-color: rgba(0, 0, 0, 0);
 	border: 0px solid transparent;
-	opacity-mask: none;
+	opacity-mask: url("s2r://panorama/images/qollock/qol_fg_healthbar_border_png.vtex");
 	margin-bottom: 123px;
 }
 
@@ -1037,7 +1037,7 @@
     width: 36px;
     height: 312px;
     margin: 10px;
-    opacity-mask: none;
+    opacity-mask: url("s2r://panorama/images/hud/healthbar/healthbar_backer_mask.vsvg") 0;
     border: 2px solid offBlack;
     border-radius: 10px;
 }

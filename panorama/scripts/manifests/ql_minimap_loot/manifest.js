@@ -85,8 +85,11 @@
                     Q.core.hud.getMinimapPanels(root).minimap : null;
                 if (native !== owner) { clear(); owner = native; }
                 if (!P.isAlive(owner)) { ensureRetry(); return; }
-                if (!owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root) || Q.isStreetBrawlModeActive?.(root)) {
+                if (Q.isStreetBrawlModeActive?.(root)) {
                     shown(layer, false); stopRetry(); return;
+                }
+                if (!owner.BHasClass("dl_midtown") || Q.core.hud.isInHideout(root)) {
+                    shown(layer, false); ensureRetry(); return;
                 }
                 if (!P.isAlive(layer)) {
                     built.clear();

@@ -19,7 +19,7 @@
             const tree = P.createOwnedTree();
             let active = false, enabled = false, unsubscribe = null;
             let root = null, networthParent = null, overlay = null, label = null, overlayVisible = null;
-            let cachedMinimap = null, nextMarkerScanMs = 0, captureButtons = [];
+            let cachedMinimap = null, cachedMapCount = -1, nextMarkerScanMs = 0, captureButtons = [];
             let state = resetModel();
 
             function resetModel() {
@@ -41,17 +41,18 @@
                 tree.clear();
                 overlay = label = networthParent = null;
                 overlayVisible = null;
-                cachedMinimap = null; nextMarkerScanMs = 0; captureButtons = [];
+                cachedMinimap = null; cachedMapCount = -1; nextMarkerScanMs = 0; captureButtons = [];
             }
 
             function readSource(hudRoot) {
                 const minimap = QOL.core.hud.getMinimapPanels(hudRoot).minimap;
                 if (!P.isAlive(minimap)) {
-                    cachedMinimap = null; nextMarkerScanMs = 0; captureButtons = [];
+                    cachedMinimap = null; cachedMapCount = -1; nextMarkerScanMs = 0; captureButtons = [];
                     return { warning: false, active: false };
                 }
                 const now = QOL.utils.PerfNowMs();
-                let markersValid = minimap === cachedMinimap && captureButtons.length > 0 && now < nextMarkerScanMs;
+                const count = minimap.GetChildCount();
+                let markersValid = minimap === cachedMinimap && count === cachedMapCount && captureButtons.length > 0 && now < nextMarkerScanMs;
                 if (markersValid) {
                     for (let i = 0; i < captureButtons.length; i++) {
                         const btn = captureButtons[i];
@@ -63,8 +64,8 @@
                 }
                 if (!markersValid) {
                     cachedMinimap = minimap;
+                    cachedMapCount = count;
                     captureButtons = [];
-                    const count = minimap.GetChildCount();
                     for (let i = 0; i < count; i++) {
                         const child = minimap.GetChild(i);
                         if (P.isAlive(child) && P.hasClassToken(child, "capture_point") && child.BHasClass("map_button")) {
@@ -103,8 +104,10 @@
                     if (prev === "warning" || prev === "active") {
                         state.accumulator += RESPAWN_INTERVAL;
                         state.warningAt = 0;
-                    } else if (gameSec > state.accumulator + SPAWN_JITTER) {
-                        state.accumulator += RESPAWN_INTERVAL;
+                    } else {
+                        while (gameSec > state.accumulator + SPAWN_JITTER) {
+                            state.accumulator += RESPAWN_INTERVAL;
+                        }
                     }
                 }
                 let text = "ACTIVE";

@@ -377,15 +377,18 @@
             }
 
             function positionBridge(degrees) {
-                // A margin offset shifts a centered panel by half its value.
-                const angle = degrees * Math.PI / 180, halfDistance = 72 * bridgeSize / 400;
-                const hx = Math.round(halfDistance * Math.cos(angle) * 2) / 2;
-                const hy = Math.round(halfDistance * Math.sin(angle) * 2) / 2;
-                if (lastBridgeX === hx && lastBridgeY === hy) return;
-                panels.left.style.transform = `translate3d(${-hx}px, ${-hy}px, 0px)`;
-                panels.right.style.transform = `translate3d(${hx}px, ${hy}px, 0px)`;
-                lastBridgeX = hx;
-                lastBridgeY = hy;
+                // Keep CSS flip transforms (localPlayerTeam2 / qol_minimap_flip_active) intact
+                // by positioning with margins rather than overriding inline style.transform.
+                const angle = degrees * Math.PI / 180, distance = 144 * bridgeSize / 400;
+                const x = Math.round(distance * Math.cos(angle) * 2) / 2;
+                const y = Math.round(distance * Math.sin(angle) * 2) / 2;
+                if (lastBridgeX === x && lastBridgeY === y) return;
+                U.SetStyleIfChanged(panels.left, "marginLeft", `${-x}px`);
+                U.SetStyleIfChanged(panels.left, "marginTop", `${-y}px`);
+                U.SetStyleIfChanged(panels.right, "marginLeft", `${x}px`);
+                U.SetStyleIfChanged(panels.right, "marginTop", `${y}px`);
+                lastBridgeX = x;
+                lastBridgeY = y;
             }
 
             function onRotationChanged({ panel, degrees }) {

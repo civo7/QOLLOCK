@@ -47,7 +47,7 @@
         });
         const cooldownLabelCache = new WeakMap();
         const cooldownMissCache = new WeakMap();
-        const COOLDOWN_MISS_TTL_MS = 3000;
+        const COOLDOWN_MISS_TTL_MS = 250;
         function parentOf(panel) {
             try { return _isAlive(panel) ? panel.GetParent() : null; }
             catch (_) { return null; }
@@ -159,31 +159,34 @@
 
         function readCooldownText(sourceIcon) {
             if (!sourceIcon) return "";
-            const cachedLabel = cooldownLabelCache.get(sourceIcon);
-            if (cachedLabel) {
-                if (QOL.core.panel.isWithin(cachedLabel, sourceIcon)) {
-                    const text = _normalizeCooldownNumberText(cachedLabel.text);
+            const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
+            const cachedEntry = cooldownLabelCache.get(sourceIcon);
+            if (cachedEntry) {
+                if (QOL.core.panel.isWithin(cachedEntry.label, sourceIcon)) {
+                    const text = _normalizeCooldownNumberText(cachedEntry.label.text);
                     if (text) return text;
+                    // Known cooldown label is alive and empty; skip tree walk unless structure changed.
+                    if (cachedEntry.known && cachedEntry.childCount === childCount) return "";
                 } else {
                     cooldownLabelCache.delete(sourceIcon);
                     cooldownMissCache.delete(sourceIcon);
                 }
             } else {
                 const miss = cooldownMissCache.get(sourceIcon);
-                if (miss) {
-                    const now = Date.now();
-                    const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
-                    if (childCount === miss.childCount && now < miss.untilMs) return "";
-                }
+                if (miss && childCount === miss.childCount && Date.now() < miss.untilMs) return "";
             }
 
+            let emptyKnownLabel = null;
             for (const cls of cooldownLabels) {
                 const labels = sourceIcon.FindChildrenWithClassTraverse?.(cls);
                 if (!labels) continue;
                 for (let i = 0; i < labels.length; i++) {
-                    const text = _normalizeCooldownNumberText(labels[i]?.text);
+                    const candidate = labels[i];
+                    if (!candidate) continue;
+                    if (!emptyKnownLabel) emptyKnownLabel = candidate;
+                    const text = _normalizeCooldownNumberText(candidate.text);
                     if (text) {
-                        cooldownLabelCache.set(sourceIcon, labels[i]);
+                        cooldownLabelCache.set(sourceIcon, { label: candidate, known: true, childCount });
                         cooldownMissCache.delete(sourceIcon);
                         return text;
                     }
@@ -192,17 +195,23 @@
 
             for (const id of cooldownLabels) {
                 const label = sourceIcon.FindChildTraverse?.(id);
-                const text = _normalizeCooldownNumberText(label?.text);
+                if (!label) continue;
+                if (!emptyKnownLabel) emptyKnownLabel = label;
+                const text = _normalizeCooldownNumberText(label.text);
                 if (text) {
-                    cooldownLabelCache.set(sourceIcon, label);
+                    cooldownLabelCache.set(sourceIcon, { label, known: true, childCount });
                     cooldownMissCache.delete(sourceIcon);
                     return text;
                 }
             }
             const fallback = _findNumericLabelTextInTree(sourceIcon);
             if (!fallback) {
-                const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
-                cooldownMissCache.set(sourceIcon, { childCount, untilMs: Date.now() + COOLDOWN_MISS_TTL_MS });
+                if (emptyKnownLabel) {
+                    cooldownLabelCache.set(sourceIcon, { label: emptyKnownLabel, known: true, childCount });
+                    cooldownMissCache.delete(sourceIcon);
+                } else {
+                    cooldownMissCache.set(sourceIcon, { childCount, untilMs: Date.now() + COOLDOWN_MISS_TTL_MS });
+                }
             } else {
                 cooldownMissCache.delete(sourceIcon);
             }

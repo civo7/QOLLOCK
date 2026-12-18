@@ -172,9 +172,6 @@
 {
 	transform: scaleX(1) scaleY(1);
 	pre-transform-scale2d: 1.3;
-	border-radius: 50%;
-	overflow: clip clip;
-	clip: radial(50% 50%, 0deg, 360deg);
 }
 
 .gScoreboardOpen .map_button.player.enlarge_entry
@@ -192,13 +189,10 @@
 
 .map_button.player.enemy,.map_button.player.enemy.active,.map_button.player.enemy.arrowUp,.map_button.player.enemy.arrowDown
 {
-	border-radius: 50%;
-	overflow: clip clip;
-	clip: radial(50% 50%, 0deg, 360deg);
 	transition-property: opacity;
 }
 
-.map_button.player.enemy #BackgroundImage,.map_button.player.enemy #MainImage,.map_button.player.enemy .button_image,.map_button.player.enemy .hero_button_image,.map_button.player.enemy .dead_button_image,.map_button.player.enemy .speaking_button_image,.map_button.player.enemy #ArrowImage,.map_button.player.enemy.active #BackgroundImage,.map_button.player.enemy.active #MainImage,.map_button.player.enemy.active .button_image,.map_button.player.enemy.active .hero_button_image,.map_button.player.enemy.active .dead_button_image,.map_button.player.enemy.active .speaking_button_image,.map_button.player.enemy.active #ArrowImage
+.map_button.player.enemy #BackgroundImage,.map_button.player.enemy #MainImage,.map_button.player.enemy .button_image,.map_button.player.enemy .hero_button_image,.map_button.player.enemy .dead_button_image,.map_button.player.enemy .speaking_button_image,.map_button.player.enemy.active #BackgroundImage,.map_button.player.enemy.active #MainImage,.map_button.player.enemy.active .button_image,.map_button.player.enemy.active .hero_button_image,.map_button.player.enemy.active .dead_button_image,.map_button.player.enemy.active .speaking_button_image
 {
 	border-radius: 50%;
 	overflow: clip clip;
@@ -256,12 +250,9 @@
 .qol_minimap_flip_active .map_button.player
 {
 	transform: scaleY(1) scaleX(1);
-	border-radius: 50%;
-	overflow: clip clip;
-	clip: radial(50% 50%, 0deg, 360deg);
 }
 
-.qol_minimap_flip_active .map_button.player #BackgroundImage,.qol_minimap_flip_active .map_button.player #MainImage,.qol_minimap_flip_active .map_button.player .button_image,.qol_minimap_flip_active .map_button.player .hero_button_image,.qol_minimap_flip_active .map_button.player .dead_button_image,.qol_minimap_flip_active .map_button.player .speaking_button_image,.qol_minimap_flip_active .map_button.player #ArrowImage
+.qol_minimap_flip_active .map_button.player #BackgroundImage,.qol_minimap_flip_active .map_button.player #MainImage,.qol_minimap_flip_active .map_button.player .button_image,.qol_minimap_flip_active .map_button.player .hero_button_image,.qol_minimap_flip_active .map_button.player .dead_button_image,.qol_minimap_flip_active .map_button.player .speaking_button_image
 {
 	border-radius: 50%;
 	overflow: clip clip;

@@ -22,8 +22,9 @@
 	padding: 4px 6px;
 	flow-children: right;
 	border-radius: 3px;
-	background-color: #121418b8;
-	border: 2px solid #ffffff14;
+	background-color: #cdcdcd10;
+	border: 2px solid #ffffff10;
+	world-blur: ingameHudBlur;
 }
 
 #QuickbuyNextSoulsNeeded
@@ -123,14 +124,15 @@
 
 #QuickbuyShopTotalSummary
 {
-	background-color: #121418b8;
+	background-color: #cdcdcd10;
 	width: 191px;
 	height: 65px;
 	padding: 6px 10px;
 	margin-right: 4px;
 	flow-children: right;
 	border-radius: 3px;
-	border: 2px solid #ffffff14;
+	border: 2px solid #ffffff10;
+	world-blur: ingameHudBlur;
 	visibility: collapse;
 	pre-transform-scale2d: 1;
 }

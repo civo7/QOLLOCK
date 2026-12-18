@@ -1,6 +1,6 @@
 /* QOLLOCK overrides for citadel_hud_top_bar.css; loaded after the native baseline. */
 
-/* The native player-detail backdrops become visible only on .wants_scoreboard. */
+/* The native player-detail backdrops become visible on .wants_scoreboard and .gDetailView. */
 #PlayerNameNWContainer,
 #BackgroundStrip
 {
@@ -8,7 +8,9 @@
 }
 
 .wants_scoreboard #PlayerNameNWContainer,
-.wants_scoreboard #BackgroundStrip
+.wants_scoreboard #BackgroundStrip,
+.gDetailView #PlayerNameNWContainer,
+.gDetailView #BackgroundStrip
 {
 	world-blur: ingameHudBlur;
 }
@@ -304,8 +306,9 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #000000b8;
+	background-color: #00000090;
 	ignore-parent-flow: true;
+	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	height: 30px;
@@ -341,6 +344,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-right: 40px !important;
 	y: 34px;
 	x: -58px;
+	opacity-mask: url("s2r://panorama/images/masks/dust_01_psd.vtex");
 	flow-children: right;
 }
 
@@ -414,6 +418,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-left: 40px !important;
 	y: 34px;
 	x: 57px;
+	opacity-mask: url("s2r://panorama/images/masks/dust_01_psd.vtex");
 }
 
 #RiftTimer.show
@@ -490,8 +495,9 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 50px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #000000b8;
+	background-color: #00000090;
 	ignore-parent-flow: true;
+	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	height: 20px;
@@ -540,8 +546,9 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #000000b8;
+	background-color: #00000090;
 	ignore-parent-flow: true;
+	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	border-top-right-radius: 15px;
@@ -556,8 +563,9 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	width: 75px;
 	vertical-align: top;
 	horizontal-align: center;
-	background-color: #000000b8;
+	background-color: #00000090;
 	ignore-parent-flow: true;
+	world-blur: ingameHudBlur;
 	overflow: noclip;
 	border-radius: 5px;
 	border-top-left-radius: 15px;

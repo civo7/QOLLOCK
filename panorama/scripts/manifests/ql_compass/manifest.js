@@ -883,24 +883,31 @@
                 }
                 const inHideout = cachedInHideout;
                 if (inHideout) _hideCompassOverlay();
+                const cfg = model;
+                const needsContinuous = cfg.compass || cfg.speed || cfg.spin;
+                const hasWork = needsContinuous || cfg.flip;
                 const previewMap = inHideout && ["minimap", "minimapAlt", "minimapTab"]
                     .some(id => QOL.presentation.preview.selected(hud, id));
                 if (inHideout && !previewMap) {
                     if (!_inHideout) _releaseMinimapRuntime();
                     _inHideout = true;
-                    if (_loop) { _loop.stop(); _loop = null; }
+                    if (!hasWork) {
+                        if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
+                    } else if (!_loop) {
+                        _loop = QOL.core.Scheduler.createPollLoop(_tick, COMPASS_INTERVAL_IDLE_SEC, FEATURE_ID);
+                        _lastLoopRate = COMPASS_INTERVAL_IDLE_SEC;
+                    } else if (_lastLoopRate !== COMPASS_INTERVAL_IDLE_SEC) {
+                        _loop.reschedule(COMPASS_INTERVAL_IDLE_SEC);
+                        _lastLoopRate = COMPASS_INTERVAL_IDLE_SEC;
+                    }
                     return;
                 }
                 _inHideout = false;
 
-                const cfg = model;
-                const needsContinuous = cfg.compass || cfg.speed || cfg.spin;
-                const hasWork = needsContinuous || cfg.flip;
-
                 if (!hasWork) {
                     _hideCompassOverlay();
                     _releaseMinimapRuntime();
-                    if (_loop) { _loop.stop(); _loop = null; }
+                    if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
                     return;
                 }
 

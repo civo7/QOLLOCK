@@ -293,8 +293,8 @@
                     render(model, view, visibilityFresh ? hidden : undefined);
                     lastPollSig = pollSig;
                 }
-                // Only poll when minimalist map tracks underground/tunnel class flips dynamically.
-                syncLoop(Boolean(model.minimalist && backgroundImages.length > 0 && midtown));
+                // Poll while in Hideout (practice area exit has no game_state event) or when minimalist map tracks underground/tunnel flips.
+                syncLoop(Boolean(hideout || (model.minimalist && backgroundImages.length > 0 && midtown)));
             }
 
             function queueViewRefresh() {

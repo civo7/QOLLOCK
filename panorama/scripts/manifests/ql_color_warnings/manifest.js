@@ -72,11 +72,7 @@
             entry.rawClip = raw;
         } else {
             if (!entry.hasStyleClip) {
-                if (!force && entry.rawAttr === "" && now && now < (entry.nextEmptyAttrCheckMs || 0)) {
-                    return entry.percent;
-                }
                 const attr = U.SafeGetAttribute(fill, "style", "");
-                if (attr === "" && now) entry.nextEmptyAttrCheckMs = now + 1000;
                 if (entry.rawAttr === attr) return entry.percent;
                 entry.rawAttr = attr;
                 raw = /clip\s*:\s*([^;]+)/i.exec(attr)?.[1] || "";
