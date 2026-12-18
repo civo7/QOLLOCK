@@ -151,6 +151,8 @@
             let forceSearch = false, overlapPending = false;
             let lastPurchases = [], lastPurchasesContainer = null, lastPurchasesCount = -1;
             let lastFirstRow = null, lastLastRow = null, nextFullPurchaseScanMs = 0;
+            let purchasesVersion = 0, lastShopRenderVersion = -1, lastCollectVersion = -1;
+            let incompletePurchaseIndices = [], lastShopOpen = false;
             let lastSpectatorCheckMs = 0, cachedSpectator = false, cachedTeam = null, lastSyncedSpectator = null;
             let lastLoopRate = 0;
 
@@ -217,6 +219,8 @@
                 resetShopRows();
                 lastPurchases = []; lastPurchasesContainer = null; lastPurchasesCount = -1;
                 lastFirstRow = null; lastLastRow = null; nextFullPurchaseScanMs = 0;
+                purchasesVersion++; lastShopRenderVersion = -1; lastCollectVersion = -1;
+                incompletePurchaseIndices = []; lastShopOpen = false;
                 cards = new WeakMap(); rosterSource = null; cardMap.clear(); overlapPending = false;
             }
             function removeControls() {
@@ -273,48 +277,86 @@
                     icon: parts.mod_icon
                 };
             }
+            function isPurchaseIncomplete(entry) {
+                if (!entry.name || (model.mode && (!entry.time || !entry.hero))) return true;
+                if (model.shop) {
+                    const styled = shopRows.get(entry.row);
+                    if (!styled || styled.name !== entry.name || styled.icon !== entry.icon) return true;
+                }
+                return false;
+            }
             function readPurchases() {
                 if (!P.isAlive(container)) {
+                    if (lastPurchases.length || lastPurchasesContainer !== null) purchasesVersion++;
                     lastPurchases = []; lastPurchasesContainer = null; lastPurchasesCount = -1;
                     lastFirstRow = null; lastLastRow = null; nextFullPurchaseScanMs = 0;
+                    incompletePurchaseIndices = [];
                     return [];
                 }
                 const count = container.GetChildCount();
                 const now = Q.utils.PerfNowMs();
+                const shopOpen = !!(model.shop && rootPanel?.BHasClass("gShopOpen"));
+                if (shopOpen && !lastShopOpen) {
+                    nextFullPurchaseScanMs = 0;
+                    nextShopRowsRefresh = 0;
+                }
+                lastShopOpen = shopOpen;
                 const firstRow = count > 0 ? container.GetChild(0) : null;
                 const lastRow = count > 1 ? container.GetChild(count - 1) : firstRow;
                 // In late matches with 50-150+ historical rows, only the newest edges and
-                // incomplete rows can change between 2s full verification sweeps.
+                // incomplete rows can change between periodic full verification sweeps.
                 if (count > 16 && historyReady && pendingPurchases.length === 0 &&
                     container === lastPurchasesContainer && count === lastPurchasesCount &&
                     firstRow === lastFirstRow && lastRow === lastLastRow &&
-                    now < nextFullPurchaseScanMs && !(model.shop && rootPanel?.BHasClass("gShopOpen"))) {
+                    now < nextFullPurchaseScanMs && !shopOpen) {
                     const out = lastPurchases;
                     const len = out.length;
-                    const edge = 6;
-                    for (let i = 0; i < len; i++) {
+                    const edge = 3;
+                    let anyChanged = false;
+                    const checkIndex = (i) => {
                         const prev = out[i];
-                        const styled = shopRows.get(prev.row);
-                        const needsCheck = i < edge || i >= len - edge ||
-                            !prev.name || (model.mode && (!prev.time || !prev.hero)) ||
-                            (model.shop && (!styled || styled.name !== prev.name || styled.icon !== prev.icon));
-                        if (!needsCheck) continue;
                         const fresh = readRowPurchase(prev.row);
-                        if (fresh) out[i] = fresh;
+                        if (!fresh) return false;
+                        if (fresh.name !== prev.name || fresh.time !== prev.time ||
+                            fresh.hero !== prev.hero || fresh.icon !== prev.icon) {
+                            out[i] = fresh;
+                            anyChanged = true;
+                        }
+                        return isPurchaseIncomplete(out[i]);
+                    };
+                    const edgeEnd = Math.min(edge, len);
+                    for (let i = 0; i < edgeEnd; i++) checkIndex(i);
+                    const tailStart = Math.max(edgeEnd, len - edge);
+                    for (let i = tailStart; i < len; i++) checkIndex(i);
+                    if (incompletePurchaseIndices.length > 0) {
+                        const nextIncomplete = [];
+                        for (let k = 0; k < incompletePurchaseIndices.length; k++) {
+                            const idx = incompletePurchaseIndices[k];
+                            if (idx < edgeEnd || idx >= tailStart || idx >= len) continue;
+                            if (checkIndex(idx)) nextIncomplete.push(idx);
+                        }
+                        incompletePurchaseIndices = nextIncomplete;
                     }
+                    if (anyChanged) purchasesVersion++;
                     return out;
                 }
                 const out = [];
+                const nextIncomplete = [];
                 for (let i = 0; i < count; i++) {
                     const entry = readRowPurchase(container.GetChild(i));
-                    if (entry) out.push(entry);
+                    if (entry) {
+                        if (isPurchaseIncomplete(entry)) nextIncomplete.push(out.length);
+                        out.push(entry);
+                    }
                 }
                 lastPurchases = out;
                 lastPurchasesContainer = container;
                 lastPurchasesCount = count;
                 lastFirstRow = firstRow;
                 lastLastRow = lastRow;
-                nextFullPurchaseScanMs = now + 2000;
+                incompletePurchaseIndices = nextIncomplete;
+                purchasesVersion++;
+                nextFullPurchaseScanMs = now + (shopOpen ? 2000 : 6000);
                 return out;
             }
             function createControls() {
@@ -423,6 +465,7 @@
 
             function resetShopRows() {
                 lastShopRenderKey = "";
+                lastShopRenderVersion = -1;
                 nextShopRowsRefresh = 0;
                 shopRows.clear();
             }
@@ -447,12 +490,13 @@
                     const shopKey = `${filterKey}|${preview ? 1 : 0}|${purchases.length}`;
                     const now = Q.utils.PerfNowMs();
                     const matchesFilter = row => hiddenClasses?.some(cls => row.BHasClass(cls)) || false;
+                    const versionUnchanged = purchasesVersion === lastShopRenderVersion && purchases.length === shopRows.size;
                     const rowsStable = shopKey === lastShopRenderKey && now < nextShopRowsRefresh &&
-                        purchases.length === shopRows.size && purchases.every(({ row, name, icon }) => {
+                        purchases.length === shopRows.size && (versionUnchanged || purchases.every(({ row, name, icon }) => {
                             const previous = shopRows.get(row);
                             return previous && previous.name === name && previous.icon === icon &&
                                 previous.hidden === matchesFilter(row);
-                        });
+                        }));
                     if (!rowsStable) {
                         const nextRows = new Map();
                         const usedStyles = new Set([shop]), usedClasses = new Set([shop]);
@@ -478,7 +522,8 @@
                         }
                         releaseNative(usedStyles, usedClasses);
                         lastShopRenderKey = shopKey;
-                        nextShopRowsRefresh = now + 1000;
+                        lastShopRenderVersion = purchasesVersion;
+                        nextShopRowsRefresh = now + (lastShopOpen ? 1000 : 6000);
                         shopRows = nextRows;
                     }
                 } else {
@@ -487,6 +532,7 @@
                 }
             }
             function collectNew(purchases) {
+                if (historyReady && purchasesVersion === lastCollectVersion && pendingPurchases.length === 0) return;
                 const scan = ++historyScan;
                 let seen = 0;
                 for (const { row, name, time, hero } of purchases) {
@@ -511,6 +557,7 @@
                     for (const [row, event] of history) if (event.scan !== scan) history.delete(row);
                 }
                 historyReady = true;
+                lastCollectVersion = purchasesVersion;
             }
 
             function laterImage(panel, readImage, attempts = 10) {
@@ -824,10 +871,10 @@
                 else if (mode === 2) renderHeroes(purchases);
                 renderSample(root);
             }
-            function shopOpened() { forceSearch = true; nextFullPurchaseScanMs = 0; lastSpectatorCheckMs = 0; }
+            function shopOpened() { forceSearch = true; nextFullPurchaseScanMs = 0; nextShopRowsRefresh = 0; lastSpectatorCheckMs = 0; }
             function refreshSettings() {
                 if (!running) return;
-                model = readModel(); forceSearch = true; nextFullPurchaseScanMs = 0; lastSpectatorCheckMs = 0;
+                model = readModel(); forceSearch = true; nextFullPurchaseScanMs = 0; nextShopRowsRefresh = 0; lastSpectatorCheckMs = 0;
                 Q.core.hud.refreshRootClasses($.GetContextPanel());
                 update();
             }
