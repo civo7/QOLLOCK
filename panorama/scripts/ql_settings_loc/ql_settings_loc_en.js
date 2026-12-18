@@ -8,6 +8,8 @@
     "All": "All",
     "Better Builds": "Better Builds",
     "Adds a High Elo tab and author badges to the build browser using a third-party live feed.": "Adds a High Elo tab and author badges to the build browser using a third-party live feed.",
+    "Remember Active Item Slots": "Remember Active Item Slots",
+    "Moves each active item you buy to the slot you last dragged it to, in every match.": "Moves each active item you buy to the slot you last dragged it to, in every match.",
     "High Elo": "High Elo",
     "Favourites": "Favourites",
     "Updated": "Updated",
