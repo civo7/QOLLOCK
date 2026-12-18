@@ -5,7 +5,8 @@
 // Native path (October 3 hero-testing capture): hud.xml .HudCore > #AbilitiesContainer >
 // #ActiveAbilitiesMenu > #abilitiesContainer > #abilityButton0-3 (DraggableAbilityIcon,
 // class NoAbility when empty) > #button_container > .image_container > .iconContainer >
-// #ability_image. Deadlock 6913 client.dll formats "swapactiveability %i %i" beside the
+// #ability_image, beside the .ability_name Label holding the localized item name
+// (GameTracking hud_ability_icon_active.xml). Deadlock 6913 client.dll formats "swapactiveability %i %i" beside the
 // hud_ability_icon_active layout path (byte 47109280) for slot drags, and server.dll
 // registers the command; active items are ability slots 4-7.
 (() => {
@@ -17,34 +18,67 @@
     const MOVE_TIMEOUT_MS = 2000;
     const MAX_MOVE_ATTEMPTS = 2;
 
+    // Localized and English item names -> item, built on first use so $.Localize runs after load.
+    let byName = null;
+    const normalizeName = text => String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    function itemForName(text) {
+        if (!byName) {
+            byName = new Map();
+            const add = (name, item) => {
+                const key = normalizeName(name);
+                if (key && !key.startsWith("#")) byName.set(key, byName.has(key) && byName.get(key) !== item ? null : item);
+            };
+            for (const item of A.items) {
+                add(item.name, item);
+                try { const local = $.Localize(`#${item.id}`); if (local !== item.id) add(local, item); } catch {}
+            }
+        }
+        return byName.get(normalizeName(text)) || null;
+    }
+
     function resolveSlotContainer() {
         const core = P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore");
         const menu = P.findChild(P.findChild(core, "AbilitiesContainer"), "ActiveAbilitiesMenu");
         return P.findChild(menu, "abilitiesContainer");
     }
 
-    // An item id; "icon:<path>" for an item the data does not know; "" for an empty slot;
-    // null while the slot cannot be read, for example before a new item's icon is assigned.
-    function readSlotItem(button) {
+    // What the native slot shows: its icon source and item name label.
+    function readSlotRaw(button) {
         if (!P.isAlive(button)) return null;
-        if (button.BHasClass("NoAbility")) return "";
         const frame = P.findChildByClass(P.findChild(button, "button_container"), "image_container");
         const image = P.findChild(P.findChildByClass(frame, "iconContainer"), "ability_image");
-        if (!P.isAlive(image)) return null;
-        const src = image.GetAttributeString("src", "");
-        if (!src || src === "none") return null;
-        return A.itemForIcon(src)?.id || `icon:${A.iconTail(src)}`;
+        const label = P.findChildByClass(frame, "ability_name");
+        const attr = name => (P.isAlive(image) ? image.GetAttributeString(name, "") : "");
+        return {
+            empty: button.BHasClass("NoAbility"),
+            src: attr("src"),
+            defaultSrc: attr("defaultsrc"),
+            name: P.isAlive(label) ? String(label.text || "") : ""
+        };
     }
 
-    function readSlots(container) {
-        const slots = [];
-        for (let slot = 0; slot < A.SLOT_COUNT; slot++) {
-            const item = readSlotItem(P.findChild(container, `abilityButton${slot}`));
-            if (item === null) return null;
-            slots.push(item);
-        }
-        return slots;
+    // An item id; "icon:<path>" or "name:<text>" for an item the data does not know; "" for
+    // an empty slot; null while nothing identifies it, for example before a new item's icon is set.
+    function identify(raw) {
+        if (!raw) return null;
+        if (raw.empty) return "";
+        const src = raw.src && raw.src !== "none" ? raw.src : "";
+        const item = (src && A.itemForIcon(src)) || itemForName(raw.name);
+        if (item) return item.id;
+        if (src) return `icon:${A.iconTail(src)}`;
+        return raw.name.trim() ? `name:${normalizeName(raw.name)}` : null;
     }
+
+    const readRaw = container => Array.from({ length: A.SLOT_COUNT },
+        (_, slot) => readSlotRaw(P.findChild(container, `abilityButton${slot}`)));
+
+    // One unreadable slot no longer hides the others: it reads as a marker no setting
+    // matches, and becomes a new purchase once it can be identified.
+    const readSlots = container => readRaw(container).map((raw, slot) => identify(raw) ?? `?${slot}`);
+
+    const describe = raws => raws.map((raw, slot) => (raw
+        ? `${slot + 1}:${raw.empty ? "empty" : `name="${raw.name}" src="${raw.src}" default="${raw.defaultSrc}"`}`
+        : `${slot + 1}:missing`)).join(" ");
 
     Q.core.FeatureRegistry.register({
         id: FEATURE_ID,
@@ -117,8 +151,9 @@
                     if (tries >= MAX_MOVE_ATTEMPTS) continue;
                     attempts.set(item, tries + 1);
                     pending = { item, to, startMs: U.PerfNowMs() };
-                    $.DispatchEvent("CitadelConCommand",
-                        `swapactiveability ${from + FIRST_ITEM_ABILITY_SLOT} ${to + FIRST_ITEM_ABILITY_SLOT}`);
+                    const command = `swapactiveability ${from + FIRST_ITEM_ABILITY_SLOT} ${to + FIRST_ITEM_ABILITY_SLOT}`;
+                    Q.core.Logger?.logInfo(FEATURE_ID, `${item} wants slot ${to + 1}: ${command}`);
+                    $.DispatchEvent("CitadelConCommand", command);
                 }
             }
 
@@ -131,8 +166,11 @@
                 if (!P.isAlive(container)) return;
                 // An unreadable tick keeps the last snapshot so a purchase is still seen next tick.
                 const slots = readSlots(container);
-                if (!slots) return;
                 const before = previous;
+                // Purchases and sales are rare, so each change is logged for Copy Logs.
+                if (!before || slots.join() !== before.join()) {
+                    Q.core.Logger?.logInfo(FEATURE_ID, `slots ${slots.join(" | ")} -- ${describe(readRaw(container))}`);
+                }
                 previous = slots;
                 // First read after enable or a HUD rebuild: arrange what is already owned.
                 if (before) observeChanges(before, slots);
@@ -166,13 +204,15 @@
         // Reports what the feature reads so an in-game Copy Logs shows why nothing moves.
         test() {
             const container = resolveSlotContainer();
-            const slots = P.isAlive(container) ? readSlots(container) : null;
+            const alive = P.isAlive(container);
+            const slots = alive ? readSlots(container) : null;
             return {
                 passed: P.isAlive(container),
                 name: "Active item slots found",
                 message: P.isAlive(container) ? "" : "ActiveAbilitiesMenu > abilitiesContainer not found in HUD tree",
                 assertions: [
                     { passed: null, name: "Slots", message: slots ? slots.map(item => item || "-").join(" | ") : "unreadable" },
+                    { passed: null, name: "Raw", message: alive ? describe(readRaw(container)) : "" },
                     { passed: null, name: "Known items", message: String(A.items.length) }
                 ]
             };

@@ -19,7 +19,7 @@ function activeBar($, hud) {
     const abilities = $.CreatePanel("Panel", hudCore($, hud), "AbilitiesContainer");
     const menu = $.CreatePanel("ActiveAbilitiesMenu", abilities, "ActiveAbilitiesMenu");
     const container = $.CreatePanel("Panel", menu, "abilitiesContainer");
-    const images = [], buttons = [];
+    const images = [], buttons = [], names = [];
     for (let slot = 0; slot < 4; slot++) {
         const button = $.CreatePanel("DraggableAbilityIcon", container, `abilityButton${slot}`);
         button.AddClass("NoAbility");
@@ -29,14 +29,24 @@ function activeBar($, hud) {
         icons.AddClass("iconContainer");
         const image = $.CreatePanel("Image", icons, "ability_image");
         image.SetAttributeString("src", "none");
+        const name = $.CreatePanel("Label", frame, "");
+        name.AddClass("ability_name");
         buttons.push(button);
         images.push(image);
+        names.push(name);
     }
+    // A slot's contents: its icon, or "name:<label>" when only the name label is set.
     const set = (slot, src) => {
-        images[slot].SetAttributeString("src", src || "none");
+        const byName = String(src || "").startsWith("name:");
+        images[slot].SetAttributeString("src", src && !byName ? src : "none");
+        names[slot].text = byName ? src.slice(5) : "";
         buttons[slot].SetHasClass("NoAbility", !src);
     };
-    const get = slot => (buttons[slot].BHasClass("NoAbility") ? "" : images[slot].GetAttributeString("src", ""));
+    const get = slot => {
+        if (buttons[slot].BHasClass("NoAbility")) return "";
+        const src = images[slot].GetAttributeString("src", "");
+        return src !== "none" ? src : (names[slot].text ? `name:${names[slot].text}` : "unknown");
+    };
     const bar = {
         commands: [], swapWorks: true,
         set, get,
@@ -111,6 +121,20 @@ test("a purchase whose icon arrives a tick late is still placed", () => {
     env.tick();
     assert.deepEqual(env.bar.contents(), ["", "", "", KNOCKDOWN]);
     env.feature.onDisable();
+});
+
+test("an item known only by its name label is moved, and an unreadable slot does not block the others", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:4,upgrade_reduce_debuff_duration:3" });
+    env.feature.onEnable();
+    env.bar.startPurchase(0); // never identified: no icon, no name
+    env.bar.buy("name:Knockdown");
+    env.tick();
+    assert.deepEqual(env.bar.commands, ["swapactiveability 5 7"]);
+    env.bar.buy(DISPEL);
+    env.tick();
+    assert.deepEqual(env.bar.contents(), ["unknown", "", DISPEL, "name:Knockdown"]);
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
 });
 
 test("Keep first: the item already on its slot keeps it until it is sold", () => {
@@ -216,6 +240,9 @@ test("the Shop settings list writes the chosen slot and the HUD moves the bought
     assert.ok(dispelRow, "Dispel Magic row");
     const slotButtons = dispelRow.FindChildrenWithClassTraverse("SegmentBtn");
     assert.equal(slotButtons.length, 4);
+    // Each button shows the player's key for that item slot through the native binding panel.
+    assert.deepEqual(slotButtons.map(button => button.FindChildrenWithClassTraverse("ActiveItemSlotKey")[0]?.GetAttributeString("action", "")),
+        ["Item1", "Item2", "Item3", "Item4"]);
     slotButtons[1]._fire("onactivate");
     assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "upgrade_reduce_debuff_duration:2");
     assert.equal(slotButtons[1].BHasClass("Active"), true);
@@ -236,4 +263,5 @@ test("the manifest test reports the items it reads", () => {
     const report = env.Q.core.FeatureRegistry.getManifest(FEATURE_ID).test();
     assert.equal(report.passed, true);
     assert.equal(report.assertions[0].message, "- | upgrade_warp_stone | icon:upgrades/mods_utility/ice_blast | -");
+    assert.match(report.assertions[1].message, /^1:empty 2:name="" src="s2r:\/\/panorama\/images\/upgrades\/mods_weapon\/warp_stone_psd\.vtex"/);
 });
