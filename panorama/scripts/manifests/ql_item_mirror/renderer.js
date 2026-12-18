@@ -380,20 +380,18 @@
                     if (visibilityVal !== undefined && visibilityVal !== null && visibilityVal !== "") maskVisibility = visibilityVal;
                 }
 
-                if ((!maskClip || !maskOpacity || !maskVisibility) && sourceMask.GetAttributeString) {
+                if (!maskClip && sourceMask.GetAttributeString) {
                     const styleAttr = sourceMask.GetAttributeString("style", "");
                     if (styleAttr && styleAttr.length > 0) {
-                        if (!maskClip) {
-                            const m = INLINE_STYLE_PATTERNS.clip.exec(styleAttr);
-                            if (m && m[1]) maskClip = m[1].trim();
-                        }
+                        const mClip = INLINE_STYLE_PATTERNS.clip.exec(styleAttr);
+                        if (mClip && mClip[1]) maskClip = mClip[1].trim();
                         if (!maskOpacity) {
-                            const m = INLINE_STYLE_PATTERNS.opacity.exec(styleAttr);
-                            if (m && m[1]) maskOpacity = m[1].trim();
+                            const mOp = INLINE_STYLE_PATTERNS.opacity.exec(styleAttr);
+                            if (mOp && mOp[1]) maskOpacity = mOp[1].trim();
                         }
                         if (!maskVisibility) {
-                            const m = INLINE_STYLE_PATTERNS.visibility.exec(styleAttr);
-                            if (m && m[1]) maskVisibility = m[1].trim();
+                            const mVis = INLINE_STYLE_PATTERNS.visibility.exec(styleAttr);
+                            if (mVis && mVis[1]) maskVisibility = mVis[1].trim();
                         }
                     }
                 }

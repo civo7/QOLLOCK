@@ -46,6 +46,8 @@
             refreshMs: 250, retryMs: 1000
         });
         const cooldownLabelCache = new WeakMap();
+        const cooldownMissCache = new WeakMap();
+        const COOLDOWN_MISS_TTL_MS = 3000;
         function parentOf(panel) {
             try { return _isAlive(panel) ? panel.GetParent() : null; }
             catch (_) { return null; }
@@ -129,7 +131,7 @@
         }
 
         function _findNumericLabelTextInTree(panel) {
-            if (!panel || !panel.Children) return "";
+            if (!panel || !panel.GetChildCount) return "";
             const queue = [panel];
             let best = "";
             for (let cursor = 0; cursor < queue.length; cursor++) {
@@ -149,8 +151,8 @@
                     }
                 }
 
-                const kids = current.Children ? current.Children() : [];
-                for (let i = 0; i < kids.length; i++) queue.push(kids[i]);
+                const count = current.GetChildCount ? current.GetChildCount() : 0;
+                for (let i = 0; i < count; i++) queue.push(current.GetChild(i));
             }
             return best;
         }
@@ -158,9 +160,21 @@
         function readCooldownText(sourceIcon) {
             if (!sourceIcon) return "";
             const cachedLabel = cooldownLabelCache.get(sourceIcon);
-            if (QOL.core.panel.isWithin(cachedLabel, sourceIcon)) {
-                const text = _normalizeCooldownNumberText(cachedLabel.text);
-                if (text) return text;
+            if (cachedLabel) {
+                if (QOL.core.panel.isWithin(cachedLabel, sourceIcon)) {
+                    const text = _normalizeCooldownNumberText(cachedLabel.text);
+                    if (text) return text;
+                } else {
+                    cooldownLabelCache.delete(sourceIcon);
+                    cooldownMissCache.delete(sourceIcon);
+                }
+            } else {
+                const miss = cooldownMissCache.get(sourceIcon);
+                if (miss) {
+                    const now = Date.now();
+                    const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
+                    if (childCount === miss.childCount && now < miss.untilMs) return "";
+                }
             }
 
             for (const cls of cooldownLabels) {
@@ -170,6 +184,7 @@
                     const text = _normalizeCooldownNumberText(labels[i]?.text);
                     if (text) {
                         cooldownLabelCache.set(sourceIcon, labels[i]);
+                        cooldownMissCache.delete(sourceIcon);
                         return text;
                     }
                 }
@@ -180,10 +195,18 @@
                 const text = _normalizeCooldownNumberText(label?.text);
                 if (text) {
                     cooldownLabelCache.set(sourceIcon, label);
+                    cooldownMissCache.delete(sourceIcon);
                     return text;
                 }
             }
-            return _findNumericLabelTextInTree(sourceIcon);
+            const fallback = _findNumericLabelTextInTree(sourceIcon);
+            if (!fallback) {
+                const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
+                cooldownMissCache.set(sourceIcon, { childCount, untilMs: Date.now() + COOLDOWN_MISS_TTL_MS });
+            } else {
+                cooldownMissCache.delete(sourceIcon);
+            }
+            return fallback;
         }
 
         function _findFirstImageSrcInTree(panel) {
@@ -438,7 +461,17 @@
             if (!_ownerMatchesCooldownState(ownerIcon, target.requireCooldownState || target.requireCooldownCarrier)) return false;
             if (!_ownerMatchesUseType(ownerIcon, target.requirePassiveItem, target.requireActiveItem)) return false;
             if (!_ownerMatchesItemKind(ownerIcon, target.itemKind)) return false;
-            if (!_ownerMatchesTier(ownerIcon, target.tier)) return false;
+            if (entry.detectedTier !== undefined) {
+                if (target.tier !== undefined && target.tier !== null && target.tier !== "") {
+                    const tierNum = parseInt(target.tier, 10);
+                    if (isFinite(tierNum) && tierNum >= 1 && tierNum <= 4) {
+                        const matchedTier = entry.detectedTier !== null ? entry.detectedTier === tierNum : ownerIcon.BHasClass("isTier" + String(tierNum));
+                        if (!matchedTier) return false;
+                    }
+                }
+            } else if (!_ownerMatchesTier(ownerIcon, target.tier)) {
+                return false;
+            }
             return _ownerMatchesMirrorCategory(ownerIcon, target, cfg);
         }
 
@@ -612,6 +645,7 @@
                     : (ownerIcon?.BHasClass("isArmor") ? "armor"
                         : (ownerIcon?.BHasClass("isTech") ? "tech" : ""));
                 const tier = _detectOwnerTier(ownerIcon);
+                entry.detectedTier = tier;
                 const bucket = (kind && tier) ? (PRE_NORMAL_BY_BUCKET[`${kind}|${tier}`] || null) : null;
                 let matched = false;
                 if (bucket) {
