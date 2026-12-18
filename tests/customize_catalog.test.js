@@ -70,6 +70,8 @@ test("catalog covers current visual manifest controls, with explicit compatibili
         "ENABLE_MINIMAP_CRATE_OVERLAY", "ENABLE_MINIMAP_REM_TUNNELS", "MINIMAP_REM_TUNNELS_OPACITY",
         "ENABLE_ALT_ZOOM_REM_TUNNELS", "ALT_ZOOM_REM_TUNNELS_OPACITY",
         "ENABLE_TAB_ZOOM_REM_TUNNELS", "TAB_ZOOM_REM_TUNNELS_OPACITY",
+        // Per-item active slot choices and their conflict rule live in the Shop settings list.
+        "ACTIVE_ITEM_SLOTS", "ACTIVE_ITEM_SLOTS_REPLACE",
         // Saved bridge geometry still applies to the native overlay, outside the editor.
         ...["LEFT", "RIGHT"].flatMap(side => ["X_OFFSET", "Y_OFFSET", "SCALE", "OPACITY"].map(key => `MINIMAP_BRIDGE_${side}_${key}`))
     ]);

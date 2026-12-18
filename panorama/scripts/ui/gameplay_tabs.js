@@ -411,6 +411,15 @@
             createSep(list);
             createAnimatedToggle(list, "Better Builds", "ENABLE_BETTER_BUILDS",
                 "Adds a High Elo tab and author badges to the build browser using a third-party live feed.", null);
+            createSep(list);
+            createAnimatedToggle(list, "Remember Active Item Slots", "ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS",
+                "Moves each active item you buy to the slot you choose for it below, in every match.", (slotsParent) => {
+                    if (createRow) {
+                        createRow(slotsParent, "Replace on Conflict", "ACTIVE_ITEM_SLOTS_REPLACE", "toggle", null, null, null, null,
+                            "When two items are set to the same slot, the newest purchase takes it. Off: the item already there keeps it.");
+                    }
+                    Q.ui.activeItemSlots?.renderList(slotsParent, createTitle);
+                });
         }
     }
 
