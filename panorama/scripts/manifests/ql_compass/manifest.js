@@ -130,55 +130,33 @@
         return isFinite(val) ? val : null;
     }
 
-    function _readHeadingFromProp(panel, mode) {
-        if (!_isAlive(panel)) return null;
-        if (mode === 1) {
-            try {
-                const value = panel.style && panel.style.preTransformRotate2d;
-                if (typeof value === "string" && value.length > 0) {
-                    const preVal = _parsePlainRotateDegrees(value);
-                    if (preVal !== null) return _norm360(preVal);
-                }
-            } catch (e) {}
-            return null;
-        }
-        if (mode === 2) {
-            try {
-                const value = panel.style && panel.style.transform;
-                if (typeof value === "string" && value.length > 0) {
-                    const tVal = _parseRotateTransformDegrees(value);
-                    if (tVal !== null) return _norm360(tVal);
-                }
-            } catch (e2) {}
-            return null;
-        }
-        if (mode === 3 && panel.GetAttributeString) {
-            try {
-                const styleAttr = panel.GetAttributeString("style", "");
-                if (styleAttr) {
-                    const tVal = _parseRotateTransformDegrees(styleAttr);
-                    if (tVal !== null) return _norm360(tVal);
-                }
-            } catch (e3) {}
-        }
-        return null;
+    function _readHeadingFromProp(panel, hint, mode) {
+        try {
+            const raw = mode === 1 ? panel.style?.preTransformRotate2d :
+                mode === 2 ? panel.style?.transform : panel.GetAttributeString?.("style", "");
+            if (raw === hint.raw[mode]) return hint.degrees[mode] ?? null;
+            const degrees = typeof raw !== "string" || !raw ? null :
+                mode === 1 ? _parsePlainRotateDegrees(raw) : _parseRotateTransformDegrees(raw);
+            hint.raw[mode] = raw;
+            return hint.degrees[mode] = degrees === null ? null : _norm360(degrees);
+        } catch (_) { return null; }
     }
 
     function _readPanelHeadingDegrees(panel, hint) {
         if (!_isAlive(panel)) return null;
-        if (hint && hint.mode) {
-            const fast = _readHeadingFromProp(panel, hint.mode);
+        if (hint.mode) {
+            const fast = _readHeadingFromProp(panel, hint, hint.mode);
             if (fast !== null) return fast;
         }
         for (let mode = 1; mode <= 3; mode++) {
-            if (hint && hint.mode === mode) continue;
-            const val = _readHeadingFromProp(panel, mode);
-            if (val !== null) {
-                if (hint) hint.mode = mode;
-                return val;
+            if (hint.mode === mode) continue;
+            const value = _readHeadingFromProp(panel, hint, mode);
+            if (value !== null) {
+                hint.mode = mode;
+                return value;
             }
         }
-        if (hint) hint.mode = 0;
+        hint.mode = 0;
         return null;
     }
 
@@ -277,8 +255,8 @@
             });
             let _minimapLocalMainImage = null, usingCone = false;
             let _flipClassApplied = null;
-            const _imageHeadingHint = { mode: 0 };
-            const _playerHeadingHint = { mode: 0 };
+            const _imageHeadingHint = { mode: 0, raw: [], degrees: [] };
+            const _playerHeadingHint = { mode: 0, raw: [], degrees: [] };
             let _lastAppliedRotateTarget = null, _lastAppliedRotateDeg = null;
             let _lastShiftContainer = null, _lastShiftText = null;
             let _steadyHeadingTicks = 0, _lastSeenHeadingDeg = null, _lastLoopRate = 0;
@@ -572,6 +550,14 @@
                     _minimapRotateLastValidHeadingMs = nowMs;
                 }
 
+                const flipOffset = flip ? 180 : 0;
+                if (headingIsLive && heading360 === _minimapRotateLastHeadingDeg &&
+                    _minimapRotateHeadingVelDegPerSec === 0 && _lastAppliedRotateTarget === target &&
+                    _minimapRotateSmoothedDeg === _norm180(-(heading360 + MINIMAP_ROTATE_NORTH_OFFSET_DEG) + flipOffset)) {
+                    _minimapRotateLastHeadingMs = _minimapRotateLastUpdateMs = nowMs;
+                    return;
+                }
+
                 let headingVelDegPerSec = Number(_minimapRotateHeadingVelDegPerSec);
                 if (!isFinite(headingVelDegPerSec)) headingVelDegPerSec = 0;
                 if (headingIsLive) {
@@ -602,7 +588,6 @@
                 if (headingPrediction > MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 if (headingPrediction < -MINIMAP_ROTATE_PREDICT_MAX_DEG) headingPrediction = -MINIMAP_ROTATE_PREDICT_MAX_DEG;
                 let predictedHeading = _norm360(heading360 + headingPrediction);
-                const flipOffset = flip ? 180 : 0;
                 let targetDeg = _norm180(-(predictedHeading + MINIMAP_ROTATE_NORTH_OFFSET_DEG) + flipOffset);
                 if (_minimapRotateSmoothedDeg === null || !isFinite(_minimapRotateSmoothedDeg)) {
                     _minimapRotateSmoothedDeg = targetDeg;
@@ -930,7 +915,7 @@
                     if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
                 } else {
                     let rate = COMPASS_INTERVAL_IDLE_SEC;
-                    if (needsContinuous) {
+                    if (cfg.compass || cfg.spin) {
                         const liveHeading = headingSample;
                         const movedHeading = liveHeading !== null && liveHeading !== undefined &&
                             (_lastSeenHeadingDeg === null || Math.abs(_shortestDelta(_lastSeenHeadingDeg, liveHeading)) >= 0.15);
@@ -942,6 +927,8 @@
                         }
                         rate = (!SIMULATED_CLOCK && _steadyHeadingTicks >= 8)
                             ? COMPASS_INTERVAL_STEADY_SEC : COMPASS_INTERVAL_SEC;
+                    } else if (cfg.speed) {
+                        rate = COMPASS_SPEED_SAMPLE_MS / 1000;
                     }
                     if (!_loop) {
                         _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);

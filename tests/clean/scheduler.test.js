@@ -49,3 +49,21 @@ test("multiple active poll loops share a single master $.Schedule timer and clea
     assert.equal(S.getActiveCount(), 0);
     assert.equal(clock.pendingCount(), baselinePending, "master timer should cancel when 0 loops remain");
 });
+
+test("cancelling the next deadline leaves no empty master wake-up", () => {
+    const { sandbox, clock } = bootHud();
+    const S = sandbox.global.QOL.core.Scheduler;
+    S.cancelAll();
+    const start = clock.now();
+    const calls = [];
+    const nearest = S.createPollLoop(() => calls.push("cancelled"), 0.1, "nearest");
+    const later = S.createPollLoop(() => calls.push(clock.now() - start), 0.3, "later");
+    nearest.stop();
+    const fired = clock.stats.fired;
+    clock.advance(299);
+    assert.deepEqual(calls, []);
+    assert.equal(clock.stats.fired, fired, "the native timer did not wake for a cancelled deadline");
+    clock.advance(1);
+    assert.deepEqual(calls, [300]);
+    later.stop();
+});

@@ -205,7 +205,11 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const POLL_SECONDS = 2.0;
     const DISABLED_POLL_SECONDS = 5.0;
     const ACTIVE_POLL_SECONDS = 0.25;
-    const COMBAT_CLOSED_SHOP_POLL_SECONDS = typeof __hostNowMs !== 'undefined' ? 0.25 : 0.5;
+    const simulatedClock = typeof __hostNowMs !== 'undefined';
+    const COMBAT_CLOSED_SHOP_POLL_SECONDS = simulatedClock ? 0.25 : 0.5;
+    // The HUD Scheduler uses the same Date.now() grid, in a separate context.
+    const HUD_GRID_MS = 50;
+    const HUD_GRID_TOLERANCE_MS = 8;
     const EVENT_REFRESH_SECONDS = 0.05;
     const RECHECK_MS = 1000;
     const CHAT_COOLDOWN_MS = 1000;
@@ -827,9 +831,20 @@ function readIconItemKey(img){
             if (owner?.layout) owner.layout.applied = null;
             $.Msg('[QOLLock][QuickBuy] update: ' + String(e));
         } finally {
-            if (running) pollHandle = $.Schedule(event ? EVENT_REFRESH_SECONDS : pollSeconds, () => {
-                pollHandle = null; update(false, event);
-            });
+            if (running) {
+                let delay = event ? EVENT_REFRESH_SECONDS : pollSeconds;
+                if (!event && !simulatedClock && pollSeconds === COMBAT_CLOSED_SHOP_POLL_SECONDS) {
+                    const now = Date.now();
+                    const target = now + delay * 1000;
+                    // Align only the incidental combat poll. The tolerance keeps a
+                    // callback that lands just before its slot on the same phase.
+                    const slot = Math.floor((target + HUD_GRID_TOLERANCE_MS) / HUD_GRID_MS) * HUD_GRID_MS;
+                    delay = (slot - now) / 1000;
+                }
+                pollHandle = $.Schedule(delay, () => {
+                    pollHandle = null; update(false, event);
+                });
+            }
         }
     }
 

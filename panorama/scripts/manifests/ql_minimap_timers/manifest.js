@@ -77,8 +77,7 @@
             }
 
             const visibilityCache = new WeakMap();
-            let lastBridgeLeftTransform = "";
-            let lastBridgeRightTransform = "";
+            let lastBridgeX = null, lastBridgeY = null;
 
             function releaseOverlay() {
                 teamChat.cancel();
@@ -89,8 +88,7 @@
                 panelsReady = false;
                 layoutModel = null;
                 signatures.clear();
-                lastBridgeLeftTransform = "";
-                lastBridgeRightTransform = "";
+                lastBridgeX = lastBridgeY = null;
             }
 
             function discover(root) {
@@ -136,8 +134,7 @@
                 if (!panels || Object.keys(next).some(key => next[key] !== panels[key])) {
                     signatures.clear();
                     layoutModel = null;
-                    lastBridgeLeftTransform = "";
-                    lastBridgeRightTransform = "";
+                    lastBridgeX = lastBridgeY = null;
                 }
                 panels = next;
                 panelsReady = Object.values(next).every(P.isAlive);
@@ -379,21 +376,15 @@
             }
 
             function positionBridge(degrees) {
-                // Centered panel with marginLeft=d, marginRight=0 shifts by d/2; match the exact
-                // pixel offset via GPU-composited translate3d so map rotation triggers zero relayouts.
+                // A margin offset shifts a centered panel by half its value.
                 const angle = degrees * Math.PI / 180, halfDistance = 72 * bridgeSize / 400;
                 const hx = Math.round(halfDistance * Math.cos(angle) * 2) / 2;
                 const hy = Math.round(halfDistance * Math.sin(angle) * 2) / 2;
-                const leftTf = `translate3d(${-hx}px, ${-hy}px, 0px)`;
-                const rightTf = `translate3d(${hx}px, ${hy}px, 0px)`;
-                if (lastBridgeLeftTransform !== leftTf) {
-                    panels.left.style.transform = leftTf;
-                    lastBridgeLeftTransform = leftTf;
-                }
-                if (lastBridgeRightTransform !== rightTf) {
-                    panels.right.style.transform = rightTf;
-                    lastBridgeRightTransform = rightTf;
-                }
+                if (lastBridgeX === hx && lastBridgeY === hy) return;
+                panels.left.style.transform = `translate3d(${-hx}px, ${-hy}px, 0px)`;
+                panels.right.style.transform = `translate3d(${hx}px, ${hy}px, 0px)`;
+                lastBridgeX = hx;
+                lastBridgeY = hy;
             }
 
             function onRotationChanged({ panel, degrees }) {
@@ -402,7 +393,7 @@
                     !P.isAlive(panels.right) || panels.right.GetParent() !== panels.root) return;
                 const ctxPanel = $.GetContextPanel();
                 if (rootOwner !== ctxPanel && rootOwner !== P.findHud(ctxPanel)) return;
-                positionBridge(Number.parseFloat(degrees) || 0);
+                positionBridge(degrees);
             }
 
             function update() {

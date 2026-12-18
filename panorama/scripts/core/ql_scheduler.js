@@ -139,7 +139,7 @@
             cancelMaster();
             return;
         }
-        if (masterHandle !== null && earliest >= masterDueMs) return;
+        if (masterHandle !== null && earliest === masterDueMs) return;
         cancelMaster();
         const delayMs = Math.max(0, earliest - nowMs());
         masterDueMs = earliest;
@@ -241,7 +241,7 @@
                 entry.stopped = true;
                 activePolls.delete(entry);
                 unregisterTask(featureId, loop);
-                if (activePolls.size === 0 && activeOnes.size === 0) cancelMaster();
+                if (entry.nextDueMs === masterDueMs) syncMasterSchedule();
             },
             reschedule(newRateSec) {
                 // Only tick queues its successor, even when the callback changes the rate.
@@ -279,7 +279,7 @@
                     entry.cancelled = true;
                     activeOnes.delete(entry);
                     unregisterTask(featureId, task);
-                    if (activePolls.size === 0 && activeOnes.size === 0) cancelMaster();
+                    if (entry.nextDueMs === masterDueMs) syncMasterSchedule();
                 }
             };
             entry.task = task;

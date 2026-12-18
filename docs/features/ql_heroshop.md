@@ -51,9 +51,11 @@ runs under `hud_quickbuy.xml`, outside the HUD JavaScript context and its
 Scheduler. It owns one raw polling callback at a time. A queue event
 refreshes immediately, cancels the pending poll and schedules one replacement;
 that replacement also catches native leaves updated after the event. Nonempty
-enhanced queues refresh live values more often; empty/disabled queues, notify-only
-mode and hideout use the idle cadence. Destroyed context handles stop the loop. Never let an event
-burst create parallel polls.
+enhanced queues refresh live values more often. Closed-shop combat polls align
+with the HUD Scheduler's wall-clock grid while retaining a 500 ms interval.
+Event follow-ups and open-shop polls keep their own delays. Empty and disabled
+queues, notify-only mode and hideout use the idle cadence. Destroyed context
+handles stop the loop. A queue event burst still owns a single pending poll.
 
 The HUD presentation owner applies in-shop Quick Buy placement, scale and
 opacity to the queue container and summary while the shop is open. It releases

@@ -32,7 +32,7 @@ function compass() {
         ConfigStore.loadFromFlat({ ENABLE_COMPASS: 1, ENABLE_COMPASS_SPEED: 1, MINIMAP_ROTATE_WITH_PLAYER: 1 });
         FeatureRegistry.enable("ql_compass");
     };
-    return { root, gameplay, map, add, image, cone, enable, expectHeading, clock, ConfigStore, EventBus, FeatureRegistry };
+    return { root, gameplay, map, add, image, cone, enable, expectHeading, clock, ConfigStore, EventBus, FeatureRegistry, sandbox };
 }
 
 test("Compass and map rotation drop a moved heading image and start fresh motion samples", () => {
@@ -148,4 +148,21 @@ test("A game-state event moves static flip to the first live renderer", () => {
     assert.equal(flipped(map), false);
     assert.equal(replacement.style.preTransformRotate2d, "180.00deg");
     assert.equal(flipped(replacement), true);
+});
+
+test("speed-only mode starts at the native position cadence and still follows motion", () => {
+    const { gameplay, cone, clock, sandbox, ConfigStore, FeatureRegistry } = compass();
+    const player = cone(45);
+    const { QOL } = sandbox.global;
+    QOL.state.perfEnabled = true;
+    ConfigStore.loadFromFlat({ ENABLE_COMPASS: 0, ENABLE_COMPASS_SPEED: 1, MINIMAP_ROTATE_WITH_PLAYER: 0 });
+    FeatureRegistry.enable("ql_compass");
+    const speed = gameplay.FindChildTraverse("QOLSpeedLabel");
+    clock.advance(99);
+    assert.equal(QOL.state.perfStats?.["mf.ql_compass"]?.count ?? 0, 0);
+    player.style.position = "20.1% 20% 0%";
+    clock.advance(1);
+    assert.equal(QOL.state.perfStats["mf.ql_compass"].count, 1);
+    assert.ok(Number(speed.text) > 0);
+    assert.equal(clock.errors.length, 0);
 });

@@ -230,8 +230,7 @@
                 show(crates, crateReady);
             }
 
-            function render(model, view) {
-                const hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
+            function render(model, view, hidden) {
                 geometry.apply(view, model.fixedIcons, hidden);
                 renderNativeDecoration(model, view);
                 renderTunnel(view);
@@ -290,7 +289,7 @@
                 const streetBrawl = Boolean(Q.isStreetBrawlModeActive?.(rootOwner));
                 const pollSig = `${hidden ? 1 : 0}|${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
                 if (force || lastPollSig !== pollSig || !crateReady && model.crates && !hideout && !streetBrawl) {
-                    render(model, view);
+                    render(model, view, hidden);
                     lastPollSig = pollSig;
                 }
                 // Only poll when minimalist map tracks underground/tunnel class flips dynamically.

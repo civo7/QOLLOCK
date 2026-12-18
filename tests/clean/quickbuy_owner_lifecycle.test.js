@@ -4,13 +4,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { Sandbox } = require("../../scripts/simulator/sandbox.js");
+const { Clock } = require("../../scripts/simulator/clock.js");
 const { parseLayoutScripts } = require("../../scripts/simulator/layout.js");
 const { counters } = require("../../scripts/simulator/perf/instrument.js");
 const { quickbuyEnvironment } = require("../../scripts/audit_runtime_lifecycle.js");
 const { hudCore, lowerLeft } = require("../native_hud_fixture.js");
 
 function quickbuy(t, options = {}) {
-    const sandbox = new Sandbox({ name: "quickbuy" });
+    const sandbox = new Sandbox({ name: "quickbuy", clock: new Clock(options.startMs) });
     const { clock, doc } = sandbox;
     const { $ } = sandbox.global;
     if (options.clientCadence) delete sandbox.global.__hostNowMs;
@@ -246,6 +247,28 @@ test("closed combat Quickbuy skips stable rendering and uses its one poll to det
     assert.deepEqual(checkedClassesAt, [1000, 1250, 1500], "closing runs a full update");
     clock.advance(499);
     assert.deepEqual(checkedClassesAt, [1000, 1250, 1500], "the closed shop goes back to 500 ms");
+    assert.equal(clock.pendingCount(), 1);
+});
+
+test("closed combat Quickbuy aligns the existing poll to the HUD grid outside the HUD context", t => {
+    const { clock, gold, next, refresh } = quickbuy(t, { clientCadence: true, startMs: 23 });
+    gold.text = "250";
+    clock.advance(476);
+    assert.equal(next.text, "400");
+    clock.advance(1);
+    assert.equal(next.text, "250");
+    gold.text = "350";
+    clock.advance(499);
+    assert.equal(next.text, "250");
+    clock.advance(1);
+    assert.equal(next.text, "150");
+
+    gold.text = "375";
+    refresh();
+    assert.equal(next.text, "125");
+    gold.text = "390";
+    clock.advance(50);
+    assert.equal(next.text, "110", "the native event's settling poll keeps its original delay");
     assert.equal(clock.pendingCount(), 1);
 });
 
