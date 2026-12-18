@@ -38,8 +38,10 @@
         return slots;
     }
 
+    // Plain comparison: String.prototype.localeCompare throws in Deadlock's Panorama, which
+    // dropped every choice after the first.
     const format = slots => [...slots].filter(([id]) => ID_PATTERN.test(id))
-        .sort(([a], [b]) => a.localeCompare(b)).map(([id, slot]) => `${id}:${slot + 1}`).join(",");
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, slot]) => `${id}:${slot + 1}`).join(",");
 
     Q.activeItemSlots = Object.freeze({ SLOT_COUNT, items, byId, iconTail, itemForIcon, parse, format });
 })();
