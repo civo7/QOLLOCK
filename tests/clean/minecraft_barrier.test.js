@@ -439,3 +439,44 @@ test("Minecraft remounts on the current HudCore and retires a still-live canvas"
     assert.equal(mc.inspect().source, nextCanvas);
     assert.ok(nextHearts.GetChildCount() > 0);
 });
+
+test("Minecraft lazily mounts MinecraftHeartsRoot from its snippet and deletes it when leaving mode 5", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const add = (parent, id, type = "Panel") => $.CreatePanel(type, parent, id);
+    const canvas = add(add(gameplay($, root), "health_and_abilities_container"), "QOLHealthbarGeometry");
+    nativeHealthLabels($, canvas, "900", "/ 1000");
+    const content = add(canvas, "HealthBarContent");
+    const origCreate = $.CreatePanel;
+    let snippetCalls = 0;
+    $.CreatePanel = (type, parent, id, props) => {
+        const panel = origCreate(type, parent, id, props);
+        if (id === "MinecraftHeartsRoot") {
+            panel.BLoadLayoutSnippet = (name) => {
+                assert.equal(name, "QolMinecraftHeartsRoot");
+                snippetCalls++;
+                panel.AddClass("MinecraftHeartsRoot");
+                add(add(panel, "MinecraftHeartsContainer"), "MinecraftHearts");
+                return true;
+            };
+        }
+        return panel;
+    };
+    const mode = type => QOL.core.ConfigStore.set("ql_healthbar", "HEALTHBAR_TYPE", type);
+    assert.equal(canvas.FindChild("MinecraftHeartsRoot"), null);
+
+    mode(5);
+    clock.advance(600);
+    assert.equal(clock.errors.length, 0);
+    assert.equal(snippetCalls, 1);
+    const mounted = canvas.FindChild("MinecraftHeartsRoot");
+    assert.ok(mounted);
+    const siblings = canvas.Children();
+    assert.equal(siblings.indexOf(mounted) + 1, siblings.indexOf(content), "MinecraftHeartsRoot stays ordered before HealthBarContent");
+    assert.equal(mounted.FindChildTraverse("MinecraftHearts").GetChildCount(), 1);
+
+    mode(0);
+    clock.advance(150);
+    assert.equal(mounted.IsValid(), false, "leaving Minecraft mode deletes the lazy snippet tree");
+    assert.equal(canvas.FindChild("MinecraftHeartsRoot"), null);
+});

@@ -29,21 +29,11 @@
 				<!-- ========================================================= -->
 			</Panel>
 		</snippet>
-	</snippets>
-	<!-- ============================================================= -->
-	<!-- QOLLOCK CUSTOM: Health container root styling hook          -->
-	<!-- ============================================================= -->
-	<Panel class="HealthContainerRoot" hittest="false">
 		<!-- ============================================================= -->
-		<!-- END QOLLOCK CUSTOM                                        -->
+		<!-- QOLLOCK CUSTOM: Lazy-mounted Minecraft Hearts & Hotbar HUD    -->
 		<!-- ============================================================= -->
-		<GlobalClassListener id="healthbar_container" hittest="false" classes="gAbilityUpgradeMenu" />
-		<!-- ==== QOLLOCK: Shared healthbar scale canvas ==== -->
-		<Panel id="QOLHealthbarGeometry" hittest="false">
-			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: Minecraft Hearts & Hotbar HUD -->
-			<!-- ============================================================= -->
-			<Panel id="MinecraftHeartsRoot" class="MinecraftHeartsRoot" hittest="false">
+		<snippet name="QolMinecraftHeartsRoot">
+			<Panel class="MinecraftHeartsRoot" hittest="false">
 				<CitadelStatusEffect id="StatusEffects" display_location="healthbar" max_modifiers="6" />
 				<!-- ==== QOLLOCK: Minecraft armor hearts ==== -->
 				<Panel id="MinecraftArmorHeartsContainer" hittest="false" hittestchildren="false">
@@ -87,7 +77,19 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
+		</snippet>
+	</snippets>
+	<!-- ============================================================= -->
+	<!-- QOLLOCK CUSTOM: Health container root styling hook          -->
+	<!-- ============================================================= -->
+	<Panel class="HealthContainerRoot" hittest="false">
+		<!-- ============================================================= -->
+		<!-- END QOLLOCK CUSTOM                                        -->
+		<!-- ============================================================= -->
+		<GlobalClassListener id="healthbar_container" hittest="false" classes="gAbilityUpgradeMenu" />
+		<!-- ==== QOLLOCK: Shared healthbar scale canvas ==== -->
+		<Panel id="QOLHealthbarGeometry" hittest="false">
+			<!-- MinecraftHeartsRoot is lazily mounted from QolMinecraftHeartsRoot snippet when HEALTHBAR_TYPE === 5 -->
 			<!-- ==== QOLLOCK: Pass input through the health placement area ==== -->
 			<Panel id="HealthBarContent" hittest="false">
 				<!-- ==== END QOLLOCK: Health placement input ==== -->

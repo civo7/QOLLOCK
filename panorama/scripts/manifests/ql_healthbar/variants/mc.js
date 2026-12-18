@@ -64,11 +64,16 @@
             if (panel.text !== text) panel.text = text;
         }
         let runtimeRoot = null, contextRoot = null, sourceGeneration = [], sources = null, generation = 0;
+        let mountedHeartsRoot = null;
         let modifierCore = null, modifierSources = [];
         const pendingCache = new Map();
         const idBindings = new Map(), classBindings = new Map();
         let healthLabels = null, xpSample = null, dashCache = null, foodCache = null;
         const featureId = ctx && ctx.id || 'ql_healthbar';
+        const canvasResolver = QOL.panelCache.createIdResolver('QOLHealthbarGeometry', {
+            retryMs: 400, refreshMs: 5000, validateOwnerPath: true,
+            ownerPath: [{ className: 'HudCore' }, 'gameplay_hud', 'health_and_abilities_container']
+        });
         const rootResolver = QOL.panelCache.createIdResolver('MinecraftHeartsRoot', {
             retryMs: 400, refreshMs: 5000, validateOwnerPath: true,
             ownerPath: [{ className: 'HudCore' }, 'gameplay_hud', 'health_and_abilities_container', 'QOLHealthbarGeometry']
@@ -145,8 +150,36 @@
             };
         }
 
+        function mountHeartsRoot(hud) {
+            const canvas = canvasResolver.resolve(hud);
+            if (!P.isAlive(canvas)) return null;
+            const existing = P.findChild(canvas, "MinecraftHeartsRoot");
+            if (P.isAlive(existing)) return existing;
+            if (mountedHeartsRoot && P.isAlive(mountedHeartsRoot)) {
+                mountedHeartsRoot.DeleteAsync(0);
+            }
+            mountedHeartsRoot = null;
+            const panel = $.CreatePanel("Panel", canvas, "MinecraftHeartsRoot", { hittest: "false" });
+            if (!P.isAlive(panel)) return null;
+            if (typeof panel.BLoadLayoutSnippet === "function") {
+                if (!panel.BLoadLayoutSnippet("QolMinecraftHeartsRoot")) {
+                    panel.DeleteAsync(0);
+                    return null;
+                }
+            }
+            const content = P.findChild(canvas, "HealthBarContent");
+            if (P.isAlive(content) && typeof canvas.MoveChildBefore === "function") {
+                canvas.MoveChildBefore(panel, content);
+            }
+            mountedHeartsRoot = panel;
+            return rootResolver.resolve(hud, true) || panel;
+        }
+
         function McResolveHudRoot(hud) {
-            const heartsRoot = rootResolver.resolve(hud);
+            let heartsRoot = rootResolver.resolve(hud);
+            if (!P.isAlive(heartsRoot)) {
+                heartsRoot = mountHeartsRoot(hud);
+            }
             if (sources && sources.heartsRoot === heartsRoot && heartsRoot.GetParent() === sources.canvas && P.isAlive(sources.canvas) &&
                 (!sources.nativeNumbers || (P.isAlive(sources.nativeNumbers) && sources.nativeNumbers.GetParent() === sources.canvas))) {
                 return sources.canvas;
@@ -158,14 +191,14 @@
             }
             const current = Object.values(currentSources);
             if (current.some((owner, index) => owner !== sourceGeneration[index])) {
-                McResetRuntime();
+                McResetRuntime(heartsRoot);
                 sourceGeneration = current;
             }
             sources = currentSources;
             return sources.canvas;
         }
 
-        function McResetRuntime() {
+        function McResetRuntime(keepHeartsRoot = null) {
             generation++;
             if (state.mcHeartsBlinkTimer !== null) {
                 state.mcHeartsBlinkTimer.stop();
@@ -191,7 +224,14 @@
             lastFoodPercent = null;
             lastBarrierCurRaw = lastBarrierMaxRaw = undefined;
             lastBarrierResult = null;
-            rootResolver.reset();
+            if (mountedHeartsRoot && mountedHeartsRoot !== keepHeartsRoot) {
+                if (P.isAlive(mountedHeartsRoot)) mountedHeartsRoot.DeleteAsync(0);
+                mountedHeartsRoot = null;
+            }
+            if (!keepHeartsRoot) {
+                canvasResolver.reset();
+                rootResolver.reset();
+            }
             chargeResolver.reset();
             for (const [owner, properties] of ownedStyles) {
                 for (const property of properties) P.clearStyleProperty(owner, property);
@@ -980,7 +1020,7 @@
             if (!model) {
                 // Missing bindings are unavailable data, never the previous HP.
                 // Release derived content/animations and keep a bounded retry.
-                McResetRuntime();
+                McResetRuntime(sources?.heartsRoot || null);
                 state.mcNextUpdateMs = now + 200;
                 return;
             }
@@ -995,7 +1035,7 @@
         }
 
 
-        return { update: UpdateMinecraftHealthbar, release: McResetRuntime,
+        return { update: UpdateMinecraftHealthbar, release: () => McResetRuntime(),
             isActive: () => state.mcWasEnabled || runtimeRoot !== null,
             inspect: () => ({ active: state.mcWasEnabled, source: runtimeRoot,
                 hearts: state.mcHeartSlots.filter(P.isAlive).length,
