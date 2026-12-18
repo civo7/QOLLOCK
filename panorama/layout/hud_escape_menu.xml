@@ -29,6 +29,10 @@
 		<!-- ==== End QOLLOCK lossless settings exchange ==== -->
 		<include src="s2r://panorama/scripts/ql_bridge.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_config.vjs_c" />
+		<!-- ==== QOLLOCK: Remember active item slots data ==== -->
+		<include src="s2r://panorama/scripts/ql_active_items_data.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_active_item_slots_shared.vjs_c" />
+		<!-- ==== End QOLLOCK: Remember active item slots data ==== -->
 		<!-- ==== QOLLOCK customization capabilities and transient preview ==== -->
 		<include src="s2r://panorama/scripts/ql_customize_data.vjs_c" />
 		<include src="s2r://panorama/scripts/customize/overlays.vjs_c" />
@@ -100,6 +104,9 @@
 		<include src="s2r://panorama/scripts/ui/customize/tab.vjs_c" />
 		<!-- ==== End QOLLOCK customization editor ==== -->
 		<include src="s2r://panorama/scripts/ui/dev_tab.vjs_c" />
+		<!-- ==== QOLLOCK: Remember active item slots list ==== -->
+		<include src="s2r://panorama/scripts/ui/active_item_slots.vjs_c" />
+		<!-- ==== End QOLLOCK: Remember active item slots list ==== -->
 		<include src="s2r://panorama/scripts/ui/gameplay_tabs.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/theme.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/controls.vjs_c" />

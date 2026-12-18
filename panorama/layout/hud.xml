@@ -63,6 +63,10 @@
 		<include src="s2r://panorama/scripts/customize/other_contexts.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_customize_preview.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_recent_purchases_data.vjs_c" />
+		<!-- ==== QOLLOCK: Remember active item slots data ==== -->
+		<include src="s2r://panorama/scripts/ql_active_items_data.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_active_item_slots_shared.vjs_c" />
+		<!-- ==== End QOLLOCK: Remember active item slots data ==== -->
 		<include src="s2r://panorama/scripts/ql_minimap_loot_data.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_loot/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_cast_failed_hint/manifest.vjs_c" />

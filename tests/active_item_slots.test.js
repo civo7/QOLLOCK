@@ -2,59 +2,21 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { setImmediate: flush } = require("node:timers/promises");
 const { createHud } = require("../scripts/simulator");
 const { hudCore } = require("./native_hud_fixture");
+const loadSettings = require("./load_settings_environment");
 
 const FEATURE_ID = "ql_active_item_slots";
-const STORAGE_KEY = "qollock_active_item_slots";
-const DISPEL = "s2r://panorama/images/items/vitality/debuff_remover_psd.vtex";
-const KNOCKDOWN = "s2r://panorama/images/items/spirit/knockdown_psd.vtex";
-const WARP = "s2r://panorama/images/items/spirit/warp_stone_psd.vtex";
+const icon = tail => `s2r://panorama/images/${tail}_psd.vtex`;
+const DISPEL = icon("items/vitality/debuff_remover");
+const KNOCKDOWN = icon("items/spirit/knockdown");
+const WARP = icon("upgrades/mods_weapon/warp_stone"); // the ability image also identifies an item
+const SHARED_ICON = icon("upgrades/mods_utility/ice_blast"); // Cold Front and Arctic Blast
 
-// Fake bridge: one disk Map shared across simulated matches.
-function fakeStorage(disk, { ready = true, failLoad = false } = {}) {
-    const storage = {
-        ready, saves: 0,
-        isReady: () => storage.ready,
-        load: async key => {
-            if (failLoad) throw new Error("load failed");
-            return disk.has(key) ? disk.get(key) : null;
-        },
-        save: async (key, value) => { storage.saves++; disk.set(key, value); }
-    };
-    return storage;
-}
-
-function setup({ disk = new Map(), storageOptions } = {}) {
-    const env = createHud({ inHideout: false });
-    env.assertLoaded();
-    const { QOL: Q, $ } = env.sandbox.global;
-    Q.core.App.shutdown();
-    const defaults = env.sandbox.evalJson("QOL.buildDefaultConfig()");
-    Q.core.ConfigAdapter.loadFromFlat({ ...defaults, ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS: 1 });
-    const storage = fakeStorage(disk, storageOptions);
-    Q.core.storage = storage;
-    const bar = activeBar(env, $);
-    const commands = [];
-    // The native swap: exchange the two slots' contents, as a slot drag does.
-    const dispatch = $.DispatchEvent;
-    $.DispatchEvent = (name, ...args) => {
-        if (name !== "CitadelConCommand") return dispatch(name, ...args);
-        commands.push(args[0]);
-        const [command, from, to] = String(args[0]).split(" ");
-        if (command === "swapactiveability") bar.swap(Number(from) - 4, Number(to) - 4);
-        return true;
-    };
-    const feature = Q.core.FeatureRegistry.getManifest(FEATURE_ID).create({ events: Q.core.EventBus,
-        id: FEATURE_ID, config: { view: () => Q.core.ConfigStore.view(FEATURE_ID) }
-    });
-    return { ...env, Q, $, feature, bar, commands, storage, disk };
-}
-
-// October 3 capture shape for the four active item buttons.
-function activeBar(env, $) {
-    const abilities = $.CreatePanel("Panel", hudCore($, env.root), "AbilitiesContainer");
+// October 3 capture shape for the four active item buttons. The fake swap command
+// exchanges two slots' contents, as the native slot drag does.
+function activeBar($, hud) {
+    const abilities = $.CreatePanel("Panel", hudCore($, hud), "AbilitiesContainer");
     const menu = $.CreatePanel("ActiveAbilitiesMenu", abilities, "ActiveAbilitiesMenu");
     const container = $.CreatePanel("Panel", menu, "abilitiesContainer");
     const images = [], buttons = [];
@@ -75,171 +37,203 @@ function activeBar(env, $) {
         buttons[slot].SetHasClass("NoAbility", !src);
     };
     const get = slot => (buttons[slot].BHasClass("NoAbility") ? "" : images[slot].GetAttributeString("src", ""));
-    return {
+    const bar = {
+        commands: [], swapWorks: true,
         set, get,
         // A fresh purchase lands in the first empty slot.
         buy(src) { for (let slot = 0; slot < 4; slot++) if (!get(slot)) return set(slot, src); },
-        swap(a, b) { const first = get(a); set(a, get(b)); set(b, first); },
         sell(src) { for (let slot = 0; slot < 4; slot++) if (get(slot) === src) set(slot, ""); },
+        swap(a, b) { const first = get(a); set(a, get(b)); set(b, first); },
         contents: () => [0, 1, 2, 3].map(get),
         // Mid-assignment state: the slot is no longer empty but has no icon yet.
         startPurchase(slot) { buttons[slot].RemoveClass("NoAbility"); images[slot].SetAttributeString("src", "none"); }
     };
+    const dispatch = $.DispatchEvent;
+    $.DispatchEvent = (name, ...args) => {
+        if (name !== "CitadelConCommand") return dispatch(name, ...args);
+        bar.commands.push(args[0]);
+        const [command, from, to] = String(args[0]).split(" ");
+        if (command === "swapactiveability" && bar.swapWorks) bar.swap(Number(from) - 4, Number(to) - 4);
+        return true;
+    };
+    return bar;
 }
 
-async function start(env) {
+function setup(settings = {}) {
+    const env = createHud({ inHideout: false });
+    env.assertLoaded();
+    const { QOL: Q, $ } = env.sandbox.global;
+    Q.core.App.shutdown();
+    const defaults = env.sandbox.evalJson("QOL.buildDefaultConfig()");
+    const configure = values => Q.core.ConfigAdapter.loadFromFlat({ ...defaults, ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS: 1, ...values });
+    configure(settings);
+    const bar = activeBar($, env.root);
+    const feature = Q.core.FeatureRegistry.getManifest(FEATURE_ID).create({ events: Q.core.EventBus,
+        id: FEATURE_ID, config: { view: () => Q.core.ConfigStore.view(FEATURE_ID) }
+    });
+    const tick = (ms = 300) => env.clock.advance(ms);
+    // Mirrors the registry: new values first, then the hook.
+    const change = values => { configure({ ...settings, ...values }); feature.onSettingsChanged({}); };
+    return { ...env, Q, $, feature, bar, tick, change };
+}
+
+test("a bought item goes straight to its chosen slot, and a later manual move is left alone", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_reduce_debuff_duration:3" });
     env.feature.onEnable();
-    await flush();
-    env.clock.advance(300);
-}
-
-async function tick(env, ms = 300) {
-    env.clock.advance(ms);
-    await flush();
-}
-
-const stored = env => JSON.parse(env.disk.get(STORAGE_KEY)).slots;
-
-test("a dragged item is remembered and the next purchase goes straight to its slot", async () => {
-    const first = setup();
-    await start(first);
-    first.bar.buy(DISPEL);
-    await tick(first);
-    assert.deepEqual(first.commands, [], "an item without a remembered slot stays where the game put it");
-    first.bar.swap(0, 2);
-    await tick(first);
-    assert.deepEqual(stored(first), { "images/items/vitality/debuff_remover": 2 });
-    first.feature.onDisable();
-
-    const next = setup({ disk: first.disk });
-    await start(next);
-    next.bar.buy(DISPEL);
-    await tick(next);
-    assert.deepEqual(next.commands, ["swapactiveability 4 6"]);
-    assert.deepEqual(next.bar.contents(), ["", "", DISPEL, ""]);
-    await tick(next);
-    assert.equal(next.storage.saves, 0, "our own move is not mistaken for a drag");
-    next.feature.onDisable();
-    assert.deepEqual(next.clock.errors, []);
+    env.bar.buy(DISPEL);
+    env.tick();
+    assert.deepEqual(env.bar.commands, ["swapactiveability 4 6"]);
+    assert.deepEqual(env.bar.contents(), ["", "", DISPEL, ""]);
+    env.bar.swap(2, 0);
+    env.tick(1000);
+    assert.deepEqual(env.bar.commands, ["swapactiveability 4 6"], "the player's own move wins");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
 });
 
-test("a purchase whose icon arrives a tick late is still placed", async () => {
-    const disk = new Map([[STORAGE_KEY, JSON.stringify({ v: 1, slots: { "images/items/spirit/knockdown": 3 } })]]);
-    const env = setup({ disk });
-    await start(env);
+test("items without a chosen slot, unknown icons and icons shared by two items are never moved", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_cold_front:4,upgrade_arctic_blast:4" });
+    env.feature.onEnable();
+    env.bar.buy(KNOCKDOWN);
+    env.bar.buy(icon("items/unknown/new_item"));
+    env.bar.buy(SHARED_ICON);
+    env.tick(1000);
+    assert.deepEqual(env.bar.commands, []);
+    env.feature.onDisable();
+});
+
+test("a purchase whose icon arrives a tick late is still placed", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:4" });
+    env.feature.onEnable();
     env.bar.startPurchase(0);
-    await tick(env);
+    env.tick();
     env.bar.set(0, KNOCKDOWN);
-    await tick(env);
+    env.tick();
     assert.deepEqual(env.bar.contents(), ["", "", "", KNOCKDOWN]);
     env.feature.onDisable();
 });
 
-test("a key already held by its own remembered item is kept, and freed when that item is sold", async () => {
-    const disk = new Map([[STORAGE_KEY, JSON.stringify({ v: 1, slots: {
-        "images/items/spirit/knockdown": 0, "images/items/spirit/warp_stone": 0 } })]]);
-    const env = setup({ disk });
-    await start(env);
+test("Keep first: the item already on its slot keeps it until it is sold", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:1,upgrade_warp_stone:1" });
+    env.feature.onEnable();
     env.bar.buy(KNOCKDOWN);
-    await tick(env);
+    env.tick();
     env.bar.buy(WARP);
-    await tick(env);
-    assert.deepEqual(env.bar.contents(), [KNOCKDOWN, WARP, "", ""], "Keep first: the newer item waits");
-    assert.deepEqual(env.commands, []);
+    env.tick();
+    assert.deepEqual(env.bar.contents(), [KNOCKDOWN, WARP, "", ""]);
+    assert.deepEqual(env.bar.commands, []);
     env.bar.sell(KNOCKDOWN);
-    await tick(env);
-    assert.deepEqual(env.commands, ["swapactiveability 5 4"]);
+    env.tick();
+    assert.deepEqual(env.bar.commands, ["swapactiveability 5 4"]);
     assert.deepEqual(env.bar.contents(), [WARP, "", "", ""]);
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("a swap that never happens is retried once, then left alone until the item is bought again", async () => {
-    const disk = new Map([[STORAGE_KEY, JSON.stringify({ v: 1, slots: { "images/items/spirit/knockdown": 2 } })]]);
-    const env = setup({ disk });
-    env.bar.swap = () => {};
-    await start(env);
-    env.bar.buy(KNOCKDOWN);
-    await tick(env);
-    assert.equal(env.commands.length, 1);
-    await tick(env, 2500);
-    assert.equal(env.commands.length, 2, "one retry after the timeout");
-    await tick(env, 2500);
-    await tick(env, 2500);
-    assert.equal(env.commands.length, 2, "no third attempt");
-    env.bar.sell(KNOCKDOWN);
-    await tick(env);
-    env.bar.buy(KNOCKDOWN);
-    await tick(env);
-    assert.deepEqual(env.commands, Array(3).fill("swapactiveability 4 6"));
-    env.feature.onDisable();
-    assert.deepEqual(env.clock.errors, []);
-});
-
-test("without a loaded store, slots are remembered for the session and never saved", async () => {
-    const disk = new Map([[STORAGE_KEY, JSON.stringify({ v: 1, slots: { kept: 1 } })]]);
-    const env = setup({ disk, storageOptions: { failLoad: true } });
-    await start(env);
-    env.bar.buy(DISPEL);
-    await tick(env);
-    env.bar.swap(0, 3);
-    await tick(env);
-    env.bar.sell(DISPEL);
-    await tick(env);
-    env.bar.buy(DISPEL);
-    await tick(env);
-    assert.deepEqual(env.bar.contents(), ["", "", "", DISPEL], "session memory still places the item");
-    assert.equal(env.storage.saves, 0);
-    assert.deepEqual(stored(env), { kept: 1 }, "the stored map is untouched");
-    env.feature.onDisable();
-});
-
-test("storage that never becomes ready falls back to the session after the wait", async () => {
-    const env = setup({ storageOptions: { ready: false } });
-    await start(env);
-    env.bar.buy(DISPEL);
-    await tick(env);
-    env.bar.swap(0, 1);
-    await tick(env);
-    await tick(env, 31000);
-    env.bar.swap(1, 2);
-    await tick(env);
-    env.bar.sell(DISPEL);
-    await tick(env);
-    env.bar.buy(DISPEL);
-    await tick(env);
-    assert.deepEqual(env.bar.contents(), ["", "", DISPEL, ""]);
-    assert.equal(env.storage.saves, 0);
-    env.feature.onDisable();
-});
-
-test("malformed saved data is ignored and a late load after disable is dropped", async () => {
-    const env = setup({ disk: new Map([[STORAGE_KEY, "{not json"]]) });
-    await start(env);
-    env.bar.buy(DISPEL);
-    await tick(env);
-    env.bar.swap(0, 1);
-    await tick(env);
-    assert.deepEqual(stored(env), { "images/items/vitality/debuff_remover": 1 });
-    env.feature.onDisable();
-
-    let resolveLoad;
-    env.storage.load = () => new Promise(resolve => { resolveLoad = resolve; });
+test("Replace: the newest purchase takes the slot and the holder moves to where it landed", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:1,upgrade_warp_stone:1", ACTIVE_ITEM_SLOTS_REPLACE: 1 });
     env.feature.onEnable();
+    env.bar.buy(KNOCKDOWN);
+    env.tick();
+    env.bar.buy(WARP);
+    env.tick();
+    assert.deepEqual(env.bar.commands, ["swapactiveability 5 4"]);
+    assert.deepEqual(env.bar.contents(), [WARP, KNOCKDOWN, "", ""]);
+    env.tick(1000);
+    assert.equal(env.bar.commands.length, 1, "the displaced item does not fight back");
     env.feature.onDisable();
-    resolveLoad(JSON.stringify({ v: 1, slots: { "images/items/vitality/debuff_remover": 3 } }));
-    await flush();
-    env.bar.swap(1, 0);
-    await tick(env, 1000);
-    assert.deepEqual(env.commands, []);
-    assert.deepEqual(stored(env), { "images/items/vitality/debuff_remover": 1 }, "disabled feature neither reacts nor saves");
+});
+
+test("choosing a slot mid-match moves an item already owned; enabling arranges owned items", () => {
+    const env = setup();
+    env.bar.buy(DISPEL);
+    env.bar.buy(KNOCKDOWN);
+    env.feature.onEnable();
+    env.tick();
+    assert.deepEqual(env.bar.commands, []);
+    env.change({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:4" });
+    env.tick();
+    assert.deepEqual(env.bar.contents(), [DISPEL, "", "", KNOCKDOWN]);
+    env.feature.onDisable();
+    env.change({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:4,upgrade_reduce_debuff_duration:2" });
+    env.tick();
+    assert.equal(env.bar.commands.length, 1, "a disabled feature ignores setting changes");
+    env.feature.onEnable();
+    env.tick();
+    assert.deepEqual(env.bar.contents(), ["", DISPEL, "", KNOCKDOWN]);
+    env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
 });
 
-test("the manifest test reports the slots it reads", async () => {
+test("a swap that never happens is retried once, then left alone until the item is bought again", () => {
+    const env = setup({ ACTIVE_ITEM_SLOTS: "upgrade_target_stun:3" });
+    env.bar.swapWorks = false;
+    env.feature.onEnable();
+    env.bar.buy(KNOCKDOWN);
+    env.tick();
+    assert.equal(env.bar.commands.length, 1);
+    env.tick(2500);
+    assert.equal(env.bar.commands.length, 2, "one retry after the timeout");
+    env.tick(2500);
+    env.tick(2500);
+    assert.equal(env.bar.commands.length, 2, "no third attempt");
+    env.bar.sell(KNOCKDOWN);
+    env.tick();
+    env.bar.buy(KNOCKDOWN);
+    env.tick();
+    assert.deepEqual(env.bar.commands, Array(3).fill("swapactiveability 4 6"));
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("the slot text format drops malformed pairs, keeps unknown ids and round-trips", () => {
+    const { QOL: Q } = setup().sandbox.global;
+    const A = Q.activeItemSlots;
+    const slots = A.parse(" upgrade_target_stun:2,bad pair,upgrade_x:5,UPPER:1,upgrade_renamed_item:4,:3,upgrade_grit:0 ");
+    const entries = map => JSON.stringify([...map]); // sandbox arrays have another realm's prototype
+    assert.equal(entries(slots), JSON.stringify([["upgrade_target_stun", 1], ["upgrade_renamed_item", 3]]));
+    assert.equal(A.format(slots), "upgrade_renamed_item:4,upgrade_target_stun:2");
+    assert.equal(entries(A.parse(A.format(slots))), entries(A.parse("upgrade_renamed_item:4,upgrade_target_stun:2")));
+    assert.equal(A.parse(undefined).size, 0);
+    assert.equal(A.itemForIcon(KNOCKDOWN).id, "upgrade_target_stun");
+    assert.equal(A.itemForIcon("file://{images}/items/spirit/knockdown.psd").id, "upgrade_target_stun");
+    assert.equal(A.itemForIcon(SHARED_ICON), null);
+});
+
+test("the Shop settings list writes the chosen slot and the HUD moves the bought item there", () => {
+    const env = loadSettings();
+    const g = env.global;
+    const hud = env.hud.sandbox.global;
+    const bar = activeBar(hud.$, env.hud.root);
+    g.QOL.getSettingsConfig().ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS = 1;
+    g.QOL.ui.window.setOpen(true);
+    env.clock.advance(500);
+    g.QOL.ui.window.setActiveTabAndRefresh("Shop");
+    env.clock.advance(300);
+    const rows = env.list.FindChildrenWithClassTraverse("ActiveItemSlotRow");
+    assert.equal(rows.length, g.QOL.activeItemsData.length, "one row per active item");
+    const dispelRow = rows.find(row => row.FindChildrenWithClassTraverse("SettingLabel")[0].text === "Dispel Magic");
+    assert.ok(dispelRow, "Dispel Magic row");
+    const slotButtons = dispelRow.FindChildrenWithClassTraverse("SegmentBtn");
+    assert.equal(slotButtons.length, 4);
+    slotButtons[1]._fire("onactivate");
+    assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "upgrade_reduce_debuff_duration:2");
+    assert.equal(slotButtons[1].BHasClass("Active"), true);
+    env.clock.advance(1500);
+    bar.buy(DISPEL);
+    env.clock.advance(1000);
+    assert.deepEqual(bar.contents(), ["", DISPEL, "", ""]);
+    slotButtons[1]._fire("onactivate");
+    assert.equal(g.QOL.getSettingsConfig().ACTIVE_ITEM_SLOTS, "", "clicking the chosen slot again clears it");
+    assert.equal(slotButtons[1].BHasClass("Active"), false);
+    assert.deepEqual(env.hud.clock.errors, []);
+});
+
+test("the manifest test reports the items it reads", () => {
     const env = setup();
     env.bar.set(1, WARP);
+    env.bar.set(2, SHARED_ICON);
     const report = env.Q.core.FeatureRegistry.getManifest(FEATURE_ID).test();
     assert.equal(report.passed, true);
-    assert.equal(report.assertions[0].message, "- | images/items/spirit/warp_stone | - | -");
+    assert.equal(report.assertions[0].message, "- | upgrade_warp_stone | icon:upgrades/mods_utility/ice_blast | -");
 });
