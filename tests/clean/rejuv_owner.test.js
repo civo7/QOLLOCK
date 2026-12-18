@@ -65,6 +65,7 @@ test("Rejuv discovers late charges and distinguishes partial source loss from a 
     assert.equal(capture.BHasClass("pop-in"), true);
     tick("12:04");
     assert.equal(capture.style.opacity, "0.00");
+    assert.equal(capture.BHasClass("pop-in"), false, "the completed fade releases the visibility gate");
 });
 
 test("a late native buff starts one capture across a live TopBar swap and a timer gap", () => {
@@ -189,4 +190,21 @@ test("Rejuv follows a same-second promotion and releases a live renamed TopBar b
     tick("12:01");
     assert.equal(promoted.img.BHasClass("white"), false);
     assert.equal(first.img.BHasClass("white"), true);
+});
+
+test("the top-bar bridge and rejuvenator clocks only render when their own setting is enabled", () => {
+    const { add, top, readout, enable, tick, core } = rejuv();
+    const bridge = add(add(top, "BuffHUD"), "BuffTimeHUD");
+    const rejuvTime = readout(top).text;
+    enable();
+    tick("12:01");
+    assert.equal(bridge.text, "");
+    assert.equal(rejuvTime.text, "Spawn");
+
+    core.ConfigStore.set("ql_rejuv_hud", "ENABLE_BUFF_HUD", 1);
+    core.ConfigStore.set("ql_rejuv_hud", "ENABLE_REJUV_HUD", 0);
+    rejuvTime.text = "inactive";
+    tick("12:02");
+    assert.equal(bridge.text, "2:58");
+    assert.equal(rejuvTime.text, "inactive");
 });

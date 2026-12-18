@@ -1,5 +1,18 @@
 /* QOLLOCK overrides for citadel_hud_top_bar.css; loaded after the native baseline. */
 
+/* The native player-detail backdrops become visible only on .wants_scoreboard. */
+#PlayerNameNWContainer,
+#BackgroundStrip
+{
+	world-blur: none;
+}
+
+.wants_scoreboard #PlayerNameNWContainer,
+.wants_scoreboard #BackgroundStrip
+{
+	world-blur: ingameHudBlur;
+}
+
 .disable_player_name_blur_active #PlayerNameNWContainer
 {
 	world-blur: none !important;
@@ -472,41 +485,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-left: 1px;
 }
 
-#Buff
-{
-	background-color: rgba(12, 12, 12, 0.78);
-	width: 32%;
-	height: 10%;
-	margin-bottom: 10%;
-	margin-right: 7%;
-	vertical-align: bottom;
-	horizontal-align: right;
-	perspective: 900;
-	opacity: 1;
-	transform: translateX(0px);
-	z-index: 99999;
-	border-radius: 10px;
-	visibility: collapse;
-}
-
-#Rejuv
-{
-	background-color: rgba(12, 12, 12, 0.78);
-	width: 32%;
-	height: 10%;
-	margin-bottom: 10%;
-	margin-left: 7%;
-	vertical-align: bottom;
-	horizontal-align: left;
-	perspective: 900;
-	opacity: 1;
-	transform: translateX(0px);
-	z-index: 99999;
-	border-radius: 10px;
-	overflow: clip;
-	visibility: collapse;
-}
-
 #RejuvBuff
 {
 	width: 50px;
@@ -542,38 +520,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	visibility: visible;
 }
 
-#BuffTime
-{
-	font-size: 24px;
-	color: offWhite&90;
-	horizontal-align: center;
-	vertical-align: center;
-	width: 100%;
-	height: 70%;
-	margin-right: 30%;
-	margin-bottom: 5%;
-	font-weight: semi-bold;
-	text-align: center;
-	font-family: sansMono;
-	z-index: 999999;
-}
-
-#RejuvTime
-{
-	font-size: 24px;
-	color: offWhite&90;
-	horizontal-align: center;
-	vertical-align: center;
-	width: 100%;
-	height: 70%;
-	margin-left: 30%;
-	margin-bottom: 5%;
-	font-weight: semi-bold;
-	text-align: center;
-	font-family: sansMono;
-	z-index: 999999;
-}
-
 #RejuvTimeBuff
 {
 	font-size: 14px;
@@ -587,42 +533,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	padding: 2px 10px;
 	font-family: block;
 	margin-top: 1px;
-}
-
-#BuffImg
-{
-	horizontal-align: right;
-	vertical-align: center;
-	height: 80%;
-	width: 25%;
-	margin-right: 13%;
-}
-
-#RejuvImg
-{
-	horizontal-align: left;
-	vertical-align: center;
-	height: 80%;
-	width: 25%;
-	margin-left: 13%;
-	transform: rotateY(0deg);
-	z-index: 999999;
-}
-
-#RejuvNum
-{
-	font-size: 16px;
-	color: offBlack;
-	horizontal-align: center;
-	vertical-align: center;
-	width: 10%;
-	height: 70%;
-	margin-right: 50%;
-	margin-top: 30%;
-	font-weight: semi-bold;
-	text-align: center;
-	font-family: sansMono;
-	z-index: 999999;
 }
 
 #BuffHUD
@@ -706,27 +616,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	margin-top: 10%;
 	margin-left: -15%;
 	opacity: 0.1;
-}
-
-#RejuvNumHUD
-{
-	font-size: 12px;
-	color: rgb(199, 195, 189);
-	width: 39.5%;
-	height: 65%;
-	font-weight: semi-bold;
-	text-align: center;
-	font-family: sansMono;
-	z-index: 999999;
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	margin: 0;
-	horizontal-align: left;
-	vertical-align: bottom;
-	text-shadow: 0px 0px 0px 2.5 rgba(0, 0, 0, 0.75);
-	opacity: 0;
 }
 
 @keyframes 'rotate'
@@ -813,32 +702,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 		opacity: 0;
 	}
 
-}
-
-#RejuvImg.rotating
-{
-	animation-duration: 0.8s;
-	animation-iteration-count: 1;
-}
-
-#RejuvImg.rotating.buff
-{
-	animation-name: rotate;
-}
-
-#RejuvImg.rotating.reverse
-{
-	animation-name: rotate-reverse;
-}
-
-#RejuvImg.reverse
-{
-	wash-color: grey;
-}
-
-#RejuvImg.white
-{
-	wash-color: white;
 }
 
 #RejuvHUD.yellow

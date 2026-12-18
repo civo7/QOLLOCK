@@ -6,16 +6,12 @@
     "use strict";
     const FEATURE_ID = "ql_rejuv_hud";
     const BRIDGE_DURATION = 300, CAPTURE_DURATION = 180;
-    const PHASES = [
-        { name: "initial", duration: 0, number: "1" },
-        { name: "firstCd", duration: 420, number: "2" },
-        { name: "secondCd", duration: 360, number: "3" },
-        { name: "thirdCd", duration: 300, number: "3" }
-    ];
-    const READOUTS = [
-        { panel: "Rejuv", image: "RejuvImg", time: "RejuvTime", number: "RejuvNum", buff: "Buff", buffTime: "BuffTime" },
-        { panel: "RejuvHUD", image: "RejuvImgHUD", time: "RejuvTimeHUD", number: "RejuvNumHUD", buff: "BuffHUD", buffTime: "BuffTimeHUD" }
-    ];
+    // Keep the visibility gate through the full CSS pop-in animation.
+    const CAPTURE_FADE_MS = 1000, CAPTURE_OPACITY_HOLD_MS = 500;
+    const PHASE_SECONDS = [0, 420, 360, 300];
+    const REJUV_OUTPUTS = ["RejuvHUD", "RejuvTimeHUD", "RejuvImgHUD"];
+    const BRIDGE_OUTPUTS = ["BuffHUD", "BuffTimeHUD"];
+    const CAPTURE_OUTPUTS = ["RejuvBuff", "RejuvTimeBuff"];
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
         // The producer must run for its minimap consumer without revealing HUD panels.
@@ -48,11 +44,9 @@
 
             function readSettings() {
                 const cfg = ctx.config.view();
-                const showCapture = Number(cfg.ENABLE_REJUV_HUD) === 1 || Number(cfg.ENABLE_BUFF_HUD) === 1;
-                return {
-                    showCapture,
-                    enabled: showCapture || Number(cfg.ENABLE_MINIMAP_REJUV_TIMER) === 1
-                };
+                const rejuv = Number(cfg.ENABLE_REJUV_HUD) === 1;
+                const bridge = Number(cfg.ENABLE_BUFF_HUD) === 1;
+                return { rejuv, bridge, enabled: rejuv || bridge || Number(cfg.ENABLE_MINIMAP_REJUV_TIMER) === 1 };
             }
 
             function publish() {
@@ -118,9 +112,9 @@
             }
 
             function startPhase(index, gameSec, now) {
-                tracker.index = Math.max(0, Math.min(PHASES.length - 1, index));
+                tracker.index = Math.max(0, Math.min(PHASE_SECONDS.length - 1, index));
                 tracker.phaseStart = gameSec;
-                tracker.counter = PHASES[tracker.index].duration;
+                tracker.counter = PHASE_SECONDS[tracker.index];
                 tracker.spawnWaiting = tracker.counter <= 0;
                 tracker.lastFound = false;
                 tracker.rotateUntil = tracker.spawnWaiting ? 0 : now + 800;
@@ -134,7 +128,7 @@
 
             function endCapture(now) {
                 tracker.buffStart = null; tracker.buffCounter = 0;
-                tracker.captureMode = "hide"; tracker.buffHideAt = now + 500;
+                tracker.captureMode = "hide"; tracker.buffHideAt = now + CAPTURE_FADE_MS;
             }
 
             function updateTracker(gameSec, now, sources) {
@@ -153,7 +147,7 @@
                 }
                 if (sources.nativeBuff === true && !tracker.nativeBuff) startCapture(gameSec);
                 if (sources.nativeBuff !== null) tracker.nativeBuff = sources.nativeBuff;
-                const remaining = Math.max(0, PHASES[tracker.index].duration - (gameSec - tracker.phaseStart));
+                const remaining = Math.max(0, PHASE_SECONDS[tracker.index] - (gameSec - tracker.phaseStart));
                 tracker.counter = remaining;
                 tracker.spawnWaiting = remaining <= 0;
                 if (tracker.spawnWaiting) tracker.rotateUntil = 0;
@@ -175,16 +169,17 @@
                     if (sources.midBossActive !== null) tracker.lastMidBoss = sources.midBossActive;
                     tracker.nextScan = now + ((tracker.spawnWaiting || tracker.buffStart !== null) ? 1000 : 3000);
                 }
+                if (tracker.captureMode === "hide" && now >= tracker.buffHideAt) tracker.captureMode = "hidden";
                 const bridgeRemaining = BRIDGE_DURATION - (gameSec % BRIDGE_DURATION);
                 return {
                     rejuvText: tracker.spawnWaiting ? "Spawn" : time.formatSeconds(tracker.counter),
-                    rejuvNumber: PHASES[tracker.index].number,
                     bridgeText: time.formatSeconds(bridgeRemaining), bridgeRemaining,
                     rejuvRemaining: tracker.spawnWaiting ? 0 : tracker.counter,
                     reverse: !tracker.spawnWaiting, white: tracker.spawnWaiting,
                     rotating: tracker.rotateUntil > now,
                     captureText: time.formatSeconds(tracker.buffCounter),
-                    captureVisible: tracker.buffStart !== null || tracker.buffHideAt > now,
+                    captureVisible: tracker.buffStart !== null ||
+                        (tracker.captureMode === "hide" && now < tracker.buffHideAt - (CAPTURE_FADE_MS - CAPTURE_OPACITY_HOLD_MS)),
                     captureMode: tracker.captureMode
                 };
             }
@@ -198,9 +193,13 @@
                 if (id === "RejuvBuff") QOL.utils.SetPanelOpacitySafe(panel, 0, 0);
             }
 
-            function releaseOutputs() {
-                for (const [id, binding] of outputs) releaseOutput(id, binding.panel);
-                outputs.clear();
+            function releaseOutputs(ids = outputs.keys()) {
+                for (const id of ids) {
+                    const binding = outputs.get(id);
+                    if (!binding) continue;
+                    releaseOutput(id, binding.panel);
+                    outputs.delete(id);
+                }
             }
 
             function release() {
@@ -218,25 +217,28 @@
             }
 
             function render(model, now) {
-                if (!settings.showCapture || !top) {
+                if (!top || (!settings.rejuv && !settings.bridge)) {
                     if (outputs.size) releaseOutputs();
                     return;
                 }
-                for (const ids of READOUTS) {
-                    const rejuv = child(outputs, top, ids.panel, now);
-                    const buff = child(outputs, top, ids.buff, now);
-                    writeText(child(outputs, rejuv, ids.time, now), model.rejuvText);
-                    writeText(child(outputs, rejuv, ids.number, now), model.rejuvNumber);
-                    writeText(child(outputs, buff, ids.buffTime, now), model.bridgeText);
-                    const image = child(outputs, rejuv, ids.image, now);
+                if (settings.rejuv) {
+                    const rejuv = child(outputs, top, "RejuvHUD", now);
+                    writeText(child(outputs, rejuv, "RejuvTimeHUD", now), model.rejuvText);
+                    const image = child(outputs, rejuv, "RejuvImgHUD", now);
                     P.setClass(image, "white", model.white);
                     P.setClass(image, "reverse", model.reverse);
                     P.setClass(image, "rotating", model.rotating);
                     P.setClass(image, "buff", false);
-                    if (ids.panel === "RejuvHUD") {
-                        warning(rejuv, model.rejuvRemaining, model.white);
-                        warning(buff, model.bridgeRemaining);
-                    }
+                    warning(rejuv, model.rejuvRemaining, model.white);
+                }
+                if (settings.bridge) {
+                    const buff = child(outputs, top, "BuffHUD", now);
+                    writeText(child(outputs, buff, "BuffTimeHUD", now), model.bridgeText);
+                    warning(buff, model.bridgeRemaining);
+                }
+                if (model.captureMode === "hidden") {
+                    if (outputs.has("RejuvBuff")) releaseOutputs(CAPTURE_OUTPUTS);
+                    return;
                 }
                 const capture = child(outputs, top, "RejuvBuff", now);
                 P.setClass(capture, "pop-out", model.captureMode === "show");
@@ -271,7 +273,10 @@
             }
 
             function refreshSettings() {
-                settings = readSettings();
+                const next = readSettings();
+                if (settings?.rejuv && !next.rejuv) releaseOutputs(REJUV_OUTPUTS);
+                if (settings?.bridge && !next.bridge) releaseOutputs(BRIDGE_OUTPUTS);
+                settings = next;
                 QOL.core.hud.refreshRootClasses($.GetContextPanel());
                 update();
             }
