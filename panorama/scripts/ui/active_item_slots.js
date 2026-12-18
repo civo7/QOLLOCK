@@ -1,5 +1,5 @@
-// Settings list for Remember Active Item Slots: one row per active item with buttons for
-// slots 1-4. Clicking a slot chooses it; clicking the chosen slot again clears it. Rows
+// Settings list for Remember Active Item Slots: one row per active item with a button per
+// slot, labeled with the player's own key for it. Clicking a slot chooses it; clicking the chosen slot again clears it. Rows
 // write ACTIVE_ITEM_SLOTS through the live settings config and MarkConfigDirty, so the
 // HUD feature ql_active_item_slots receives it like any other setting.
 (() => {
@@ -9,6 +9,9 @@
     const KEY = "ACTIVE_ITEM_SLOTS";
     const CATEGORIES = ["Weapon", "Vitality", "Spirit"];
 
+    // Native input actions for the four item slots; Deadlock's client.dll lists Item1-Item4
+    // right after Ability1-Ability4, the actions the game's own binding text uses.
+    const SLOT_ACTION = slot => `Item${slot + 1}`;
     const currentSlots = () => A.parse(Q.getSettingsConfig()[KEY]);
     const iconSrc = item => `s2r://panorama/images/${item.icons[0]}_psd.vtex`;
 
@@ -25,6 +28,17 @@
         else slots.set(item.id, slot);
         Q.getSettingsConfig()[KEY] = A.format(slots);
         MarkConfigDirty();
+    }
+
+    // The native binding panel draws whatever key the player bound to the slot (Z X C V by
+    // default); the slot number is the fallback if the panel cannot be made.
+    function addSlotKey(button, slot) {
+        let key = null;
+        try {
+            key = $.CreatePanel("CitadelBinding", button, "", { action: SLOT_ACTION(slot), show_single_bind: "true", compact: "true" });
+        } catch { key = null; }
+        if (key) key.AddClass("ActiveItemSlotKey");
+        else $.CreatePanel("Label", button, "").text = String(slot + 1);
     }
 
     function createItemRow(parent, item, refreshers) {
@@ -47,7 +61,7 @@
         for (let slot = 0; slot < A.SLOT_COUNT; slot++) {
             const button = $.CreatePanel("Button", group, "");
             button.AddClass("SegmentBtn");
-            $.CreatePanel("Label", button, "").text = String(slot + 1);
+            addSlotKey(button, slot);
             button.SetPanelEvent("onactivate", () => {
                 chooseSlot(item, slot);
                 refreshers.forEach(refresh => refresh());

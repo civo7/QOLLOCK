@@ -5641,3 +5641,9 @@
 	margin-right: 8px;
 	vertical-align: center;
 }
+
+#SettingsWindow .ActiveItemSlotRow .ActiveItemSlotKey
+{
+	horizontal-align: center;
+	vertical-align: center;
+}
