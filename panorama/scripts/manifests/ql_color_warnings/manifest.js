@@ -62,7 +62,7 @@
         };
     }
 
-    function readTopbarPercent(entry) {
+    function readTopbarPercent(entry, now = 0, force = false) {
         const fill = entry.fill;
         let raw = "";
         try { raw = String(fill.style.clip || ""); } catch (_) {}
@@ -72,7 +72,11 @@
             entry.rawClip = raw;
         } else {
             if (!entry.hasStyleClip) {
+                if (!force && entry.rawAttr === "" && now && now < (entry.nextEmptyAttrCheckMs || 0)) {
+                    return entry.percent;
+                }
                 const attr = U.SafeGetAttribute(fill, "style", "");
+                if (attr === "" && now) entry.nextEmptyAttrCheckMs = now + 1000;
                 if (entry.rawAttr === attr) return entry.percent;
                 entry.rawAttr = attr;
                 raw = /clip\s*:\s*([^;]+)/i.exec(attr)?.[1] || "";
@@ -199,7 +203,7 @@
         }
 
         return {
-            update(hudRoot, m, force, refreshRoster) {
+            update(hudRoot, m, force, refreshRoster, now) {
                 if (!m.enemy.enabled && !m.ally.enabled) { release(); return false; }
                 const next = Q.core.hud.getTopBarRosters(hudRoot, refreshRoster);
                 const recheck = next !== source || force;
@@ -215,14 +219,17 @@
                     for (const row of players) {
                         if (!row.details) continue;
                         let entry = fills.get(row);
-                        if (recheck || !entry || (entry.fill && !P.isAlive(entry.fill))) {
-                            if (!entry) entry = { resolver: createTopbarFillResolver(), lastColor: null };
+                        const needsFillCheck = recheck || !entry || !entry.fill || !P.isAlive(entry.fill) || now >= entry.nextFillCheckMs;
+                        if (needsFillCheck) {
+                            if (!entry) entry = { resolver: createTopbarFillResolver(), lastColor: null, nextFillCheckMs: 0 };
                             const fill = entry.resolver.resolve(row.details, force && !!entry.fill);
+                            entry.nextFillCheckMs = now + (fill ? 5000 : 1000);
                             if (entry.fill !== fill) {
                                 entry.fill = fill;
                                 entry.clip = undefined;
                                 entry.rawClip = undefined;
                                 entry.rawAttr = undefined;
+                                entry.nextEmptyAttrCheckMs = 0;
                                 entry.hasStyleClip = false;
                                 entry.lastColor = null;
                                 membershipChanged = true;
@@ -230,7 +237,7 @@
                             current.set(row, entry);
                         }
                         if (!entry.fill) continue;
-                        const pct = readTopbarPercent(entry);
+                        const pct = readTopbarPercent(entry, now, force);
                         if (Number.isFinite(pct)) values[name].push(entry);
                     }
                 }
@@ -303,7 +310,7 @@
                 }
                 const now = U.PerfNowMs();
                 const selfPulsing = self.update(hud, model.self, now, force);
-                const topbarPulsing = topbar.update(hud, model, force, refreshRoster);
+                const topbarPulsing = topbar.update(hud, model, force, refreshRoster, now);
                 syncLoop(true, selfPulsing || topbarPulsing);
             }
 

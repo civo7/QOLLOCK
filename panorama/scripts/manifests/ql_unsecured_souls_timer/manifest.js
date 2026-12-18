@@ -152,9 +152,14 @@
                 lastFontSize = null;
                 lastRenderedStatus = undefined;
                 lastDanger = -1;
+                lastVisOverlay = null;
+                lastVisModel = null;
+                lastVisHidden = null;
+                nextVisCheckMs = 0;
             }
 
             let lastFontSize = null, lastRenderedStatus = undefined, lastDanger = -1;
+            let lastVisOverlay = null, lastVisModel = null, lastVisHidden = null, nextVisCheckMs = 0, cachedVisHidden = false;
 
             function release() {
                 releaseOverlay();
@@ -297,7 +302,16 @@
                 if (!ensureOverlay()) return;
 
                 P.setClass(overlay, "qol-hidden", false);
-                presentation.apply(overlay, QOL.presentation.visibilityStyles("unsecuredTimer", QOL.presentation.visibilityConfig(ctx), root, model.styles));
+                if (now >= nextVisCheckMs || lastVisOverlay !== overlay || lastVisModel !== model) {
+                    cachedVisHidden = QOL.presentation.shouldHide("unsecuredTimer", QOL.presentation.visibilityConfig(ctx), root);
+                    nextVisCheckMs = now + 500;
+                }
+                if (lastVisOverlay !== overlay || lastVisModel !== model || lastVisHidden !== cachedVisHidden) {
+                    presentation.apply(overlay, cachedVisHidden ? { ...model.styles, opacity: "0.00" } : model.styles);
+                    lastVisOverlay = overlay;
+                    lastVisModel = model;
+                    lastVisHidden = cachedVisHidden;
+                }
                 if (lastFontSize !== model.fontSize) {
                     stateLabel.style.fontSize = model.fontSize;
                     lastFontSize = model.fontSize;
@@ -326,7 +340,7 @@
                     status = conversionStatus(souls, gameSeconds, multipliers);
                 }
 
-                const danger = hasGold ? dangerLevel(goldOwner, souls?.value ?? 0) : 0;
+                const danger = !hasGold ? 0 : (!amountChanged && souls?.max === 0 && lastDanger === 0 ? 0 : dangerLevel(goldOwner, souls?.value ?? 0));
                 if (danger !== lastDanger) {
                     for (let level = 1; level <= 4; level++) P.setClass(overlay, "danger_" + level, danger === level);
                     lastDanger = danger;
@@ -342,23 +356,24 @@
                 }
             }
 
-            function refreshSettings() { model = readModel(); update(); }
+            function refreshSettings() { model = readModel(); nextVisCheckMs = 0; update(); }
+            function onVisibilityEvent() { nextVisCheckMs = 0; update(); }
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     running = true;
                     model = readModel();
-                    ctx.events.on("engine:game_state_changed", update);
+                    ctx.events.on("engine:game_state_changed", onVisibilityEvent);
                     update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    ctx.events.off("engine:game_state_changed", update);
+                    ctx.events.off("engine:game_state_changed", onVisibilityEvent);
                     syncLoop(false);
                     release(); model = null; tree.dispose();
                 }
-            }, update);
+            }, onVisibilityEvent);
         },
         test() {
             const gp = P.findChild(P.findChildByClass(P.findHud($.GetContextPanel()), "HudCore"), "gameplay_hud");

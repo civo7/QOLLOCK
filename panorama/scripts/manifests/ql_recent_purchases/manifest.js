@@ -743,7 +743,12 @@
                     if (recheck) cardMap.clear();
                     for (const { roster, players } of source.teams) {
                         for (const row of players) {
-                            const card = recheck ? bindCard(row, roster, now) : cards.get(row.player);
+                            let card = cards.get(row.player);
+                            if (recheck || !card || card.badgeSource.resolve(row.details) !== card.badge ||
+                                (card.label && card.label.GetParent() !== row.player) ||
+                                now >= card.nextLabelCheck) {
+                                card = bindCard(row, roster, now);
+                            }
                             const name = cardName(card, now);
                             if (!recheck && name === card.mapped) continue;
                             if (cardMap.get(card.mapped) === card) cardMap.delete(card.mapped);

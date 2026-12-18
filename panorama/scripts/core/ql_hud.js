@@ -354,7 +354,9 @@
             if (!roster) continue;
             const team = directParent(directParent(roster));
             const players = [];
-            for (const player of roster.Children()) {
+            const childCount = roster.GetChildCount ? roster.GetChildCount() : 0;
+            for (let i = 0; i < childCount; i++) {
+                const player = roster.GetChild(i);
                 if (!isAlive(player) || player.paneltype !== "CitadelHudTopBarPlayer") continue;
                 let slot = rosterRows.get(player);
                 if (slot?.roster !== roster) {
@@ -367,7 +369,29 @@
             }
             teams.push({ team, roster, players });
         }
-        rosterSnapshot = { topBar, teamsPanel, teams };
+        let unchanged = rosterSnapshot !== emptyRosters &&
+            rosterSnapshot.topBar === topBar &&
+            rosterSnapshot.teamsPanel === teamsPanel &&
+            rosterSnapshot.teams.length === teams.length;
+        if (unchanged) {
+            for (let t = 0; t < teams.length; t++) {
+                const prevTeam = rosterSnapshot.teams[t];
+                const nextTeam = teams[t];
+                if (prevTeam.team !== nextTeam.team || prevTeam.roster !== nextTeam.roster ||
+                    prevTeam.players.length !== nextTeam.players.length) {
+                    unchanged = false;
+                    break;
+                }
+                for (let p = 0; p < nextTeam.players.length; p++) {
+                    if (prevTeam.players[p] !== nextTeam.players[p]) {
+                        unchanged = false;
+                        break;
+                    }
+                }
+                if (!unchanged) break;
+            }
+        }
+        if (!unchanged) rosterSnapshot = { topBar, teamsPanel, teams };
         rosterCheckAt = now + 1000;
         rosterDirty = false;
         return rosterSnapshot;
@@ -659,9 +683,9 @@
             }
         };
         scanNode(panel);
-        const kids = panel.Children ? panel.Children() : [];
-        for (let k = 0; k < kids.length; k++) {
-            scanNode(kids[k]);
+        const count = panel.GetChildCount ? panel.GetChildCount() : 0;
+        for (let k = 0; k < count; k++) {
+            scanNode(panel.GetChild(k));
         }
         return max;
     };
