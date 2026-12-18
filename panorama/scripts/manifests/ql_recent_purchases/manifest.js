@@ -142,7 +142,8 @@
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
             let coreCache = null, navCache = null;
             let nextOwnerCheck = 0;
-            let quickPanel = null, quickEntries = [], history = new Map(), historyReady = false, pendingPurchases = [];
+            const history = new Map();
+            let quickPanel = null, quickEntries = [], historyReady = false, historyScan = 0, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
             let cards = new WeakMap(), rosterSource = null, refreshRoster = false;
             let filterControlsReady = false, filtersVisible = true;
@@ -189,7 +190,7 @@
                 record.sig = P.syncStyles(panel, styles, record.sig).sig;
                 return cleared && record.sig !== null;
             }
-            function nativeClass(panel, className, active) { nativeClasses.apply(panel, {}, { [className]: active }); }
+            function nativeClass(panel, className, active) { return nativeClasses.apply(panel, {}, { [className]: active }); }
             function releaseNative(usedStyles = new Set(), usedClasses = new Set()) {
                 nativeStyles.retain(usedStyles);
                 nativeClasses.retain(usedClasses);
@@ -212,8 +213,8 @@
                 notificationTree.clear();
                 quickPanel = null; quickEntries = []; heroPanels.clear(); overlayStyles.clear();
                 sampleHost = null; sampleRows = [];
-                history = new Map(); historyReady = false; pendingPurchases = [];
-                lastShopRenderKey = ""; lastShopRowCount = -1;
+                history.clear(); historyReady = false; historyScan = 0; pendingPurchases = [];
+                resetShopRows();
                 lastPurchases = []; lastPurchasesContainer = null; lastPurchasesCount = -1;
                 lastFirstRow = null; lastLastRow = null; nextFullPurchaseScanMs = 0;
                 cards = new WeakMap(); rosterSource = null; cardMap.clear(); overlapPending = false;
@@ -224,7 +225,7 @@
                 shopSample = null;
                 lastSpectatorCheckMs = 0; lastSyncedSpectator = null; cachedTeam = null;
             }
-            function releaseShop() { removeControls(); releaseNative(); }
+            function releaseShop() { removeControls(); releaseNative(); resetShopRows(); }
             function resetSources() {
                 nextOwnerCheck = 0;
                 coreCache = navCache = null;
@@ -293,10 +294,10 @@
                     const edge = 6;
                     for (let i = 0; i < len; i++) {
                         const prev = out[i];
-                        const hist = history.get(prev.row);
+                        const styled = shopRows.get(prev.row);
                         const needsCheck = i < edge || i >= len - edge ||
                             !prev.name || (model.mode && (!prev.time || !prev.hero)) ||
-                            (model.shop && (!hist || !hist.shopStyled));
+                            (model.shop && (!styled || styled.name !== prev.name || styled.icon !== prev.icon));
                         if (!needsCheck) continue;
                         const fresh = readRowPurchase(prev.row);
                         if (fresh) out[i] = fresh;
@@ -417,8 +418,14 @@
             }
             let lastFilterKey = "";
             const iconStyleCache = new Map();
-            let lastShopRenderKey = "";
-            let lastShopRowCount = -1;
+            let lastShopRenderKey = "", nextShopRowsRefresh = 0;
+            let shopRows = new Map();
+
+            function resetShopRows() {
+                lastShopRenderKey = "";
+                nextShopRowsRefresh = 0;
+                shopRows.clear();
+            }
             function iconStylePlan(image) {
                 let plan = iconStyleCache.get(image);
                 if (!plan) {
@@ -438,73 +445,74 @@
                     const hiddenClasses = (purchases.length > 0 || !lastFilterKey || preview) ? syncFilters(purchases.length > 0) : null;
                     const filterKey = hiddenClasses ? (hiddenClasses.join("|") || "none") : lastFilterKey;
                     const shopKey = `${filterKey}|${preview ? 1 : 0}|${purchases.length}`;
-                    let rowsStable = shopKey === lastShopRenderKey && purchases.length === lastShopRowCount && purchases.length > 0;
-                    if (rowsStable) {
-                        for (let i = 0; i < purchases.length; i++) {
-                            const purchase = purchases[i];
-                            const prev = history.get(purchase.row);
-                            if (!prev || prev.name !== purchase.name || prev.icon !== purchase.icon || !prev.shopStyled) {
-                                rowsStable = false;
-                                break;
-                            }
-                        }
-                    }
+                    const now = Q.utils.PerfNowMs();
+                    const matchesFilter = row => hiddenClasses?.some(cls => row.BHasClass(cls)) || false;
+                    const rowsStable = shopKey === lastShopRenderKey && now < nextShopRowsRefresh &&
+                        purchases.length === shopRows.size && purchases.every(({ row, name, icon }) => {
+                            const previous = shopRows.get(row);
+                            return previous && previous.name === name && previous.icon === icon &&
+                                previous.hidden === matchesFilter(row);
+                        });
                     if (!rowsStable) {
+                        const nextRows = new Map();
                         const usedStyles = new Set([shop]), usedClasses = new Set([shop]);
                         if (hiddenClasses) {
                             lastFilterKey = filterKey;
                             const imageMap = icons();
                             for (let i = 0; i < purchases.length; i++) {
                                 const purchase = purchases[i];
-                                nativeClass(purchase.row, "filterHidden", hiddenClasses.length > 0 && hiddenClasses.some(cls => purchase.row.BHasClass(cls)));
-                                usedClasses.add(purchase.row);
-                                const icon = purchase.icon;
-                                const image = imageMap[purchase.name];
-                                if (!P.isAlive(icon) || !image) continue;
-                                const complete = nativeStyles.apply(icon, iconStylePlan(image));
-                                nativeClass(icon, "iconSet", complete);
-                                usedStyles.add(icon); usedClasses.add(icon);
-                                const h = history.get(purchase.row);
-                                if (h && h.name === purchase.name) {
-                                    h.icon = icon;
-                                    h.shopStyled = complete;
+                                const { row, icon, name } = purchase;
+                                const hidden = matchesFilter(row);
+                                const rowApplied = nativeClass(row, "filterHidden", hidden);
+                                usedClasses.add(row);
+                                const image = imageMap[name];
+                                if (image) {
+                                    if (!P.isAlive(icon)) continue;
+                                    const complete = nativeStyles.apply(icon, iconStylePlan(image));
+                                    const iconApplied = nativeClass(icon, "iconSet", complete);
+                                    usedStyles.add(icon); usedClasses.add(icon);
+                                    if (!complete || !iconApplied) continue;
                                 }
+                                if (rowApplied) nextRows.set(row, { name, icon, hidden });
                             }
                         }
                         releaseNative(usedStyles, usedClasses);
                         lastShopRenderKey = shopKey;
-                        lastShopRowCount = purchases.length;
+                        nextShopRowsRefresh = now + 1000;
+                        shopRows = nextRows;
                     }
                 } else {
                     lastFilterKey = "";
-                    lastShopRenderKey = "";
-                    lastShopRowCount = -1;
-                    removeControls();
-                    releaseNative();
+                    releaseShop();
                 }
             }
             function collectNew(purchases) {
-                const next = new Map(), fresh = [];
+                const scan = ++historyScan;
+                let seen = 0;
                 for (const { row, name, time, hero } of purchases) {
                     if (!name || !time) continue;
+                    seen++;
                     const previous = history.get(row);
                     // Only a continuous observation of the same direct row can complete an event.
                     if (previous && previous.name === name && previous.time === time &&
                         (!previous.hero || !hero || previous.hero === hero)) {
                         if (hero) previous.hero = hero;
-                        next.set(row, previous);
+                        previous.scan = scan;
                         continue;
                     }
-                    const event = { name, time, hero };
-                    next.set(row, event);
+                    const event = { name, time, hero, scan };
+                    history.set(row, event);
                     if (historyReady && !row.BHasClass("filterHidden")) {
-                        fresh.push({ event, classes: PURCHASE_CLASSES.filter(cls => row.BHasClass(cls)),
+                        pendingPurchases.push({ event, classes: PURCHASE_CLASSES.filter(cls => row.BHasClass(cls)),
                             observedAt: Q.utils.PerfNowMs() });
                     }
                 }
-                history = next; historyReady = true;
-                return fresh;
+                if (seen !== history.size) {
+                    for (const [row, event] of history) if (event.scan !== scan) history.delete(row);
+                }
+                historyReady = true;
             }
+
             function laterImage(panel, readImage, attempts = 10) {
                 schedule(0, () => {
                     if (!P.isAlive(panel)) return;
@@ -615,7 +623,7 @@
                 styles.marginTop = margin + "px";
                 renderStyles(overlayStyles, quickPanel, Q.presentation.visibilityStyles("purchaseNotifications", QOL.presentation.visibilityConfig(ctx), root, styles));
                 trimEntries(quickEntries);
-                if (P.isAlive(container)) pendingPurchases.push(...collectNew(purchases));
+                if (P.isAlive(container)) collectNew(purchases);
                 for (const entry of quickEntries) renderPortrait(entry);
                 while (pendingPurchases.length) {
                     addEntry(pendingPurchases[0], quickPanel, quickEntries, true);
@@ -764,7 +772,7 @@
                 });
             }
             function renderHeroes(purchases) {
-                if (P.isAlive(container)) pendingPurchases.push(...collectNew(purchases));
+                if (P.isAlive(container)) collectNew(purchases);
                 const now = Q.utils.PerfNowMs();
                 syncCards(now);
                 const cutoff = now - model.display * 1000;

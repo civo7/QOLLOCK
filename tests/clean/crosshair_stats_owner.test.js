@@ -40,7 +40,7 @@ function fixture() {
         ENABLE_CROSSHAIR_STATS: 1, CROSSHAIR_STATS_SHOW_BUFFS: 1, CROSSHAIR_STATS_SHOW_DEBUFFS: 1,
         CROSSHAIR_STATS_SHOW_FIRERATE: 1, CROSSHAIR_STATS_SHOW_CLIPSIZE: 1, CROSSHAIR_STATS_SHOW_SPIRIT: 1
     });
-    return { core, root, add, label, overlay, row, value, advance, ConfigStore, FeatureRegistry };
+    return { core, root, add, label, overlay, row, value, advance, ConfigStore, FeatureRegistry, QOL };
 }
 
 test("crosshair stats read late direct labels, update live values and retire with the feature", () => {
@@ -195,4 +195,44 @@ test("crosshair deltas require the native flag and the current direct delta labe
     spirit.RemoveClass("shouldShow");
     advance();
     assert.equal(value("spirit"), null);
+});
+
+test("Customize preview wakes inactive stat rows when both modifier types are hidden", () => {
+    const { QOL, root, overlay, value, ConfigStore, FeatureRegistry } = fixture();
+    ConfigStore.set(feature, "CROSSHAIR_STATS_SHOW_BUFFS", 0);
+    ConfigStore.set(feature, "CROSSHAIR_STATS_SHOW_DEBUFFS", 0);
+    FeatureRegistry.enable(feature);
+    assert.ok(!overlay());
+
+    const preview = QOL.presentation.preview;
+    const persistence = QOL.core.persistence;
+    root.AddClass("QOLCustomizeActive");
+    root.SetAttributeString("QOL_CUSTOMIZE_LEASE", "999999");
+    root.SetAttributeString("QOL_CUSTOMIZE_DRAFT", JSON.stringify({
+        token: "active-stats-test", stamp: persistence.getConfigChangeStamp(persistence.getUIRoot()),
+        values: {}, sample: "activeStats"
+    }));
+    assert.equal(preview.commit(preview.consume(root, {})), true);
+    assert.equal(value("fireRate"), "--");
+    preview.reset(root);
+    assert.equal(value("fireRate"), null);
+});
+
+test("a moved overlay label is repaired even when the native modifier value is unchanged", () => {
+    const { core, root, add, label, row, value, advance, FeatureRegistry } = fixture();
+    const source = add(core, "hudActivePlayerStats");
+    const column = add(add(source, "StatList"), "WeaponColumn");
+    const fire = add(column, "fireRateContainer", "shouldShow");
+    const body = add(fire, "", "miniModifierCore");
+    label(body, "statNumber", "+12");
+    label(body, "statPostfix", "%");
+    FeatureRegistry.enable(feature);
+    advance(1200);
+    const originalRow = row("fireRate");
+    const previous = originalRow.FindChild(originalRow.id + "_value");
+    previous.SetParent(add(root, "Retired"));
+    advance(750);
+    assert.equal(row("fireRate"), originalRow);
+    assert.equal(value("fireRate"), "+12%");
+    assert.equal(previous.IsValid(), false);
 });

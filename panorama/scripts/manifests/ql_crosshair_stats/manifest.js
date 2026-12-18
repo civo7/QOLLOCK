@@ -18,13 +18,6 @@
         { id: "clipSizeContainer",        key: "clipSize",        icon: "AmmoClipSize",          cfg: "CROSSHAIR_STATS_SHOW_CLIPSIZE" },
         { id: "regenPerSecondContainer",  key: "regen",           icon: "HealthRegen",           cfg: "CROSSHAIR_STATS_SHOW_REGEN", expectsPostfix: true }
     ];
-    const SOURCE_PATHS = {
-        WeaponColumn: ["StatList", "WeaponColumn"],
-        SpiritColumn: ["StatList", "SpiritColumn"],
-        VitalityColumn: ["StatList", "VitalityColumn"],
-        Weapon: ["HudStatBlock", "CoreStats", "Weapon"],
-        Spirit: ["HudStatBlock", "CoreStats", "Spirit"]
-    };
     const SOURCE_OWNER = {
         fireRate: "WeaponColumn", clipSize: "WeaponColumn", bulletLifesteal: "WeaponColumn",
         range: "SpiritColumn", duration: "SpiritColumn", techLifesteal: "SpiritColumn",
@@ -102,8 +95,6 @@
             const rows = new Map();
             const content = new Map();
             let sourceRoot = null;
-            let flatContainers = new Map();
-            let flatSourcePanel = null;
             let nextVisCheckMs = 0, cachedHidden = false, lastShopOpen = false;
             const resolvedOwners = Object.create(null);
 
@@ -198,9 +189,9 @@
                 return entry;
             }
 
-            let lastRenderSig = null;
+            let lastRenderSig = null, nextOverlayCheck = 0;
 
-            function renderOverlay(parent, content) {
+            function renderOverlay(parent, content, now) {
                 if (!P.isAlive(parent)) { removeOverlay(); return; }
                 const current = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
                 if (current !== overlay) {
@@ -218,16 +209,21 @@
                 for (const [k, entry] of content) {
                     renderSig += k + ":" + entry.text + ":" + (entry.negative ? 1 : 0) + (entry.neutral ? 1 : 0) + "|";
                 }
-                if (renderSig === lastRenderSig && overlayHidden === false) return;
-                lastRenderSig = renderSig;
+                if (renderSig === lastRenderSig && overlayHidden === false) {
+                    if (now < nextOverlayCheck) return;
+                    nextOverlayCheck = now + 500;
+                    if (tree.sweep()) return;
+                }
+                nextOverlayCheck = now + 500;
+                lastRenderSig = null;
                 // Insert late or repaired rows before their next sibling in stat order.
-                let nextRow = null, shown = false;
+                let nextRow = null, shown = false, complete = true;
                 for (let i = STAT_DEFS.length - 1; i >= 0; i--) {
                     const def = STAT_DEFS[i];
                     const entry = content.get(def.key);
                     if (!entry && !rows.has(def.key)) continue;
                     const r = ensureRow(def, nextRow);
-                    if (!r) continue;
+                    if (!r) { complete = false; continue; }
                     nextRow = r.row;
                     const isHidden = !entry;
                     if (r.lastHidden !== isHidden) {
@@ -252,14 +248,15 @@
                     }
                 }
                 hideOverlay(!shown);
+                if (complete) lastRenderSig = renderSig;
             }
 
             function hideOverlay(hidden) {
                 if (!P.isAlive(overlay)) return;
                 if (overlayHidden === hidden) return;
-                overlayHidden = hidden;
                 P.setClass(overlay, "qol-hidden", hidden);
                 overlay.style.visibility = hidden ? "collapse" : "visible";
+                overlayHidden = hidden;
             }
 
             const POLL_SEC = typeof __hostNowMs !== "undefined" ? 0.15 : 0.20;
@@ -278,8 +275,6 @@
                 if (root !== rootOwner) {
                     removeOverlay();
                     sourceRoot = null;
-                    flatContainers.clear();
-                    flatSourcePanel = null;
                     nextVisCheckMs = 0;
                     rootOwner = root;
                 }
@@ -287,7 +282,8 @@
                     removeOverlay(); syncLoop(false); return;
                 }
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
-                if (QOL.core.hud.isInHideout(root) && !preview) {
+                if (!preview && (!model.enabledDefs.length || (!model.showBuffs && !model.showDebuffs) ||
+                    QOL.core.hud.isInHideout(root))) {
                     removeOverlay(); syncLoop(false); return;
                 }
                 syncLoop(true);
@@ -308,13 +304,10 @@
                 const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
                 if (sourceRoot?.panel !== core) sourceRoot = { panel: core, children: {} };
                 const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild, REFRESH_MS);
-                if (source?.panel !== flatSourcePanel) {
-                    flatContainers.clear();
-                    flatSourcePanel = source?.panel || null;
-                }
                 content.clear();
                 if (source) {
-                    // Resolve each shared column/core owner once per tick instead of repeating per stat.
+                    // Validate each shared branch prefix once, including a scoped miss.
+                    let columns, coreStats;
                     resolvedOwners.WeaponColumn = resolvedOwners.SpiritColumn = resolvedOwners.VitalityColumn =
                         resolvedOwners.Weapon = resolvedOwners.Spirit = undefined;
                     const defs = model.enabledDefs;
@@ -323,32 +316,15 @@
                         const ownerKey = SOURCE_OWNER[def.key];
                         let ownerRef = resolvedOwners[ownerKey];
                         if (ownerRef === undefined) {
-                            let scope = source;
-                            const path = SOURCE_PATHS[ownerKey];
-                            for (let p = 0; p < path.length && scope; p++) scope = resolveChild(scope, path[p], now);
-                            ownerRef = resolvedOwners[ownerKey] = scope;
-                        }
-                        if (!ownerRef) {
-                            flatContainers.delete(def.key);
-                            continue;
-                        }
-                        let entry = flatContainers.get(def.key);
-                        let container;
-                        if (entry && now < entry.checkAt && entry.parent === ownerRef.panel &&
-                            stillOwned(entry.ref.panel, ownerRef.panel)) {
-                            container = entry.ref;
-                        } else {
-                            container = resolveChild(ownerRef, def.id, now);
-                            if (container) {
-                                flatContainers.set(def.key, {
-                                    ref: container,
-                                    parent: ownerRef.panel,
-                                    checkAt: now + INNER_REFRESH_MS
-                                });
-                            } else {
-                                flatContainers.delete(def.key);
+                            const coreStat = ownerKey === "Weapon" || ownerKey === "Spirit";
+                            if (coreStat && coreStats === undefined) {
+                                coreStats = resolveChild(resolveChild(source, "HudStatBlock", now), "CoreStats", now);
+                            } else if (!coreStat && columns === undefined) {
+                                columns = resolveChild(source, "StatList", now);
                             }
+                            ownerRef = resolvedOwners[ownerKey] = resolveChild(coreStat ? coreStats : columns, ownerKey, now);
                         }
+                        const container = resolveChild(ownerRef, def.id, now);
                         if (!container || !container.panel.BHasClass("shouldShow")) continue;
                         const text = readModifierValue(container, def, now);
                         if (!text) continue;
@@ -367,14 +343,12 @@
                     return;
                 }
                 const parent = gameplay || P.findChild(core, "gameplay_hud");
-                renderOverlay(parent, content);
+                renderOverlay(parent, content, now);
             }
 
             function refreshSettings() {
                 model = readModel();
                 sourceRoot = null;
-                flatContainers.clear();
-                flatSourcePanel = null;
                 nextVisCheckMs = 0;
                 update();
             }
@@ -389,16 +363,17 @@
                     active = true;
                     model = readModel();
                     ctx.events.on("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.on("presentation:preview_changed", onVisibilityEvent);
                     update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
                     ctx.events.off("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.off("presentation:preview_changed", onVisibilityEvent);
                     syncLoop(false);
                     removeOverlay();
-                    sourceRoot = model = rootOwner = flatSourcePanel = null;
-                    flatContainers.clear();
+                    sourceRoot = model = rootOwner = null;
                     nextVisCheckMs = 0;
                     tree.dispose();
                 }

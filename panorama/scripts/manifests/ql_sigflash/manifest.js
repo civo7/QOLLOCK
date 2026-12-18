@@ -79,12 +79,13 @@
 
             function update() {
                 if (!enabled) { syncLoop(false); return; }
-                const hud = P.findHud($.GetContextPanel());
+                const root = $.GetContextPanel();
+                const hud = P.findHud(root);
                 if (P.isAlive(hud) && QOL.core.hud.isInHideout(hud)) {
                     release(); syncLoop(false); return;
                 }
                 syncLoop(true);
-                const current = sigResolver.resolve($.GetContextPanel());
+                const current = sigResolver.resolve(root);
                 if (current !== signaturePanel) {
                     for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                     signaturePanel = current;
@@ -104,12 +105,14 @@
                 for (let i = 0; i < slots.length; i++) {
                     const slot = slots[i];
                     if (!ensureSlot(slot, abilitiesPanel, now)) continue;
-                    const cooling = P.hasClassToken(slot.icon, "cooling_down") || P.hasClassToken(slot.icon, "ability_not_ready");
                     const pressed = P.hasClassToken(slot.binding, "IsPressed") || P.hasClassToken(slot.binding, "DownActivated");
-                    if (cooling && pressed && !slot.pressed) slot.until = now + FLASH_MS;
+                    if (pressed && !slot.pressed &&
+                        (P.hasClassToken(slot.icon, "cooling_down") || P.hasClassToken(slot.icon, "ability_not_ready"))) {
+                        slot.until = now + FLASH_MS;
+                    }
                     slot.pressed = pressed;
                     const active = slot.until > now;
-                    if (!cooling && !active) slot.until = 0;
+                    if (!active) slot.until = 0;
                     if (slot.lastActive !== active) {
                         P.setClass(slot.icon, FLASH_CLASS, active);
                         slot.lastActive = active;

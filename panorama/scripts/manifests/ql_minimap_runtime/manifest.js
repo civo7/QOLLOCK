@@ -230,7 +230,7 @@
                 show(crates, crateReady);
             }
 
-            function render(model, view, hidden) {
+            function render(model, view, hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner)) {
                 geometry.apply(view, model.fixedIcons, hidden);
                 renderNativeDecoration(model, view);
                 renderTunnel(view);
@@ -277,7 +277,8 @@
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
                 discoverDecoration(model.minimalist);
                 const now = U.PerfNowMs();
-                if (force || now >= nextVisCheckMs) {
+                const visibilityFresh = force || now >= nextVisCheckMs;
+                if (visibilityFresh) {
                     cachedHidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
                     nextVisCheckMs = now + 1500;
                 }
@@ -289,7 +290,7 @@
                 const streetBrawl = Boolean(Q.isStreetBrawlModeActive?.(rootOwner));
                 const pollSig = `${hidden ? 1 : 0}|${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
                 if (force || lastPollSig !== pollSig || !crateReady && model.crates && !hideout && !streetBrawl) {
-                    render(model, view, hidden);
+                    render(model, view, visibilityFresh ? hidden : undefined);
                     lastPollSig = pollSig;
                 }
                 // Only poll when minimalist map tracks underground/tunnel class flips dynamically.

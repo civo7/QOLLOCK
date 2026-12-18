@@ -427,3 +427,24 @@ test("hero popups do not deliver a buyer first observed after the event deadline
     tick(250);
     assert.equal(names(topBar).includes("Active Reload"), false);
 });
+
+test("shop-only rows skip settled styling and repaint a reused row for its new item", () => {
+    const { core, add, shop, row, label, icon, start, tick } = fixture();
+    const purchase = row(shop(add(core, "CitadelHudHeroShop")).container);
+    const name = label(purchase, "Mystic Burst");
+    const image = icon(purchase);
+    start();
+    tick(200);
+    let validChecks = 0;
+    const valid = purchase.IsValid.bind(purchase);
+    purchase.IsValid = () => { validChecks++; return valid(); };
+    tick(200);
+    const settledChecks = validChecks;
+    assert.match(image.style.backgroundImage, /mystic_burst/);
+
+    validChecks = 0;
+    name.text = "Active Reload";
+    tick(200);
+    assert.ok(validChecks > settledChecks);
+    assert.match(image.style.backgroundImage, /active_reload/);
+});

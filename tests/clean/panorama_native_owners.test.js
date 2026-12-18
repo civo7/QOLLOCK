@@ -226,3 +226,28 @@ test("party preference stops operating on a live dropdown moved out of the nativ
     assert.equal(current.GetSelected().id, "lanepreference_1");
     stop();
 });
+
+test("self health warnings follow the live progress bar when health labels are unavailable", () => {
+    const { panel, core, clock, instance, stop } = harness("ql_color_warnings", {
+        ENABLE_COLORED_HEALTHBAR: 1, ENABLE_COLOR_WARNING_65: 1
+    });
+    const gameplay = panel(core, "gameplay_hud");
+    const health = panel(gameplay, "health_and_abilities_container");
+    const bars = panel(panel(health, "HealthBarContent"), "hud_health_bars");
+    const line = panel(bars, "", "health_bar_line");
+    const border = panel(line, "", "health_bar_border");
+    const bar = panel(border, "health_bar");
+    const fill = panel(bar, "health_bar_Left");
+    bar.max = 100;
+    bar.value = 100;
+    instance.onEnable();
+    const healthy = fill.style.washColor;
+    assert.ok(healthy);
+    bar.value = 50;
+    clock.advance(350);
+    assert.ok(fill.style.washColor && fill.style.washColor !== healthy);
+    bar.value = 100;
+    clock.advance(350);
+    assert.equal(fill.style.washColor, healthy);
+    stop();
+});

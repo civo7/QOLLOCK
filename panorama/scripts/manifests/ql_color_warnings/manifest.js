@@ -134,23 +134,20 @@
         }
 
         function readPercent(s) {
-            const curRaw = typeof s.currentHealth?.text === "string" ? s.currentHealth.text : P.readTextDeep(s.currentHealth, 0);
-            const totRaw = typeof s.totalHealth?.text === "string" ? s.totalHealth.text : P.readTextDeep(s.totalHealth, 0);
-            if (curRaw === s.lastCurRaw && totRaw === s.lastTotRaw && Number.isFinite(s.lastPct)) {
-                return s.lastPct;
+            const curText = s.currentHealth?.text, totText = s.totalHealth?.text;
+            const curRaw = typeof curText === "string" ? curText : P.readTextDeep(s.currentHealth, 0);
+            const totRaw = typeof totText === "string" ? totText : P.readTextDeep(s.totalHealth, 0);
+            if (curRaw !== s.lastCurRaw || totRaw !== s.lastTotRaw) {
+                s.lastCurRaw = curRaw;
+                s.lastTotRaw = totRaw;
+                const cur = parseInt(curRaw.replace(/[^0-9]/g, ""), 10);
+                const tot = parseInt(totRaw.replace(/[^0-9]/g, ""), 10);
+                s.lastPct = Number.isFinite(cur) && Number.isFinite(tot) && tot > 0 ? cur / tot * 100 : NaN;
             }
-            s.lastCurRaw = curRaw;
-            s.lastTotRaw = totRaw;
-            const cur = parseInt(curRaw.replace(/[^0-9]/g, ""), 10);
-            const tot = parseInt(totRaw.replace(/[^0-9]/g, ""), 10);
-            if (Number.isFinite(cur) && Number.isFinite(tot) && tot > 0) {
-                s.lastPct = cur / tot * 100;
-                return s.lastPct;
-            }
+            if (Number.isFinite(s.lastPct)) return s.lastPct;
             const progress = P.isAlive(s.fill) ? s.bar : null;
             const val = Number(progress?.value), max = Number(progress?.max);
-            s.lastPct = Number.isFinite(val) && Number.isFinite(max) && max > 0 ? val / max * 100 : NaN;
-            return s.lastPct;
+            return Number.isFinite(val) && Number.isFinite(max) && max > 0 ? val / max * 100 : NaN;
         }
 
         return {
@@ -187,6 +184,7 @@
     function createTopbarWarnings() {
         const owner = P.createNativeStyleOwner();
         const pulses = { enemy: createPulse(), ally: createPulse() };
+        const values = { enemy: [], ally: [] };
         let source = null;
         let fills = new Map();
         let lastKeepCount = -1;
@@ -206,7 +204,7 @@
                 const next = Q.core.hud.getTopBarRosters(hudRoot, refreshRoster);
                 const recheck = next !== source || force;
                 const current = recheck ? new Map() : fills;
-                const values = { enemy: [], ally: [] };
+                values.enemy.length = values.ally.length = 0;
                 let membershipChanged = recheck;
                 for (const { team, players } of next.teams) {
                     if (!P.isAlive(team)) continue;
