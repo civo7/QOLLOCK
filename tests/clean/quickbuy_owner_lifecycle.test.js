@@ -13,6 +13,7 @@ function quickbuy(t, options = {}) {
     const sandbox = new Sandbox({ name: "quickbuy" });
     const { clock, doc } = sandbox;
     const { $ } = sandbox.global;
+    if (options.clientCadence) delete sandbox.global.__hostNowMs;
     const add = (parent, id, type = "Panel") => $.CreatePanel(type, parent, id);
     const group = (parent, name) => $.CreatePanel("Panel", parent, "", { classes: [name] });
     const label = (parent, id, text = "0") => {
@@ -218,6 +219,70 @@ test("live gold, prices and icons update between discovery passes without repeat
     assert.equal(previewIcon.image.rendered, "updated");
     const ops = counters.snapshot(0.75).total;
     assert.deepEqual([ops.traverseCalls, ops.classTraverseCalls, ops.getChildRequests, ops.childrenRequests], [0, 0, 0, 0]);
+});
+
+test("closed combat Quickbuy skips stable rendering and uses its one poll to detect the shop", t => {
+    const { clock, host, first, next } = quickbuy(t, { clientCadence: true });
+    const checkedClassesAt = [];
+    const hasClass = first.panel.BHasClass.bind(first.panel);
+    first.panel.BHasClass = name => {
+        if (name === "HasRemainingSoulsNeeded") checkedClassesAt.push(clock.now());
+        return hasClass(name);
+    };
+    clock.advance(500);
+    assert.deepEqual(checkedClassesAt, [], "unchanged inputs do not revisit the row renderer");
+    assert.equal(next.text, "400");
+    assert.equal(clock.pendingCount(), 1);
+
+    host.AddClass("gShopOpen");
+    clock.advance(499);
+    assert.deepEqual(checkedClassesAt, [], "shop state is read by the already scheduled poll");
+    clock.advance(1);
+    clock.advance(250);
+    assert.deepEqual(checkedClassesAt, [1000, 1250], "the open shop resumes the 250 ms cadence");
+
+    host.RemoveClass("gShopOpen");
+    clock.advance(250);
+    assert.deepEqual(checkedClassesAt, [1000, 1250, 1500], "closing runs a full update");
+    clock.advance(499);
+    assert.deepEqual(checkedClassesAt, [1000, 1250, 1500], "the closed shop goes back to 500 ms");
+    assert.equal(clock.pendingCount(), 1);
+});
+
+for (const input of ["wallet", "price", "preview image"]) {
+    test("closed combat Quickbuy follows a silent change to " + input + " on the existing poll", t => {
+        const { clock, gold, first, second, next, previewIcon } = quickbuy(t, { clientCadence: true });
+        if (input === "wallet") gold.text = "250";
+        if (input === "price") first.cost.text = "650";
+        if (input === "preview image") second.image.SetAttributeString("src", "updated");
+        clock.advance(499);
+        assert.equal(next.text, "400");
+        assert.equal(previewIcon.image.rendered, "Second");
+        clock.advance(1);
+        assert.equal(next.text, { wallet: "250", price: "550", "preview image": "400" }[input]);
+        assert.equal(previewIcon.image.rendered, input === "preview image" ? "updated" : "Second");
+        assert.equal(clock.pendingCount(), 1);
+    });
+}
+
+test("a partially applied closed-shop update retries before periodic discovery", t => {
+    const { clock, first, next } = quickbuy(t, { allowMessages: true });
+    const hasClass = first.panel.BHasClass.bind(first.panel);
+    let fail = true;
+    first.panel.BHasClass = name => {
+        if (fail && name === "HasRemainingSoulsNeeded") {
+            fail = false;
+            throw new Error("Rejected row update");
+        }
+        return hasClass(name);
+    };
+    first.cost.text = "650";
+    clock.advance(250);
+    assert.equal(next.text, "550");
+    assert.equal(first.remaining.text, "400");
+    clock.advance(250);
+    assert.equal(first.remaining.text, "550");
+    assert.equal(clock.pendingCount(), 1);
 });
 
 test("retired controls cannot submit pending team chat and an orphaned host stops polling", t => {

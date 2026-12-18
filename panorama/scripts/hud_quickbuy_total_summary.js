@@ -488,9 +488,7 @@ function BuildQuickbuyIconKeyMap(){
 }
 const QUICKBUY_ICON_TO_KEY=BuildQuickbuyIconKeyMap();
 
-function ResolveQuickbuyItemKey(img, itemName){
-	const fromName=CanonicalizeQuickbuyItemName(itemName);
-	if(fromName)return fromName;
+function readIconItemKey(img){
 	if(!isAlive(img))return '';
 	for(const attr of ['src','defaultsrc']){
 		const raw=img.GetAttributeString(attr,'')||'';
@@ -564,14 +562,27 @@ function ResolveQuickbuyItemKey(img, itemName){
             layout.entries.some(lostRowInput) || layout.sales.some(lostRowInput);
     }
 
-    function readProgress({ entries, sales, gold }) {
+    function queueInputsChanged({ entries, sales, previews }) {
+        return entries.some(entry => entry.name?.text !== entry.nameText || entry.cost?.text !== entry.costText ||
+            (!entry.nameKey && readIconItemKey(entry.icon.image) !== entry.itemKey)) ||
+            sales.some(sale => sale.cost?.text !== sale.costText) ||
+            previews.some(preview => readNativeIconPath(preview.entry.icon.image) !== preview.sourcePath);
+    }
+
+    function readProgress({ entries, sales }, goldText) {
         for (const entry of entries) {
-            entry.itemName = NormalizeQuickbuyItemName(entry.name?.text);
-            entry.itemKey = ResolveQuickbuyItemKey(entry.icon.image, entry.itemName);
-            entry.baseSoulsCost = ParseQuickbuySoulsCost(entry.cost?.text);
+            entry.nameText = entry.name?.text;
+            entry.costText = entry.cost?.text;
+            entry.itemName = NormalizeQuickbuyItemName(entry.nameText);
+            entry.nameKey = CanonicalizeQuickbuyItemName(entry.itemName);
+            entry.itemKey = entry.nameKey || readIconItemKey(entry.icon.image);
+            entry.baseSoulsCost = ParseQuickbuySoulsCost(entry.costText);
         }
-        for (const sale of sales) sale.sellSoulsCredit = Math.floor(ParseQuickbuySoulsCost(sale.cost?.text) / 2);
-        return BuildQuickbuyQueueCostProgress(entries, entries.length ? ParseQuickbuySoulsCost(gold?.text) : 0, sales);
+        for (const sale of sales) {
+            sale.costText = sale.cost?.text;
+            sale.sellSoulsCredit = Math.floor(ParseQuickbuySoulsCost(sale.costText) / 2);
+        }
+        return BuildQuickbuyQueueCostProgress(entries, ParseQuickbuySoulsCost(goldText), sales);
     }
 
     function money(panel, color) {
@@ -657,7 +668,7 @@ function ResolveQuickbuyItemKey(img, itemName){
             const names = childClass(content, 'NamePanel');
             const name = NormalizeQuickbuyItemName(child(names, 'ModName')?.text);
             return name === itemName && ParseQuickbuySoulsCost(child(childClass(names, 'CostPanel'), 'ModCost')?.text) === baseSoulsCost &&
-                (name || ResolveQuickbuyItemKey(iconParts(content).image, name) === itemKey);
+                (name || readIconItemKey(iconParts(content).image) === itemKey);
         };
         if (!liveGeneration() || !allowed()) return;
         const clean = String(message || '').replace(/["\r\n;]/g, ' ').trim();
@@ -711,16 +722,18 @@ function ResolveQuickbuyItemKey(img, itemName){
         }
     }
 
-    function renderIcon(target, source, itemName, syncClasses) {
+    function readNativeIconPath(image) {
+        if (!isAlive(image)) return '';
+        // Native Debugger captures use "none" for an unset image. It is not a path.
+        const src = image.GetAttributeString('src', '');
+        if (src && src !== 'none') return src;
+        const fallback = image.GetAttributeString('defaultsrc', '');
+        return fallback && fallback !== 'none' ? fallback : '';
+    }
+
+    function renderIcon(target, source, path, itemName, syncClasses) {
         if (!isAlive(target.icon)) return;
         const sourceIcon = isAlive(source.icon) ? source.icon : null;
-        const sourceImage = isAlive(source.image) ? source.image : null;
-        // Native Debugger captures use "none" for an unset image. It is not a path.
-        let path = '';
-        for (const attribute of ['src', 'defaultsrc']) {
-            const candidate = sourceImage?.GetAttributeString(attribute, '') || '';
-            if (candidate && candidate !== 'none') { path = candidate; break; }
-        }
         if (!path && itemName) {
             // Shared read-only catalog loaded in this context; display names are
             // localized and do not reliably match native resource filenames.
@@ -750,10 +763,12 @@ function ResolveQuickbuyItemKey(img, itemName){
     }
 
     function renderPreviews(previews, syncClasses) {
-        for (const { entry, panel, label, icon } of previews) {
+        for (const preview of previews) {
+            const { entry, panel, label, icon } = preview;
             cls(panel, 'HasPreviewItem', true); cls(panel, 'CanAffordUpcoming', entry.remainingSoulsCost <= 0);
             text(label, entry.remainingSoulsCost);
-            renderIcon(icon, entry.icon, entry.itemName, syncClasses);
+            preview.sourcePath = readNativeIconPath(entry.icon.image);
+            renderIcon(icon, entry.icon, preview.sourcePath, entry.itemName, syncClasses);
         }
     }
 
@@ -783,21 +798,35 @@ function ResolveQuickbuyItemKey(img, itemName){
 
             const count = model.enhanced ? model.count : 0;
             if (needsLayout(owner.layout, count)) owner.layout = bindLayout(count);
-            const { queue, sellQueue, entries, sales, total, next, previews } = owner.layout;
-            if (model.enhanced && entries.length && !model.hideout) {
+            const layout = owner.layout;
+            const { queue, sellQueue, entries, sales, gold, total, next, previews } = layout;
+            const activeCombatQueue = model.enhanced && entries.length > 0 && !model.hideout;
+            if (activeCombatQueue) {
                 pollSeconds = model.shopOpen ? ACTIVE_POLL_SECONDS : COMBAT_CLOSED_SHOP_POLL_SECONDS;
             }
-            text(total, readProgress(owner.layout));
+
+            const closedCombat = activeCombatQueue && !model.shopOpen;
+            const syncClasses = force || model.shopOpen || frame % 4 === 0;
+            const goldText = entries.length ? gold?.text : undefined;
+            const applied = layout.applied;
+            // Keep the existing discovery and class refresh for late native changes.
+            if (closedCombat && !shopClosed && !syncClasses && applied && applied.notify === model.notify &&
+                applied.goldText === goldText && !queueInputsChanged(layout)) return;
+
+            text(total, readProgress(layout, goldText));
             text(next, entries[0]?.remainingSoulsCost || 0);
             renderEntries(entries, queue, model);
             for (const sale of sales) {
                 bindDrag(sale.itemPanel, sellQueue);
                 bindDrag(sale.reorder, sellQueue, sale.itemPanel);
             }
-            renderPreviews(previews, force || model.shopOpen || (frame % 4 === 0));
+            renderPreviews(previews, syncClasses);
             sweep();
-        } catch (e) { $.Msg('[QOLLock][QuickBuy] update: ' + String(e)); }
-        finally {
+            layout.applied = closedCombat ? { goldText, notify: model.notify } : null;
+        } catch (e) {
+            if (owner?.layout) owner.layout.applied = null;
+            $.Msg('[QOLLock][QuickBuy] update: ' + String(e));
+        } finally {
             if (running) pollHandle = $.Schedule(event ? EVENT_REFRESH_SECONDS : pollSeconds, () => {
                 pollHandle = null; update(false, event);
             });
