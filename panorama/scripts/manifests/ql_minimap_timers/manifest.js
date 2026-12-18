@@ -191,20 +191,21 @@
             function readBridgeMarkers() {
                 if (!P.isAlive(renderer)) return [];
                 const now = U.PerfNowMs();
-                const count = renderer.GetChildCount();
                 const lostMarker = bridgeMarkers.some(panel => !isBridgeMarker(panel) || panel.GetParent() !== renderer);
+                if (bridgeMarkers.length >= 2 && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
+                const count = renderer.GetChildCount();
                 // Recheck when a marker or count changes. A periodic pass also
                 // catches new markers that reuse a slot without changing the count.
                 if (count === bridgeChildCount && !lostMarker && now < nextBridgeScan) return bridgeMarkers;
                 bridgeMarkers = [];
                 bridgeChildCount = count;
-                nextBridgeScan = now + 3000;
                 // Native bridge markers are direct children in the minimap
                 // layout and in the Debugger captures before and after pickup.
                 for (let index = 0; index < count; index++) {
                     const panel = renderer.GetChild(index);
                     if (isBridgeMarker(panel)) bridgeMarkers.push(panel);
                 }
+                nextBridgeScan = now + (bridgeMarkers.length >= 2 ? 5000 : 3000);
                 return bridgeMarkers;
             }
 

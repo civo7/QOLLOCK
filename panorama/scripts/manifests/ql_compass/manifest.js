@@ -31,6 +31,7 @@
     const COMPASS_INTERVAL_IDLE_SEC = 0.50;
     const SIMULATED_CLOCK = typeof __hostNowMs !== "undefined";
     const COMPASS_OWNER_CHECK_MS = 500;
+    const COMPASS_OVERLAY_SWEEP_MS = SIMULATED_CLOCK ? COMPASS_OWNER_CHECK_MS : 2000;
     const COMPASS_GAMEPLAY_CHECK_MS = 3000;
     const MINIMAP_OWNER_CHECK_MS = 2000;
     const COMPASS_TICK_STEP_DEG = 22.5;
@@ -377,7 +378,7 @@
                 overlayParent = parent;
                 if (_overlayReady) {
                     if (nowMs < nextOverlayCheck && _isAlive(_compassDegree) && _isAlive(_speedLabel)) return _compassRoot;
-                    nextOverlayCheck = nowMs + COMPASS_OWNER_CHECK_MS;
+                    nextOverlayCheck = nowMs + COMPASS_OVERLAY_SWEEP_MS;
                     if (overlays.sweep()) return _compassRoot;
                     _overlayReady = false;
                     appliedLayout = null;

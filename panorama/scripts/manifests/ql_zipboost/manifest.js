@@ -32,10 +32,10 @@
             let running = false, rootOwner = null, loop = null, model = null, overlay = null, textContainer = null, titleLabel = null, stateLabel = null;
             let alive = null, crosshair = null, hints = null, effects = null;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
-            let cachedContextSource = null, cachedContextLabel = null;
+            let cachedContextSource = null, cachedContextLabel = null, lastContextText = null, lastContextSec = null;
             let lastVisOverlay = null, lastVisHidden = null, lastVisModel = null;
             let nextVisCheckMs = 0, cachedVisHidden = false;
-            let lastHintsOwner = null, lastHintsSig = null, nextHintFallbackMs = 0;
+            let lastHintsOwner = null, lastHintsSig = null, nextHintFallbackMs = 0, lastHintSource = null, nextCooldownHintScanMs = 0;
 
             function hintsBucketSig(container) {
                 if (!P.isAlive(container)) return "";
@@ -77,7 +77,8 @@
                         best = match[1];
                         if (text.length <= 2) return best;
                     }
-                    for (const child of current.Children()) queue.push(child);
+                    const childCount = current.GetChildCount ? current.GetChildCount() : 0;
+                    for (let i = 0; i < childCount; i++) queue.push(current.GetChild(i));
                 }
                 return best;
             }
@@ -87,11 +88,21 @@
                 if (cachedContextSource !== panel || (cachedContextLabel && !P.isWithin(cachedContextLabel, panel))) {
                     cachedContextSource = panel;
                     cachedContextLabel = P.findTraverse(panel, "context_label");
+                    lastContextText = null;
+                    lastContextSec = null;
                 }
-                for (const candidate of [cachedContextLabel, panel]) {
-                    if (!P.isAlive(candidate) || typeof candidate.text !== "string") continue;
-                    const match = candidate.text.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
-                        candidate.text.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || candidate.text.match(/\b(\d{1,4})\b/);
+                if (P.isAlive(cachedContextLabel) && typeof cachedContextLabel.text === "string") {
+                    if (cachedContextLabel.text === lastContextText) return lastContextSec;
+                    lastContextText = cachedContextLabel.text;
+                    const match = lastContextText.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
+                        lastContextText.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || lastContextText.match(/\b(\d{1,4})\b/);
+                    const value = match ? Number(match[1]) : NaN;
+                    lastContextSec = value > 0 && value <= 600 ? value : null;
+                    if (lastContextSec !== null) return lastContextSec;
+                }
+                if (typeof panel.text === "string") {
+                    const match = panel.text.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
+                        panel.text.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || panel.text.match(/\b(\d{1,4})\b/);
                     const value = match ? Number(match[1]) : NaN;
                     if (value > 0 && value <= 600) return value;
                 }
@@ -113,8 +124,8 @@
                     rootOwner = null;
                     alive = crosshair = hints = effects = null;
                     lastEffectsOwner = null; lastEffectsCount = -1; cachedBuff = null;
-                    cachedContextSource = null; cachedContextLabel = null;
-                    lastHintsOwner = null; lastHintsSig = null; nextHintFallbackMs = 0;
+                    cachedContextSource = null; cachedContextLabel = null; lastContextText = null; lastContextSec = null;
+                    lastHintsOwner = null; lastHintsSig = null; nextHintFallbackMs = 0; lastHintSource = null; nextCooldownHintScanMs = 0;
                     gameplayResolver.reset();
                     hint.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -181,25 +192,37 @@
                 effects = currentChild(alive, effects, "StatusEffects");
                 let source = null;
                 if (P.isAlive(hints)) {
-                    const hSig = hintsBucketSig(hints);
-                    const sigChanged = hints !== lastHintsOwner || hSig !== lastHintsSig;
-                    if (sigChanged) {
-                        lastHintsOwner = hints;
-                        lastHintsSig = hSig;
-                        source = hint.resolve(hints, true);
-                        nextHintFallbackMs = now + 3000;
+                    if (P.isAlive(lastHintSource) && lastHintSource.id === "citadel_ability_zipline_boost_" && P.isWithin(lastHintSource, hints)) {
+                        source = lastHintSource;
                     } else {
-                        source = hint.resolve(hints, false);
-                        if (!source && now >= nextHintFallbackMs) {
-                            source = hint.resolve(hints, true);
-                            nextHintFallbackMs = now + 3000;
+                        lastHintSource = null;
+                        const longCooldown = cooldownEndMs > now + 5000 && !wasInUse;
+                        if (!longCooldown || now >= nextCooldownHintScanMs) {
+                            const hSig = hintsBucketSig(hints);
+                            const sigChanged = hints !== lastHintsOwner || hSig !== lastHintsSig;
+                            if (sigChanged) {
+                                lastHintsOwner = hints;
+                                lastHintsSig = hSig;
+                                source = hint.resolve(hints, true);
+                                nextHintFallbackMs = now + 3000;
+                            } else {
+                                source = hint.resolve(hints, false);
+                                if (!source && now >= nextHintFallbackMs) {
+                                    source = hint.resolve(hints, true);
+                                    nextHintFallbackMs = now + 3000;
+                                }
+                            }
+                            if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
+                            lastHintSource = source || null;
+                            if (longCooldown) nextCooldownHintScanMs = now + 1500;
                         }
                     }
-                    if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
                 } else {
                     lastHintsOwner = null;
                     lastHintsSig = null;
                     nextHintFallbackMs = 0;
+                    lastHintSource = null;
+                    nextCooldownHintScanMs = 0;
                     hint.reset();
                 }
                 let buff = null;

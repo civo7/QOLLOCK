@@ -19,7 +19,7 @@
             const tree = P.createOwnedTree();
             let active = false, enabled = false, unsubscribe = null;
             let root = null, networthParent = null, overlay = null, label = null, overlayVisible = null;
-            let cachedMinimap = null, cachedMapCount = -1, captureButtons = [];
+            let cachedMinimap = null, nextMarkerScanMs = 0, captureButtons = [];
             let state = resetModel();
 
             function resetModel() {
@@ -41,26 +41,37 @@
                 tree.clear();
                 overlay = label = networthParent = null;
                 overlayVisible = null;
-                cachedMinimap = null; cachedMapCount = -1; captureButtons = [];
+                cachedMinimap = null; nextMarkerScanMs = 0; captureButtons = [];
             }
 
             function readSource(hudRoot) {
                 const minimap = QOL.core.hud.getMinimapPanels(hudRoot).minimap;
                 if (!P.isAlive(minimap)) {
-                    cachedMinimap = null; cachedMapCount = -1; captureButtons = [];
+                    cachedMinimap = null; nextMarkerScanMs = 0; captureButtons = [];
                     return { warning: false, active: false };
                 }
-                const count = minimap.GetChildCount();
-                if (minimap !== cachedMinimap || count !== cachedMapCount) {
+                const now = QOL.utils.PerfNowMs();
+                let markersValid = minimap === cachedMinimap && captureButtons.length > 0 && now < nextMarkerScanMs;
+                if (markersValid) {
+                    for (let i = 0; i < captureButtons.length; i++) {
+                        const btn = captureButtons[i];
+                        if (!P.isAlive(btn) || btn.GetParent() !== minimap || !P.hasClassToken(btn, "capture_point")) {
+                            markersValid = false;
+                            break;
+                        }
+                    }
+                }
+                if (!markersValid) {
                     cachedMinimap = minimap;
-                    cachedMapCount = count;
                     captureButtons = [];
+                    const count = minimap.GetChildCount();
                     for (let i = 0; i < count; i++) {
                         const child = minimap.GetChild(i);
                         if (P.isAlive(child) && P.hasClassToken(child, "capture_point") && child.BHasClass("map_button")) {
                             captureButtons.push(child);
                         }
                     }
+                    nextMarkerScanMs = now + (captureButtons.length > 0 ? 5000 : 1000);
                 }
                 let isActive = false;
                 for (let i = 0; i < captureButtons.length; i++) {

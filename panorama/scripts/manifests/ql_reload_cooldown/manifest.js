@@ -150,9 +150,14 @@
                 P.setClass(label, "QOLCustomizeSample", preview);
                 if (preview) { renderText("2.5"); loop?.reschedule(IDLE_SECONDS); return; }
                 if (wasPreview) estimate.reset();
-                const angle = readAngle(progress);
                 const active = hasReloadClass(progress) || String(progress.style.visibility || "").toLowerCase() === "visible";
-                if (!active || angle === null || angle <= 0.01) {
+                if (!active) {
+                    renderText(""); estimate.reset();
+                    loop?.reschedule(IDLE_SECONDS);
+                    return;
+                }
+                const angle = readAngle(progress);
+                if (angle === null || angle <= 0.01) {
                     renderText(""); estimate.reset();
                     loop?.reschedule(IDLE_SECONDS);
                     return;
