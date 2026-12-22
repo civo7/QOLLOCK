@@ -1,34 +1,19 @@
-# Documentation
+# QOLLOCK field guide
 
-For downloads, features and credits, see the [project README](../README.md).
-For development setup, start with [Contributing](../CONTRIBUTING.md).
+Start with the task. [Architecture](../ARCHITECTURE.md) maps the script
+contexts. [Contributing](../CONTRIBUTING.md) covers setup and [AGENTS.md](../AGENTS.md)
+holds project rules.
 
-## Development References
-
-| Reference | Purpose |
+| Task | Read in order as needed |
 | --- | --- |
-| [Architecture](../ARCHITECTURE.md) | Runtime contexts, ownership and technical contracts |
-| [Helpers](HELPERS.md) | Shared APIs and lifetime semantics |
-| [Settings](ADDING_SETTINGS.md) | Defaults, metadata, UI, persistence and compatibility |
-| [Localization](LOCALIZATION.md) | Visible text and translation workflows |
-| [Core services](core/) | Individual service contracts |
-| [Features](features/README.md) | Feature ownership and focused references |
-| [UI](ui/) | Controls, previews, tooltips and Customize |
-| [Known gotchas](KNOWN_GOTCHAS.md) | Native Panorama pitfalls |
+| Change a feature | [Manifest catalog](features/README.md) → [lifecycle and scheduler](MANIFEST_STYLE.md) → [HUD signals](core/hud.md) |
+| Find or style a panel | [Native layouts](NATIVE_LAYOUTS.md) → [helper selection](HELPERS.md) → [cache](core/panel_cache.md) or [panel owners](core/panel_helpers.md) → [known issues](KNOWN_GOTCHAS.md) |
+| Add a setting | [Change path](ADDING_SETTINGS.md) → [controls](ui/controls.md) → [localization](LOCALIZATION.md) → [Customize](ui/customize.md) |
+| Trace lost edits | [Store](core/config_store.md) → [publication and disk](core/storage_bridge.md) → [sharing codes](core/settings_codes.md) or [presets](PRESET_BINDINGS.md) |
+| Investigate HUD cost | [Tools](TOOLS.md) → [capture requirements](CAPTURE_TESTING.md) → [profiling](PROFILING.md) |
+| Verify a change | [Offline suite](TESTING.md) → [API evidence](VALIDATION.md) → [walkthrough](ui/visual_check.md) and [client cases](TEST_CHECKLIST.md) |
+| Maintain a release | [Game update audit](GAME_UPDATE_AUDIT.md) → [maintainer build](../build_mod/README.md) → [publication](RELEASING.md) |
 
-## Verification and Maintenance
-
-| Reference | Purpose |
-| --- | --- |
-| [Testing](TESTING.md) | Offline checks and their limits |
-| [Build guide](../build_mod/README.md) | CSDK 12 setup and the maintainer build menu |
-| [Diagnostic tools](TOOLS.md) | Choose capture, trace, audit or client measurements |
-| [API validation](VALIDATION.md) | Checked names, evidence and CI coverage |
-| [Capture testing](CAPTURE_TESTING.md) | Import native trees and interpret replay limits |
-| [Client checklist](TEST_CHECKLIST.md) | Maintainer-run game verification |
-| [Releases and native updates](RELEASING.md) | Prepared ZIP publication, upstream reviews and notifications |
-| [Profiling](PROFILING.md) | Measurements and capture tooling |
-| [Performance guardrails](PERF_GUARDRAILS.md) | Polling, caching and rendering constraints |
-| [Game update audit](GAME_UPDATE_AUDIT.md) | Native resource review procedure |
-
-Use current source exports and active XML includes as the technical authority.
+Keep facts with one owner. Link to code for values and APIs. Document
+cross-context behavior, compatibility decisions and client observations
+that a reader cannot recover from a single implementation.

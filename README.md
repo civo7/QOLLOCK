@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="images/screenshot1.png" alt="QOLLOCK settings preview placeholder" width="960" />
+  <img src="images/screenshot1.png" alt="QOLLOCK settings preview" width="960" />
   <h1>QOLLOCK</h1>
   <p>
     A customizable HUD and quality-of-life mod for Deadlock. Adjust the interface to
@@ -14,48 +14,22 @@
   </p>
 </div>
 
-## Features
+## Get started
 
-- **Customize your HUD:** move, resize and recolor supported HUD elements, with
-  controls for visibility and opacity.
-- **Choose your healthbar:** multiple styles, including Minecraft, Minimalist
-  and FG variants, plus configurable health colors and warnings.
-- **Keep track of timers:** objective timers, bridge-buff reminders, reload
-  countdowns and item cooldown displays.
-- **Adjust your minimap:** layout controls, objective overlays, crates and
-  tunnel overlays.
-- **Improve your shop view:** purchase notifications, recent purchases,
-  additional stats and quickbuy options.
-- **Keep your configuration:** save, load, export and import settings, or start
-  from a preset.
+Download the ZIP containing the compiled VPK from
+[GitHub Releases](https://github.com/civo7/QOLLOCK/releases) or
+[GameBanana](https://gamebanana.com/mods/650634). Follow the build's installation
+instructions. GitHub's automatic source archives require a separate build.
+After a game update check [compatibility notes](https://gamebanana.com/mods/updates/650634).
 
-## Getting Started
+In QOLLOCK settings, start from a preset or import a shared code. Open
+**Customize** to move, scale, recolor or hide HUD elements. Choose a healthbar,
+configure warnings, adjust minimap overlays and timers, or tune purchase
+notifications and quickbuy. Save your setup and export a recovery copy.
 
-### Download
+![QOLLOCK settings](images/screenshot2.png)
 
-Get packaged builds from [GitHub Releases](https://github.com/civo7/QOLLOCK/releases)
-or the [GameBanana page](https://gamebanana.com/mods/650634).
-Release archives use names such as `QOL-Lock-405.zip` and contain the compiled VPK.
-Follow the instructions supplied with the build or on its download page.
-
-GitHub's automatically generated **Source code** archives contain development
-sources, not the ready-to-use mod. This repository is the source project.
-
-Deadlock updates can change the native UI used by the mod. Check
-[release notes](https://github.com/civo7/QOLLOCK/releases) and
-[GameBanana updates](https://gamebanana.com/mods/updates/650634) for fixes.
-
-## Usage
-
-### Settings
-
-QOLLOCK includes its own settings interface with previews and a Customize editor
-for supported HUD elements. Individual features can be configured to suit your
-setup.
-
-![Additional settings preview placeholder](images/screenshot2.png)
-
-![Customize editor preview placeholder](images/screenshot3.png)
+![HUD editor](images/screenshot3.png)
 
 ## Contributing
 

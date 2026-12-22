@@ -1,117 +1,33 @@
-# Testing QOLLOCK against native captures
+# Capturing a HUD scenario
 
-Use this workflow to find structural mismatches and repeated JavaScript lookup
-work. It does not measure native traversal time, layout, GPU work or FPS.
+The [tracked hero-testing tree](../tests/fixtures/hud/README.md) supplies
+the default input. For another state, request a Panorama Debugger capture
+from the maintainer with the game build, hero, mode, UI state, active settings
+and exact transition. Use separate captures for mutually exclusive states.
 
-## Capture and import
-
-The standalone [HUD-Dumper](https://github.com/Predi-i/Deadlock-UI-Mods/tree/main/HUD-Dumper)
-owns native collection, transport and reconstruction. Follow its native Debugger
-export procedure after maintainer compilation/repacking. Keep the target and
-expansion state unchanged until collection and cleanup finish. Keep match,
-hero-testing, hideout and shop states separately labeled.
-
-Use a completed receiver JSON, not a packet journal or a raw descriptions file:
-
-```text
-node scripts/import_tree_dump.js <receiver-capture.json> -o captures/<new-scenario>.json --stats
-node scripts/audit_lookups_vs_capture.js captures/<new-scenario>.json --json
-node scripts/trace_feature_hud.js --capture captures/<new-scenario>.json --all --seconds 10
-node scripts/profile_hud.js --tree captures/<new-scenario>.json --seconds 10 --json
+```sh
+node scripts/import_tree_dump.js receiver.json -o captures/scenario.json --stats
+node scripts/audit_lookups_vs_capture.js captures/scenario.json --json
+node scripts/trace_feature_hud.js --capture captures/scenario.json --all --seconds 10
+node scripts/profile_hud.js --tree captures/scenario.json --seconds 10 --json
 ```
 
-Both the audit and tracer accept `--vanilla <extracted-panorama-dir>` to add current
-native XML evidence. Without it they inspect QOLLOCK layouts only. Overrides take
-precedence over same-path native layouts. The reports state their XML scope.
+Use a fresh destination in ignored `captures/`. Keep original input and
+metadata. The receiver's unique `CitadelHudRoot` identifies the gameplay
+hierarchy. A focused subtree or unrelated window forest cannot substitute
+for a whole HUD. For the audit and lookup tracer, `--vanilla` adds extracted
+Panorama XML evidence. Mod overrides take precedence.
 
-The receiver selects the unique `CitadelHudRoot` from its native window forest.
-QOLLOCK uses only that selected hierarchy, not unrelated windows or a synthetic
-common parent. ID/class inventories are derived from nodes rather than trusted
-cached `unique*` tables. Invalid native descriptions, panel-count mismatches and
-ambiguous HUD contexts are rejected. A focused subtree supports static inspection
-but cannot stand in for the complete HUD in either replay tool.
+## Evidence limits
 
-Import preserves literal text, raw debugger rows, the forest and metadata.
-The importer never overwrites existing files. New JSON snapshots/reports under
-`captures/` are local evidence. This optional directory is ignored in full and
-created when an import writes there; no tool requires it to exist. Shared
-regression input lives in `tests/fixtures/hud/2026-10-03-hero-testing.json`,
-the repaired October 3 native Debugger hero-testing export; see
-[capture provenance](../tests/fixtures/hud/README.md).
-The static audit, tracer, profiler and Git-ref comparator default to it. Supply
-an explicit capture to select another scenario; see [the tool map](TOOLS.md).
-
-## Read fidelity before findings
-
-- `treeValid`/`forestValid` establish reconstruction, not live coverage.
-- `Debugger-rendered` classes describe native inspector output. They do not
-  establish that every description was refreshed during collection.
-- `fullHudCapture: false`, collection duration, collapsed/unrepresented branches,
-  failed reads and incomplete classes must remain visible in reports.
-- Missing Label/TextEntry text and missing visibility/enabled flags use simulator
-  defaults. Value/state-dependent paths therefore have incomplete evidence.
-- Optional direct HUD-Dumper `computedMeasurements` supply captured width, height
-  and X/Y offsets to replay. Zero is a valid reading; omitted/null readings use
-  model zeros and are counted in `captureFidelity.missingMeasurements`. This is
-  a count of panels missing at least one of those four fields. Non-finite or
-  nonnumeric readings are rejected. These are static
-  samples, not layout recalculation after a style write. The Debugger description
-  capture does not supply these measurements; direct captures still have their
-  documented class-coverage limits. Separate captures are not merged by ID.
-- `debuggerRowVisible` belongs to the inspector. `debuggerAttributes` describe
-  displayed fields; they are not inserted into `GetAttributeString` storage.
-- Native commands, bindings, gameplay changes, layout recalculation and CSS are not
-  replayed. Captured replay does not bind commands to the synthetic build model.
-  QOLLOCK's own startup and feature code can create additional panels.
-
-The direct HUD v4 collector can have complete transport with unavailable classes.
-Historical v2 classes may be a whitelist. Neither source establishes native
-class absence. A valid native Debugger export can still span many frames and
-retain earlier descriptions.
-
-## Interpret the two reports
-
-The static audit scans actual active HUD includes, excluding diagnostic tools.
-It covers native ID/class reads and supported helper aliases through the existing
-source dependency scanner. Comments are excluded; multiline calls, constant
-aliases and constant strings are supported. Unresolved dynamic arguments are
-counted and retained in JSON. It does not claim complete helper or context coverage.
-
-`OBSERVED` means the token occurs somewhere in this selected tree. It does not
-prove that a caller's search scope reaches it. `NOT_OBSERVED` means unknown
-outside this state/scope; it is not a reason to remove a lookup. Source creation
-evidence identifies some QOLLOCK-owned IDs whose availability depends on config
-and lifecycle. `XML_DECLARED` identifies a source declaration, including snippets
-that may be instantiated conditionally. `XML_REFERENCED` is weaker evidence, such
-as a GlobalClassListener subscription. `SOURCE_UNVERIFIED` does not establish
-nonexistence: C++ can create panels outside XML. A panel declared in XML but absent
-from the JSON remains a state/scope investigation, never a failed existence test.
-This is especially relevant to optional active stats and recent purchase rows.
-Duplicate ID examples use child-index paths to retain identity.
-Aggregate QOLSUM captures remain usable for ID inventory only, without ancestry
-or class coverage.
-
-The tracer runs production HUD JavaScript over the supplied static hierarchy.
-It counts calls, modeled visits and misses only inside the measurement window.
-The feature argument filters attribution; other enabled features keep running.
-`searches` groups feature, method, target and actual simulated search root.
-Child-index paths distinguish repeated IDs/anonymous panels; class searches retain
-the first matching result alongside the match count. Callback errors and enabled
-coverage must be read alongside counts.
-
-## Use for optimization
-
-1. Identify frequent broad searches, repeated misses or redundant writes using
-   the actual config and an appropriate captured state. Expanded mode increases
-   coverage but does not exercise every feature or variant.
-2. Verify the intended owner and search scope in native evidence. A missing
-   optional panel can appear later; a duplicate ID can refer to another instance.
-3. Make a small change, then cover missing/appearing/removed/replaced panels and
-   owner replacement. Compare operations with the same capture, config, warm-up
-   and enabled coverage. The profiler refuses incompatible or failed baselines.
-4. After maintainer compile/repack, verify native behavior and repeat comparable
-   frame-time measurements separately from capture/debugger overhead.
-
-Captures substantially improve the inputs to the simulator. They make lookup
-investigations more useful, but a green structural test cannot prove that a
-feature works in all client states or that an optimization improves FPS.
+- Check reconstruction validity, collection duration, branch omissions,
+  description errors and `fullHudCapture`. Debugger rows can span transitions.
+  Inspector state is distinct from native panel visibility.
+- Missing label text and state flags can take simulator defaults. Direct dumps
+  may have `computedMeasurements`. Zero is valid. Missing measurements are
+  counted separately. Captured geometry cannot reflow after a style change.
+- A missing ID may be conditional or in another context. A matching ID can
+  belong to the wrong subtree. Confirm parent chains and live transitions.
+  See [native search evidence](../tests/fixtures/native-search/README.md).
+- Reproduce source loss, late appearance and replacement in controlled tests.
+  Use [matching captures](PROFILING.md) for operation comparisons.

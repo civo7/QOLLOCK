@@ -1,185 +1,58 @@
-# Minimap runtime contracts
+# Minimap, heading and objectives
 
-The [manifest](../../panorama/scripts/manifests/ql_minimap_runtime/manifest.js)
-owns Base, Alt and Tab minimap geometry, opacity, crates and tunnels.
-[ql_compass](ql_compass.md) owns rotation and flip; objective overlays and
-Rejuvenator phase state have separate owners. Crate positions come from
-`ql_minimap_crate_data.js`, refreshed from the supplied MapHunter static table.
-It is an authoring input rather than a loaded HUD script.
-Crates belong to the native `hud_minimap` render surface so native zoom,
-rotation and flip apply to their reference coordinates. Tunnels retain their
-viewport anchor. The viewport is `minimap_container`; its renderer is reached
-through its direct child `HudMinimapContainer`. Discovery retries that path if
-either native panel has yet to mount. Crates and tough crates follow their
-toggles throughout the match.
-The tunnel texture retains its source artwork; a native rectangular clip excludes
-the unused top/bottom credit bands without resizing or shifting the map paths.
-Crate container and marker rules load through the native minimap stylesheet.
-Both reference owners suppress their overlays in hideout and Street Brawl in
-their runtime paths, so inline visibility cannot defeat the mode gate.
+[Geometry](../../panorama/scripts/manifests/ql_minimap_runtime/geometry.js) ·
+[Runtime](../../panorama/scripts/manifests/ql_minimap_runtime/manifest.js) ·
+[Loot](../../panorama/scripts/manifests/ql_minimap_loot/manifest.js)
 
-Ordinary crates, tough crates, healing snacks and statues each render as one
-full-map image panel. Their generated `.vsvg` resources preserve the source
-coordinates, colors, outlines and underground opacity. Run
-`node scripts/generate_minimap_reference_images.js` after changing the reference
-tables; regression checks reject stale generated resources. Marker size selects
-a prepared image through the existing setting. Positions stay fixed while the
-selected point sizes change; the images and their points scale with the native
-map in Base, Alt, Tab and native zoom, including Fixed Icon Size mode. This is an
-agreed change from independently pixel-sized point panels. Numeric bounds and
-steps remain owned by the current settings catalog; default and codec IDs are
-unchanged. No per-point panel implementation remains active.
+Follow `gameplay_hud > .clamp_width > minimap_persp > minimap_container >
+HudMinimapContainer > hud_minimap`. Distinguish the viewport from the
+renderer. Keep `minimap_persp` in its native hierarchy. Reparenting can
+break inherited district/building variables and produce `INVALID`.
 
-The separate `ql_minimap_loot` owner adds static tough-crate, healing-snack,
-statue and localized district-name layers. Their source is
-`ql_minimap_loot_data.js`; this is a reference map with no live loot availability
-tracking. Discovery follows direct native owner breadcrumbs and waits when they
-are absent. These layers require the native Midtown class. District tokens supply
-HUD translations independently of the settings language. Opacity and visibility
-reuse existing groups and images. Marker size selects prepared images and
-updates district text geometry. District-name selection retires only the name
-group. Disable and replacement retire all owned children.
+## Geometry and decoration
 
-The ordinary-crate and loot roots request an offscreen native composition layer
-and its persistent cache through creation properties. Native inspection confirmed
-that `require-composition-layer` contributes a layer-creation reason, whereas
-`always-cache-composition-layer` only affects an already-created layer. Both are
-needed for this request; copying only the cache policy from a translucent native
-component does not establish a layer for an otherwise opaque reference root.
-Only the two static reference trees request this composition. Native moving map
-content and tunnels are not included in either tree; individual markers do not
-request their own composition layers.
-Images own the point coordinates. District labels retain their own geometry and
-localization. Each category keeps its original setting gate.
+- Re-read detail and [scoreboard state](../core/hud.md) after notifications.
+  Alt takes precedence over Tab. Their centered one-sided margins move
+  content by half the margin delta. Base uses edge units.
+- Fixed Icon Size changes viewport and relative renderer dimensions.
+  Whole-map scaling also scales icon content. Keep independent group alpha,
+  native surface/underground visibility and sibling effects intact.
+- Within `MinimapBackgroundTest` separate canvas tint from minimalist
+  background images. Scope range CSS to the renderer so late doorway and
+  ability snippets inherit it. Check replacement, default size and recasts.
+- Static references follow map transforms. Tunnels stay on the viewport
+  with a rectangular clip excluding credit bands. Loot requires Midtown.
+  District names use game localization. These images do not track live spawns.
+- Edit `scripts/ql_minimap_crate_data.js` or `panorama/scripts/ql_minimap_loot_data.js`,
+  then regenerate with `node scripts/generate_minimap_reference_images.js`.
+  Size selects prepared images. The static roots request both a composition
+  layer and caching. Cache policy alone cannot establish that the engine
+  creates or reuses a layer.
 
-Both feature instances expose a diagnostic-only `diagnostics.begin()` lease to
-the minimap investigation runner. The lease has `apply(controls)`, `snapshot()`
-and `restore()`: controls are transient, do not alter configuration, and are
-rejected after disable or replacement by a newer lease. Visibility gates remain
-inside the owners, so recurring updates cannot accidentally undo a diagnostic
-hide. Loot groups can be hidden individually without retiring their children.
-Runtime controls separately release its geometry or native decoration overrides
-while preserving created references and native content. A temporary skip-sweep
-control is for causal measurements, not a change to normal lifetime recovery.
-Native decoration targets and coherent placement/viewport groups can be released
-independently; selectable individual geometry roles carry a visual/structural
-confound warning. `diagnostics.inspect()` reads state without acquiring a lease.
-`diagnostics.retirement()` remains callable on a retired instance and reports
-actual owned-tree/native-style cleanup completion. State proofs also validate
-native-style leases and current readbacks in ordinary baseline states.
+## Heading and timers
 
-Creation-time composition variants (`cache`, `layer`, `none`) retire and rebuild
-only the owner's created trees; the runner must wait for complete reconstruction
-before sampling. Restoring the lease returns to the production cache policy.
-Snapshots report actual handle identities, immediate child counts, expected
-marker counts, requested creation policy, local visibility/code/size evidence
-and stage counters. Local visibility evidence is not proof of native clipping,
-ancestor computed opacity or composition reuse. These diagnostic controls do
-not measure FPS; only the external native capture can establish frame effects.
+[Compass](../../panorama/scripts/manifests/ql_compass/manifest.js) looks for
+the active cone before a local-player fallback among renderer children.
+Speed still needs player positions without a heading display. Invalidate
+motion history on a new subject. Static flip adds a half turn without
+replacing native team orientation. Retain the settled flip-only idle path.
 
-After repacking, compare native PresentMon frame captures in the same scene.
-Check cache updates after marker/route scale, opacity, group and district-name
-changes, Base/Alt/Tab resize, native zoom, rotation/flip and renderer replacement.
-Also check edge clipping, text quality and GPU memory use: the simulator cannot
-verify native invalidation, composition reuse or performance.
+[Minimap timers](../../panorama/scripts/manifests/ql_minimap_timers/manifest.js)
+consume `ql_compass:minimap_rotation_changed` from the current renderer.
+Rotate bridge positions and keep labels upright. Resolve native bridge markers
+as immediate children. Hide only a known side with a typed active buff.
+Unmeasured or ambiguous markers cannot suppress a countdown.
 
+[Rejuv](../../panorama/scripts/manifests/ql_rejuv_hud/manifest.js) publishes
+`QOL.state.rejuvState` (running, spawnWaiting, counter). Keep the producer
+active for the map even with top-bar readouts off. A temporarily missing
+renderer or charge source differs from an explicit clear. Reset on a new
+match, hideout, Street Brawl or disable. Timer chat checks the actual channel
+class, allowing Party in Hero Testing. An expired countdown alone cannot
+confirm a boss spawn.
 
-Draw-over-UI behavior uses a stacking override without reparenting
-`minimap_persp`. The native location labels inherit their district/building
-dialog variables through the HUD hierarchy and resolve as `INVALID` if that
-listener is moved. Tab state comes from the stationary HUD scoreboard listener.
-The native `GlobalClassChanged` notification for `gDetailView` triggers an Alt
-refresh through App, alongside the scoreboard toggle for Tab. Geometry and
-fixed-icon timer placement read current native classes after these notifications,
-with Alt taking precedence. Deferred refreshes belong to each feature's
-Scheduler task group so disable cancels them. The normal minimap reconciliation
-cadence also recovers missed notifications and late or replaced sources.
-
-The feature's `geometry.js` owns scoped native-panel discovery and its style
-records. Base, Alt and Tab use the same viewport geometry path; replacement
-panels invalidate the applied presentation. Disabling releases only the geometry
-overrides and renderer class owned by that path. Whole-HUD classes remain owned
-by the app's complete configuration synchronization.
-Geometry and native renderer/content appearance use the common native-style
-owner, with distinct property plans. Native readback invalidates cached writes;
-rejected retirement remains retryable after disable. Created tunnel and crate
-trees retain their separate created-child lifecycle. The renderer's minimalist
-class has one native owner rather than parallel discovery and render writers.
-
-Content discovery observes replacements of `canvas` while tint is enabled
-and replacements of legacy `map_render` and the background images while the
-minimalist treatment is active in Base, Alt or Tab. Both content paths stay inside
-`MinimapBackgroundTest` and use immediate children.
-An active diagnostic lease can inspect those targets independently. Minimalist
-opacity applies the same fade to those images in every view, preserving the
-native surface/underground/tunnel opacity gates and the sibling canvas/effects.
-The whole viewport has its own opacity control in each view.
-Previous living native targets release their
-owned tint/opacity overrides and range class; tunnel and crate panels belong to the
-current anchor generation. Missing native sources are retried without treating
-a live cached handle as evidence that the current map still contains it.
-
-Range normalization is scoped by a renderer-owned class in the native minimap
-stylesheet. Doorway and ability-range descendants, including late or replaced
-snippets, inherit the rule without runtime range discovery or per-circle code
-styles. Default map size, decoration release, renderer replacement and disable
-remove that gate. Diagnostic snapshots alone query range presence so the
-native-ranges contrast still requires an actual target; its release control
-removes the same class. After compile/repack, verify range circles with enlarged
-Base/Alt/Tab maps and doorway recasts; offline checks do not compute native CSS.
-
-Settings are derived in lifecycle hooks; enabling Alt zoom does not increase
-the reconciliation cadence. The loot owner reuses already-built groups after
-the ownership sweep confirms they are still attached. Stopped settings/event hooks
-cannot recreate presentation or polling. Current HUD replacement releases the
-previous presentation, and temporary loading roots cannot own map overlays.
-Alt/Tab offsets retain their existing one-sided margin units: center alignment
-moves the viewport by half the margin change. Customize accounts for that ratio
-in dragging, frame previews, alignment, resize anchoring and slider travel;
-saved offsets and the Base minimap's edge-aligned units remain unchanged.
-Crate and tunnel trees use complete created-child ownership, including images
-moved outside their container. Reference data changes require regenerating the
-source images rather than changing live JavaScript coordinate arrays.
-Partial construction or style writes stay hidden
-until a later active poll succeeds; rapid re-enable waits for previous queued
-trees to retire rather than adopting them.
-The single crate image uses the existing owned-tree batch and complete ownership
-checks. Source replacement and rejected creation/style writes still recover at
-the active cadence without reconstructing per-point children.
-
-Objective overlays consume the separate [phase producer](ql_objective_timers.md).
-Their fixed-icon bridge surface and placement use the same Base/Alt/Tab size
-and view precedence as this owner. Ordinary map scaling retains the logical
-surface that scales with its parent; fixed-icon mode keeps timer text/icon size
-while moving the bridge positions with the resized viewport.
-
-Fixed Icon Size resizes the viewport without magnifying its HUD parent. The
-renderer must resize with it: leaving `hud_minimap` at its fixed native pixel
-dimensions enlarges only the surrounding frame. The scoped renderer class in
-`hud_minimap.css` expresses native dimensions as viewport-relative percentages,
-preserving the original render/viewport proportions. Native zoom-level and
-scoreboard selectors still choose the corresponding internal render surface;
-the large zoom surface must not be replaced by a viewport-sized square. Turning
-Fixed Icon Size off releases the viewport width/height overrides and class so
-the native pixel dimensions apply again.
-
-`minimap_persp` hosts the viewport, location text and edge UI. Both icon modes
-keep the host at unit scale and set minimum layout dimensions that cover the
-configured viewport and native bottom padding. This gives the native pointer
-path room for the enlarged map and keeps larger native dimensions in effect.
-Ordinary mode applies `ui-scale` to the square viewport. Fixed-icon mode changes
-its dimensions.
-Both paths neutralize the viewport's native scale and insets, align its bottom
-right corner in Base, and center it in Alt/Tab. Switching icon modes therefore
-keeps the same map size and anchor. The viewport retains native clipping, and
-disable releases the owned geometry without changing saved sizes or offsets.
-Configured Base/Alt/Tab opacity applies to the square viewport, including its map
-overlays. The native host remains opaque: native alpha composition clips
-an enlarged viewport to that host's bounds even with `noclip`. Location labels
-and hints outside the viewport retain their native opacity when the map is
-faded. State hiding also suppresses the separate location label and releases
-that override without changing the native district gate. Check translucent
-views as well as fully opaque views after repacking.
-In the repacked client, ping the visible edges and corners of an enlarged map in
-Base, Alt and Tab with each icon mode. Check that the marker lands at the clicked
-point. Also check range circles, Alt/Tab switching and reset.
+[Urn timer](../../panorama/scripts/manifests/ql_urn_timer/manifest.js)
+combines match time and capture-point classes independently. Preserve a
+warning deadline through missing readout panels, reset on HUD replacement
+and mount under `TopBar > .TeamNetworth`. `ql_urn_tracker` owns the
+net-worth difference separately.
