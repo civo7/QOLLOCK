@@ -530,7 +530,10 @@
         ["CUSTOM_HITMARKER_SWAY_DURATION",0.42],
         ["CUSTOM_HITMARKER_SWAY_SPEED",3.6],
         ["CUSTOM_HITMARKER_SWAY_CRIT_MULTIPLIER",1.35],
-        ["CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION",1]
+        ["CUSTOM_HITMARKER_SWAY_RANDOM_DIRECTION",1],
+        ["ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS",0],
+        ["ACTIVE_ITEM_SLOTS",""],
+        ["ACTIVE_ITEM_SLOTS_REPLACE",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both
