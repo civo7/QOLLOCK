@@ -29,6 +29,9 @@ function createShowRankHarness(rows) {
     const $ = hud.sandbox.global.$;
     const escapeMenu = $.CreatePanel("CitadelHudEscapeMenu", hud.root, "EscapeMenu");
     const settings = $.CreatePanel("Panel", escapeMenu, "SettingsWindow");
+    // A live HUD always has a TopBar; the match summary that gates probes lives under it.
+    const core = $.CreatePanel("Panel", hud.root, ""); core.AddClass("HudCore");
+    $.CreatePanel("CitadelHudTopBar", core, "TopBar");
     const right = $.CreatePanel("Panel", escapeMenu, "RightSide");
     const contents = $.CreatePanel("Panel", right, ""); contents.AddClass("FriendsOrPlayersContents");
     const tab = $.CreatePanel("TabContents", contents, "PlayersTabContents");
@@ -63,7 +66,13 @@ test("show rank pauses new probes and leaves input focus alone while settings ar
     ]);
     let focusDrops = 0;
     env.hud.sandbox.onEvent("DropInputFocus", () => focusDrops++);
-    env.hud.clock.advance(210);
+    env.hud.clock.advance(2000);
+    assert.equal(focusDrops, 0, "no probe before the empty match summary settles");
+    // Stop right after the probe starts, before its result arrives and dismisses again.
+    for (let i = 0; i < 50; i++) {
+        env.hud.clock.advance(10);
+        if (focusDrops) break;
+    }
     assert.equal(focusDrops, 1, "first probe has started");
     env.settings.AddClass("Visible");
     env.hud.clock.advance(1000);
@@ -87,6 +96,7 @@ test("show rank re-resolves rows after the escape-menu roster is reordered", () 
     env.playerRows[0].heroLabel.text = "Ivy";
     env.playerRows[1].nameLabel.text = "Alice";
     env.playerRows[1].heroLabel.text = "Haze";
+    env.hud.clock.advance(2000); // the cleared names restart the match search
     env.hud.clock.advance(3000);
 
     assert.deepEqual(env.playerRows.map((row) => row.accountLabel.text), ["202", "101"]);
