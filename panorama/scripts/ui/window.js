@@ -960,6 +960,7 @@
             ? globalThis.gSettingsOpenGuardUntilMs
             : _settingsOpenGuardUntilMs;
         if (!ignoreGuard && now < guardUntil) return;
+        Q.ui.devTab?.onMenuClosed();
         Q.ui.visualCheck?.onMenuClosed();
         Q.ui.customize?.onMenuClosed();
         Q.ui.presetPreview?.stop(false);

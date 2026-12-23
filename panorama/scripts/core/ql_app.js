@@ -323,7 +323,9 @@
                 if (pending.has("QOLLOCK:HUD:config")) _syncPublishedConfig(hud);
                 else if (pending.has("QOLLOCK:HUD:preview")) _syncPreview(hud);
             }
-            if (pending.has("QOLLOCK:HUD:diagnostic")) _writeDiagSnapshot(hud, "");
+            if (pending.has("QOLLOCK:HUD:diagnostic")) {
+                _writeDiagSnapshot(hud, QOL.bridge.readAttr(hud, "QOL_DiagRequest", ""));
+            }
         });
     };
 

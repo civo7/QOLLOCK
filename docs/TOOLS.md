@@ -20,6 +20,10 @@ Static matches do not establish execution. The panel search audit follows
 some aliases, branches and assignments. Confirm computed names and actual
 data flow in source. Distinct layouts can legitimately use distinct roots.
 
+Dev → Copy Logs requests a fresh HUD snapshot. It copies only a matching
+reply while settings remain open. On timeout, check the HUD and menu script
+contexts. A clipboard dispatch still needs client verification.
+
 ## Stylesheet source investigations
 
 ```sh

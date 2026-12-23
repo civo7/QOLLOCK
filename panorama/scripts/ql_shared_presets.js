@@ -994,26 +994,22 @@ if (typeof QOL_CODEC === "object") QOL.codec = QOL_CODEC;
 try { if (typeof window !== "undefined") window.QOL = QOL; } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
 try { if (typeof globalThis !== "undefined") globalThis.QOL = QOL; } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
 
-// в”Ђв”Ђ Diagnostic dump function в”Ђв”Ђ
-// Reads HUD state + captured logs from Hud panel attribute "QOL_Diag"
-// (written by ql_core.js each tick via the cross-context panel bridge).
-var QOL_DumpDiagnostics = function() {
+var QOL_DumpDiagnostics = function(snapshot) {
     var lines = [];
     lines.push("=== QOLLOCK Diagnostics ===");
     lines.push("Version: " + (typeof MOD_DISPLAY_VERSION !== "undefined" ? MOD_DISPLAY_VERSION : "?"));
     lines.push("Schema: " + (typeof QOL_SCHEMA_SEMVER !== "undefined" ? QOL_SCHEMA_SEMVER : "?"));
     lines.push("");
 
-    var _diag = null;
-    try {
-        var _ctx = $.GetContextPanel();
-        while (_ctx && _ctx.GetParent && _ctx.GetParent()) { _ctx = _ctx.GetParent(); }
-        var _hud = _ctx && _ctx.FindChildTraverse ? _ctx.FindChildTraverse("Hud") : null;
-        if (_hud && _hud.GetAttributeString) {
-            var _raw = _hud.GetAttributeString("QOL_Diag", "");
-            if (_raw) { try { _diag = JSON.parse(_raw); } catch(e) { $.Msg("[QOLLock][WARN][diag] Diagnostic JSON parse failed: " + (e && e.message ? e.message : String(e || "")) + " | preview=" + String(_raw || "").substring(0, 100)); } }
+    let _diag = snapshot;
+    if (!_diag) {
+        const hud = QOL.core.panel.findHud();
+        const raw = QOL.bridge.readAttr(hud, "QOL_Diag", "");
+        if (raw) {
+            try { _diag = JSON.parse(raw); }
+            catch (error) { $.Msg("[QOLLock] Invalid HUD diagnostics: " + error.message); }
         }
-    } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
+    }
 
     if (_diag) {
         var _enabledList = Array.isArray(_diag.enabled) ? _diag.enabled : [];
@@ -1066,7 +1062,7 @@ var QOL_DumpDiagnostics = function() {
         }
     } else {
         lines.push("--- HUD Runtime State ---");
-        lines.push("  (not available вЂ” ql_core.js may not be loaded or no data written yet)");
+        lines.push("  (no HUD snapshot available)");
     }
     return lines.join("\n");
 };

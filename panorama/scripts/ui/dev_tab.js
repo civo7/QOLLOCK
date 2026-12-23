@@ -16,64 +16,78 @@
     const isAlive = Q.core.panel.isAlive;
     const localize = text => globalThis.LocalizeSettingsText(text, true);
 
+    let copyGeneration = 0;
+    let feedbackGeneration = 0;
+
     function findHudPanel() {
-        try {
-            const root = Q.core?.persistence?.getUIRoot?.() || Q.core?.panel?.findRoot?.();
-            return Q.core?.panel?.findHud?.(root) || null;
-        } catch (_) {
-            return null;
-        }
+        const hud = Q.core.panel.findHud();
+        return hud?.id === "Hud" || hud?.paneltype === "CitadelHud" ? hud : null;
     }
 
     function copyDiagnosticsToClipboard(container, button) {
-        let diagText = "";
-        try {
-            const hud = findHudPanel();
-            if (hud && Q.bridge?.requestDiagnostic) {
-                try { Q.bridge.requestDiagnostic(hud, String(Date.now())); } catch (_) {}
-            }
-            const dumpFn = Q.dumpDiagnostics || globalThis.QOL_DumpDiagnostics;
-            diagText = typeof dumpFn === "function" ?
-                dumpFn() :
-                "=== QOLLOCK Diagnostics ===\n(No diagnostic dump function available)\n";
-        } catch (e) {
-            diagText = `=== QOLLOCK Diagnostics ===\nError: ${String(e?.message || e)}\n`;
-        }
+        const generation = ++copyGeneration;
+        const hud = findHudPanel();
+        const win = Q.core.panel.findChild($.GetContextPanel(), "SettingsWindow");
+        const parent = hud?.GetParent();
+        let lastRaw = "";
+        const token = `logs_${Date.now()}_${generation}`;
+        const deadline = Date.now() + 6000;
 
-        const hiddenEntry = $.CreatePanel("TextEntry", container, "DiagCopyTextEntry");
-        hiddenEntry.text = diagText;
-        hiddenEntry.multiline = true;
-        hiddenEntry.maxchars = Math.max(diagText.length + 100, 1000);
-        hiddenEntry.SetPanelEvent("onfocus", () => {
-            try { hiddenEntry.SelectAll(); } catch (_) {}
-        });
-
-        const tryCopy = Q.ui?.configTab?.tryCopyTextToClipboard || globalThis.TryCopyTextToClipboard;
-        const copied = typeof tryCopy === "function" ? tryCopy(diagText, hiddenEntry) : false;
-
-        if (isAlive(hiddenEntry)) {
-            try { hiddenEntry.DeleteAsync(0); } catch (_) {}
-        }
-
-        const setFeedback = Q.ui?.configTab?.setLocalizedConfigFeedbackMessage || globalThis.SetLocalizedConfigFeedbackMessage;
-        if (copied) {
-            if (isAlive(button)) {
-                button.RemoveClass("FailureState");
-                button.AddClass("SuccessState");
-            }
-            if (typeof setFeedback === "function") setFeedback("Diagnostic logs copied.", "success", 2200);
+        function finish(message, success = false) {
+            Q.ui.configTab.setLocalizedConfigFeedbackMessage(message, success ? "success" : "error", 2200);
+            if (!isAlive(button)) return;
+            feedbackGeneration = generation;
+            button.SetHasClass("SuccessState", success);
+            button.SetHasClass("FailureState", !success);
             $.Schedule(0.6, () => {
-                if (isAlive(button)) button.RemoveClass("SuccessState");
+                if (isAlive(button) && feedbackGeneration === generation) {
+                    button.RemoveClass(success ? "SuccessState" : "FailureState");
+                }
             });
-        } else {
-            if (isAlive(button)) {
-                button.RemoveClass("SuccessState");
-                button.AddClass("FailureState");
+        }
+
+        function receive() {
+            if (generation !== copyGeneration || !isAlive(win) || !win.BHasClass("Visible") ||
+                Q.core.panel.findChild($.GetContextPanel(), "SettingsWindow") !== win ||
+                !Q.core.panel.isWithin(container, win) || !Q.core.panel.isWithin(button, container)) return;
+            if (!isAlive(hud) || hud.GetParent() !== parent || findHudPanel() !== hud) return finish("Open settings with a live HUD");
+            if (Date.now() >= deadline) return finish("Timeout — no HUD report within 6s");
+            const raw = Q.bridge.readAttr(hud, "QOL_Diag", "");
+            try {
+                const report = raw && raw !== lastRaw && JSON.parse(raw);
+                lastRaw = raw;
+                if (report?.diagToken !== token) {
+                    $.Schedule(0.05, receive);
+                    return;
+                }
+                const copied = copyReport(container, Q.dumpDiagnostics(report));
+                finish(copied ? "HUD state report copied." : "Clipboard copy failed.", copied);
+            } catch (error) {
+                $.Msg("[QOLLock] Diagnostic copy failed: " + error.message);
+                finish("Clipboard copy failed.");
             }
-            if (typeof setFeedback === "function") setFeedback("Clipboard copy failed.", "error", 2200);
-            $.Schedule(0.5, () => {
-                if (isAlive(button)) button.RemoveClass("FailureState");
-            });
+        }
+
+        if (!hud) return finish("Open settings with a live HUD");
+        try {
+            Q.bridge.requestDiagnostic(hud, token);
+            $.Schedule(0, receive);
+        } catch (error) {
+            $.Msg("[QOLLock] Diagnostic request failed: " + error.message);
+            finish("Clipboard copy failed.");
+        }
+    }
+
+    function copyReport(container, text) {
+        const entry = $.CreatePanel("TextEntry", container, "DiagCopyTextEntry");
+        if (!isAlive(entry)) return false;
+        try {
+            entry.multiline = true;
+            entry.maxchars = Math.max(text.length + 100, 1000);
+            entry.text = text;
+            return Q.ui.configTab.tryCopyTextToClipboard(text, entry);
+        } finally {
+            entry.DeleteAsync(0);
         }
     }
 
@@ -223,6 +237,7 @@
     Q.ui.devTab = {
         findHudPanel,
         copyDiagnosticsToClipboard,
+        onMenuClosed() { copyGeneration++; },
         render: renderDevTab
     };
 
