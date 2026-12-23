@@ -29,6 +29,9 @@
 							<Image id="QOLStatlockerProfileCardIcon" src="s2r://panorama/images/qollock/statlocker_png.vtex" scaling="stretch-to-fit-preserve-aspect" />
 						</Button>
 						<Image id="QOLProfileCardRank" scaling="stretch-to-fit-preserve-aspect" visible="false" hittest="false" />
+						<Panel id="QOLProfileCardRankGame" hittest="false" hittestchildren="false">
+							<CitadelRankedBadgeMini class="QOLGameRankBadge" style="ui-scale: 12.5%;" />
+						</Panel>
 						<!-- ============================================================= -->
 					</Panel>
 					<Panel id="HeroInfo">
