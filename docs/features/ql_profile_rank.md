@@ -24,6 +24,8 @@ A known rank is drawn by the native `CitadelRankedBadgeMini` control in the `...
 boxes and requests nothing. Its scale is inline because stock scales the control to 25%
 and a class cannot override that. `PaintRankBadge` in `ql_utils.js` places the numeral.
 
+The summary carries ranks in ranked matches only. In unranked ones it still gives every
+account, so no card is opened, but all badges and averages are remote images.
 Without a rank from the game, HUD and profile-card images use the Deadlock API
 `/v1/players/{account_id}/rank/image?format=webp` endpoint, as the profile page always
 does. Its badge reflects the latest ranked match rather than a prediction; the former
