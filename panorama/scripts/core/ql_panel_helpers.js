@@ -1,11 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_panel_helpers.js
-// =============================================================================
-// OWNS: Safe Panorama panel utilities, zero-readback style ownership (pure JS
-//       shadow state), and lightweight owned-tree management without Children()
-//       allocations or background deletion timers.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -225,7 +217,6 @@
                 records.set(panel, record);
             }
 
-            // Clear dropped style properties
             for (const prop in record.styles) {
                 if (Object.prototype.hasOwnProperty.call(record.styles, prop) &&
                     !Object.prototype.hasOwnProperty.call(styles, prop)) {
@@ -234,7 +225,6 @@
                 }
             }
 
-            // Write changed style properties
             for (let i = 0; i < styleKeys.length; i++) {
                 const prop = styleKeys[i];
                 const nextVal = styles[prop];
@@ -253,7 +243,6 @@
             }
             record.styleCount = styleKeys.length;
 
-            // Clear dropped classes
             for (const cls in record.classes) {
                 if (Object.prototype.hasOwnProperty.call(record.classes, cls) &&
                     !Object.prototype.hasOwnProperty.call(classes, cls)) {
@@ -263,7 +252,6 @@
                 }
             }
 
-            // Apply changed classes
             for (let i = 0; i < classKeys.length; i++) {
                 const cls = classKeys[i];
                 const nextVal = Boolean(classes[cls]);

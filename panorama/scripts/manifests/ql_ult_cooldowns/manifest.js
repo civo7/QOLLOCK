@@ -1,4 +1,3 @@
-// OWNS: QOL ultimate cooldown labels and ult_cooldowns_active presentation (cached roster).
 (() => {
     "use strict";
     const FEATURE_ID = "ql_ult_cooldowns";

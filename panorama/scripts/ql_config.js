@@ -1,35 +1,14 @@
-// ==========================================================================
-// ql_config.js — QOLLOCK config merge, normalize, parse, and schema migration
-// ==========================================================================
-// Shared between HUD context (hud.xml) and Settings context (hud_escape_menu.xml).
-// No IIFE — file-scope definitions like ql_shared_presets.js so both contexts
-// can access the functions as bare globals.
-//
-// Functions also published to QOL.* for direct namespace access.
-//
-// Dependencies: ql_shared_presets.js must be loaded before this file
-//   - QOL_DEFAULT_CONFIG (bare global, current default map)
-//   - QOL_SCHEMA_UTILS   (bare global, canonical normalize implementations)
-//   - QOL namespace       (for publishing)
-// ==========================================================================
-
 "use strict";
-
-// ── BuildDefaultConfig ──
 
 function BuildDefaultConfig() {
     var sharedDefault = (typeof QOL_DEFAULT_CONFIG === "object" && QOL_DEFAULT_CONFIG) ? QOL_DEFAULT_CONFIG : {};
     return Object.assign({}, sharedDefault);
 }
 
-// ── Schema utils accessor ──
-
 function GetSharedSchemaUtils() {
     if (typeof QOL_SCHEMA_UTILS === "object" && QOL_SCHEMA_UTILS) return QOL_SCHEMA_UTILS;
     return null;
 }
-
-// ── MergeConfig — canonical merge + normalize chain ──
 
 function MergeConfig(config) {
     var merged = BuildDefaultConfig();
@@ -61,8 +40,6 @@ function NormalizeConfigFields(target, source) {
     if (QOL.settings) QOL.settings.normalizeConfig(target);
     return target;
 }
-
-// ── Normalize wrappers (delegate to QOL_SCHEMA_UTILS) ──
 
 function NormalizeDefaultHeroConfig(configTarget, sourceConfig) {
     if (GetSharedSchemaUtils() && typeof GetSharedSchemaUtils().NormalizeDefaultHeroConfig === "function") {
@@ -151,13 +128,9 @@ function NormalizeItemCooldownModeConfig(configTarget, sourceConfig) {
     GetSharedSchemaUtils().NormalizeItemCooldownModeConfig(configTarget, sourceConfig);
 }
 
-// ── Schema semver comparison ──
-
 function CompareSchemaSemver(a, b) {
     return GetSharedSchemaUtils().CompareSchemaSemver(a, b);
 }
-
-// ── Schema migrations ──
 
 function NormalizeCompassSpeedSchemaMigration(configTarget, sourceConfig, schemaVersion) {
     if (!configTarget || !sourceConfig) return;
@@ -184,8 +157,6 @@ function NormalizeLanguageSchemaMigration(configTarget, sourceConfig, schemaVers
     else if (legacyLanguage === 5) configTarget.LANGUAGE = 9;
     else if (legacyLanguage === 6) configTarget.LANGUAGE = 10;
 }
-
-// ── SafeParseConfig — config load entry point ──
 
 // Side-effect-free validation for asynchronous restore/save operations. Unlike
 // SafeParseConfig's legacy recovery path, rejection must not clear live state.
@@ -253,7 +224,6 @@ function SafeParseConfig(raw) {
     }
 }
 
-// ── Publish to QOL namespace ──
 // Retained same-context delegates share the parser implementation.
 
 if (typeof QOL !== "undefined") {
@@ -287,8 +257,6 @@ if (typeof QOL !== "undefined") {
     QOL.normalizeDefaultHeroConfig = NormalizeDefaultHeroConfig;
 }
 
-// ── Self-test ──
-
 try {
     if (typeof BuildDefaultConfig !== "function") throw new Error("BuildDefaultConfig is not a function");
     if (typeof MergeConfig !== "function") throw new Error("MergeConfig is not a function");
@@ -303,7 +271,6 @@ try {
     if (typeof NormalizeLanguageSchemaMigration !== "function") throw new Error("NormalizeLanguageSchemaMigration is not a function");
     if (typeof NormalizeDefaultHeroConfig !== "function") throw new Error("NormalizeDefaultHeroConfig is not a function");
 
-    // Verify publishing to QOL namespace
     if (typeof QOL !== "undefined") {
         if (typeof QOL.buildDefaultConfig !== "function") throw new Error("QOL.buildDefaultConfig not published");
         if (typeof QOL.mergeConfig !== "function") throw new Error("QOL.mergeConfig not published");

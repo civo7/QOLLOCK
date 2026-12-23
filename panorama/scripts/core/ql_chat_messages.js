@@ -1,4 +1,3 @@
-// OWNS: Read-only native ChatMessage text-label selection shared by chat consumers.
 // Source: citadel_hud_top_bar_chat.xml and chat.xml snippets. No message lifetime or content writes.
 (() => {
     "use strict";

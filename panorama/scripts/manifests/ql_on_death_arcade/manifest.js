@@ -1,5 +1,3 @@
-// OWNS: Respawn-timer observation, arcade launch requests and owned Escape classes.
-// DOES NOT OWN: Native respawn UI, manually opened menus or settings-side games.
 (() => {
     "use strict";
     const FEATURE_ID = "ql_on_death_arcade";

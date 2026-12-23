@@ -1,5 +1,3 @@
-// OWNS: Private keyboard overlay panels and derived geometry/wash styling.
-// DOES NOT OWN: Native input, bindings, glyph creation or shared HUD CSS gates.
 // SOURCE: Native hud.xml gameplay_hud; original Keyboard Overlay geometry/themes.
 (() => {
     "use strict";

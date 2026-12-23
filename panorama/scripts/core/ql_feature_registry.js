@@ -1,19 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_feature_registry.js
-// =============================================================================
-// OWNS:        Feature manifest registration and lifecycle management.
-//              register(manifest), boot(config), shutdown(), createContext().
-//              Error tracking: consecutiveErrors, lastError, totalErrors.
-//              Auto-disable at 10 consecutive errors. _isSettingsIsolate().
-// DOES NOT OWN: Config schema (delegates to ConfigStore), scheduling (Scheduler),
-//               panel access (PanelHelpers), logging (Logger)
-// DEPENDS ON:  core/ql_namespace.js, core/ql_event_bus.js, core/ql_config_store.js
-// USED BY:     Feature manifests (register), ql_app.js (boot/shutdown)
-// LOAD ORDER:  7th — after ql_config_store.js
-//
-// Boundary validation: Checks all dependencies exist. Aborts with clear messages.
-// =============================================================================
-
 (() => {
     "use strict";
 

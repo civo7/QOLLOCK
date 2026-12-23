@@ -1,5 +1,3 @@
-// OWNS: Native minimap decoration, created crate/tunnel trees and settings model.
-// DOES NOT OWN: Native map data, objective phases or compass rotation/flip.
 // Viewport presentation remains with geometry.js; created overlay IDs are QOL-only.
 (() => {
     "use strict";

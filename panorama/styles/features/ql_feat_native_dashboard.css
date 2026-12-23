@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for dashboard.css; loaded after the native baseline. */
-
 .isShowingWatchPage #BGColor,.isShowingPlayPage #BGColor,.isShowingRosterConfirmPage #BGColor,.isShowingHeroesPage #BGColor,.isShowingLearnPage #BGColor,.isShowingTrainingPage #BGColor,.isShowingHeroDetailsPage #BGColor,.isShowingRosterConfirmPage #BGColor,.isShowingHeroBuildsPage #BGColor,.isShowingSocialPage #BGColor
 {
 	background-color: #000000;

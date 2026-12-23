@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_ui_binding.css; loaded after the native baseline. */
-
 .simplify_ability_icons_active #ActiveAbilitiesMenu CitadelKeyboardBinding
 {
 	visibility: collapse;

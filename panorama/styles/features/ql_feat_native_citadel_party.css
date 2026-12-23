@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_party.css; loaded after the native baseline. */
-
 /* The friends count and party-settings button are mutually exclusive. Overlay
    the count in the button's native slot instead of leaving it below the row. */
 .FriendsCountContainer

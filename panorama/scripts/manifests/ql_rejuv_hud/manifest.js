@@ -1,6 +1,4 @@
-// OWNS: Rejuvenator phase/capture model and QOL topbar objective readouts.
 // PUBLISHES: State.rejuvState {running, spawnWaiting, counter} for minimap timers.
-// DOES NOT OWN: Native charges/mid-boss feedback or minimap overlay geometry.
 // Source paths: citadel_hud_top_bar.xml and hud.xml's native minimap renderer.
 (() => {
     "use strict";

@@ -1,6 +1,4 @@
-// ql_update_checker.js — public GitHub marker check for QOLLOCK releases.
-// I'm not updating all of that to CitadelHTMLPanel because i believe it'll eat more RAM
-// dimensions, so a square GitHub marker means current and a wide one outdated.
+// The release marker is square for current versions and wide for outdated ones.
 (function() {
     "use strict";
 

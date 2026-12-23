@@ -1,22 +1,3 @@
-// manifests/ql_legacy_audio_passive/manifest.js
-// =============================================================================
-// QOLLOCK — Legacy Audio Announcements + DL4D Reminders
-// =============================================================================
-// OWNS:        Announcer voice buff reminders (interval + one-time triggers),
-//              DL4D game-event reminders with captions + audio
-// DOES NOT OWN: game clock, announcer assets/events, Basic layout (ql_passive_cooldown)
-//              or Advanced item mirror (ql_item_mirror)
-// DEPENDS ON:  QOL.core.FeatureRegistry, QOL.core.Scheduler
-// CONFIG KEYS: ENABLE_LEGACY_COOLDOWNS, ENABLE_INTERVAL, ENABLE_ONE_TIME,
-//              ENABLE_ONE_TIME_TIER1/2/3, ENABLE_MINIMAP_REMINDER,
-//              ENABLE_BUFF_SOUND_1/2/3, VOICE_TYPE, VOICE_VOLUME,
-//              BRIDGE_BUFF_START, ENABLE_DL4D_REMINDERS, ENABLE_DL4D_CAPTIONS,
-//              DL4D_VOLUME, + 11 DL4D event toggles
-// PATTERN:     Polling every 0.5s when active. Reads game clock, triggers timed audio
-//              announcements + DL4D captions.
-// CONFIG SRC:  ctx.config.view(); retained shared schema entries preserve mapping
-// =============================================================================
-
 (() => {
     "use strict";
     const FR = QOL.core.FeatureRegistry;
@@ -90,7 +71,6 @@
             let _config = null;
             let _running = false;
 
-            // ── Constants (verbatim from old feature) ──
             const INTERNAL_CONFIG = {
                 FIRST_ALERT: 300,
                 INTERVAL: 300,
@@ -120,8 +100,6 @@
                 { time: 3285, key: "ENABLE_DL4D_RUNE", eventBase: "QOL.DL4D.Rune", caption: "Bridge buff is spawning soon.", duration: 1.6 },
                 { time: 3585, key: "ENABLE_DL4D_RUNE", eventBase: "QOL.DL4D.Rune", caption: "Bridge buff is spawning soon.", duration: 1.6 }
             ];
-
-            // ── Private helpers (verbatim from old feature) ──
 
             function GetAnnouncerVoiceToken(rawVoiceType) {
                 const utils = GetSharedSchemaUtils();
@@ -288,7 +266,6 @@
                 }
             }
 
-            // ── Main tick (1 Hz via subscribeGameSecond; 0 Hz when all reminders are off) ──
             function _tick() {
                 if (!_running) return;
                 const root = Panel.findHud($.GetContextPanel());
@@ -312,7 +289,6 @@
                     return;
                 }
 
-                // Hideout check — internalized from old dispatch parameter
                 let hideoutConnected = false;
                 try { hideoutConnected = isConnectedToHideout(root); } catch(e) {}
                 const needsReminderRuntime = ((reminderTypesEnabled || dl4dReminderEnabled) && !hideoutConnected) || hasReminderCleanup;

@@ -1,12 +1,3 @@
-// panorama/scripts/ui/support.js
-// =============================================================================
-// QOLLOCK — Support & Credits Subsystem (ES6)
-// =============================================================================
-// Encapsulates the Support tab interface: Welcome/Hero card, CTA grid
-// (Donations, Discord, Commissions, Change Log), and Credits / Contributors /
-// Translators plaques and grids.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -367,7 +358,6 @@
         }
     };
 
-    // Public API on Q.ui.support
     Q.ui.support = {
         render: renderSupportTab,
         createSupportThanksPlaques,
@@ -378,12 +368,10 @@
         heroBodyLines: HERO_BODY_LINES,
     };
 
-    // Register with window manager
     if (typeof Q.ui.window?.registerTabRenderer === "function") {
         Q.ui.window.registerTabRenderer("Support", renderSupportTab);
     }
 
-    // Backward compatibility globals
     globalThis.CreateSupportThanksPlaques = createSupportThanksPlaques;
     globalThis.CreateSupportThanksGroup = createSupportThanksGroup;
     globalThis.RenderSupportTabContent = renderSupportTab;

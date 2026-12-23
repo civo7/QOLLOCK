@@ -1,4 +1,3 @@
-// OWNS: Self and top-bar health warning colors with cached panel handles.
 (() => {
     "use strict";
     const Q = QOL, P = Q.core.panel, U = Q.utils;

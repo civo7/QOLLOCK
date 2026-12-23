@@ -1,4 +1,3 @@
-// OWNS: Quickbuy costs, upcoming previews, notify/drag callbacks and their deferred work.
 // Context: hud_quickbuy.xml; independent from the HUD FeatureRegistry and QOL services.
 (() => {
     "use strict";
@@ -200,7 +199,6 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
 	adjustedQuickbuyTotalSoulsCost=runningQuickbuySoulsCost-GetQuickbuySellQueueSoulsCredit(quickbuySellQueueEntries);
 	return adjustedQuickbuyTotalSoulsCost<0?0:adjustedQuickbuyTotalSoulsCost;
 }
-
 
     const POLL_SECONDS = 2.0;
     const DISABLED_POLL_SECONDS = 5.0;

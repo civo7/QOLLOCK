@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_hud_top_bar.css; loaded after the native baseline. */
-
 /* The native player-detail backdrops become visible on .wants_scoreboard and .gDetailView. */
 #PlayerNameNWContainer,
 #BackgroundStrip
@@ -90,7 +88,6 @@ CitadelHudTopBar CitadelHudItemBarGraph
 {
 	flow-children: right;
 }
-
 
 .ult_cooldowns_active #StatusRow,
 CitadelHudTopBarPlayer.ult_cooldowns_active #StatusRow
@@ -757,7 +754,6 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 {
 	wash-color: grey;
 }
-
 
 #RejuvImgHUD.offWhite
 {

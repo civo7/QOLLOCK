@@ -1,10 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_scheduler.js
-// =============================================================================
-// OWNS: Lightweight self-cancelling $.Schedule wrappers (createPollLoop,
-//       scheduleOnce, cancelAllForFeature, cancelAll) with frame coalescing.
-// =============================================================================
-
 (() => {
     "use strict";
 

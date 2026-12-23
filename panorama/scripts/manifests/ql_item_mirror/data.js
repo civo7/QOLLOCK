@@ -1,4 +1,3 @@
-// OWNS: Authoritative Advanced item/tier/category/image/exception mapping and timing constants.
 (() => {
     "use strict";
     const FEATURE_ID = "ql_item_mirror";

@@ -1,17 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/renderer.js
-// =============================================================================
-// OWNS:        Declarative UI control factories:
-//              createRow, createResetButton, createToggle, createCheckbox,
-//              createSlider, createDropdown, createButtonGroup, createMultiToggle,
-//              createPalette, createAction, createSeparator, createSpacer,
-//              createSectionHeader, createSubsectionHeader,
-//              createAnimatedInlineToggleSection, createControl.
-// DOES NOT OWN: Tab routing, settings persistence, search indexing.
-// DEPENDS ON:  core/ql_namespace.js (QOL.ui, QOL.core), core/ql_panel_helpers.js
-// USED BY:     ui/window.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -23,9 +9,7 @@
     }
     Q.ui = Q.ui || {};
 
-    // =========================================================================
     // Core Panel & Localization Helpers
-    // =========================================================================
 
     const isAlive = Q.core.panel.isAlive;
 
@@ -82,9 +66,7 @@
         return Math.round(clamped);
     };
 
-    // =========================================================================
     // Dependent Settings Registry (dependsOn visibility tracking)
-    // =========================================================================
 
     const _dependents = new Map();
 
@@ -150,9 +132,7 @@
         _dependents.clear();
     };
 
-    // =========================================================================
     // Base Row Shell
-    // =========================================================================
 
     const createRow = (parent, setting = {}) => {
         const row = createPanel("Panel", parent, "");
@@ -209,9 +189,7 @@
         return { row, labelContainer, label: labelPanel, controlGroup };
     };
 
-    // =========================================================================
     // Reset Button (Inline ↺ icon)
-    // =========================================================================
 
     const createResetButton = (parent, setting, currentValue, onChange, beforeReset) => {
         const def = setting.default;
@@ -251,9 +229,7 @@
         return { button, updateNotDefault };
     };
 
-    // =========================================================================
     // Toggle Switch (SwitchButton + Handle)
-    // =========================================================================
 
     const createToggle = (parent, setting, currentValue, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "toggle", description });
@@ -319,9 +295,7 @@
         };
     };
 
-    // =========================================================================
     // Checkbox (ToggleButton + Label)
-    // =========================================================================
 
     const createCheckbox = (parent, setting, currentValue, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "checkbox", description });
@@ -380,9 +354,7 @@
         };
     };
 
-    // =========================================================================
     // Slider (Range Slider + TextEntry Input)
-    // =========================================================================
 
     const createSlider = (parent, setting, currentValue, onChange, description) => {
         setting = { ...setting, ...Q.settings?.get(setting.key) };
@@ -512,9 +484,7 @@
         };
     };
 
-    // =========================================================================
     // Dropdown (DropDown with Custom Item Panels)
-    // =========================================================================
 
     const createDropdown = (parent, setting, currentValue, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "dropdown", description });
@@ -606,9 +576,7 @@
         };
     };
 
-    // =========================================================================
     // Button Group (Segmented Buttons)
-    // =========================================================================
 
     const createButtonGroup = (parent, setting, currentValue, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "buttongroup", description });
@@ -670,9 +638,7 @@
         };
     };
 
-    // =========================================================================
     // Multi-Toggle (Row of Multiple Bitmask/Feature Checkboxes)
-    // =========================================================================
 
     const createMultiToggle = (parent, setting, currentValues = {}, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "multitoggle", description });
@@ -732,9 +698,7 @@
         };
     };
 
-    // =========================================================================
     // Palette (Color Swatch Picker Grid)
-    // =========================================================================
 
     const createPalette = (parent, setting, currentValue, onChange, description) => {
         const rowObj = createRow(parent, { ...setting, type: "palette", description });
@@ -825,9 +789,7 @@
         };
     };
 
-    // =========================================================================
     // Action Button (Standalone Click Trigger)
-    // =========================================================================
 
     const createAction = (parent, setting, onActivate, description) => {
         const rowObj = createRow(parent, { ...setting, type: "action", description });
@@ -873,9 +835,7 @@
         return { row: rowObj.row, button: btn };
     };
 
-    // =========================================================================
     // Separators & Spacers
-    // =========================================================================
 
     const createSeparator = (parent) => {
         const sep = createPanel("Panel", parent, "");
@@ -892,9 +852,7 @@
         return sp;
     };
 
-    // =========================================================================
     // Section Header
-    // =========================================================================
 
     const createSectionHeader = (parent, title, options = {}) => {
         const titleRow = createPanel("Panel", parent, "");
@@ -933,9 +891,7 @@
         return { row: titleRow, label: titleLabel };
     };
 
-    // =========================================================================
     // Subsection Header (Accordion Disclosure)
-    // =========================================================================
 
     const createSubsectionHeader = (parent, title, initialEnabled = false, onToggle) => {
         let expanded = !!initialEnabled;
@@ -983,9 +939,7 @@
         };
     };
 
-    // =========================================================================
     // Animated Inline Toggle Section
-    // =========================================================================
 
     const createAnimatedInlineToggleSection = (parent, title, enableSettingOrKey, currentValueOrDesc, onChangeOrBuildRows, buildRowsFnOrOptions) => {
         let enableKey = "";
@@ -1135,9 +1089,7 @@
         return { row: titleRow, body, applyState };
     };
 
-    // =========================================================================
     // Unified Control Factory Dispatcher
-    // =========================================================================
 
     const createControl = (parent, setting, currentValue, onChange, options = {}) => {
         if (!setting || !setting.type) return null;
@@ -1209,9 +1161,7 @@
         return result;
     };
 
-    // =========================================================================
     // Export API onto QOL.ui.renderer
-    // =========================================================================
 
     const renderer = {
         createRow,

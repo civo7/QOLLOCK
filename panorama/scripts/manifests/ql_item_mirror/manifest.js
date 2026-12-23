@@ -1,5 +1,3 @@
-// OWNS: Advanced item-mirror settings and lifecycle registration.
-// Source selection/model/rendering/release are delegated to instance-local feature modules.
 (() => {
     "use strict";
     const FR = QOL.core.FeatureRegistry;

@@ -1,5 +1,3 @@
-// OWNS: Minecraft heart grids, gameplay-derived overlays and their animation schedules.
-// DOES NOT OWN: Native health/shield bindings, root CSS or other healthbar variants.
 (() => {
     "use strict";
     const H = QOL.healthbar, P = QOL.core.panel, U = QOL.utils;
@@ -84,7 +82,6 @@
             retryMs: 400, refreshMs: 5000, validateOwnerPath: true, ownerPath: stamina.path
         });
 
-
         function ownStyle(panel, property, value) {
             if (!P.isAlive(panel)) return;
             let properties = ownedStyles.get(panel);
@@ -99,7 +96,6 @@
             }, delay, featureId);
         }
 
-        // ── Minecraft healthbar constants ──
         const MC_CHARGE_MAX_ANGLES = { 1: 90, 2: 42, 3: 28, 4: 20, 5: 15.5, 6: 13, 7: 10.86 };
         const MC_HP_PER_HALF_SEGMENT = 50;
         const MC_LOW_HEALTH_HALF_SEGMENTS = 4;
@@ -118,8 +114,6 @@
         const MC_JIGGLE_CHANCE = 0.5;
         const MC_HEALING_WAVE_STEP_S = 0.05;
         const MC_HEALING_WAVE_PAUSE_S = 0.5;
-
-        // ── Minecraft Healthbar ──
 
         function readSources(heartsRoot) {
             const canvas = P.isAlive(heartsRoot) ? heartsRoot.GetParent() : null;
@@ -1033,7 +1027,6 @@
                 throw error;
             }
         }
-
 
         return { update: UpdateMinecraftHealthbar, release: () => McResetRuntime(),
             isActive: () => state.mcWasEnabled || runtimeRoot !== null,

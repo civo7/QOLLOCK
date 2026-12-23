@@ -1,4 +1,3 @@
-// OWNS: Estimated reload countdown and its QOL label in the native reticle (cached).
 (() => {
     "use strict";
     const FEATURE_ID = "ql_reload_cooldown";

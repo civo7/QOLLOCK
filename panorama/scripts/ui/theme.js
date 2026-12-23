@@ -1,16 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/theme.js
-// =============================================================================
-// OWNS:        Settings theme management and localization helpers:
-//              - Language constants, option arrays, language detection
-//              - Theme constants, theme classes, theme header logos
-//              - Localization text translation and Latin text normalization
-// DOES NOT OWN: Raw dictionary contents (ql_settings_loc/*.js),
-//               Config persistence (core/ql_config_store.js, ql_bridge.js).
-// DEPENDS ON:  core/ql_namespace.js, core/ql_panel_helpers.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ql_settings.js, ui/config_tab.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -22,9 +9,7 @@
     const getConfig = () => (typeof globalThis.MOD_CONFIG !== "undefined" ? globalThis.MOD_CONFIG : {});
     const getRoot = () => (typeof globalThis.FindRootPanel === "function" ? globalThis.FindRootPanel() : null);
 
-    // =========================================================================
     // Language Constants & Options
-    // =========================================================================
 
     const SETTINGS_LANGUAGE_ENGLISH = 0;
     const SETTINGS_LANGUAGE_RUSSIAN = 1;
@@ -60,9 +45,7 @@
         { label: "Spanish", value: SETTINGS_LANGUAGE_SPANISH }
     ];
 
-    // =========================================================================
     // Theme Constants & Options
-    // =========================================================================
 
     const SETTINGS_THEME_DEFAULT = 0;
     const SETTINGS_THEME_CREAM = 1;
@@ -106,9 +89,7 @@
     const SETTINGS_HEADER_MOG_LOGO_THEME_SRC = "s2r://panorama/images/qollock/mog_site_logo2_white_png.vtex";
     const SETTINGS_HEADER_MUNFINS_LOGO_SRC = "s2r://panorama/images/qollock/munfins_logo_png.vtex";
 
-    // =========================================================================
     // Language Accessors
-    // =========================================================================
 
     function GetSettingsLanguage(language = getConfig()?.LANGUAGE) {
         const raw = Math.round(Number(language));
@@ -162,9 +143,7 @@
         }
     }
 
-    // =========================================================================
     // Theme Accessors & DOM Helpers
-    // =========================================================================
 
     function GetSettingsTheme() {
         const cfg = getConfig();
@@ -239,9 +218,7 @@
         ApplySettingsHeaderLogoTheme(theme);
     }
 
-    // =========================================================================
     // Localization Translation & Normalization
-    // =========================================================================
 
     function NormalizeLatinSettingsText(text) {
         const raw = String(text || "");
@@ -318,10 +295,6 @@
             Q.ui.configTab.setConfigFeedbackMessage(localized, tone, durationMs);
         }
     }
-
-    // =========================================================================
-    // Public API & Backward Compatibility
-    // =========================================================================
 
     const ThemeApi = {
         SETTINGS_LANGUAGE_ENGLISH,

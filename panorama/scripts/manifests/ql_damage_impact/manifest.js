@@ -1,4 +1,3 @@
-// OWNS: Directional damage indicator offsets, scale, opacity & visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

@@ -1,4 +1,3 @@
-// OWNS: Native inventory container geometry, wash color and child opacity (0 Hz event-driven).
 (() => {
     "use strict";
     const P = QOL.core.panel;

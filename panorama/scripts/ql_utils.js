@@ -1,10 +1,6 @@
-// ql_utils.js — Shared utilities for QOLLOCK
-// Leaf helpers loaded before core modules and consumers in each XML context.
 (function() {
     'use strict';
     var exports = {};
-
-    // ---- Panel Validation ----
 
     /**
      * Returns false for absent, destroyed, or invalidated panel handles.
@@ -27,8 +23,6 @@
         return digits.length >= 1 && digits.length <= 10 ? digits : "";
     }
     exports.ParseAccountId = ParseAccountId;
-
-    // ---- Safe Attribute Access ----
 
     /**
      * Safely read a string attribute from a panel.
@@ -59,8 +53,6 @@
         return false;
     }
     exports.SafeSetAttribute = SafeSetAttribute;
-
-    // ---- Panel Finding ----
 
     function FindPanelsByClass(root, className) {
         try {
@@ -136,8 +128,6 @@
     }
     exports.HasClassInHierarchy = HasClassInHierarchy;
 
-    // ---- Error Handling ----
-
     var errorThrottles = {};
 
     /**
@@ -159,8 +149,6 @@
     }
     exports.LogError = LogError;
 
-    // ---- Performance Timing ----
-
     /**
      * Current time in milliseconds. Uses Date.now() if available.
      */
@@ -168,8 +156,6 @@
         return Date.now ? Date.now() : (new Date()).getTime();
     }
     exports.PerfNowMs = PerfNowMs;
-
-    // ---- Config Helpers ----
 
     /**
      * Returns true if a config key is enabled (strictly 1).
@@ -196,13 +182,10 @@
     }
     exports.ClampConfigNumber = ClampConfigNumber;
 
-    // ---- Config Validation ----
-
     /**
      * Perform a basic health check on a config object.
      * Returns an array of issue strings (empty = healthy).
      */
-    // ---- Number Normalization ----
 
     /**
      * Clamp a value to [0, 1] with a configurable fallback.
@@ -249,8 +232,6 @@
     }
     exports.NormalizeHudScaleNumber = NormalizeHudScaleNumber;
 
-    // ---- Angle Math ----
-
     /**
      * Normalize an angle to [0, 360).
      */
@@ -284,8 +265,6 @@
         return delta;
     }
     exports.ShortestDegreesDelta = ShortestDegreesDelta;
-
-    // ---- Panel Safety Wrappers ----
 
     /**
      * Set a CSS style property on a panel with null guards and try/catch.
@@ -439,7 +418,6 @@
      * Safely set panel visibility with null guard and no-op on same value.
      */
     function SetPanelVisibility(panel, visible) {
-        // Phase 8.6: Use class toggles instead of direct style.visibility mutation.
         // Class-based state is Panorama's recommended pattern (per knowledge base).
         if (!panel) return;
         var shouldHide = !visible;
@@ -456,8 +434,6 @@
         } catch (_) { /* Panel may disappear while checking or changing visibility. */ }
     }
     exports.SetPanelVisibility = SetPanelVisibility;
-
-    // ---- Logging (Fix 16) ----
 
     var DEBUG_ENABLED = false;
     var _logThrottles = {};
@@ -629,9 +605,7 @@
     }
     exports.DumpProfile = DumpProfile;
 
-    // =====================================================================
     // FPS / FRAME-TIMING DIAGNOSTICS
-    // =====================================================================
 
     /**
      * Frame budget tracker with rolling 60s window, dumping every 10s.
@@ -752,8 +726,6 @@
     }
     exports.DumpTiming = DumpTiming;
 
-    // ---- Color utilities (Phase 11 Step 0.1: extracted from ql_core.js) ----
-
     // HP threshold percentages for colored healthbar warning levels.
     var COLORED_HEALTHBAR_LOW_HP_THRESHOLD = 25;
     var COLORED_HEALTHBAR_MID_HP_THRESHOLD = 65;
@@ -861,9 +833,6 @@
     }
     exports.ResolveWashColorFromPalette = ResolveWashColorFromPalette;
 
-    // ---- Export ----
-
-    // Publish to global scope so other scripts can access it
     if (typeof globalThis !== "undefined") {
         globalThis.QOL_UTILS = exports;
     }

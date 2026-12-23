@@ -1,6 +1,3 @@
-// ql_arcade_games.js — Arcade games (Minesweeper, Flappy Bat, Aim Trainer, Train Tracking,
-// Whack-a-Rem, Blackjack) + On-Death arcade bridge
-// Extracted from ql_settings.js, Phase 2
 (function() {
     'use strict';
 
@@ -19,7 +16,6 @@
         updateBridgePollerState: UpdateOnDeathArcadeBridgePollerState,
         isAnyModalOpen: IsAnyArcadeModalOpen,
         closeAllModals: CloseAllArcadeModalsIfOpen,
-        // Phase 2 Step C: Export modal openers for settings UI buttons
         openMinesweeper: OpenMinesweeperModal,
         openFlappy: OpenFlappyModal,
         openAimTrainer: OpenAimTrainerModal,

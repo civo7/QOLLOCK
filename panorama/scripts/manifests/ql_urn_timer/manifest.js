@@ -1,4 +1,3 @@
-// OWNS: Rift warning/cooldown model and the QOL RiftTimer overlay (1 Hz, cached).
 (() => {
     "use strict";
     const FEATURE_ID = "ql_urn_timer";

@@ -1,7 +1,4 @@
-// OWNS: Ammo digits/geometry/color, native magazine enable and container rotation,
-// and the Ammo Visual element (own position/color, Default ring or QOLLOCK Flat Bar).
 // Native ring/bullet transforms are engine-owned and must remain intact.
-// DOES NOT OWN: Reload cooldown, crosshair stats or native weapon/ammo state.
 // Sources: hud.xml, element_gun.xml, element_tokamak_custom_semi_circles.xml/css and debugger gun ancestry.
 (() => {
     "use strict";

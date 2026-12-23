@@ -1,5 +1,3 @@
-// OWNS: Pure native networth parsing and the existing urn-difference display rules.
-// DOES NOT OWN: Native panels, match time, config or presentation lifetime.
 (() => {
     "use strict";
     function parse(valueText) {

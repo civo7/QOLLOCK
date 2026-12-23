@@ -1,4 +1,3 @@
-// OWNS: Signature icon flash class with cached abilities & slot panels.
 (() => {
     "use strict";
     const FLASH_CLASS = "qol_signature_cooldown_pressed";

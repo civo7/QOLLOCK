@@ -1,4 +1,3 @@
-// OWNS: Native damage-report offsets & opacity (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

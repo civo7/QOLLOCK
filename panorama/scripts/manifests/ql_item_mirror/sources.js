@@ -1,4 +1,3 @@
-// OWNS: Native inventory discovery, matching, source reconciliation and numeric-text observation.
 (() => {
     "use strict";
     const N = QOL.features.itemMirror;

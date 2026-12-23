@@ -1,18 +1,3 @@
-// manifests/ql_compass/manifest.js
-// =============================================================================
-// QOLLOCK — Compass, Speed Readout & Minimap Rotation
-// =============================================================================
-// OWNS:        Heading compass HUD overlay, numeric degree readout, ticks ring,
-//              speed readout, and local-player-aligned minimap rotation.
-// DOES NOT OWN: Minimap base styling / zoom / crate overlay (ql_minimap_runtime)
-// DEPENDS ON:  QOL.core.FeatureRegistry, QOL.core.Scheduler, QOL.core.panel, QOL.core.hud
-// CONFIG KEYS: ENABLE_COMPASS, ENABLE_COMPASS_SPEED, COMPASS_SCALE,
-//              COMPASS_STRETCH_X, COMPASS_STRETCH_Y, COMPASS_X_OFFSET,
-//              COMPASS_Y_OFFSET, COMPASS_SPEED_X_OFFSET, COMPASS_SPEED_Y_OFFSET,
-//              MINIMAP_ROTATE_WITH_PLAYER, MINIMAP_FLIP
-// PATTERN:     Adaptive Polling (20Hz active / 2Hz idle). Self-scheduling via Scheduler.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -70,7 +55,6 @@
     const MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_MAX_MS = 1000;
     const MINIMAP_LOCAL_PLAYER_RECHECK_MS = 2000;
 
-    // Regex for parsing transforms
     const _RE_ROTATE3D = /rotate3d\s*\(\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*,\s*([+\-]?\d*\.?\d+)\s*deg\s*\)/i;
     const _RE_ROTATE2D = /rotate(?:z|y)?\s*\(\s*([+\-]?\d*\.?\d+)\s*deg\s*\)/i;
     const _RE_ROTATE_LEGACY = /rotate3d\s*\(\s*[^,]+,\s*([+\-]?\d+(?:\.\d+)?)\s*deg\s*,/i;
@@ -329,7 +313,6 @@
             let _overlayHidden = true;
             let _overlayReady = false;
 
-            // Cached DOM references
             let _compassRoot = null;
             let _compassBox = null;
             let _compassTicksContainer = null;
@@ -343,7 +326,6 @@
             let _compassTicks = [];
             let _minimapLocalPlayerPanel = null;
 
-            // Runtime state
             let _nextSpeedSampleMs = 0;
             let _lastSpeedValueText = "--";
             let _lastPosTimeMs = 0;

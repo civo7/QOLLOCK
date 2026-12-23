@@ -1,18 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/arcade_tab.js
-// =============================================================================
-// OWNS:        Arcade and Custom Gamemodes (MOG) settings tab:
-//              Arcade game launch triggers (Minesweeper, Blackjack, Flappy, etc.),
-//              On-death game enable/disable toggles,
-//              Difficulty buttongroup configuration,
-//              MOG community server info card & website dispatch,
-//              Arcade & MOG tab rendering and window registration.
-// DOES NOT OWN: Game logic / Minigame modals (owned by arcade subsystem),
-//               Config persistence (core/ql_persistence.js, core/ql_config_store.js).
-// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -21,9 +6,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    // =========================================================================
     // Arcade Configuration & Game Definitions
-    // =========================================================================
 
     const ARCADE_DEFAULT_DIFFICULTY_OPTIONS = [
         { label: "Easy", id: "EASY", value: "EASY" },
@@ -82,9 +65,7 @@
         }
     ];
 
-    // =========================================================================
     // Game Row Builder
-    // =========================================================================
 
     function createArcadeGameRow(parent, game) {
         if (game && globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
@@ -191,9 +172,7 @@
         return row;
     }
 
-    // =========================================================================
     // Arcade Tab Content Renderer
-    // =========================================================================
 
     function renderArcadeTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
@@ -225,14 +204,9 @@
         }
     }
 
-    // Register tab renderers with window manager
     if (Q.ui?.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Arcade", renderArcadeTab);
     }
-
-    // =========================================================================
-    // Public API Export & Backwards Compatibility
-    // =========================================================================
 
     const arcadeTabApi = {
         render: renderArcadeTab,

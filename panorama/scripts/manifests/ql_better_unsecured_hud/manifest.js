@@ -1,4 +1,3 @@
-// OWNS: Unsecured amount/icon/text mirror with cached source labels.
 (() => {
     "use strict";
     const MISS_BACKOFF_MS = 1000;

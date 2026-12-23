@@ -1,10 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_app.js
-// =============================================================================
-// OWNS: Application boot sequence, event-driven settings bridge, engine event
-//       forwarding, Customize preview sync, and lightweight diagnostics snapshot.
-// =============================================================================
-
 (() => {
     "use strict";
 

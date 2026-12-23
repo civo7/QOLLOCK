@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_status_effect.css; loaded after the native baseline. */
-
 .minimalist_healthbar_active #HealthBarContent CitadelStatusEffect
 {
 	margin-bottom: 0px;

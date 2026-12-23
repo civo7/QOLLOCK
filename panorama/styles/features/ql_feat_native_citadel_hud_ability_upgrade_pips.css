@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_hud_ability_upgrade_pips.css; loaded after the native baseline. */
-
 .hide_ability_suggestion_active .build_suggestion.canAffordUpgrade .upgradeReadyFlash,.hide_ability_suggestion_active .build_suggestion .canAffordUpgrade .upgradeReadyFlash
 {
 	wash-color: #ce88d7;
@@ -17,7 +15,6 @@
 	tooltip-position: left;
 	flow-children: none;
 }
-
 
 /* Minecraft healthbar ability pip overrides */
 .minecraft_healthbar_active .hud_abilities CitadelHudAbilityUpgradePips

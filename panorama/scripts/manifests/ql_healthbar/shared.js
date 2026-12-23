@@ -1,5 +1,3 @@
-// OWNS: Healthbar variant registration and instance-scoped presentation styles.
-// DOES NOT OWN: Native health values, variant animations or root CSS projection.
 (() => {
     "use strict";
     const H = QOL.healthbar = QOL.healthbar || {};

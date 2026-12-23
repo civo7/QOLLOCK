@@ -1,12 +1,3 @@
-// panorama/scripts/ui/config_tab.js
-// =============================================================================
-// QOLLOCK — Config Tab Subsystem (ES6)
-// =============================================================================
-// Encapsulates the Config tab interface: general settings, export string
-// serialization and clipboard copy, import string validation, parsing,
-// and diff modal integration, and auto-disable warning banner.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -518,7 +509,6 @@
         }
     };
 
-    // Public API on Q.ui.configTab
     Q.ui.configTab = {
         render: renderConfigTab,
         getCurrentExportSettingsString,
@@ -531,12 +521,10 @@
         createSectionInlineIconButton,
     };
 
-    // Register with window manager
     if (typeof Q.ui.window?.registerTabRenderer === "function") {
         Q.ui.window.registerTabRenderer("Config", renderConfigTab);
     }
 
-    // Backward compatibility globals
     globalThis.GetCurrentExportSettingsString = getCurrentExportSettingsString;
     globalThis.FormatExportSettingsDisplayString = formatExportSettingsDisplayString;
     globalThis.FormatImportSettingsDisplayString = formatImportSettingsDisplayString;

@@ -1,18 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/audio.js
-// =============================================================================
-// OWNS:        Audio and Announcer settings subsystem:
-//              Custom announcer pack slots metadata & tooltip/hover resolution,
-//              Announcer & DL4D reminder sound preview playback,
-//              DL4D reminder options & interactive sound test row controls,
-//              Audio tab rendering and registration.
-// DOES NOT OWN: Low-level slider/dropdown DOM creation (ui/renderer.js),
-//               Config persistence (core/ql_persistence.js, core/ql_config_store.js),
-//               Core sound playback engine (handled via Panorama PlaySoundEffect).
-// DEPENDS ON:  core/ql_namespace.js, core/ql_config.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -21,9 +6,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    // =========================================================================
     // Announcer Pack & Slot Metadata Resolution
-    // =========================================================================
 
     function getAnnouncerVoiceToken(rawVoiceType) {
         const utils = (typeof GetSharedSchemaUtils === "function") ? GetSharedSchemaUtils() : null;
@@ -167,9 +150,7 @@
         ];
     }
 
-    // =========================================================================
     // Sound Preview Events & Playback
-    // =========================================================================
 
     function buildAnnouncerPreviewEventName() {
         const voiceType = (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG) ? globalThis.MOD_CONFIG.VOICE_TYPE : 0;
@@ -230,9 +211,7 @@
         }
     }
 
-    // =========================================================================
     // Announcer & Reminder Filter Options
-    // =========================================================================
 
     const NEUTRAL_CAMP_TIER_OPTIONS = [
         { label: "Tier 1", key: "ENABLE_ONE_TIME_TIER1" },
@@ -316,9 +295,7 @@
         return row;
     }
 
-    // =========================================================================
     // Audio Tab Content Renderer
-    // =========================================================================
 
     function renderAudioTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
@@ -374,14 +351,9 @@
         });
     }
 
-    // Register custom tab renderer with window manager if available
     if (Q.ui?.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Audio", renderAudioTab);
     }
-
-    // =========================================================================
-    // Public API Export & Backwards Compatibility
-    // =========================================================================
 
     const audioApi = {
         getAnnouncerVoiceToken,
@@ -411,7 +383,6 @@
 
     Q.ui.audio = audioApi;
 
-    // Transitional global bindings
     if (typeof globalThis === "object" && globalThis) {
         globalThis.GetAnnouncerVoiceToken = getAnnouncerVoiceToken;
         globalThis.ResolveCustomAnnouncerMetaField = resolveCustomAnnouncerMetaField;

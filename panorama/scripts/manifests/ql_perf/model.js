@@ -1,5 +1,3 @@
-// OWNS: Instance-local rolling display snapshots and per-entry alert throttling.
-// DOES NOT OWN: Scheduler samples or native panels. Diagnostics are callback timings, not frame time.
 (() => {
     "use strict";
     QOL.features.performanceModel = {

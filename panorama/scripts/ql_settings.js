@@ -1,21 +1,15 @@
 "use strict";
 
-// QOL_DEFAULT_CONFIG always available — ql_shared_presets.js loads first in settings context
 var MOD_CONFIG = Object.assign({}, QOL_DEFAULT_CONFIG);
 
-// Phase 0.2: Publish config accessor for extracted modules.
-// Extracted files call QOL.getSettingsConfig() at use time (not load time)
-// to ensure they always see the current config. Read-only from their perspective.
+// Read at use time because applying settings can replace MOD_CONFIG.
 QOL.getSettingsConfig = function() { return MOD_CONFIG; };
 
-// hud_escape_menu.xml loads utilities and their shared namespace before settings.
 var Utils = QOL.utils;
 var SafeLog = QOL_UTILS.SafeLog;
 var SafeGetAttribute = QOL_UTILS.SafeGetAttribute;
 var SafeSetAttribute = QOL_UTILS.SafeSetAttribute;
 var WarnLog = QOL_UTILS.WarnLog;
-
-// Phase 2: Inject arcade dependencies (ql_arcade_games.js loads before ql_settings.js)
 
 function FindRootPanel() {
     return QOL.core.panel.findRoot();

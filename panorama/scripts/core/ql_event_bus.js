@@ -1,17 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_event_bus.js
-// =============================================================================
-// OWNS:        Internal pub/sub event bus: on(event, fn), off(event, fn),
-//              emit(event, payload). Error isolation per listener — one
-//              crashing listener doesn't break others or the emitter.
-// DOES NOT OWN: Config routing, feature lifecycle, logging
-// DEPENDS ON:  core/ql_namespace.js (QOL.core)
-// USED BY:     Feature manifests (context.events), ConfigStore, FeatureRegistry
-// LOAD ORDER:  3rd — after ql_logger.js
-//
-// Boundary validation: Checks QOL.core exists. Aborts with message if not.
-// =============================================================================
-
 (() => {
     "use strict";
 

@@ -427,9 +427,6 @@
         $.DispatchEvent("UIHideTextTooltip");
     };
 
-    // -------------------------------------------------------------------------
-    // Perf Impact & Metadata Helpers (100% Backward Compatible)
-    // -------------------------------------------------------------------------
     const normalizePerfTier = (val) => {
         const key = String(val || "").toLowerCase();
         return TIER_ORDER.hasOwnProperty(key) ? key : TIER_NONE;
@@ -599,9 +596,6 @@
         });
     };
 
-    // -------------------------------------------------------------------------
-    // Public API Export
-    // -------------------------------------------------------------------------
     Q.tooltip = {
         showRowTooltip,
         hideRowTooltip,

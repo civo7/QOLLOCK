@@ -1,4 +1,3 @@
-// OWNS: Ability bar & active-item slot geometry/tint/visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

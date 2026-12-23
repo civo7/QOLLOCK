@@ -1,4 +1,3 @@
-// OWNS: Top bar geometry, scale, opacity and visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

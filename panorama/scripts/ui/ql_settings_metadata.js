@@ -1,14 +1,3 @@
-// ui/ql_settings_metadata.js
-// =============================================================================
-// QOLLOCK — Settings Metadata Tables (PURE DATA)
-// =============================================================================
-// OWNS:        PERF_IMPACT_TIERS, SETTING_CREATED_BY_BY_CONFIG,
-//              SETTING_DESCRIPTION_OVERRIDE_BY_CONFIG, and related metadata tables
-// DOES NOT OWN: Settings rendering, config persistence, search, presets
-// DEPENDS ON:  core/ql_namespace.js
-// USED BY:     ql_settings.js, ql_settings_tooltips.js, ui/renderer.js
-// =============================================================================
-
 (() => {
     "use strict";
 

@@ -1,7 +1,4 @@
-﻿// $.Msg wrapper вЂ” captures all [QOLLock]/[QOL-prefixed messages into a ring
-// buffer for the diagnostic "Copy Logs" button. Must run FIRST вЂ” before any
-// "use strict" or IIFE вЂ” so it intercepts messages in both HUD and settings
-// contexts. Logs its own failure (no silent catch).
+﻿// Capture each context’s log before other scripts run so Copy Logs can merge both.
 (function() {
     var _qolLogBuf = [];
     var _qolLogMax = 1000;
@@ -33,29 +30,19 @@
 
 "use strict";
 
-// Shared preset source-of-truth used by ql_settings.js and ql_core.js.
 var QOL_SCHEMA_SEMVER = "4.0.5";
 var QOL_SCHEMA_WIRE_VERSION = 2;
 
-// ---- Shared storage keys ----
-// Panel attribute used to persist config across sessions.
+// Panel attributes share live settings. The storage bridge handles restarts.
 var QOL_STORAGE_KEY = "Deadlock_Mod_Settings_v1";
-// Revision counter attribute вЂ” monotonically increasing, used to pick the
-// most recent config when multiple panel copies exist.
 var QOL_USER_EDIT_REV_ATTR = "QOL_USER_EDIT_REV";
-// ID of the Hud panel вЂ” used as a secondary config storage target alongside root.
 var QOL_PANEL_ID_HUD = "Hud";
 
-// ---- Storage envelope helpers (Fix: schema-versioned config storage) ----
-// Wraps a config object for storage with schema version tag.
-// Produces: {"schema":"3.1.3","data":{...}}
 if (typeof WrapConfigForStorage !== "function") {
     var WrapConfigForStorage = function(config) {
         return JSON.stringify({ schema: QOL_SCHEMA_SEMVER, data: config });
     };
 }
-// Unwraps a stored raw string. Handles both the new envelope format
-// and legacy raw-JSON configs. Returns { config, schema, isEnveloped } or null.
 if (typeof UnwrapConfigFromStorage !== "function") {
     var UnwrapConfigFromStorage = function(raw) {
         if (!raw || raw === "") return null;
@@ -67,8 +54,6 @@ if (typeof UnwrapConfigFromStorage !== "function") {
             // Legacy format: the whole object IS the config
             return { config: parsed, schema: null, isEnveloped: false };
         } catch (e) {
-            // JSON.parse failure вЂ” caller (SafeParseConfig) handles recovery,
-            // but log here so the raw error is visible in console for diagnosis.
             if (typeof $ !== "undefined" && $.Msg) {
                 var preview = String(raw || "").substring(0, 120);
                 $.Msg("[QOLLock] UnwrapConfigFromStorage: JSON parse failed: " +
@@ -969,11 +954,6 @@ QOL_CODEC.DeserializeSettings = (raw, expectedSemver) => String(raw).charAt(0) =
     ? QOL_CODEC.ReadSettingsEnvelope(String(raw), expectedSemver)
     : QOL_CODEC.DeserializeLegacySettings(String(raw), expectedSemver);
 
-// ==========================================================================
-// QOL bridge namespace вЂ” shared module system
-// ==========================================================================
-// Shared data/utility exports are consumed in each actual XML context.
-// ==========================================================================
 var QOL = (typeof QOL !== "undefined") ? QOL : {};
 
 // Attach QOL_UTILS (loaded before us by ql_utils.js) to the namespace
@@ -981,7 +961,6 @@ if (typeof QOL_UTILS !== "undefined") {
     QOL.utils = QOL_UTILS;
 }
 
-// Publish shared catalog/schema data for direct namespace access.
 if (typeof QOL_DEFAULT_CONFIG === "object") QOL.defaultConfig = QOL_DEFAULT_CONFIG;
 if (typeof QOL_PRESETS === "object") QOL.presets = QOL_PRESETS;
 if (typeof QOL_SCHEMA_SEMVER === "string") QOL.schemaSemver = QOL_SCHEMA_SEMVER;
@@ -989,8 +968,6 @@ QOL.settingsFields = QOL_SETTINGS_FIELDS;
 QOL.settingLimits = QOL_SETTING_LIMITS;
 if (typeof QOL_CODEC === "object") QOL.codec = QOL_CODEC;
 
-
-// Publish namespace to global scope
 try { if (typeof window !== "undefined") window.QOL = QOL; } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
 try { if (typeof globalThis !== "undefined") globalThis.QOL = QOL; } catch(e) { if (typeof $ !== "undefined" && $.Msg) $.Msg("[QOLLock][WARN][presets] op failed: " + (e && e.message ? e.message : String(e || ""))); }
 
@@ -1046,8 +1023,6 @@ var QOL_DumpDiagnostics = function(snapshot) {
             if (typeof __qolLogBuf !== "undefined" && __qolLogBuf && __qolLogBuf.length > 0) {
                 for (var _lj = 0; _lj < __qolLogBuf.length; _lj++) {
                     var _entry = __qolLogBuf[_lj];
-                    // Deduplicate вЂ” HUD-side buffer may share entries written before
-                    // the contexts diverged
                     if (_allLogs.indexOf(_entry) === -1) _allLogs.push(_entry);
                 }
             }
@@ -1540,7 +1515,6 @@ for (const [surfaces, prefix, owners] of [
         else QOL_SETTINGS_FIELDS.push(metadata);
     }
 }
-
 
 if (typeof QOL === "object" && QOL && typeof QOL_DEFAULT_CONFIG === "object") {
     QOL.defaultConfig = QOL_DEFAULT_CONFIG;

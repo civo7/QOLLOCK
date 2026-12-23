@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_abilities.css; loaded after the native baseline. */
-
 .passive_cooldown_basic_active .items .ability_container.item_passive.Hidden
 {
 	visibility: visible;
@@ -31,7 +29,6 @@
 	flow-children: right;
 	ui-scale: 90%;
 }
-
 
 .minecraft_healthbar_active #hud_signature:hover .hud_abilities,
 .minecraft_healthbar_active .wants_scoreboard #hud_signature .hud_abilities,

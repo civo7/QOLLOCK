@@ -1,14 +1,4 @@
-// scripts/simulator/layout.js
-// =============================================================================
-// Reads script load order straight out of the real Panorama layout files.
-// =============================================================================
-// Why this exists: the old harness (panorama/scripts/tools/qollock_smoke_test.js)
-// hardcoded a 22-entry load order array that drifted from panorama/layout/hud.xml
-// — it listed a phantom ql_update_checker.js, put ql_core.js last instead of
-// before the features, never loaded core/ql_app.js at all (so nothing was ever
-// booted), and loaded ~20 deliberately commented-out includes. Deriving the
-// order from the XML makes that class of drift impossible.
-// =============================================================================
+// Read the XML include order so the simulator boots the same scripts as Panorama.
 
 "use strict";
 

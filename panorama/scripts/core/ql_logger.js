@@ -1,17 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_logger.js
-// =============================================================================
-// OWNS:        Structured logging: [QOLLock][LEVEL][feature] message format.
-//              Ring buffer (500 entries), per-feature 2s throttle.
-//              logError/logWarn/logInfo/logDebug + clearThrottle + getReport/getErrors.
-// DOES NOT OWN: Feature lifecycle, config, panel access, scheduling
-// DEPENDS ON:  core/ql_namespace.js (QOL.core)
-// USED BY:     Every module and feature manifest
-// LOAD ORDER:  2nd — after ql_namespace.js
-//
-// Boundary validation: Checks QOL.core exists. Aborts with message if not.
-// =============================================================================
-
 (() => {
     "use strict";
 

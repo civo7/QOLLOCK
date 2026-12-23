@@ -1,18 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/console_tab.js
-// =============================================================================
-// OWNS:        Console and Runtime CVars settings tab:
-//              Engine ConCommand dispatching (CitadelConCommand),
-//              Runtime slider state & execution for minimap engine cvars,
-//              Runtime buttongroup state for statistics / hitmarkers cvars,
-//              Console notes hero card and section reset actions,
-//              Console tab rendering and window registration.
-// DOES NOT OWN: Mod config persistence (runtime cvars are not saved in MOD_CONFIG),
-//               Settings window lifecycle (handled by ui/window.js).
-// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -21,9 +6,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    // =========================================================================
     // Options & Runtime Definitions
-    // =========================================================================
 
     const HITMARKERS_RUNTIME_OPTIONS = [
         { label: "Off", command: "citadel_crosshair_hit_marker_duration 0.000000" },
@@ -128,9 +111,7 @@
         }
     ];
 
-    // =========================================================================
     // ConCommand Dispatch
-    // =========================================================================
 
     function runConsoleCommand(commandText) {
         if (!commandText || commandText.length === 0) return false;
@@ -146,9 +127,7 @@
         return runConsoleCommand(commandText);
     }
 
-    // =========================================================================
     // Runtime State & Reset Handlers
-    // =========================================================================
 
     const runtimeSliderState = {};
     const runtimeSliderResetters = {};
@@ -209,9 +188,7 @@
         return changed;
     }
 
-    // =========================================================================
     // UI Builders
-    // =========================================================================
 
     function createConsoleNotesCard(container) {
         const noteWrap = $.CreatePanel("Panel", container, "ConsoleTabNoteWrap");
@@ -314,14 +291,9 @@
         }
     }
 
-    // Register tab with window manager if available
     if (Q.ui?.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Console", renderConsoleTab);
     }
-
-    // =========================================================================
-    // Public API Export & Backwards Compatibility
-    // =========================================================================
 
     const consoleTabApi = {
         runConsoleCommand,

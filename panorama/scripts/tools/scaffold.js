@@ -52,10 +52,10 @@ function parseArgs(args) {
         throw new Error(`--${key} accepts only true or false`);
     };
     if (positional.length < 2 || positional.length > 3) {
-        throw new Error('Usage: node panorama/scripts/tools/scaffold.js <id> "Name" "Ownership" --type=css-only|style-only|polling [--panel-id=VERIFIED_ID] [--settings=JSON] [--enable-key=KEY] [--poll-rate=seconds] [--css] [--dry-run]');
+        throw new Error('Usage: node panorama/scripts/tools/scaffold.js <id> "Name" ["Description"] --type=css-only|style-only|polling [--panel-id=VERIFIED_ID] [--settings=JSON] [--enable-key=KEY] [--poll-rate=seconds] [--css] [--dry-run]');
     }
     return {
-        id: positional[0], name: positional[1], description: positional[2] || "TODO: describe owned state",
+        id: positional[0], name: positional[1], description: positional[2] || "",
         type: flags.type || "style-only", settings: JSON.parse(flags.settings || "[]"),
         panelId: flags["panel-id"] || null, enableKey: flags["enable-key"] || null,
         ownerPath: JSON.parse(flags["owner-path"] || "[]"),
@@ -123,11 +123,8 @@ function generate(options) {
     const cleanup = ownsPresentation
         ? "                presentation.clear();"
         : "                // TODO: release exactly the styles, classes and children owned by updateContent.\n                // ClearStyleSafe releases code overrides so native CSS takes over.";
-    return `// manifests/${options.id}/manifest.js
-// ${comment(options.name)}
-// OWNS: ${comment(options.description)}
-// DOES NOT OWN: TODO: identify neighboring/native state that must be preserved.
-// Source hierarchy: TODO: record verified XML/debugger evidence and narrow discovery.
+    const header = [options.name, options.description].filter(Boolean).map(comment).join(" - ");
+    return `// ${header}
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
@@ -203,7 +200,7 @@ if (require.main === module) {
         console.log("Add the manifest include in hud.xml before core/ql_app.vjs_c:");
         console.log(result.include);
         if (result.cssImport) console.log(`Add to the appropriate CSS manifest:\n${result.cssImport}`);
-        console.log("Complete ownership/cleanup TODOs and the settings/localization path. New persistent defaults need the maintainer's decision.");
+        console.log("Verify native paths, cleanup, settings and localization. New persistent defaults need the maintainer's decision.");
     } catch (error) {
         console.error(error.message);
         process.exitCode = 1;

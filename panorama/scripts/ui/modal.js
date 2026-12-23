@@ -1,11 +1,3 @@
-// panorama/scripts/ui/modal.js
-// =============================================================================
-// QOLLOCK — Modal Dialogs & Config Diff Subsystem (ES6)
-// =============================================================================
-// Encapsulates modal dialogs, configuration diffing, preview modal,
-// import parsing diagnostics, and modal focus management.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -486,7 +478,6 @@
         openAvailableModal,
     };
 
-    // Backward compatibility globals
     globalThis.PrepareSettingsModalOpen = prepareSettingsModalOpen;
     globalThis.CloseModal = closeModal;
     globalThis.CloseConfigDiffPreviewModalIfOpen = closeConfigDiffPreviewModalIfOpen;

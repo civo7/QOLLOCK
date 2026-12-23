@@ -1,7 +1,5 @@
 "use strict";
 
-// Phase 4.5: Consolidated from 5 near-identical files (slot1–slot5).
-// Initializes metadata slots for custom announcer packs.
 (function() {
     try {
         if (!(typeof globalThis === "object" && globalThis)) return;

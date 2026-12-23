@@ -1,5 +1,3 @@
-// OWNS: HUD rank badge presentation, scoreboard account probes and rank publication.
-// DOES NOT OWN: Native player identities, profile-card contexts or remote rank images.
 // Sources: hud.xml EscapeMenu; players_list_entry.xml; citadel_hud_top_bar_team/player.xml.
 // Profile-card communication uses document attributes, never shared JavaScript state.
 (() => {

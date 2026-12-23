@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_ui_shop_filters.css; loaded after the native baseline. */
-
 CitadelHudHeroShop.simplify_shop_active CitadelShopFilters#ShopFilters .filter_backer
 {
 	background-image: none;

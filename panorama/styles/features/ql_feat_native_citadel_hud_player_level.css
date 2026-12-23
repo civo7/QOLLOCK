@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_hud_player_level.css; loaded after the native baseline. */
-
 .minimalist_healthbar_active .PlayerLevelContainer
 {
 	height: 60px;

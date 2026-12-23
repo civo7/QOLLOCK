@@ -1,19 +1,4 @@
-// ==========================================================================
-// ql_bridge.js — QOLLOCK typed cross-context channel descriptors
-// ==========================================================================
-// Provides: named HUD↔Settings panel attribute channels and safe read/write helpers.
-// Descriptors retain existing attribute names independently of context globals.
-//
-// Publishes to: QOL.bridge, bare globals
-// Loads AFTER:  ql_utils.js, ql_shared_presets.js
-// Loads BEFORE: ql_state.js, ql_config.js, ql_core.js, ql_settings.js
-// Depends on:  QOL_STORAGE_KEY, QOL_USER_EDIT_REV_ATTR, QOL_PANEL_ID_HUD
-//              (all from ql_shared_presets.js)
-// ==========================================================================
-
 'use strict';
-
-// ── Bare-global constants (file scope — visible to both HUD and Settings contexts) ──
 
 var STORAGE_KEY = QOL_STORAGE_KEY;
 var PLAYER_HEALTHBAR_ACCENT_COLOR_STORAGE_KEY = "qol_player_healthbar_accent_color";
@@ -25,8 +10,6 @@ var AMMO_TEXT_COLOR_ATTR = "QOL_AMMO_TEXT_COLOR";
 var MINIMAP_ICON_COLOR_ATTR = "QOL_MINIMAP_ICON_COLOR";
 var USER_EDIT_REV_ATTR = QOL_USER_EDIT_REV_ATTR;
 var HERO_HINT_ATTR = "QOL_LAST_SELECTED_HERO_HINT";
-
-// ── Channel descriptor map (single source of truth for all cross-context channels) ──
 
 var QOL_BRIDGE_CHANNELS = {
     "onDeathArcadeActive":  { attr: "QOL_ON_DEATH_ARCADE_ACTIVE",              type: "flag",        desc: "Committed on-death arcade request" },
@@ -45,8 +28,6 @@ var QOL_BRIDGE_CHANNELS = {
     "healthbarAccentColorStorage": { attr: PLAYER_HEALTHBAR_ACCENT_COLOR_STORAGE_KEY, type: "string", desc: "Accent color storage key" }
 };
 
-// ── Reverse lookup (attr name → channel name) ──
-
 var QOL_BRIDGE_ATTR_TO_CHANNEL = {};
 (function() {
     for (var _ch in QOL_BRIDGE_CHANNELS) {
@@ -55,8 +36,6 @@ var QOL_BRIDGE_ATTR_TO_CHANNEL = {};
         }
     }
 })();
-
-// ── Low-level safe attribute read/write ──
 
 function QOLBridgeReadAttr(panel, attrName, fallback) {
     if (typeof QOL_UTILS !== "undefined" && QOL_UTILS.SafeGetAttribute) {
@@ -79,8 +58,6 @@ function QOLBridgeWriteAttr(panel, attrName, value) {
     } catch (e) { return false; }
 }
 
-// ── Typed channel read (channel name → typed value) ──
-
 function QOLBridgeRead(channelName, rootPanel) {
     var chan = QOL_BRIDGE_CHANNELS[channelName];
     if (!chan) return null;
@@ -94,7 +71,6 @@ function QOLBridgeRead(channelName, rootPanel) {
             if (hud && hud !== rootPanel) raw = QOLBridgeReadAttr(hud, chan.attr);
         }
     }
-    // Type coercion
     if (chan.type === "int") {
         var n = Number(raw);
         return isFinite(n) ? Math.floor(n) : 0;
@@ -106,8 +82,6 @@ function QOLBridgeRead(channelName, rootPanel) {
     }
     return String(raw || "");
 }
-
-// ── Typed channel write (channel name + value → writes to root + hud) ──
 
 function QOLBridgeWrite(channelName, value, rootPanel) {
     var chan = QOL_BRIDGE_CHANNELS[channelName];
@@ -139,8 +113,6 @@ function QOLBridgeWrite(channelName, value, rootPanel) {
     }
     return wrote > 0;
 }
-
-// ── Publish to QOL namespace ──
 
 if (typeof QOL === "undefined") { var QOL = {}; }
 QOL.bridge = {

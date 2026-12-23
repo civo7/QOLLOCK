@@ -1,5 +1,3 @@
-// OWNS: Automatic party lane selection and its retry policy.
-// DOES NOT OWN: Native dropdowns, options or shared runtime state.
 (() => {
     "use strict";
     const Q = QOL, P = Q.core.panel;

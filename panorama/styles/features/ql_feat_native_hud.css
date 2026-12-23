@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud.css; loaded after the native baseline. */
-
 /* Customized Ammo/Reload may leave the native 100px reticle and 500px gun.
  * Open only these layout ancestors; CircularProgressBar radial clips and
  * native visibility, transforms and dimensions remain authoritative.

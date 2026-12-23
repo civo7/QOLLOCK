@@ -1,4 +1,3 @@
-// OWNS: Crosshair modifier mirror rows with cached native stat containers & value labels.
 (() => {
     "use strict";
     const SOURCE_PANEL_ID = "hudActivePlayerStats";

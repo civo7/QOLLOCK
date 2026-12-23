@@ -1,5 +1,3 @@
-// OWNS: Ability presentation settings and reactive root-class refresh.
-// DOES NOT OWN: Native ability icons, stacks, suggestions or gameplay state.
 // The shared projector preserves Dev-mode and Minecraft-specific class gates.
 (() => {
     "use strict";

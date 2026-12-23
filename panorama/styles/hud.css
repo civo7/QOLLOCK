@@ -1,14 +1,5 @@
 /* Prettified by Source 2 Viewer 17.0.0.0 - https://valveresourceformat.github.io */
 
-/* ═══════════════════════════════════════════════════════════
-   QOLLOCK HUD CSS — Manifest
-
-   This file imports the base game CSS and all QOLLOCK
-   feature CSS files. Feature-specific rules live in
-   features/*.css — shared rules and @keyframes are in
-   qollock_global.css.
-   ═══════════════════════════════════════════════════════════ */
-
 @import url("s2r://panorama/styles/base/hud.vcss_c");
 @import url("s2r://panorama/styles/features/ql_feat_native_hud.vcss_c");
 @import url("s2r://panorama/styles/qollock_global.vcss_c");

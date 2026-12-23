@@ -1,5 +1,3 @@
-// OWNS: Performance collection enable policy, console reporting and private overlay/model lifetime.
-// DOES NOT OWN: Scheduler samples or engine frame timings. Displayed reports describe callback work.
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

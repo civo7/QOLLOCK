@@ -1,4 +1,3 @@
-// OWNS: Shop MainPanel and stats presentation, visibility & local classes (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

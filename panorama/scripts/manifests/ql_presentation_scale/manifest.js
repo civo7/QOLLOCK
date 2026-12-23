@@ -1,4 +1,3 @@
-// OWNS: Overall ui-scale, opacity and offset controls for presentation elements (0 Hz event-driven).
 (() => {
     "use strict";
     const Q = QOL;

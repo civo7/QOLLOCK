@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_quickbuy_entry.css; loaded after the native baseline. */
-
 .QuickbuyItem .CostPanel .QueueRemainingSoulsDivider
 {
 	visibility: collapse;

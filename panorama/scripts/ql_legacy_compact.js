@@ -106,22 +106,6 @@ if (typeof QOL_CODEC.DeserializeCompactBinary !== "function") {
     };
 }
 
-// ==========================================================================
-// QOL_COMPACT_SCHEMA — shared compact schema definitions
-// ==========================================================================
-// Single source of truth for the compact binary schema used by:
-//   - ql_settings.js  (export/import serialization)
-//   - ql_core.js      (build category payload serialization)
-//
-// SCHEMA VERSIONING RULES:
-//   - Never silently change the meaning of a released schema version.
-//   - Add new fields by creating a new semver entry in the registry.
-//   - Changing QOL_SCHEMA_SEMVER requires explicit maintainer authorization.
-//   - Run scripts/validate_compact_schema.js after any schema change.
-//
-// Current semver: see QOL_SCHEMA_SEMVER (top of file)
-// ==========================================================================
-
 var QOL_COMPACT_SCHEMA_UTILS = {};
 
 // Wire version constants for the compact binary format.
@@ -132,9 +116,6 @@ var QOL_COMPACT_WIRE_VERSION_2_0_1 = 2;
 // Hero index field used by compact schema serialization.
 // The key name must match what serialize/deserialize callbacks check for.
 var QOL_COMPACT_DEFAULT_HERO_FIELD = "DEFAULT_HERO_INDEX";
-// Default hero options — used to compute the schema field's max value.
-// Consumers (ql_settings.js, ql_core.js) may override this with their own
-// hero option lists before the schema is used for serialization.
 var QOL_COMPACT_DEFAULT_HERO_OPTIONS = [
     "hero_inferno", "hero_gigawatt", "hero_hornet", "hero_ghost", "hero_atlas",
     "hero_wraith", "hero_forge", "hero_chrono", "hero_dynamo", "hero_kelvin",
@@ -1070,10 +1051,7 @@ var QOL_COMPACT_SCHEMA_4_0_5 = QOL_COMPACT_SCHEMA_UTILS.AppendUniqueSchemaFields
     ]
 );
 
-
-// ==========================================================================
 // Compact schema version history
-// ==========================================================================
 // 2.0.0        Initial compact schema (wire version 1, 69 fields from V60).
 // 2.0.1        Wire version 2. Added on-death games, DL4D, enemy V2, and
 //              quickbuy notification fields.
@@ -1106,12 +1084,10 @@ var QOL_COMPACT_SCHEMA_4_0_5 = QOL_COMPACT_SCHEMA_UTILS.AppendUniqueSchemaFields
 //              hide individual modifier rows (firerate, move speed, resists, lifesteal, ...).
 //              All default on.
 // 4.0.5        Active item slot scale and X/Y offsets.
-// ==========================================================================
 // Known issue: ENABLE_COLORED_HEALTHBAR appears twice in V24+ schemas
 // (once from V2 base, once from V24 concat). Harmless — the decode
 // overwrite produces the same value — but costs 2 bits per payload.
 // Not fixed to preserve binary compatibility with existing exports.
-// ==========================================================================
 var QOL_COMPACT_SCHEMA_REGISTRY = {
     // 2.0.0: Initial compact schema (wire version 1)
     "2.0.0": {
@@ -1408,7 +1384,6 @@ QOL_COMPACT_SCHEMA_UTILS.AreSemversWireCompatible = function(expectedSemver, res
         return false;
     }
 }
-
 
 QOL.legacyCompact = { registry: QOL_COMPACT_SCHEMA_REGISTRY, utils: QOL_COMPACT_SCHEMA_UTILS };
 QOL.compactSchemaRegistry = QOL_COMPACT_SCHEMA_REGISTRY;

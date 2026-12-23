@@ -1,4 +1,3 @@
-// OWNS: Advanced item-mirror settings model, native/overlay generations and coordinated lifetime.
 (() => {
     "use strict";
     const N = QOL.features.itemMirror;

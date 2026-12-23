@@ -1,17 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/controls.js
-// =============================================================================
-// OWNS:        Settings control building subsystem:
-//              Slider shapes & slider row creation,
-//              Section titles & animated collapsible/enum sections,
-//              Reset button creation and config change tracking,
-//              Procedural row construction (CreateRow, CreateInlineSecondaryCheckboxToggleRow).
-// DOES NOT OWN: Tab layouts (ui/layout.js), Declarative renderer (ui/renderer.js),
-//               Window shell (ui/window.js), Config persistence (core/ql_persistence.js).
-// DEPENDS ON:  core/ql_namespace.js, core/ql_config.js, ui/theme.js, ui/ql_settings_metadata.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ui/gameplay_tabs.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -20,9 +6,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    // -------------------------------------------------------------------------
     // Shared Attributes & Constants
-    // -------------------------------------------------------------------------
     const SETTING_ROW_RESET_KEYS_ATTR = "QOL_ROW_RESET_KEYS";
     const RUNTIME_ROW_KIND_ATTR = "QOL_RUNTIME_ROW_KIND";
     const RUNTIME_ROW_KEY_ATTR = "QOL_RUNTIME_ROW_KEY";
@@ -35,9 +19,7 @@
         AUDIO_BEEP_TEST_RUNTIME: 1
     };
 
-    // -------------------------------------------------------------------------
     // Slider Shapes Registry
-    // -------------------------------------------------------------------------
     const SLIDER_SHAPES = {
         opacity:            { min: 0,   max: 1,    step: 0.05 },
         opacity_perf:       { min: 0.3, max: 1,    step: 0.05 },
@@ -81,9 +63,7 @@
         alert_ms_1_50:      { min: 1,   max: 50,   step: 1 }
     };
 
-    // -------------------------------------------------------------------------
     // Option Metadata Tables
-    // -------------------------------------------------------------------------
     const QOL_COLOR_PALETTE_OPTIONS = [
         { label: "Default", value: 0, hex: "" },
         { label: "White", value: 1, hex: "#f7f4e8" },
@@ -148,9 +128,6 @@
         { label: "Scoreboard", key: "RECENT_PURCHASES_QUICK_SCOREBOARD" }
     ];
 
-    // -------------------------------------------------------------------------
-    // Safe Environment Resolvers
-    // -------------------------------------------------------------------------
     const getConfig = () => (typeof MOD_CONFIG !== "undefined"
         ? MOD_CONFIG
         : (typeof globalThis.MOD_CONFIG !== "undefined"
@@ -323,9 +300,7 @@
         ? gArcadeOnDeathSyncFns
         : (globalThis.gArcadeOnDeathSyncFns = globalThis.gArcadeOnDeathSyncFns || []));
 
-    // -------------------------------------------------------------------------
     // Value Normalization & Config Comparison
-    // -------------------------------------------------------------------------
     function normalizeComparableConfigValue(value) {
         if (value === undefined || value === null) return "";
         if (typeof value === "boolean") return value ? "1" : "0";
@@ -534,9 +509,7 @@
     const isBridgeBuffFilterOptions = (options) => optionsMatchExpectedKeys(options, BRIDGE_BUFF_FILTER_OPTIONS);
     const isRecentPurchaseRepositionOptions = (options) => optionsMatchExpectedKeys(options, RECENT_PURCHASE_REPOSITION_OPTIONS);
 
-    // -------------------------------------------------------------------------
     // Reset Buttons & Runtime Row Management
-    // -------------------------------------------------------------------------
     function createSectionResetButton(titleRow, resolveKeysFn, includeEnableKey, parentPanel) {
         if (!titleRow || !titleRow.IsValid || !titleRow.IsValid()) return null;
         if (typeof resolveKeysFn !== "function") return null;
@@ -853,9 +826,7 @@
         modCfg.ENABLE_FG_HEALTHBAR = (nextType === 2) ? 1 : 0;
     }
 
-    // -------------------------------------------------------------------------
     // Sliders & Helpers
-    // -------------------------------------------------------------------------
     function forceCenterSliderValueInput(inputPanel) {
         if (!inputPanel || !inputPanel.IsValid || !inputPanel.IsValid()) return;
 
@@ -1002,9 +973,7 @@
         return "s2r://panorama/images/qollock/" + languageIconName + "_png.vtex";
     }
 
-    // -------------------------------------------------------------------------
     // Separators, Section Titles & Collapsible Sections
-    // -------------------------------------------------------------------------
     function createSeparator(parent) {
         if (getSearchCollectMode() && getSearchCollectState()) {
             getSearchCollectState().currentSection = null;
@@ -1420,9 +1389,7 @@
         }
     }
 
-    // -------------------------------------------------------------------------
     // Main Procedural Row Builders
-    // -------------------------------------------------------------------------
     function createRow(parent, label, configId, type, min, max, step, options, description) {
         const tooltip = getTooltip();
         const localizedLabel = localize(label || "");
@@ -3000,9 +2967,6 @@
         return row;
     }
 
-    // -------------------------------------------------------------------------
-    // Public API & Backward Compatibility Exports
-    // -------------------------------------------------------------------------
     const controlsApi = {
         SLIDER_SHAPES,
         QOL_COLOR_PALETTE_OPTIONS,

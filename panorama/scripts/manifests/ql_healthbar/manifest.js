@@ -1,4 +1,3 @@
-// OWNS: Healthbar settings model, variant routing, 0Hz for static variants (0/1/3).
 (() => {
     "use strict";
     const H = QOL.healthbar;

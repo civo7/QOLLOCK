@@ -1,4 +1,3 @@
-// OWNS: Static Midtown loot/name overlays on hud_minimap (0 Hz once built).
 (() => {
     "use strict";
     const Q = globalThis.QOL;

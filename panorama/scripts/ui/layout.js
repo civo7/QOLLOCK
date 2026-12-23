@@ -1,13 +1,4 @@
-// panorama/scripts/ui/layout.js
-// =============================================================================
-// QOLLOCK — Declarative Settings Layout (PURE DATA)
-// =============================================================================
 // Modeled after thirdeye/panorama/scripts/ui/layout.js.
-// Declares the settings-window layout: sidebar tabs, group headings, sections,
-// and feature ordering. Adding or reordering a feature in the UI is a declarative
-// edit in this file.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -21,7 +12,6 @@
     }
 
     Q.ui.layout = [
-        // ── Group: General ──
         { heading: "General" },
         {
             id: "Support",
@@ -64,7 +54,6 @@
             custom: true
         },
 
-        // ── Group: Gameplay ──
         { heading: "Gameplay" },
         {
             id: "Crosshair",

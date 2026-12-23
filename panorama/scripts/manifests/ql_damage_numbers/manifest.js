@@ -1,4 +1,3 @@
-// OWNS: Damage indicator text size/opacity overrides (0 Hz at defaults; cached container when active).
 (() => {
     "use strict";
     const ID = "ql_damage_numbers";

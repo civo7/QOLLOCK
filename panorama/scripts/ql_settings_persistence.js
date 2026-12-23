@@ -1,11 +1,5 @@
-// ql_settings_persistence.js — Config serialization utilities (base64 encoding,
-// JSON storage, lossless exchange, legacy import and settings-aware config apply)
-// OWNS: Settings-code encoding/decoding and import diagnostics/UI preference preservation.
-// DOES NOT OWN: Shared normalization, live panel publication or durable CEF storage.
 (function() {
     'use strict';
-
-    // ── Base64 encoding ──
 
 function EncodeBase64Raw(str) {
     if (typeof QOL_CODEC === "object" && QOL_CODEC && typeof QOL_CODEC.EncodeBase64Raw === "function") {
@@ -37,8 +31,6 @@ function GetDefaultConfig() {
     }
     return {};
 }
-
-// ── Settings-code export/import adapters ──
 
 function GetStepDecimals(step) {
     if (typeof QOL_CODEC === "object" && QOL_CODEC && typeof QOL_CODEC.GetStepDecimals === "function") {
@@ -157,8 +149,6 @@ function ApplyParsedConfigWithDiagnostics(parsed, schemaVersion) {
     return diagnostics;
 }
 
-
-    // ── Public API ──
     QOL.persistence = {
         // Base64
         encodeBase64Raw: EncodeBase64Raw,
@@ -166,7 +156,6 @@ function ApplyParsedConfigWithDiagnostics(parsed, schemaVersion) {
         decodeBase64: DecodeBase64,
         toBase64Url: ToBase64Url,
         fromBase64Url: FromBase64Url,
-        // Settings sharing
         serializeSettings: SerializeSettings,
         serializeSettingsCode: config => QOL_CODEC.SerializeSettingsCode(config),
         deserializeSettings: DeserializeSettings,

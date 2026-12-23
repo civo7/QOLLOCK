@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_minimap.css; loaded after the native baseline. */
-
 #hud_minimap,.useZoomedMinimap #hud_minimap
 {
 	transition-property: transform, ui-scale, opacity, pre-transform-scale2d;

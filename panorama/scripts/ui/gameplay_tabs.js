@@ -1,19 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/gameplay_tabs.js
-// =============================================================================
-// OWNS:        Gameplay settings tabs:
-//              - Crosshair (item cooldowns, active stats, stamina, ammo, damage numbers)
-//              - HUD (top bar, bottom bar, items, souls, shop & notifications)
-//              - Healthbar (player healthbar style, combat indicator, colors, offsets)
-//              - Overlay (zipline boost, ult cooldowns, unsecured timers, keyboard, compass)
-//              - Minimap (minimalist, rotation, timers, addons, alt/tab zoom)
-//              Tab renderers and window manager registrations for gameplay tabs.
-// DOES NOT OWN: Low-level control factory (ui/renderer.js, legacy CreateRow),
-//               Config storage and synchronization (core/ql_config_store.js, ql_bridge.js).
-// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js, ui/window.js
-// USED BY:     hud_escape_menu.xml, ui/window.js, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -22,9 +6,7 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    // =========================================================================
     // Options & Dropdown Definitions
-    // =========================================================================
 
     const dropdownOptions = key => Q.settings.get(key).options.map(([value, label]) => ({ value, label }));
     const HEALTHBAR_TYPE_DROPDOWN_OPTIONS = dropdownOptions("HEALTHBAR_TYPE");
@@ -51,10 +33,6 @@
         { label: "Rejuvenator", key: "RECENT_PURCHASES_QUICK_REJUV" },
         { label: "Scoreboard", key: "RECENT_PURCHASES_QUICK_SCOREBOARD" }
     ];
-
-    // =========================================================================
-    // Helper Resolvers
-    // =========================================================================
 
     const getCreateRow = () => (typeof globalThis.CreateRow === "function" ? globalThis.CreateRow : null);
     const getCreateSliderRow = () => (typeof globalThis.CreateSliderRow === "function" ? globalThis.CreateSliderRow : null);
@@ -89,9 +67,7 @@
 
     const getPaletteOptions = () => (typeof globalThis.QOL_COLOR_PALETTE_OPTIONS !== "undefined" ? globalThis.QOL_COLOR_PALETTE_OPTIONS : []);
 
-    // =========================================================================
     // Tab Renderers
-    // =========================================================================
 
     function renderCrosshairTab(list) {
         const createRow = getCreateRow();
@@ -586,7 +562,6 @@
         }
     }
 
-    // Register all gameplay tabs with window manager
     if (Q.ui?.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Crosshair", renderCrosshairTab);
         Q.ui.window.registerTabRenderer("HUD", renderHudTab);
@@ -595,10 +570,6 @@
         Q.ui.window.registerTabRenderer("Shop", renderShopTab);
         Q.ui.window.registerTabRenderer("Overlay", renderOverlayTab);
     }
-
-    // =========================================================================
-    // Public API Export & Backwards Compatibility
-    // =========================================================================
 
     const gameplayTabsApi = {
         HEALTHBAR_TYPE_DROPDOWN_OPTIONS,

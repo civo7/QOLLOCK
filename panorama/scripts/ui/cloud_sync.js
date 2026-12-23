@@ -1,11 +1,3 @@
-// panorama/scripts/ui/cloud_sync.js
-// =============================================================================
-// QOLLOCK — Storage Sync Subsystem (ES6)
-// =============================================================================
-// Handles user save and clear actions, coordinates with core/ql_storage_bridge,
-// updates UI button states, and provides localized user feedback.
-// =============================================================================
-
 (() => {
     "use strict";
 

@@ -1,4 +1,3 @@
-// OWNS: Per-source cooldown estimation, slot content, successful render signatures and ready feedback.
 (() => {
     "use strict";
     const N = QOL.features.itemMirror;
@@ -124,7 +123,6 @@
         function release() {
             for (const overlay of Array.from(readyFlashes.keys())) _clearReadyFlash(overlay);
         }
-
 
         function _syncItemMirrorStaticSlotState(slotObj, source, sourceIcon, sourceMod, slotState) {
             if (!slotObj || !source || !sourceIcon || !slotState) return;

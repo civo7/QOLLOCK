@@ -1,4 +1,3 @@
-// OWNS: Selected-build readout under LowerLeft (0 Hz event-driven).
 (() => {
     "use strict";
     const ID = "ql_show_build_id";

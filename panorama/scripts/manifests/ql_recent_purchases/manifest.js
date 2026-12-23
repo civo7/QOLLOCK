@@ -1,5 +1,3 @@
-// OWNS: Shop purchase filters/icons, central feed and per-hero purchase overlays.
-// DOES NOT OWN: Native purchase history, shop layout, top-bar cards or root CSS policy.
 // Sources: hud.xml > .HudCore > CitadelHudHeroShop > Shop > NavPanel;
 // citadel_hud_top_bar.xml and citadel_hud_top_bar_player.xml (HeroNameHidden/HeroBadge).
 (() => {

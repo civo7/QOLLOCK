@@ -1,11 +1,3 @@
-// panorama/scripts/ui/breadcrumb.js
-// =============================================================================
-// QOLLOCK — Feature Location Lookup & Breadcrumbs (ES6)
-// =============================================================================
-// Derived from ui/layout.js. Maps feature IDs to their location in the settings window.
-// Provides tab and section lookup for search results and diagnostics.
-// =============================================================================
-
 (() => {
     "use strict";
 

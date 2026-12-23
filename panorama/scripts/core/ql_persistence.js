@@ -1,14 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_persistence.js
-// =============================================================================
-// OWNS:        Low-level panel attribute configuration persistence & caching:
-//              readStorageConfigRawFromUi, writeStorageConfigRawToUi,
-//              getUIRoot, resolveHudPanel.
-// DOES NOT OWN: Config validation/normalization, compact codecs or durable CEF saves.
-// DEPENDS ON:  Shared utilities/namespace and core/ql_panel_helpers.js.
-// USED BY:     HUD and settings contexts; loaded before core/ql_storage_bridge.js.
-// =============================================================================
-
 (function () {
     "use strict";
 

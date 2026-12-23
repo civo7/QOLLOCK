@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_ability_icon_passive.css; loaded after the native baseline. */
-
 .passive_cooldown_basic_active .ability_container
 {
 	flow-children: up;
@@ -130,7 +128,6 @@
 	}
 
 }
-
 
 .minecraft_healthbar_active #slot_signature_2 #button_container,
 .minecraft_healthbar_active #slot_signature_3 #button_container

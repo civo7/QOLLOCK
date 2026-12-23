@@ -1,4 +1,3 @@
-// OWNS: Shared healthbar offsets, canvas scale and opacity in every variant (cached).
 (() => {
     "use strict";
     const H = QOL.healthbar;

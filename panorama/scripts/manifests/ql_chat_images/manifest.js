@@ -1,4 +1,3 @@
-// OWNS: URL image children and temporary suppression of their source labels.
 // Sources: hud.xml, citadel_hud_top_bar_chat.xml and chat.xml.
 (() => {
     "use strict";

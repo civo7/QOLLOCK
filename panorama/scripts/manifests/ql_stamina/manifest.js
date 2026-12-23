@@ -1,4 +1,3 @@
-// OWNS: Native-relative stamina rotation and persistent wash over charges (0 Hz event-driven).
 (() => {
     "use strict";
     const Q = QOL;

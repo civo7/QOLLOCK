@@ -1,5 +1,3 @@
-// OWNS: Disabled-ability presentation setting and reactive root-class refresh.
-// DOES NOT OWN: Native disabled state, icon lifetime, cooldown masks or ability input.
 // Component CSS decorates the native active_toggle; the game supplies both icon layouts.
 (() => {
     "use strict";

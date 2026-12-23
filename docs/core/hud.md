@@ -13,8 +13,8 @@ geometry, timers and created UI with the [feature](../features/README.md).
   Check `isGameplayHudShown` and `isHudVisibleForTopBarRuntime` separately.
 - [Scoreboard](../../panorama/scripts/core/ql_hud_state.js) checks HUD
   ancestry, then the stationary Damage Report listener. Only without that
-  listener does it try an anchor or `minimap_persp`. Draw Over UI can move
-  the minimap. A toggle event requests a refresh. Read current state again.
+  listener does it try an anchor or `minimap_persp`. A toggle event requests
+  a refresh. Read current state again.
 - `readHudLifeState` requires a HUD and exactly one of `alive` or `dead`.
   Spectating, replay, hideout and ambiguous evidence yield `unknown`.
   This cannot identify the local entity or replace respawn timer logic.

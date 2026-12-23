@@ -21,9 +21,9 @@ Ignores:
   - Self-references (function calling itself recursively)
 
 Usage:
-  python3 scripts/find_dead_funcs.py panorama/scripts/ql_core.js
-  python3 scripts/find_dead_funcs.py panorama/scripts/ql_features/ql_feat_*.js
-  python3 scripts/find_dead_funcs.py panorama/scripts/ql_core.js --verbose
+  python3 scripts/find_dead_funcs.py panorama/scripts/core/ql_app.js
+  python3 scripts/find_dead_funcs.py panorama/scripts/manifests/ql_ammo/manifest.js
+  python3 scripts/find_dead_funcs.py panorama/scripts/core/ql_app.js --verbose
 """
 
 import re
@@ -66,7 +66,7 @@ IGNORE_NAMES = {
     "assert", "clear", "count", "dir", "group", "groupEnd",
     "table", "time", "timeEnd", "trace",
     # Additional QOLLOCK patterns that match QOL.* or destructured usage
-    "with",  # JS keyword used as function name in ql_core.js
+    "with",
     # One-letter and comment artifacts
     "f", "s",  # JSDoc artifacts like "function f(_s)"
 }

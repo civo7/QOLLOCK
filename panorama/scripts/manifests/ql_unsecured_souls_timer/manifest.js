@@ -1,4 +1,3 @@
-// OWNS: Unsecured-souls conversion range and its overlay (cached gold & topbar panels).
 (() => {
     "use strict";
     const P = QOL.core.panel;

@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for ability_hud_element_unit_target.css; loaded after the native baseline. */
-
 .ability_element_unit_target .unit_target_instance,.ability_element_unit_target #unit_target,.ability_element_unit_target #unscaled_panel,.ability_element_unit_target #scaled_panel,.ability_element_unit_target .target_shape,.ability_element_unit_target .target_shape .diamond,.ability_element_unit_target .target_shape .diamond_inner
 {
 	overflow: noclip;

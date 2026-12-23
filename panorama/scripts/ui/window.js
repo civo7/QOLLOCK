@@ -1,16 +1,3 @@
-// =============================================================================
-// QOLLOCK — ui/window.js
-// =============================================================================
-// OWNS:        Settings window lifecycle: opening/closing, focus management,
-//              tab rail layout, active tab routing, footer buttons (Discord,
-//              Cloud Save, Version), content container synchronization.
-// DOES NOT OWN: Low-level control DOM rendering (ui/renderer.js),
-//               Manifest execution (core/ql_feature_registry.js),
-//               Config persistence (core/ql_persistence.js, core/ql_config_store.js).
-// DEPENDS ON:  core/ql_namespace.js, ui/renderer.js, ui/ql_settings_tabs.js, core/ql_panel_helpers.js
-// USED BY:     hud_escape_menu.xml, ql_settings.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -22,10 +9,6 @@
     }
     Q.ui = Q.ui || {};
 
-    // =========================================================================
-    // Helpers & Safety
-    // =========================================================================
-
     const isAlive = Q.core.panel.isAlive;
 
     const createPanel = Q.core.panel.create;
@@ -33,9 +16,7 @@
 
     const localize = Q.ui.renderer.localize;
 
-    // =========================================================================
     // Window State
-    // =========================================================================
 
     let _window = null;
     let _header = null;
@@ -61,9 +42,7 @@
         return generation;
     };
 
-    // =========================================================================
     // Shell Resolution
-    // =========================================================================
 
     const getSettingsListPanel = () => {
         let ctx = null;
@@ -141,9 +120,7 @@
         return _window;
     };
 
-    // =========================================================================
     // Tab Rail
-    // =========================================================================
 
     const saveLabelByButton = new WeakMap();
     const getTabDisplayName = Q.ui.tabs.GetSettingsTabDisplayName;
@@ -380,9 +357,7 @@
         return footer;
     };
 
-    // =========================================================================
     // Dropdown and Active Tab Synchronization
-    // =========================================================================
 
     const closeOpenSettingsDropdowns = (rootPanel, options) => {
         let root = rootPanel;
@@ -563,9 +538,7 @@
         return `${String(cur || "")}|${getLangKey()}|${getThemeKey()}`;
     };
 
-    // =========================================================================
     // Active Tab & Content Rendering
-    // =========================================================================
 
     const setActiveTab = (tabId) => {
         cancelTabTransition();
@@ -592,9 +565,7 @@
         }
     };
 
-    // =========================================================================
     // Layout-driven Tab Rendering
-    // =========================================================================
 
     const getConfigValue = (featureId, key, fallback) => {
         if (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG !== null && Object.prototype.hasOwnProperty.call(globalThis.MOD_CONFIG, key)) {
@@ -753,9 +724,7 @@
         }
     };
 
-    // =========================================================================
     // Tab List Content Updating & Navigation
-    // =========================================================================
 
     const renderCurrentTabContent = (list) => {
         if (typeof globalThis.gCurrentSettingsSectionTitle !== "undefined") {
@@ -876,9 +845,7 @@
         }
     };
 
-    // =========================================================================
     // Open / Close Lifecycle & UI Builder
-    // =========================================================================
 
     const isOpen = () => {
         const win = findShell();
@@ -1314,9 +1281,7 @@
         }
     };
 
-    // =========================================================================
     // Match Transition Watchdog
-    // =========================================================================
 
     const SETTINGS_TRANSITION_WATCH_INTERVAL_SEC = 0.25;
     const SETTINGS_TRANSITION_CLOSE_COOLDOWN_MS = 1000;
@@ -1487,9 +1452,7 @@
         }
     };
 
-    // =========================================================================
     // Tab List Signature Caching & Dynamic Row Sync
-    // =========================================================================
 
     const _settingsListContentPanelBySig = {};
     let _settingsListActiveRenderSig = "";
@@ -1775,9 +1738,7 @@
         requestSettingsListSoftRefresh(0);
     };
 
-    // =========================================================================
     // Escape Menu Keyboard & Background Hook
-    // =========================================================================
 
     const hookEscapeMenu = () => {
         let ctx = null;
@@ -1808,9 +1769,7 @@
         // cannot locate it as a descendant.
     };
 
-    // =========================================================================
     // Boot Sequence
-    // =========================================================================
 
     const boot = () => {
         if (!findShell()) {
@@ -1832,7 +1791,6 @@
         boot();
     }
 
-    // Register unhandled engine events
     try {
         if (typeof $.RegisterForUnhandledEvent === "function") {
             $.RegisterForUnhandledEvent("CitadelResumePlaying", () => forceCloseModSettings());

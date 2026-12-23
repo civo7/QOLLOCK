@@ -1,11 +1,3 @@
-// panorama/scripts/ui/drag.js
-// =============================================================================
-// QOLLOCK — Settings Window Dragging & Drag Toggle Button (ES6)
-// =============================================================================
-// Extracted from ql_settings.js. Manages dragging the SettingsWindow across
-// the screen via header drag areas, bounds calculation, and DragStart/DragEnd events.
-// =============================================================================
-
 (() => {
     "use strict";
 

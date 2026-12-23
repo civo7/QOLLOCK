@@ -1,18 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_namespace.js
-// =============================================================================
-// OWNS:        QOL.core, QOL.ui, QOL.features, QOL.adapters namespace buckets
-// DOES NOT OWN: Any module logic, config, state, or feature lifecycle
-// DEPENDS ON:  Nothing — pure bootstrap, loaded FIRST before all other core modules
-// USED BY:     Every core module and feature manifest
-// LOAD ORDER:  1st — before ql_logger.js
-//
-// Creates the sub-namespace buckets that all new infrastructure modules
-// attach themselves to. Guard against double-initialization (script reload).
-//
-// Boundary validation: None needed — this is the root bootstrap.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -29,7 +14,6 @@
         globalThis.QOL = Q;
     }
 
-    // Create sub-namespace buckets
     Q.VERSION = Q.VERSION || "4.1.1";
     try {
         const ctxId = $.GetContextPanel()?.id || "";
@@ -59,7 +43,6 @@
     Q.core.app = Q.core.app || {};
     Q.core.App = Q.core.app;
 
-    // Mark as initialized so subsequent loads are no-ops
     Q.core.__initialized = true;
 
     $.Msg(`[QOLLock] core/ql_namespace: buckets ready (core=${!!Q.core} ui=${!!Q.ui} features=${!!Q.features} adapters=${!!Q.adapters} role=${Q.ROLE})`);

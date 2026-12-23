@@ -1,4 +1,3 @@
-// OWNS: Souls container geometry, opacity and visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

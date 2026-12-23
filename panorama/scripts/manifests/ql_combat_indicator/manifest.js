@@ -1,4 +1,3 @@
-// OWNS: HUD combat-indicator classes driven by native GlobalClassChanged gInCombat (0 Hz idle).
 (() => {
     "use strict";
     const inactive = { combat_indicator_enabled: true, combat_indicator_active: false };

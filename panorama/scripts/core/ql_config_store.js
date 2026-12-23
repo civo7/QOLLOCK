@@ -1,10 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_config_store.js
-// =============================================================================
-// OWNS: Flat configuration store, feature key subscriptions, and change events.
-// Replaces the legacy 51-bucket ConfigStore + regex ConfigAdapter pipeline.
-// =============================================================================
-
 (() => {
     "use strict";
 

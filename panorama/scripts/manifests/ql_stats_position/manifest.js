@@ -1,4 +1,3 @@
-// OWNS: Shared x/y offsets and visibility of native stats panels (0 Hz event-driven).
 (() => {
     "use strict";
     const Q = QOL;

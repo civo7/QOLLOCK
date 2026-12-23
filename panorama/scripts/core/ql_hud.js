@@ -1,16 +1,3 @@
-// =============================================================================
-// QOLLOCK — core/ql_hud.js
-// =============================================================================
-// OWNS:        Deadlock HUD lookups: findHud, isInHideout, isStreetBrawl,
-//              ensureTopBarGated, root class synchronizer, and HUD sub-element
-//              helpers.
-// DOES NOT OWN: Pure DOM panel manipulation (core/ql_panel_helpers.js),
-//               Feature lifecycle (FeatureRegistry)
-// DEPENDS ON:  core/ql_namespace.js, core/ql_panel_helpers.js
-// USED BY:     Feature manifests, core/ql_app.js
-// LOAD ORDER:  6th — after ql_panel_helpers.js
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -646,7 +633,6 @@
         setPanelClassCached(root, state.rootClassCache, "hide_reload_circle_exception_active", exceptionActive);
     };
 
-
     const getPanelClassTokens = (panel) => {
         if (!isAlive(panel)) return [];
         try {
@@ -998,7 +984,6 @@
         return redDiamondEnabled;
     };
 
-    // Attach to namespace
     Q.core.hud = {
         findHud,
         isInHideout,

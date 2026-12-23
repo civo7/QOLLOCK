@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_hero_stats_panels_shared.css; loaded after the native baseline. */
-
 /* Shop appearance follows the existing shop listener. Native stat layouts keep
    their own detail-view listener and need no QOLLOCK XML override. */
 CitadelHudHeroShop.gShopOpen .heroStatsDisplay

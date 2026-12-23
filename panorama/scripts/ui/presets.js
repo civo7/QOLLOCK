@@ -1,11 +1,3 @@
-// panorama/scripts/ui/presets.js
-// =============================================================================
-// QOLLOCK — Presets Subsystem & Tab Renderer (ES6)
-// =============================================================================
-// Manages base & community presets, applying preset configs, active preset
-// matching & highlight, single-slot Restore Previous backup, and Presets tab.
-// =============================================================================
-
 (() => {
     "use strict";
 
@@ -654,7 +646,6 @@
         refreshActivePresetHighlight();
     };
 
-    // Auto-register with settings window manager
     if (Q.ui.window?.registerTabRenderer) {
         Q.ui.window.registerTabRenderer("Presets", renderPresetsTab);
     }
@@ -685,7 +676,6 @@
         renderPresetsTab,
     };
 
-    // Backward compatibility globals
     globalThis.ApplyPresetConfig = applyPresetConfig;
     globalThis.ApplyPresetByName = applyPresetByName;
     globalThis.BuildCommunityPresetEntries = buildCommunityPresetEntries;

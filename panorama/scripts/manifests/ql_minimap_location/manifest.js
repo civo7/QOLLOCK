@@ -1,4 +1,3 @@
-// OWNS: Native minimap district label geometry & visibility (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

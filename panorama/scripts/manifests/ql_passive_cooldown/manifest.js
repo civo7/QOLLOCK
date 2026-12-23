@@ -1,5 +1,3 @@
-// OWNS: Passive cooldown mode classes and Basic native layout/shop visibility.
-// DOES NOT OWN: Advanced item mirror panels, audio reminders or native cooldown values.
 // Source: hud.xml (Hud > .HudCore > AbilitiesContainer > hud_passive_items).
 (() => {
     "use strict";

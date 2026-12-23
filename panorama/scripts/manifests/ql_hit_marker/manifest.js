@@ -1,4 +1,3 @@
-// OWNS: Custom hit-marker lines and preview. Only owner recovery polls while enabled.
 (() => {
     "use strict";
     const P = QOL.core.panel;

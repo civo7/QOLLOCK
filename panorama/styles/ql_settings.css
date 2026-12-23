@@ -1,12 +1,5 @@
-/* Settings styles: overlay dependencies, shared animations and component owners.
- * Components keep their own normal, themed and interaction states together. */
-
 @import url("s2r://panorama/styles/settings/customize_overlay.vcss_c");
-/* Property icons precede the shared Crosshair stats preview in this context. */
-/* Active Stats showcase (Crosshair tab): reuse the REAL crosshair-overlay styling so the preview
-   rows are a 1:1 copy of the in-game overlay — same pill, accent border, property icon + value.
-   The HUD layout already includes the property icons; the separate settings context needs them
-   here before loading the shared crosshair-stat rules. */
+/* The settings context needs its own icon import before the shared stats preview. */
 @import url("s2r://panorama/styles/ability_property_icons.vcss_c");
 @import url("s2r://panorama/styles/features/ql_feat_crosshair_stats.vcss_c");
 

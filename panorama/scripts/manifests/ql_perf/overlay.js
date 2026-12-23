@@ -1,5 +1,3 @@
-// OWNS: Private performance overlay panel tree, styles and successful write signatures.
-// DOES NOT OWN: Timing collection, config, rolling statistics or feature schedules.
 (() => {
     "use strict";
     QOL.features.performanceOverlay = {

@@ -1,5 +1,3 @@
-// OWNS: Shared runtime snapshots consumed across HUD owners.
-// DOES NOT OWN: Panel cache storage, feature-private bookkeeping or user defaults.
 var State;
 (() => {
     "use strict";

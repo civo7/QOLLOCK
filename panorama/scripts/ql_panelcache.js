@@ -1,11 +1,4 @@
-// =============================================================================
-// QOLLOCK — ql_panelcache.js
-// =============================================================================
-// OWNS: Simple live-handle panel cache and ID resolvers.
-// Rule: Default hits are O(1). Event-driven owners can opt into path validation.
-//       On miss, back off for retryMs before searching again.
-// =============================================================================
-
+// Cache hits are O(1) unless the caller opts into path validation.
 (() => {
     "use strict";
 

@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_ui_keyboard_glyph.css; loaded after the native baseline. */
-
 .improved_hint_active Citadel_AbilityHUDElement_UnitTarget #unscaled_panel #hint_container CitadelKeyboardGlyph,.improved_hint_active Citadel_AbilityHUDElement_UnitTarget #unscaled_panel #hint_container .KeyboardKeyGlyphContainer,.improved_hint_active Citadel_AbilityHUDElement_UnitTarget #unscaled_panel #hint_container .MouseButtonGlyphContainer,.improved_hint_active Citadel_AbilityHUDElement_UnitTarget #unscaled_panel #hint_container .MouseGlyphBackground,.improved_hint_active Citadel_AbilityHUDElement_UnitTarget #unscaled_panel #hint_container .ModifierCombinerContainer
 {
 	horizontal-align: center !important;

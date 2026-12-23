@@ -1,4 +1,3 @@
-// OWNS: Urn/networth difference overlay (1 Hz, cached score labels).
 (() => {
     "use strict";
     const MOODS = ["good", "bad", "neutral"];

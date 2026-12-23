@@ -36,15 +36,6 @@
     overflow: noclip;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   QOLLOCK — Global shared CSS (@keyframes, base rules)
-
-   Rules in this file apply across all features and don't
-   belong to any single feature's CSS file.
-   ═══════════════════════════════════════════════════════════ */
-
-/* ── @keyframes ── */
-
 @keyframes 'qollock_item_mirror_ready_flash'
 {
     0%
@@ -199,8 +190,6 @@
     100% { pre-transform-scale2d: 1; }
 }
 
-/* ── HUD layering ── */
-
 /* The shop is raised above the native top bar. Keep the native ability strip
    above the catalog so its hover and upgrade controls remain interactive. */
 #AbilitiesContainer.gShopOpen
@@ -208,15 +197,11 @@
     z-index: 25;
 }
 
-/* Draw Over UI reparents the minimap outside #gameplay_hud, so the native
-   shop-open collapse no longer reaches it. The root listener restores that
-   state here without hiding the ability strip or active build editor. */
+/* Keep the map hidden in the shop even with Draw Over UI. */
 CitadelHud.gShopOpen #minimap_persp
 {
     visibility: collapse;
 }
-
-/* ── Hideout — hide QOLLOCK overlays ── */
 
 .InHideout #QOLKeyboardOverlayRoot,
 .InHideout #QOLZipBoostOverlay,
@@ -231,8 +216,6 @@ CitadelHud.gShopOpen #minimap_persp
     opacity: 1;
 }
 
-/* ── HudTakeover ── */
-
 .HudTakeoverEnabled .HudCore
 {
     opacity: 1.0;
@@ -243,8 +226,6 @@ CitadelHud.gShopOpen #minimap_persp
 {
     opacity: 0.0;
 }
-
-/* ── Global: StatusRow, action_binding ── */
 
 #StatusRow
 {
@@ -257,8 +238,6 @@ CitadelHud.gShopOpen #minimap_persp
     text-overflow: clip;
 }
 
-/* ── Global: minimap base transition properties ── */
-
 #minimap_persp,
 #minimap_container,
 #minimap_frame
@@ -266,8 +245,6 @@ CitadelHud.gShopOpen #minimap_persp
     transition-property: opacity, margin, pre-transform-scale2d;
     transition-duration: 0.1s;
 }
-
-/* ── Game state health visibility ── */
 
 .InHideout #health_and_abilities_container,
 .StreetBrawlInterstitial #health_and_abilities_container,
@@ -285,7 +262,6 @@ CitadelHud.gShopOpen #minimap_persp
     opacity: 1;
 }
 
-/* ── LowerLeft fix ── */
 /* fix for items in lower left disappearing on high positive offset */
 
 #LowerLeft
@@ -293,16 +269,7 @@ CitadelHud.gShopOpen #minimap_persp
     width: 100%;
 }
 
-/* ── Shop above the match-start / pregame takeover splash ── */
-/* The base HUD fades the whole HudCore (which contains the hero shop) to
-   opacity 0 while a takeover is active (.HudTakeoverEnabled .HudCore), and
-   fades the splash container in on top — so opening the shop during the
-   hero/team intro leaves it invisible behind the splash.
-
-   When the shop is open we mirror the gShopOpen global class onto the HUD
-   root (see hud.xml GlobalClassListener), so here we keep HudCore visible
-   and fade the splash container out, letting the shop show through. Pure
-   class-driven opacity, no JS, no per-frame cost. */
+/* The takeover splash hides HudCore, including the shop. hud.xml mirrors gShopOpen here. */
 .gShopOpen.HudTakeoverEnabled .HudCore
 {
     opacity: 1.0;
@@ -313,19 +280,12 @@ CitadelHud.gShopOpen #minimap_persp
     opacity: 0.0;
 }
 
-/* ── Phase 8.6: Visibility class toggle (replaces direct style.visibility mutations) ── */
-/* Do NOT add !important here. It has been tried twice (eeb70b8, bdbb396) and both
-   times panels stopped collapsing — the bridge-buff icons in ql_minimap_timers, which
-   the manifest keeps permanently in qol-hidden, rendered on the minimap anyway. This
-   class is the only hide mechanism for ~120 SetHasClass sites across 34 files, so a
-   dropped declaration here breaks features that look unrelated. If some rule ever
-   outbids this one, raise specificity instead. */
+/* !important broke collapse for minimap buff icons (eeb70b8, bdbb396). */
 .qol-hidden
 {
     visibility: collapse;
 }
 
-/* ── Local CEF Storage Bridge panel ── */
 .QOLStorageBridge
 {
     width: 2px;

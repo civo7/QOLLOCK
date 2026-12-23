@@ -1,4 +1,3 @@
-// OWNS: Native target/hint shape scale & opacity overrides (0 Hz when default; cached scope when active).
 (() => {
     "use strict";
     const ID = "ql_target_shapes";

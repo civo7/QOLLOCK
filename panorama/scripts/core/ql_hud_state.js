@@ -19,9 +19,7 @@
         }
         return listenerOwner;
     }
-    // Read persistent native class state; an engine toggle notification is only
-    // a reason to refresh it. Prefer the stationary GlobalClassListener because
-    // minimap_persp can be reparented by Tab zoom's Draw Over UI option.
+    // A toggle event only requests a refresh. Read the current native class.
     const isScoreboardOpen = (root, anchor) => {
         const hud = P.findHud(root);
         if (!P.isAlive(hud) || (hud.id !== "Hud" && hud.paneltype !== "CitadelHud")) { statsOwner = null; return false; }

@@ -1,4 +1,3 @@
-// OWNS: Native chat visibility, offsets and scale (0 Hz event-driven).
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

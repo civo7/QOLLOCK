@@ -1,5 +1,3 @@
-// OWNS: Top-bar nickname settings and reactive root-class refresh.
-// DOES NOT OWN: Native player panels, names or {s:player_name} bindings.
 // The Hud root class reaches existing and replacement player labels through CSS.
 (() => {
     "use strict";

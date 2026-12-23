@@ -1,4 +1,3 @@
-// OWNS: Escape-context friend search handlers, filter classes and event-driven retry loop.
 // Native categories, entries, names and visibility remain game-owned.
 (() => {
     "use strict";

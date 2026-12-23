@@ -1,5 +1,3 @@
-// OWNS: Zip Boost overlay, cooldown/ready/active state and ready flash.
-// DOES NOT OWN: Native hints, status effects or the zipline ability itself.
 // A visible ready hint is readiness evidence, never active-boost evidence.
 // Overlay parent: native hud.xml HudCore > gameplay_hud.
 (() => {

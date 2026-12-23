@@ -1,4 +1,3 @@
-// OWNS: Accent wash on the current health frame and health-number backers (cached).
 (() => {
     "use strict";
     const H = QOL.healthbar;

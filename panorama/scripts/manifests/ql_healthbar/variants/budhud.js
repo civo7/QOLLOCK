@@ -1,4 +1,3 @@
-// OWNS: Budhud percentage label, mirroring the native current-health color (cached).
 (() => {
     "use strict";
     const H = QOL.healthbar;

@@ -1,5 +1,3 @@
-// OWNS: Objective overlay tree, settings-derived geometry and native minimap bindings.
-// DOES NOT OWN: Rejuvenator phases, native objective classes or minimap scaling.
 (() => {
     "use strict";
     const Q = globalThis.QOL;

@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_base_styles.css; loaded after the native baseline. */
-
 #SettingsWindow .SettingsDropDown.QOLSettingsDropDown
 {
 	width: 150px;

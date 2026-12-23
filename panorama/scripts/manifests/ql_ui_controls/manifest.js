@@ -1,6 +1,3 @@
-// OWNS: UI/support setting declarations and reactive complete-config projection.
-// DOES NOT OWN: Native panels, settings-window layout or the settings update checker.
-// Root classes belong to the shared HUD projector.
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

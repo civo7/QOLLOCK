@@ -1,6 +1,3 @@
-// OWNS: Cast-failed hint settings and reactive root-class refresh.
-// DOES NOT OWN: Native failed-cast children or their event-driven text.
-// Root classes are projected by QOL.core.hud from the complete configuration.
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({

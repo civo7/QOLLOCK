@@ -1,11 +1,4 @@
-// panorama/scripts/ui/search.js
-// =============================================================================
-// QOLLOCK — Cross-Tab Settings Search (ES6)
-// =============================================================================
 // Modeled after thirdeye/panorama/scripts/ui/search.js.
-// Collects searchable rows from the settings tabs and renders matching controls.
-// =============================================================================
-
 (() => {
     "use strict";
 

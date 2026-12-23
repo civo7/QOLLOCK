@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_modifiers.css; loaded after the native baseline. */
-
 .fg_healthbar_active:not(.minimalist_healthbar_active) #modifier_progress
 {
 	border-radius: 25px;

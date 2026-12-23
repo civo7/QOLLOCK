@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for hud_ability_resource.css; loaded after the native baseline. */
-
 .minimalist_healthbar_active .resource_container.rage
 {
 	margin-bottom: 45px;
@@ -35,7 +33,6 @@
 {
 	margin-top: -35px;
 }
-
 
 .minecraft_healthbar_active .rage #ability_resource_progress
 {

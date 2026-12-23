@@ -1,5 +1,3 @@
-/* QOLLOCK overrides for citadel_hud_hero_shop.css; loaded after the native baseline. */
-
 /* Keep the shared layout the same at zero and nonzero offsets. Purchase
  * history remains scrollable inside its own container. */
 CitadelHudHeroShop > #Shop,

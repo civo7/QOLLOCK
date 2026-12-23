@@ -1,14 +1,3 @@
-// ui/ql_settings_tabs.js
-// =============================================================================
-// QOLLOCK — Settings Tab Definitions (PURE DATA FUNCTIONS)
-// =============================================================================
-// OWNS:        GetSettingsTabOrder, GetSettingsTabDisplayName,
-//              GetSettingsTabGroups, GetSettingsTabIconSource
-// DOES NOT OWN: Tab rendering, settings window management
-// DEPENDS ON:  core/ql_namespace.js
-// USED BY:     ql_settings.js, ui/window.js, ui/search.js
-// =============================================================================
-
 (() => {
     "use strict";
 
