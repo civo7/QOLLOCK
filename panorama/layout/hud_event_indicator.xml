@@ -5,7 +5,7 @@
 		<include src="s2r://panorama/styles/citadel_base_styles.vcss" />
 	</styles>
 	<Panel class="WindowRoot" hittest="false" hittestchildren="false">
-		<!-- ==== QOLLOCK: Isolate Fountain scale from native event positioning ==== -->
+		<!-- Scale content without moving the native event anchor. -->
 		<Panel id="QOLFountainScaleCanvas" hittest="false" hittestchildren="false">
 			<Panel class="HudIndicatorContainer">
 				<Label id="Value" class="HudIndicatorText" text="{s:value}" html="true" />
@@ -15,6 +15,5 @@
 			<Label id="Effectiveness" class="isEffectiveness" text="{s:distance}m {s:effectiveness}%" />
 			<Label id="Desc" class="HudIndicatorText" text="{s:desc}" />
 		</Panel>
-		<!-- ==== END QOLLOCK: Isolate Fountain scale from native event positioning ==== -->
 	</Panel>
 </root>

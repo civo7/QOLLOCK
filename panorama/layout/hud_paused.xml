@@ -8,14 +8,8 @@
 		<Panel id="PausedGameContainer" class="Hidden">
 			<Panel id="PausedContainer" hittest="false" hittestchildren="false">
 				<Panel class="PausedTextContainer LeftRightFlow align_center">
-					<!-- ============================================================= -->
-					<!-- QOLLOCK CUSTOM: Minimalist Pause Glyph & Default Pause Text -->
-					<!-- Compact pause glyph in #PausedLabel (auto-hides on countdown). -->
-					<!-- Static loc token #Citadel_Hud_Paused in #QLPausedText. -->
-					<!-- ============================================================= -->
 					<Label id="PausedLabel" class="PausedText" text="II" />
 					<Label id="QLPausedText" class="PausedText" text="#Citadel_Hud_Paused" />
-					<!-- ============================================================= -->
 					<Label id="PauserLabel" class="PausedText" text="#Citadel_Hud_Pauser" />
 					<Label id="UnpauseButtonLabel" class="PausedText" text="#Citadel_PauseMsg_UnpauseButton" html="true" />
 				</Panel>

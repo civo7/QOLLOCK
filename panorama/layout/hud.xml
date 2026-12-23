@@ -6,18 +6,9 @@
 		<include src="s2r://panorama/styles/hud_common.vcss" />
 		<include src="s2r://panorama/styles/npc_icons.vcss" />
 		<include src="s2r://panorama/styles/hud.vcss" />
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Global styles                                 -->
-		<!-- ============================================================= -->
 		<include src="s2r://panorama/styles/showrank.vcss_c" />
 		<include src="s2r://panorama/styles/qollock_global.vcss_c" />
-		<!-- ============================================================= -->
-		<!-- END QOLLOCK CUSTOM                                            -->
-		<!-- ============================================================= -->
 	</styles>
-	<!-- ============================================================= -->
-	<!-- QOLLOCK CUSTOM: HUD runtime scripts                           -->
-	<!-- ============================================================= -->
 	<scripts>
 		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_utils.vjs_c" />
@@ -33,10 +24,8 @@
 		<include src="s2r://panorama/scripts/core/ql_feature_registry.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_hero_probe.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_persistence.vjs_c" />
-		<!-- ==== QOLLOCK CEF storage transport and settings coordination ==== -->
 		<include src="s2r://panorama/scripts/core/ql_storage_transport.vjs_c" />
 		<include src="s2r://panorama/scripts/core/ql_storage_bridge.vjs_c" />
-		<!-- ==== End QOLLOCK storage owners ==== -->
 		<include src="s2r://panorama/scripts/ql_shared_presets.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_settings_contract.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_bridge.vjs_c" />
@@ -70,9 +59,7 @@
 		<include src="s2r://panorama/scripts/manifests/ql_on_death_arcade/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_runtime/geometry.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_runtime/manifest.vjs_c" />
-		<!-- ==== QOLLOCK: Minimap location text presentation ==== -->
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_location/manifest.vjs_c" />
-		<!-- ==== End QOLLOCK: Minimap location text presentation ==== -->
 		<include src="s2r://panorama/scripts/manifests/ql_recent_purchases/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_target_shapes/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_souls/manifest.vjs_c" />
@@ -118,15 +105,10 @@
 		<include src="s2r://panorama/scripts/manifests/ql_perf/overlay.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_perf/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_show_build_id/manifest.vjs_c" />
-		<!-- ==== QOLLOCK: Better Builds settings publisher ==== -->
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/manifest.vjs_c" />
-		<!-- ==== -->
 		<include src="s2r://panorama/scripts/core/ql_app.vjs_c" />
 	</scripts>
-	<!-- ============================================================= -->
-	<!-- END QOLLOCK CUSTOM                                            -->
-	<!-- ============================================================= -->
 	<snippets>
 		<snippet name="OffscreenEnemySnippet">
 			<Panel class="damage_offscreen">
@@ -171,17 +153,9 @@
 		</snippet>
 	</snippets>
 	<CitadelHud class="WindowRoot" hittest="false" disallowedstyleflags="hover,descendantfocus">
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Mirror shop state for HUD sibling layering    -->
-		<!-- ============================================================= -->
 		<GlobalClassListener classes="gShopOpen" />
-		<!-- ============================================================= -->
-		<!-- END QOLLOCK CUSTOM                                            -->
-		<!-- ============================================================= -->
 		<Panel class="HudCore" hittest="false" disallowedstyleflags="hover,descendantfocus">
-			<!-- ==== QOLLOCK: native combat state ==== -->
 			<GlobalClassListener id="QOLCombatStateListener" classes="gInCombat" hittest="false" />
-			<!-- ==== END QOLLOCK: native combat state ==== -->
 			<CitadelPingIndicator id="PingIndicator" hittest="false" />
 			<CitadelHudEventIndicatorsPanel id="HudEventIndicatorsPanel" />
 			<CitadelModifierMessage id="ModifierMessages" />
@@ -213,9 +187,7 @@
 				</Panel>
 			</Panel>
 			<CitadelHudJoinTeam id="join_team" />
-			<!-- ==== QOLLOCK: notify the keyboard owner when gameplay HUD loads ==== -->
 			<Panel id="gameplay_hud" class="gameplay_hud" hittest="false" onload="if (QOL.features.keyboardOwnerLoaded) QOL.features.keyboardOwnerLoaded();">
-			<!-- ==== End QOLLOCK: keyboard owner load notification ==== -->
 				<GlobalClassListener classes="gShopOpen" />
 				<Panel id="hudBacker" />
 				<CitadelHudGameAnnouncements id="CitadelHudGameAnnouncements" />
@@ -343,9 +315,7 @@
 				<Panel class="clamp_width" hittest="false">
 					<CitadelHudDamageSummary id="hud_damage_summary" />
 					<GlobalClassListener id="minimap_persp" hittest="false" classes="gDetailView gScoreboardOpen gMinimapTargeting">
-						<!-- ==== QOLLOCK: Display-only minimap hints ==== -->
 						<Panel id="minimap_hints" hittest="false" hittestchildren="false">
-							<!-- ==== END QOLLOCK: Minimap hint input ==== -->
 							<Label id="MinimapTip1" html="true" text="#Minimap_HintControls_MinimapPing" />
 							<Label id="MinimapTip2" html="true" text="#Minimap_HintControls_MinimapRadialMenu" />
 							<Label id="MinimapTip3" html="true" text="#Minimap_HintControls_MinimapDrawing" />
@@ -357,15 +327,11 @@
 								<HudMinimap id="hud_minimap" acceptsinput="false" acceptsfocus="false" />
 							</Panel>
 						</Panel>
-						<!-- ==== QOLLOCK: Display-only minimap location ==== -->
 						<Panel id="minimap_location" hittest="false" hittestchildren="false">
-							<!-- ==== END QOLLOCK: Minimap location input ==== -->
 							<Label class="location_district" text="{s:district_name}" />
 							<Label class="location_building" text="{s:building_name}" />
 						</Panel>
-						<!-- ==== QOLLOCK: Display-only minimap reveal notification ==== -->
 						<Panel id="MinimapRevealNotif" hittest="false" hittestchildren="false">
-							<!-- ==== END QOLLOCK: Minimap reveal input ==== -->
 							<Label text="revealed!" />
 						</Panel>
 					</GlobalClassListener>
@@ -441,9 +407,7 @@
 			<Panel id="StatsAndModsContainer" class="clamp_width" hittest="false">
 				<GlobalClassListener id="DamageReportGlobalClassListener" classes="gEditingBuilds gShopOpen gScoreboardOpen" />
 				<Panel id="LowerLeft" hittest="false">
-					<!-- ==== QOLLOCK: Pass input through the legacy stats wrapper ==== -->
 					<CitadelHudPlayerStats id="hudPlayerStats" hittest="false" />
-					<!-- ==== END QOLLOCK: Legacy stats wrapper input ==== -->
 					<CitadelStatusEffect id="StatusEffects" display_location="bottom_left" />
 					<CitadelHudSoulAPContainer id="gold_and_ap_container" />
 					<Panel id="ModsContainer" class="ModsContainer" hittest="false">
@@ -475,9 +439,7 @@
 						<Label html="true" text="#Citadel_HUD_AbilityUpgradeAvailable" />
 					</Panel>
 				</Panel>
-				<!-- ==== QOLLOCK: Display-only ability-point currency ==== -->
 				<Panel id="APContainer" hittest="false" hittestchildren="false">
-					<!-- ==== END QOLLOCK: Ability-point input ==== -->
 					<Panel class="APValues">
 						<Panel class="APCurrencyIcon" />
 						<Label class="APCurrencyAmount" text="{d:current_ap}" />

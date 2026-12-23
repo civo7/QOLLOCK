@@ -4,23 +4,13 @@
 		<include src="s2r://panorama/styles/hud_quickbuy.vcss" />
 		<include src="s2r://panorama/styles/hud_quickbuy_entry.vcss" />
 	</styles>
-	<!-- ============================================================= -->
-	<!-- QOLLOCK CUSTOM: Total Summary Script -->
-	<!-- ============================================================= -->
 	<scripts>
 		<include src="s2r://panorama/scripts/ql_recent_purchases_data.vjs_c" />
 		<include src="s2r://panorama/scripts/hud_quickbuy_total_summary.vjs_c" />
 	</scripts>
-	<!-- ============================================================= -->
-	<!-- ============================================================= -->
-	<!-- QOLLOCK CUSTOM: Quickbuy hit testing on the root and contents -->
-	<!-- ============================================================= -->
 	<Panel class="HudQuickbuy" acceptsfocus="false" hittest="false" hittestchildren="true">
 		<GlobalClassListener classes="gStreetBrawl gQuickbuyShopShowQueue gHighUnspentSouls" />
 		<Panel class="EmptyContents HudQuickbuyElement" hittest="false" hittestchildren="true">
-			<!-- ========================================================= -->
-			<!-- END QOLLOCK CUSTOM                                      -->
-			<!-- ========================================================= -->
 			<Panel class="PurchaseDisabledContainer">
 				<Panel class="purchasingDisabledX disabledX1" />
 				<Panel class="purchasingDisabledX disabledX2" />
@@ -28,13 +18,7 @@
 			<Label class="QuickbuyLabel" text="#Citadel_Hud_Quickbuy" html="true" />
 			<Panel class="rightClick" />
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Keep quickbuy preview children interactive -->
-		<!-- ============================================================= -->
 		<Panel id="HudMini" class="HudQuickbuyElement" hittest="false" hittestchildren="true">
-			<!-- ========================================================= -->
-			<!-- END QOLLOCK CUSTOM                                      -->
-			<!-- ========================================================= -->
 			<Panel id="HudMiniFill" hittest="false" />
 			<Panel class="ItemsBlockedReason" hittest="false">
 				<Label class="SlotsFullLabel" text="#Citadel_Hud_Quickbuy_Exceeds_Slots" />
@@ -55,9 +39,6 @@
 			</Panel>
 			</Panel>
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Next Souls Needed & Upcoming Previews -->
-		<!-- ============================================================= -->
 		<Panel id="QuickbuyNextSoulsNeeded" hittest="false">
 			<Image class="goldIcon QuickbuyNextSoulsNeededIcon" hittest="false" />
 			<Label id="QuickbuyNextSoulsNeededLabel" text="0" hittest="false" />
@@ -100,22 +81,12 @@
 				</Panel>
 			</Panel>
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Ignore pointer input on keyboard hints      -->
-		<!-- ============================================================= -->
 		<Panel id="KeyboardHints" hittest="false" hittestchildren="false">
-			<!-- ========================================================= -->
-			<!-- END QOLLOCK CUSTOM                                      -->
-			<!-- ========================================================= -->
 			<Label class="hudHint itemName" text="{s:quickbuy_item_name}" />
 			<Label class="hudHint combatText" text="#Citadel_Hud_Autobuy_HudHint_CantPurchase" />
 			<Label class="hudHint buyKey" text="#Citadel_Hud_Autobuy_HudHint_BuyKey" html="true" />
 			<Label class="hudHint shopKey" text="#Citadel_Hud_Autobuy_HudHint_ShopKey" html="true" />
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Queue hit testing and pointer routing       -->
-		<!-- ============================================================= -->
 		<Panel id="QuickBuyQueueContainer" hittest="false" hittestchildren="true">
 			<Panel class="QuickbuyQueueOuter" hittest="false" hittestchildren="true">
 				<Label class="BuildOrderLabel" text="#Citadel_Shop_SelectedBuildHeader" hittest="false" />
@@ -132,13 +103,7 @@
 				<Label class="emptyQueueLabel" html="true" text="#Citadel_Hud_Quickbuy_Empty" hittest="false" />
 			</Panel>
 		</Panel>
-		<!-- ============================================================= -->
-		<!-- END QOLLOCK CUSTOM                                        -->
-		<!-- ============================================================= -->
 		<Panel class="QuickbuyShopSummaryContainer">
-			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: Shop Total Summary -->
-			<!-- ============================================================= -->
 			<Panel id="QuickbuyShopTotalSummary" hittest="false">
 				<Panel class="QuickbuyShopTotalSummaryIconFrame" hittest="false">
 					<Image class="goldIcon QuickbuyShopTotalSummaryIcon" hittest="false" />
@@ -153,7 +118,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
 			<Panel id="QuickbuyShopSummary" class="QuickbuyShopSummary" onmouseactivate="CitadelQuickbuyToggleShopQueue()">
 				<CitadelModIcon id="QuickbuyShopSummaryModIcon" class="QuickbuyShopSummaryModIcon" hittest="false" />
 				<Panel class="Labels">

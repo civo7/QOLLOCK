@@ -3,7 +3,7 @@
 Use a native layout override for a hierarchy change, bound value, callback
 or independent script context. C++ can load a component without a HUD
 include. Inspect current extracts, snippets, lookups and Debugger ancestry
-before retiring any override. Mark changed XML as required in [AGENTS](../AGENTS.md).
+before retiring any override.
 
 For styling alone, extend the component's active stylesheet. Keep wrappers
 as ordered imports of the unmodified native `base/` sheet and feature rules.

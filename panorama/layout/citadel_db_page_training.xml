@@ -25,9 +25,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: News Dashboard Card -->
-			<!-- ============================================================= -->
 			<Panel id="News" class="playOptionContainer playOptionContainerXS" onactivate="CitadelShowNewsPage()">
 				<Panel class="cardBorder" />
 				<Panel class="playOptionTop">
@@ -40,7 +37,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
 			<Panel id="HeroTesting" class="playOptionContainer" onactivate="CitadelShowHeroDetailsPage( 1 )">
 				<Panel class="cardBorder" />
 				<Panel class="playOptionTop">
@@ -53,9 +49,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: Hero Voting & Voice Lines -->
-			<!-- ============================================================= -->
 			<Panel id="HeroVoting" class="playOptionContainer playOptionContainerXS" onactivate="CitadelShowHeroReleaseVotePage(1)">
 				<Panel class="cardBorder" />
 				<Panel class="playOptionTop">
@@ -82,7 +75,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
 			<Panel id="BrowsableShop" class="playOptionContainer" onactivate="CitadelShowDashboardShop()">
 				<Panel class="cardBorder" />
 				<Panel class="playOptionTop">
@@ -95,9 +87,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
-			<!-- QOLLOCK CUSTOM: Ranked Info & Global Leaderboard Cards -->
-			<!-- ============================================================= -->
 			<Panel id="RankedInfo" class="playOptionContainer playOptionContainerXS" onactivate="CitadelShowCurrentRankedSeasonPage(k_eCitadelRankedType_Normal)">
 				<Panel class="cardBorder" />
 				<Panel class="playOptionTop">
@@ -122,7 +111,6 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<!-- ============================================================= -->
 		</Panel>
 	</CitadelTrainingPage>
 </root>

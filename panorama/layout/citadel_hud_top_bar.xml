@@ -8,9 +8,7 @@
 	</styles>
 	<CitadelHudTopBar hittest="false">
 		<GlobalClassListener classes="gDetailView gShopOpen gScoreboardOpen gStreetBrawl gPVE" />
-		<!-- ==== QOLLOCK: Display-only top-bar background ==== -->
 		<Panel id="GradientBacker" hittest="false" hittestchildren="false" />
-		<!-- ==== END QOLLOCK: Top-bar background input ==== -->
 		<Panel class="GameClock">
 			<Label class="GameTime" id="GameTime" text="{s:game_clock}" />
 			<Label class="Overtime" text="#Citadel_Overtime" />
@@ -50,16 +48,11 @@
 			<CitadelHudTopBarTeam id="TeamFriendly" team="2" />
 			<CitadelHudTopBarTeam id="TeamEnemy" team="3" />
 		</Panel>
-		<!-- ==== QOLLOCK: Average rank badges for the native teams ==== -->
 		<Panel id="QOLRankTeamAverages" hittest="false" hittestchildren="false">
 			<Image id="QOLRankAverageTeamFriendly" scaling="stretch-to-fit-preserve-aspect" />
 			<Image id="QOLRankAverageTeamEnemy" scaling="stretch-to-fit-preserve-aspect" />
 		</Panel>
-		<!-- ==== END QOLLOCK: Average rank badges ==== -->
 		<CitadelObjectivesMap id="ObjectivesMap" liveGame="true" />
-		<!-- ================================================================= -->
-		<!-- QOLLOCK CUSTOM: In-game Buff & Rejuvenator Timer HUD Panels       -->
-		<!-- ================================================================= -->
 		<Panel id="BuffHUD" class="BuffP" hittest="false" hittestchildren="false">
 			<Label id="BuffTimeHUD" text="0:00" />
 			<Image id="BuffImgHUD" src="s2r://panorama/images/hud/modifiers/icon_powerup.svg" />
@@ -71,9 +64,6 @@
 		<Panel id="RejuvBuff" hittest="false" hittestchildren="false">
 			<Label id="RejuvTimeBuff" text="0:00" />
 		</Panel>
-		<!-- ================================================================= -->
-		<!-- END QOLLOCK CUSTOM                                                -->
-		<!-- ================================================================= -->
 		<Panel id="RejuvenatorCharges">
 			<Panel id="RejuvenatorFriendly" onmouseout="UIHideTextTooltip()">
 				<Panel class="rejuvIcon" />

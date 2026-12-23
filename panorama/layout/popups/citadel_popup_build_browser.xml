@@ -4,7 +4,6 @@
 		<include src="s2r://panorama/styles/popups/popups_shared.vcss" />
 		<include src="s2r://panorama/styles/popups/citadel_popup_build_browser.vcss" />
 	</styles>
-	<!-- ==== QOLLOCK: Better Builds popup context ==== -->
 	<scripts>
 		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_utils.vjs_c" />
@@ -32,8 +31,6 @@
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/browser.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/popup.vjs_c" />
 	</scripts>
-	<!-- ==== -->
-	<!-- ==== QOLLOCK: Better Builds snippets ==== -->
 	<snippets>
 		<snippet name="QolBetterBuildsTab">
 			<Panel class="QolBetterBuildsTab">
@@ -122,7 +119,6 @@
 			</Panel>
 		</snippet>
 	</snippets>
-	<!-- ==== -->
 	<PopupBuildBrowser class="PopupPanel Hidden" popupbackground="dim" oncancel="UIPopupButtonClicked()">
 		<Panel id="Background" />
 		<Panel id="BuildsContent">

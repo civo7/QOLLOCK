@@ -19,13 +19,9 @@
 	</snippets>
 	<CitadelHudHeroBuilds>
 		<GlobalClassListener classes="gShopOpen" />
-		<!-- ============================================================= -->
-		<!-- QOLLOCK CUSTOM: Selected Build Info Display -->
-		<!-- ============================================================= -->
 		<Panel id="SelectedBuildInfo" class="BuildInfo Hidden">
 			<Label id="SelectedBuildInfoTitle" text="{d:selected_hero_build_id} - {s:selected_hero_build_name} - {d:selected_hero_build_version}" />
 		</Panel>
-		<!-- ============================================================= -->
 		<Panel id="EditBuildSection" class="BuildEditSection">
 			<Label class="HeroBuildsSubTitle" text="#Citadel_HeroBuilds_BuildNameTitle" html="true" />
 			<TextEntry id="BuildNameTextEntry" class="EditFieldTextEntry" undohistroy="enabled" maxchars="50" />
