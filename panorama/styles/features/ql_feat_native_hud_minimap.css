@@ -393,18 +393,20 @@
 #hud_minimap .map_button.player #QOLMinimapHeroHealthBarTrack
 {
 	width: 100%;
-	height: 17.5%;
+	height: 18%;
 	horizontal-align: center;
 	vertical-align: top;
 	background-color: #000000;
-	border: 1px solid #000000;
 }
 
+/* The inset leaves a thin black outline. A 1px border rounds up on larger screens and
+ * swallows most of the bar. Missing health is clipped from the right. */
 #hud_minimap .map_button.player #QOLMinimapHeroHealthBarFill
 {
-	width: 100%;
-	height: 100%;
-	horizontal-align: left;
+	width: 95%;
+	height: 68%;
+	horizontal-align: center;
+	vertical-align: center;
 	background-color: #FFFFFF;
 }
 
