@@ -144,15 +144,15 @@ test("late sources bind, reused markers lose stale health and disabled hooks sta
 });
 
 const BAR_ID = "QOLMinimapHeroHealthBar";
-const HOST_CLASS = "QOLMinimapHeroHealthBarHost";
+const HOST_CLASS = "QOLMinimapHeroHealthHost";
 
 function assertBar(panel, width, band) {
     const bar = panel.FindChild(BAR_ID);
     assert.ok(bar, "bar exists");
     assert.equal(bar.visible, true);
-    assert.equal(bar.FindChild("QOLMinimapHeroHealthBarFill").style.width, width);
+    assert.equal(bar.FindChild("QOLMinimapHeroHealthBarTrack").FindChild("QOLMinimapHeroHealthBarFill").style.width, width);
     assert.equal(bar.BHasClass(band), true);
-    assert.equal(panel.BHasClass(HOST_CLASS), true, "the marker clip is lifted");
+    assert.equal(panel.BHasClass(HOST_CLASS), true, "the marker stays out of the circular clip");
 }
 
 test("bars are the default, follow health and release the marker", () => {
@@ -162,6 +162,8 @@ test("bars are the default, follow health and release the marker", () => {
     const target = marker(env, { entity: 4 }), unpaired = marker(env, { entity: 9 });
     env.feature.onEnable();
     assertBar(target, "60%", "QOLHealthHigh");
+    const report = env.Q.core.FeatureRegistry.getManifest(FEATURE_ID).test();
+    assert.match(report.assertions.find(entry => entry.name === "Drawing").message, /^drawn=1 \| enemy .*bar .*track .*fill /);
     assert.equal(ringOf(target), null);
     assert.equal(unpaired.BHasClass(HOST_CLASS), false);
     source.fill.style.clip = "rect(79%, 100%, 100%, 0%)";
@@ -192,7 +194,7 @@ test("changing the style swaps the indicator in place", () => {
     setStyle(1);
     assertRing(target, "144.0", "QOLHealthMid");
     assert.equal(target.FindChild(BAR_ID), null);
-    assert.equal(target.BHasClass(HOST_CLASS), false);
+    assert.equal(target.BHasClass(HOST_CLASS), true, "rings also extend past the icon");
     setStyle(0);
     assertBar(target, "40%", "QOLHealthMid");
     assert.equal(ringOf(target), null);

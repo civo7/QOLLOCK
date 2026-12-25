@@ -1,6 +1,6 @@
 // OWNS: Minimap hero-health indicators: one QOL bar or ring inside each paired
 //       native player marker, its fill, its health band class and the marker class
-//       that lifts the circular marker clip for bars.
+//       that keeps those markers out of the circular marker clip.
 // DOES NOT OWN: Native marker creation, positions, colors or top-bar health bars.
 // Native paths: hud.xml minimap_persp > minimap_container > HudMinimapContainer >
 // hud_minimap > .map_button.player > #HoverPanel; top-bar TeamsContainer > Team* >
@@ -13,9 +13,11 @@
     const STYLE_RING = 1;
     const RING_ID = "QOLMinimapHeroHealthRing";
     const BAR_ID = "QOLMinimapHeroHealthBar";
+    const TRACK_ID = "QOLMinimapHeroHealthBarTrack";
     const FILL_ID = "QOLMinimapHeroHealthBarFill";
-    // Enemy markers, and every marker under the scoreboard, clip to a circle.
-    const BAR_HOST_CLASS = "QOLMinimapHeroHealthBarHost";
+    // Enemy markers, and every marker under the scoreboard, otherwise clip to a
+    // circle that hides anything drawn past the icon.
+    const HOST_CLASS = "QOLMinimapHeroHealthHost";
     const BAND_CLASSES = ["QOLHealthHigh", "QOLHealthMid", "QOLHealthLow"];
     // Coarse steps keep style writes rare while health ticks during fights.
     const STEP_PERCENT = 5;
@@ -99,6 +101,20 @@
 
     const bandOf = remaining => remaining < 25 ? "QOLHealthLow" : remaining < 50 ? "QOLHealthMid" : "QOLHealthHigh";
 
+    const describePanel = (name, panel) => P.isAlive(panel)
+        ? `${name} ${Math.round(panel.actuallayoutwidth)}x${Math.round(panel.actuallayoutheight)}${panel.visible ? "" : " hidden"}` : `${name} none`;
+
+    // Laid-out sizes tell an indicator that never drew from one drawn out of sight.
+    function describeDrawing(markers) {
+        const drawn = markers.filter(({ marker }) => P.findChild(marker, BAR_ID) || P.findChild(marker, RING_ID));
+        return [`drawn=${drawn.length}`, ...drawn.slice(0, 3).map(({ marker }) => {
+            const bar = P.findChild(marker, BAR_ID), track = P.findChild(bar, TRACK_ID);
+            return [describePanel(marker.BHasClass("enemy") ? "enemy" : "ally", marker), ...(bar
+                ? [describePanel("bar", bar), describePanel("track", track), describePanel("fill", P.findChild(track, FILL_ID))]
+                : [describePanel("ring", P.findChild(marker, RING_ID))])].join(", ");
+        })].join(" | ");
+    }
+
     Q.core.FeatureRegistry.register({
         id: FEATURE_ID,
         enableKey: "ENABLE_MINIMAP_HERO_HEALTH",
@@ -117,7 +133,7 @@
             function dropIndicator(marker) {
                 const record = indicators.get(marker);
                 if (record) tree.remove(record.panel);
-                if (P.isAlive(marker)) P.setClass(marker, BAR_HOST_CLASS, false);
+                if (P.isAlive(marker)) P.setClass(marker, HOST_CLASS, false);
                 indicators.delete(marker);
             }
 
@@ -156,9 +172,10 @@
                 if (record) dropIndicator(marker);
                 const panel = tree.create("Panel", marker, ringStyle ? RING_ID : BAR_ID, { hittest: "false" });
                 if (!P.isAlive(panel)) return null;
-                const fill = ringStyle ? null : tree.create("Panel", panel, FILL_ID, { hittest: "false" });
+                const track = ringStyle ? null : tree.create("Panel", panel, TRACK_ID, { hittest: "false" });
+                const fill = P.isAlive(track) ? tree.create("Panel", track, FILL_ID, { hittest: "false" }) : null;
                 if (!ringStyle && !P.isAlive(fill)) { tree.remove(panel); return null; }
-                P.setClass(marker, BAR_HOST_CLASS, !ringStyle);
+                P.setClass(marker, HOST_CLASS, true);
                 const created = { panel, fill, remaining: -1 };
                 indicators.set(marker, created);
                 return created;
@@ -239,7 +256,8 @@
                 const paired = [...indexByEntity(cards)].filter(([entity, card]) => card && markerIndex.get(entity)).length;
                 assertions.push({ passed: null, name: "Pairing",
                     message: `cards=${cards.length} (entity ${cards.filter(card => card.entity >= 0).length}) ` +
-                        `markers=${markers.length} (entity ${markers.filter(marker => marker.entity >= 0).length}) paired=${paired}` });
+                        `markers=${markers.length} (entity ${markers.filter(marker => marker.entity >= 0).length}) paired=${paired}` },
+                    { passed: null, name: "Drawing", message: describeDrawing(markers) });
             }
             return { passed: Boolean(minimap), name: "Minimap hero health renderer exists", message: minimap ? "" : "hud_minimap not found in HUD tree", assertions };
         }
