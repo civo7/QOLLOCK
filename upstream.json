@@ -1,6 +1,6 @@
 {
   "repository": "SteamTracking/GameTracking-Deadlock",
-  "commit": "67e466e84973bf2c19dd629fb84605a5e1a111ee",
+  "commit": "3545d6e48768fcefd23b2c54d0134c19e579ad8f",
   "files": {
     "layout/ability_hud_elements/element_progress_bar_text.xml": {
       "blob": "50a5460022136433f1701043d9430aac11798f4b",
@@ -532,12 +532,12 @@
       "base_commit": "37c2518b18fb51058f81f08dbe153e1a8cfa2e63"
     },
     "styles/hud.css": {
-      "blob": "d8542e6ed589eef1ca0ad4299df46f62f7b6ebd0",
+      "blob": "d60d5edbdfac8b2b9a0bb6a4bd183c66ee81c273",
       "destination": "panorama/styles/base/hud.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "b7f2c0039537052e6d645a013f315d728905254101be55fa83d03064e2f3ec72",
-      "base_commit": "67e466e84973bf2c19dd629fb84605a5e1a111ee"
+      "local_sha256": "8b00fe566828ad0bfc4f4c7586874d6a8384458ba3f14b78d01938c69ae4a1a2",
+      "base_commit": "3545d6e48768fcefd23b2c54d0134c19e579ad8f"
     },
     "styles/hud_abilities.css": {
       "blob": "a0a5551225eb0cbd204a0bddee008e942af4b5d3",
@@ -715,5 +715,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "267013f4f32216533d300a3841dead39d8786b57f123080984e6905077b8b651"
+  "fingerprint": "1f34c64ea4aef13c92dee9708febbae948fca5dc86812299ac025745a7355ede"
 }
