@@ -22,7 +22,10 @@
     const BAND_CLASSES = ["QOLHealthHigh", "QOLHealthMid", "QOLHealthLow"];
     // Coarse steps keep style writes rare while health ticks during fights.
     const STEP_PERCENT = 5;
-    const RESCAN_MS = 1200;
+    const POLL_SECONDS = 0.5;
+    // Every poll already catches replaced or reused panels, so a fully paired
+    // roster is rescanned rarely; missing heroes are looked for sooner.
+    const RESCAN_MS = 1200, PAIRED_RESCAN_MS = 5000;
     const TEAM_IDS = ["TeamFriendly", "TeamEnemy"];
 
     // The marker's HoverPanel and the card's HeroContents carry the same entity
@@ -154,7 +157,8 @@
             }
 
             function rescan() {
-                const cards = indexByEntity(readCards(topBar));
+                const roster = readCards(topBar);
+                const cards = indexByEntity(roster);
                 const markers = indexByEntity(readMarkers(renderer));
                 pairs = [];
                 for (const [entity, card] of cards) {
@@ -165,6 +169,8 @@
                 for (const [marker, record] of indicators) {
                     if (!current.has(marker) || !P.isAlive(record.panel)) dropIndicator(marker);
                 }
+                const complete = roster.length > 0 && pairs.length === roster.length;
+                nextScan = U.PerfNowMs() + (complete ? PAIRED_RESCAN_MS : RESCAN_MS);
             }
 
             function indicatorFor(marker) {
@@ -220,7 +226,6 @@
                 }
                 if (!P.isAlive(renderer) || !P.isAlive(topBar)) return false;
                 rescan();
-                nextScan = U.PerfNowMs() + RESCAN_MS;
                 return true;
             }
 
@@ -239,7 +244,7 @@
             return {
                 onEnable() {
                     update(true);
-                    loop = Q.core.Scheduler.createPollLoop(() => update(false), 0.25, ctx.id);
+                    loop = Q.core.Scheduler.createPollLoop(() => update(false), POLL_SECONDS, ctx.id);
                 },
                 onSettingsChanged() { if (loop) update(true); },
                 onDisable() {
