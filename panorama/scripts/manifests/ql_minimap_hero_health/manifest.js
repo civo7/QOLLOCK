@@ -92,8 +92,8 @@
     }
 
     // Remaining health in 5% steps, or 0 when the native bar is hidden, stale or dead.
+    // Callers check the pair with bound() first, so the panels are alive here.
     function remainingPercent(card, marker) {
-        if (!P.isAlive(card.slot) || !P.isAlive(card.fill) || !P.isAlive(marker)) return 0;
         if (!card.slot.BHasClass("HealthVisible") || card.slot.BHasClass("Dead") || marker.BHasClass("PlayerDead")) return 0;
         const percent = cardPercent(card);
         if (!Number.isFinite(percent)) return 0;
@@ -126,7 +126,7 @@
         ],
         create(ctx) {
             const tree = P.createOwnedTree();
-            // marker panel -> { panel, fill (bars only), remaining, band }
+            // marker panel -> { panel, fill (bars only), remaining, banded, band }
             const indicators = new Map();
             let loop = null, renderer = null, topBar = null, nextScan = 0;
             let pairs = [], style = STYLE_BAR;
@@ -146,12 +146,11 @@
                 nextScan = 0;
             }
 
+            // Runs every tick, so it only catches replaced or reused panels. A live
+            // HoverPanel or HeroContents implies its marker or card is alive too;
+            // roster, parent and local-player changes wait for the next rescan.
             function bound() {
-                return pairs.every(({ card, marker, hover }) =>
-                    P.isAlive(card.slot) && card.slot.GetParent() === card.roster && P.isAlive(card.fill) &&
-                    P.isAlive(marker) && marker.GetParent() === renderer && !marker.BHasClass("localplayer") &&
-                    !card.slot.BHasClass("LocalPlayer") && entityOf(card.hero) === card.entity &&
-                    entityOf(hover) === card.entity && hover.GetParent() === marker);
+                return pairs.every(({ card, hover }) => entityOf(hover) === card.entity && entityOf(card.hero) === card.entity);
             }
 
             function rescan() {
@@ -163,7 +162,9 @@
                     if (card && entry) pairs.push({ card, marker: entry.marker, hover: entry.hover });
                 }
                 const current = new Set(pairs.map(pair => pair.marker));
-                for (const marker of indicators.keys()) if (!current.has(marker)) dropIndicator(marker);
+                for (const [marker, record] of indicators) {
+                    if (!current.has(marker) || !P.isAlive(record.panel)) dropIndicator(marker);
+                }
             }
 
             function indicatorFor(marker) {
@@ -179,30 +180,31 @@
                 if (!ringStyle && !P.isAlive(fill)) { tree.remove(panel); return null; }
                 P.setClass(marker, HOST_CLASS, true);
                 P.setClass(panel, COLORED_CLASS, style === STYLE_COLORED_BAR);
-                const created = { panel, fill, remaining: -1 };
+                const created = { panel, fill, remaining: -1, banded: style !== STYLE_BAR, band: "" };
                 indicators.set(marker, created);
                 return created;
             }
 
             function paint(record, remaining) {
-                if (record.remaining === remaining) return;
                 if (remaining <= 0) {
                     P.setVisible(record.panel, false);
                     record.remaining = 0;
                     return;
                 }
-                const band = bandOf(remaining);
+                const band = record.banded ? bandOf(remaining) : "";
                 if (record.band !== band) {
                     for (const name of BAND_CLASSES) P.setClass(record.panel, name, name === band);
                     record.band = band;
                 }
-                if (record.fill) record.fill.style.width = `${remaining}%`;
+                // Clipping, unlike a width change, needs no new layout.
+                if (record.fill) record.fill.style.clip = `rect(0%, ${remaining}%, 100%, 0%)`;
                 else record.panel.style.clip = `radial(50% 50%, 0deg, ${(remaining * 3.6).toFixed(1)}deg)`;
                 if (record.remaining <= 0) P.setVisible(record.panel, true);
                 record.remaining = remaining;
             }
 
-            function update(force) {
+            // Finds the native roots, applies the style and pairs heroes again.
+            function refresh() {
                 const hud = P.findHud($.GetContextPanel());
                 const core = P.isAlive(hud) ? P.findChildByClass(hud, "HudCore") : null;
                 const nextRenderer = core ? resolveRenderer(core) : null;
@@ -210,22 +212,26 @@
                 if (nextRenderer !== renderer || nextTop !== topBar) {
                     release();
                     renderer = nextRenderer; topBar = nextTop;
-                    force = true;
                 }
                 const nextStyle = Number(ctx.config.view()[STYLE_KEY]) || STYLE_BAR;
                 if (nextStyle !== style) {
                     for (const marker of indicators.keys()) dropIndicator(marker);
                     style = nextStyle;
                 }
-                if (!P.isAlive(renderer) || !P.isAlive(topBar)) return;
-                const now = U.PerfNowMs();
-                if (force || now >= nextScan || !bound()) {
-                    rescan();
-                    nextScan = now + RESCAN_MS;
-                }
+                if (!P.isAlive(renderer) || !P.isAlive(topBar)) return false;
+                rescan();
+                nextScan = U.PerfNowMs() + RESCAN_MS;
+                return true;
+            }
+
+            function update(force) {
+                const current = !force && U.PerfNowMs() < nextScan && P.isAlive(renderer) && P.isAlive(topBar) && bound();
+                if (!current && !refresh()) return;
                 for (const { card, marker } of pairs) {
                     const remaining = remainingPercent(card, marker);
-                    const record = remaining > 0 ? indicatorFor(marker) : indicators.get(marker);
+                    const existing = indicators.get(marker);
+                    if (remaining === (existing ? existing.remaining : 0)) continue;
+                    const record = remaining > 0 ? indicatorFor(marker) : existing;
                     if (record) paint(record, remaining);
                 }
             }
