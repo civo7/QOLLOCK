@@ -63,10 +63,22 @@
 	height: 50px;
 	visibility: visible;
 }
-#AccountID > #QOLProfileCardRank {
+#AccountID > #QOLProfileCardRank,
+#AccountID > #QOLProfileCardRankGame {
 	width: 43px;
 	height: 26px;
 	horizontal-align: right;
 	vertical-align: center;
 	margin-right: 8px;
+}
+#AccountID > #QOLProfileCardRankGame {
+	overflow: noclip;
+	visibility: collapse;
+}
+#AccountID > #QOLProfileCardRankGame.ShowRankVisible {
+	visibility: visible;
+}
+#QOLProfileCardRankGame > .QOLGameRankBadge {
+	horizontal-align: center;
+	vertical-align: center;
 }

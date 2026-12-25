@@ -32,9 +32,11 @@ function isolate(env, context, files) {
     sandbox.onEvent("ExternalBrowserGoToURL", url => env.urls.push(url));
     return sandbox;
 }
+function topBar(env) {
+    return env.hud.root.FindChildTraverse("TopBar") || env.add(hudCore(env.$, env.hud.root), "TopBar");
+}
 function topPlayer(env, name, hero = "", teamId = "TeamFriendly") {
-    let top = env.hud.root.FindChildTraverse("TopBar");
-    if (!top) top = env.add(hudCore(env.$, env.hud.root), "TopBar");
+    const top = topBar(env);
     const teams = top.FindChild("TeamsContainer") || env.add(top, "TeamsContainer");
     const team = teams.FindChild(teamId) || env.add(teams, teamId);
     const contents = team.FindChild("PlayerContents") || env.add(team, "PlayerContents");
@@ -52,6 +54,8 @@ function topPlayer(env, name, hero = "", teamId = "TeamFriendly") {
     return { top, player, inner, nameLabel, heroLabel, account, base, overlay };
 }
 function row(env, name, hero = "") {
+    // A live HUD always has a TopBar; the match summary that gates probes lives under it.
+    topBar(env);
     let escape = env.hud.root.FindChildTraverse("EscapeMenu");
     if (!escape) escape = env.add(env.hud.root, "EscapeMenu");
     const right = escape.FindChild("RightSide") || env.add(escape, "RightSide");
@@ -265,10 +269,13 @@ test("rank probe rejects late cards and aborts immediately when scoreboard ident
     const cards = [];
     env.hud.sandbox.onEvent("Activated", () => cards.push(card(env, "")));
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
+    env.hud.clock.advance(2000); // the empty match summary settles before the first probe
     env.hud.clock.advance(250); assert.equal(cards.length, 1);
     const old = cards[0];
     list.nameLabel.text = "Bob"; list.heroLabel.text = "Haze";
-    env.hud.clock.advance(500); assert.equal(cards.length, 2);
+    env.hud.clock.advance(500);
+    assert.equal(env.hud.doc.absRoot.GetAttributeString("qol_sr_probe_token", ""), "", "the stale probe is gone before the new name settles");
+    env.hud.clock.advance(2000); assert.equal(cards.length, 2);
     old.binding.text = "111"; old.sandbox.global.$.ShowRankCardLoaded();
     assert.equal(env.hud.doc.absRoot.GetAttributeString("qol_sr_probe_account", ""), "");
     cards[1].binding.text = "222"; cards[1].sandbox.global.$.ShowRankCardLoaded();
@@ -288,7 +295,8 @@ test("rank card bridge tolerates late canonical binding and fails closed while b
         current = card(env, ""); current.display.text = "Friend ID: 999";
         current.sandbox.global.$.ShowRankCardLoaded();
     });
-    env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(600);
+    env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
+    env.hud.clock.advance(2000); env.hud.clock.advance(600);
     assert.equal(list.account.text, "");
     current.binding.text = "[U:1:345]"; env.hud.clock.advance(200);
     assert.equal(list.account.text, "345");
@@ -308,7 +316,7 @@ test("rank card publishes without onload or a document scan and native image fai
     env.hud.sandbox.onEvent("Activated", () => { activeCard = card(env, "", true, "Haze"); });
     list.heroLabel.text = "Infernus";
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1, SHOW_RANK_TOPBAR: 1 });
-    env.hud.clock.advance(450);
+    env.hud.clock.advance(2000); env.hud.clock.advance(450);
     activeCard.binding.text = "456"; env.hud.clock.advance(700);
     assert.equal(list.account.text, "", "a mismatched visible hero cannot publish under the active token");
     activeCard.hero.text = "Infernus"; env.hud.clock.advance(2000);
@@ -316,7 +324,7 @@ test("rank card publishes without onload or a document scan and native image fai
     assert.deepEqual(activeCard.badge.images, [], "automatically probed cards do not request rank images");
     assert.equal(scans, 0);
     env.config({ SHOW_RANK: 0 }); env.hud.clock.advance(50);
-    env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(4000);
+    env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(2000); env.hud.clock.advance(4000);
     assert.equal(list.account.text, "-", "timed-out cards retain the existing failed-row sentinel");
 });
 
@@ -336,7 +344,7 @@ test("probe cards hide their own menu and delete it after the result without dis
     env.hud.sandbox.onEvent("DismissAllContextMenus", () => dismissals++);
     env.hud.sandbox.onEvent("Activated", () => menus.push(menuCard(env, manager, "Infernus", "Alice")));
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
-    env.hud.clock.advance(250);
+    env.hud.clock.advance(2000); env.hud.clock.advance(250);
     assert.equal(menus.length, 1);
     const probe = menus[0];
     assert.equal(probe.menu.style.opacity, "0");
@@ -357,7 +365,7 @@ test("a card showing another player is shown again, except for bot rows", () => 
     const menus = [];
     env.hud.sandbox.onEvent("Activated", () => menus.push(menuCard(env, manager, "Haze", "Bob")));
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1 });
-    env.hud.clock.advance(450);
+    env.hud.clock.advance(2000); env.hud.clock.advance(450);
     assert.equal(menus[0].menu.style.opacity, "1", "the user's own card is not kept hidden");
     assert.equal(menus[0].menu.hittest, true);
     env.hud.clock.advance(4000);
@@ -365,6 +373,7 @@ test("a card showing another player is shown again, except for bot rows", () => 
     assert.equal(menus[0].menu.IsValid(), true, "the user's menu is not deleted");
 
     const bot = row(env, "Vindicta", "Vindicta");
+    env.hud.clock.advance(2000); // a new name restarts the match search
     env.hud.clock.advance(800);
     const botMenu = menus.at(-1);
     assert.notEqual(botMenu, menus[0]);
@@ -381,14 +390,14 @@ test("rank shutdown invalidates an in-flight probe and supports late scoreboard 
     env.hud.sandbox.onEvent("Activated", () => cards.push(card(env, "")));
     env.hud.root.AddClass("ShowEscapeMenu"); env.config({ SHOW_RANK: 1, SHOW_RANK_TOPBAR: 1 });
     env.hud.clock.advance(600); assert.equal(cards.length, 0);
-    const list = row(env, "Late"); env.hud.clock.advance(600); assert.equal(cards.length, 1);
+    const list = row(env, "Late"); env.hud.clock.advance(2000); env.hud.clock.advance(600); assert.equal(cards.length, 1);
     cards[0].sandbox.global.$.ShowRankCardLoaded();
     env.config({ SHOW_RANK: 0 }); cards[0].binding.text = "888";
     cards[0].sandbox.global.$.ShowRankCardLoaded(); env.hud.clock.advance(2200);
     assert.equal(list.account.text, "");
     assert.equal(env.hud.doc.absRoot.GetAttributeString("qol_sr_probe_account", ""), "");
     assert.equal(env.Q.core.Scheduler.getWorkSnapshot().some(owner => owner.id === "ql_showrank"), false);
-    env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(250);
+    env.config({ SHOW_RANK: 1 }); env.hud.clock.advance(2000); env.hud.clock.advance(250);
     cards[0].sandbox.global.$.ShowRankCardLoaded(); assert.equal(list.account.text, "");
     cards.at(-1).binding.text = "777"; cards.at(-1).sandbox.global.$.ShowRankCardLoaded();
     env.hud.clock.advance(200); assert.equal(list.account.text, "777");
@@ -505,8 +514,10 @@ test("known profile bindings fail closed when temporarily missing instead of tak
 test("profile card reuses current account, replaces alive bindings and has bounded idle work", () => {
     const env = fixture(), current = card(env, "123", true);
     assert.equal(current.display.text, "Friend ID: 123");
+    env.hud.clock.advance(300); // the card asks for a remote image only for an account it has kept this long
     current.binding.text = "456"; current.link._fire("onactivate");
     assert.equal(env.urls.at(-1), "https://statlocker.gg/profile/456");
+    env.hud.clock.advance(300);
     current.binding.text = ""; current.link._fire("onactivate"); assert.equal(env.urls.length, 1);
     assert.equal(current.display.text, "Friend ID:");
     current.link.SetParent(env.retired); current.binding.SetParent(env.retired);
@@ -515,7 +526,8 @@ test("profile card reuses current account, replaces alive bindings and has bound
     const display = env.text(link, "QOLStatlockerProfileCardLabel", "Friend ID:", ["AccountID"]);
     current.sandbox.global.$.ShowRankCardLoaded();
     assert.equal(display.text, "Friend ID: 789");
-    assert.deepEqual(current.badge.images, [rankUrl("123"), rankUrl("456"), "", rankUrl("789")]);
+    env.hud.clock.advance(300);
+    assert.deepEqual(current.badge.images, [rankUrl("123"), "", rankUrl("456"), "", rankUrl("789")]);
     current.link._fire("onactivate"); assert.equal(env.urls.length, 1);
     link._fire("onactivate"); assert.equal(env.urls.at(-1), "https://statlocker.gg/profile/789");
     const empty = card(env, "", true), dollar = empty.sandbox.global.$;

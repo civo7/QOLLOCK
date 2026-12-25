@@ -43,6 +43,7 @@ which numeric label, or which live HUD instance is authoritative.
 | Read / format match time | `QOL.core.time.readGameTime(topBar)` / `QOL.core.time.formatSeconds(seconds)` | Missing or unreadable clock can return zero. |
 | Parse an account ID | `QOL_UTILS.ParseAccountId(value)` | Parsing does not establish which player owns the source. |
 | Read the current clock | `QOL_UTILS.PerfNowMs()` | Date-based milliseconds, not a high-resolution frame clock. |
+| Paint a native rank badge | `QOL_UTILS.PaintRankBadge(badge, rank)` | `CitadelRankedBadgeMini` and `{ rank, subRank }`; also places the numeral. A repeated rank writes nothing; `false` means a dead badge or no rank. |
 | Log runtime errors | `QOL.core.Logger.logError(featureId, message)` | Throttled and bounded; format expensive debug data only when enabled. |
 
 ## Load order and names

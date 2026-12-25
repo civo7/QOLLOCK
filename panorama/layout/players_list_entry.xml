@@ -35,6 +35,9 @@
 			<!-- ============================================================= -->
 			<Image id="RankPredictionBadge" src="s2r://panorama/images/ranked/badges/rank0/badge_sm_psd.vtex" />
 			<Image id="RankPredictionBadgeOverlay" />
+			<Panel id="RankPredictionBadgeGame" hittest="false" hittestchildren="false">
+				<CitadelRankedBadgeMini class="QOLGameRankBadge" style="ui-scale: 19.5%;" />
+			</Panel>
 			<!-- ============================================================= -->
 			<!-- END QOLLOCK CUSTOM                                            -->
 			<!-- ============================================================= -->
