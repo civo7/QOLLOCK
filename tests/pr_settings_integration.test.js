@@ -12,7 +12,7 @@ test("new native-default features round-trip changed settings through both realm
     const additional = {
         ql_hit_marker: { ENABLE_CUSTOM_HITMARKER_SWAY: 1, CUSTOM_HITMARKER_SWAY_DURATION: 0.65 },
         ql_hit_kill_sounds: { ENABLE_HITSOUND: 1, HITSOUND_VOLUME: 0, ENABLE_KILLSOUND: 1, KILLSOUND_TYPE: 5 },
-        ql_minimap_hero_health: { ENABLE_MINIMAP_HERO_HEALTH: 1 },
+        ql_minimap_hero_health: { ENABLE_MINIMAP_HERO_HEALTH: 1, MINIMAP_HERO_HEALTH_STYLE: 1 },
         ql_legacy_audio_passive: { MUTE_DL4D_RUNE: 1 }
     };
     const owners = new Map();

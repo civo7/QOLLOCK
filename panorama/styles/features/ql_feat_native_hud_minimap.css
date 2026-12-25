@@ -352,8 +352,46 @@
     visibility: collapse;
 }
 
-/* Minimap Hero Health: ql_minimap_hero_health owns one ring per paired hero marker
- * and shrinks it with a radial clip as health drops. Band classes pick the color. */
+/* Minimap Hero Health: ql_minimap_hero_health owns one bar or ring per paired hero marker
+ * and shrinks its fill or radial clip as health drops. Band classes pick the color.
+ * Bars sit above the icon, so their markers lift the circular clip set above;
+ * the portrait and disc keep their own circular clips. */
+#hud_minimap .map_button.player.QOLMinimapHeroHealthBarHost
+{
+	overflow: noclip;
+	clip: none;
+}
+
+#hud_minimap .map_button.player #QOLMinimapHeroHealthBar
+{
+	width: 100%;
+	height: 20%;
+	horizontal-align: center;
+	vertical-align: top;
+	transform: translateY(-125%);
+	background-color: #000000CC;
+	border: 1px solid #000000;
+	z-index: 101;
+}
+
+#hud_minimap .map_button.player #QOLMinimapHeroHealthBarFill
+{
+	width: 100%;
+	height: 100%;
+	horizontal-align: left;
+	background-color: #39FF70;
+}
+
+#hud_minimap .map_button.player .QOLHealthMid #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FFE600;
+}
+
+#hud_minimap .map_button.player .QOLHealthLow #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FF4545;
+}
+
 #hud_minimap .map_button.player #QOLMinimapHeroHealthRing
 {
 	width: 125%;
