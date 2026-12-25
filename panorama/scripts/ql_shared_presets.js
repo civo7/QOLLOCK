@@ -776,7 +776,7 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"MINIMAP_REM_TUNNELS_OPACITY","min":0,"max":1,"step":0.01,"kind":"number","role":"opacity","unit":"%","displayFactor":100,"owners":["ql_minimap_runtime"]},
     {"key":"ENABLE_MINIMAP_ELEVATION_MARKERS","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_runtime"]},
     {"key":"ENABLE_MINIMAP_HERO_HEALTH","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_minimap_hero_health"]},
-    {"key":"MINIMAP_HERO_HEALTH_STYLE","min":0,"max":1,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Bar"],[1,"Ring"]],"owners":["ql_minimap_hero_health"]},
+    {"key":"MINIMAP_HERO_HEALTH_STYLE","min":0,"max":2,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Bar"],[1,"Ring"],[2,"Colored Bar"]],"owners":["ql_minimap_hero_health"]},
     {"key":"TOP_BAR_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":100,"owners":["ql_topbar"]},
     {"key":"BOTTOM_BAR_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":100,"owners":["ql_bottom_bar"]},
     {"key":"SHOP_SCALE","kind":"number","role":"scale","unit":"%","displayFactor":100,"owners":["ql_heroshop"]},

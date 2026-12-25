@@ -366,13 +366,13 @@
 }
 
 /* Minimap Hero Health: ql_minimap_hero_health owns one bar or ring per paired hero marker
- * and shrinks its fill or radial clip as health drops. Band classes pick the color.
- * Like the ring, the bar root is an oversized centered panel; its track sits on the
- * top edge, above the icon. */
+ * and shrinks its fill or radial clip as health drops. Rings and colored bars follow the
+ * health band classes; plain bars are white, or red on enemies. The bar root is centered
+ * on the icon and its track lies across the icon's top edge. */
 #hud_minimap .map_button.player #QOLMinimapHeroHealthBar
 {
-	width: 110%;
-	height: 160%;
+	width: 82%;
+	height: 92%;
 	horizontal-align: center;
 	vertical-align: center;
 	z-index: 101;
@@ -393,10 +393,10 @@
 #hud_minimap .map_button.player #QOLMinimapHeroHealthBarTrack
 {
 	width: 100%;
-	height: 13%;
+	height: 17.5%;
 	horizontal-align: center;
 	vertical-align: top;
-	background-color: #000000CC;
+	background-color: #000000;
 	border: 1px solid #000000;
 }
 
@@ -405,15 +405,25 @@
 	width: 100%;
 	height: 100%;
 	horizontal-align: left;
+	background-color: #FFFFFF;
+}
+
+#hud_minimap .map_button.player.enemy #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FF1E10;
+}
+
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthHigh #QOLMinimapHeroHealthBarFill
+{
 	background-color: #39FF70;
 }
 
-#hud_minimap .map_button.player .QOLHealthMid #QOLMinimapHeroHealthBarFill
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthMid #QOLMinimapHeroHealthBarFill
 {
 	background-color: #FFE600;
 }
 
-#hud_minimap .map_button.player .QOLHealthLow #QOLMinimapHeroHealthBarFill
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthLow #QOLMinimapHeroHealthBarFill
 {
 	background-color: #FF4545;
 }
