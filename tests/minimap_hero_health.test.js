@@ -8,13 +8,13 @@ const { hudCore, minimapHost, topbarHealthSlot } = require("./native_hud_fixture
 const FEATURE_ID = "ql_minimap_hero_health";
 const RING_ID = "QOLMinimapHeroHealthRing";
 
-function setup() {
+function setup(style = 1) {
     const env = createHud({ inHideout: false });
     env.assertLoaded();
     const { QOL: Q, $ } = env.sandbox.global;
     Q.core.App.shutdown();
     const defaults = env.sandbox.evalJson("QOL.buildDefaultConfig()");
-    Q.core.ConfigAdapter.loadFromFlat({ ...defaults, ENABLE_MINIMAP_HERO_HEALTH: 1 });
+    Q.core.ConfigAdapter.loadFromFlat({ ...defaults, ENABLE_MINIMAP_HERO_HEALTH: 1, MINIMAP_HERO_HEALTH_STYLE: style });
     const feature = Q.core.FeatureRegistry.getManifest(FEATURE_ID).create({ events: Q.core.EventBus,
         id: FEATURE_ID, config: { view: () => Q.core.ConfigStore.view(FEATURE_ID) }
     });
@@ -139,6 +139,63 @@ test("late sources bind, reused markers lose stale health and disabled hooks sta
     assert.equal(ringOf(target), null);
     env.feature.onEnable();
     assertRing(target, "72.0", "QOLHealthLow");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+const BAR_ID = "QOLMinimapHeroHealthBar";
+const HOST_CLASS = "QOLMinimapHeroHealthBarHost";
+
+function assertBar(panel, width, band) {
+    const bar = panel.FindChild(BAR_ID);
+    assert.ok(bar, "bar exists");
+    assert.equal(bar.visible, true);
+    assert.equal(bar.FindChild("QOLMinimapHeroHealthBarFill").style.width, width);
+    assert.equal(bar.BHasClass(band), true);
+    assert.equal(panel.BHasClass(HOST_CLASS), true, "the marker clip is lifted");
+}
+
+test("bars are the default, follow health and release the marker", () => {
+    const env = setup(0);
+    assert.equal(env.sandbox.evalJson("QOL.buildDefaultConfig()").MINIMAP_HERO_HEALTH_STYLE, 0);
+    const source = card(env, { entity: 4, percent: 62 });
+    const target = marker(env, { entity: 4 }), unpaired = marker(env, { entity: 9 });
+    env.feature.onEnable();
+    assertBar(target, "60%", "QOLHealthHigh");
+    assert.equal(ringOf(target), null);
+    assert.equal(unpaired.BHasClass(HOST_CLASS), false);
+    source.fill.style.clip = "rect(79%, 100%, 100%, 0%)";
+    env.clock.advance(300);
+    assertBar(target, "20%", "QOLHealthLow");
+    source.slot.AddClass("Dead");
+    env.clock.advance(300);
+    assert.equal(target.FindChild(BAR_ID).visible, false);
+    env.feature.onDisable();
+    env.clock.advance(1000);
+    assert.equal(target.FindChild(BAR_ID), null);
+    assert.equal(target.BHasClass(HOST_CLASS), false);
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("changing the style swaps the indicator in place", () => {
+    const env = setup(0);
+    card(env, { entity: 4, percent: 40 });
+    const target = marker(env, { entity: 4 });
+    const setStyle = value => {
+        const config = env.sandbox.evalJson("QOL.buildDefaultConfig()");
+        env.Q.core.ConfigAdapter.loadFromFlat({ ...config, ENABLE_MINIMAP_HERO_HEALTH: 1, MINIMAP_HERO_HEALTH_STYLE: value });
+        env.feature.onSettingsChanged();
+        env.clock.advance(1000);
+    };
+    env.feature.onEnable();
+    assertBar(target, "40%", "QOLHealthMid");
+    setStyle(1);
+    assertRing(target, "144.0", "QOLHealthMid");
+    assert.equal(target.FindChild(BAR_ID), null);
+    assert.equal(target.BHasClass(HOST_CLASS), false);
+    setStyle(0);
+    assertBar(target, "40%", "QOLHealthMid");
+    assert.equal(ringOf(target), null);
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
 });

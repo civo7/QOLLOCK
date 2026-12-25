@@ -1,5 +1,6 @@
-// OWNS: Minimap hero-health rings: one QOL ring panel inside each paired native
-//       player marker, its radial clip and its health band class.
+// OWNS: Minimap hero-health indicators: one QOL bar or ring inside each paired
+//       native player marker, its fill, its health band class and the marker class
+//       that lifts the circular marker clip for bars.
 // DOES NOT OWN: Native marker creation, positions, colors or top-bar health bars.
 // Native paths: hud.xml minimap_persp > minimap_container > HudMinimapContainer >
 // hud_minimap > .map_button.player > #HoverPanel; top-bar TeamsContainer > Team* >
@@ -8,9 +9,15 @@
     "use strict";
     const Q = QOL, P = Q.core.panel, U = Q.utils, H = Q.core.topbarHealth;
     const FEATURE_ID = "ql_minimap_hero_health";
+    const STYLE_KEY = "MINIMAP_HERO_HEALTH_STYLE";
+    const STYLE_RING = 1;
     const RING_ID = "QOLMinimapHeroHealthRing";
+    const BAR_ID = "QOLMinimapHeroHealthBar";
+    const FILL_ID = "QOLMinimapHeroHealthBarFill";
+    // Enemy markers, and every marker under the scoreboard, clip to a circle.
+    const BAR_HOST_CLASS = "QOLMinimapHeroHealthBarHost";
     const BAND_CLASSES = ["QOLHealthHigh", "QOLHealthMid", "QOLHealthLow"];
-    // Coarse steps keep clip writes rare while health ticks during fights.
+    // Coarse steps keep style writes rare while health ticks during fights.
     const STEP_PERCENT = 5;
     const RESCAN_MS = 1200;
     const TEAM_IDS = ["TeamFriendly", "TeamEnemy"];
@@ -26,7 +33,7 @@
         } catch (_) { return -1; }
     };
 
-    // Entities seen twice are ambiguous and get no ring rather than a guess.
+    // Entities seen twice are ambiguous and get no indicator rather than a guess.
     function indexByEntity(entries) {
         const byEntity = new Map();
         for (const entry of entries) {
@@ -96,23 +103,27 @@
         id: FEATURE_ID,
         enableKey: "ENABLE_MINIMAP_HERO_HEALTH",
         enabledByDefault: false,
-        settings: [{ key: "ENABLE_MINIMAP_HERO_HEALTH", type: "toggle" }],
+        settings: [
+            { key: "ENABLE_MINIMAP_HERO_HEALTH", type: "toggle" },
+            { key: STYLE_KEY, type: "dropdown", options: Q.settings.get(STYLE_KEY).options.map(([value]) => value) }
+        ],
         create(ctx) {
             const tree = P.createOwnedTree();
-            // marker panel -> { ring, remaining }
-            const rings = new Map();
+            // marker panel -> { panel, fill (bars only), remaining, band }
+            const indicators = new Map();
             let loop = null, renderer = null, topBar = null, nextScan = 0;
-            let pairs = [];
+            let pairs = [], ringStyle = false;
 
-            function dropRing(marker) {
-                const record = rings.get(marker);
-                if (record) tree.remove(record.ring);
-                rings.delete(marker);
+            function dropIndicator(marker) {
+                const record = indicators.get(marker);
+                if (record) tree.remove(record.panel);
+                if (P.isAlive(marker)) P.setClass(marker, BAR_HOST_CLASS, false);
+                indicators.delete(marker);
             }
 
             function release() {
+                for (const marker of indicators.keys()) dropIndicator(marker);
                 tree.clear();
-                rings.clear();
                 renderer = topBar = null;
                 pairs = [];
                 nextScan = 0;
@@ -135,34 +146,39 @@
                     if (card && entry) pairs.push({ card, marker: entry.marker, hover: entry.hover });
                 }
                 const current = new Set(pairs.map(pair => pair.marker));
-                for (const marker of rings.keys()) if (!current.has(marker)) dropRing(marker);
+                for (const marker of indicators.keys()) if (!current.has(marker)) dropIndicator(marker);
             }
 
-            function ringFor(marker) {
-                const record = rings.get(marker);
-                if (record && P.isAlive(record.ring) && record.ring.GetParent() === marker) return record;
-                if (record) dropRing(marker);
-                const ring = tree.create("Panel", marker, RING_ID, { hittest: "false" });
-                if (!P.isAlive(ring)) return null;
-                const created = { ring, remaining: -1 };
-                rings.set(marker, created);
+            function indicatorFor(marker) {
+                const record = indicators.get(marker);
+                if (record && P.isAlive(record.panel) && record.panel.GetParent() === marker &&
+                    (ringStyle || P.isAlive(record.fill))) return record;
+                if (record) dropIndicator(marker);
+                const panel = tree.create("Panel", marker, ringStyle ? RING_ID : BAR_ID, { hittest: "false" });
+                if (!P.isAlive(panel)) return null;
+                const fill = ringStyle ? null : tree.create("Panel", panel, FILL_ID, { hittest: "false" });
+                if (!ringStyle && !P.isAlive(fill)) { tree.remove(panel); return null; }
+                P.setClass(marker, BAR_HOST_CLASS, !ringStyle);
+                const created = { panel, fill, remaining: -1 };
+                indicators.set(marker, created);
                 return created;
             }
 
             function paint(record, remaining) {
                 if (record.remaining === remaining) return;
                 if (remaining <= 0) {
-                    P.setVisible(record.ring, false);
+                    P.setVisible(record.panel, false);
                     record.remaining = 0;
                     return;
                 }
                 const band = bandOf(remaining);
                 if (record.band !== band) {
-                    for (const name of BAND_CLASSES) P.setClass(record.ring, name, name === band);
+                    for (const name of BAND_CLASSES) P.setClass(record.panel, name, name === band);
                     record.band = band;
                 }
-                record.ring.style.clip = `radial(50% 50%, 0deg, ${(remaining * 3.6).toFixed(1)}deg)`;
-                if (record.remaining <= 0) P.setVisible(record.ring, true);
+                if (record.fill) record.fill.style.width = `${remaining}%`;
+                else record.panel.style.clip = `radial(50% 50%, 0deg, ${(remaining * 3.6).toFixed(1)}deg)`;
+                if (record.remaining <= 0) P.setVisible(record.panel, true);
                 record.remaining = remaining;
             }
 
@@ -176,6 +192,11 @@
                     renderer = nextRenderer; topBar = nextTop;
                     force = true;
                 }
+                const nextRingStyle = Number(ctx.config.view()[STYLE_KEY]) === STYLE_RING;
+                if (nextRingStyle !== ringStyle) {
+                    for (const marker of indicators.keys()) dropIndicator(marker);
+                    ringStyle = nextRingStyle;
+                }
                 if (!P.isAlive(renderer) || !P.isAlive(topBar)) return;
                 const now = U.PerfNowMs();
                 if (force || now >= nextScan || !bound()) {
@@ -184,7 +205,7 @@
                 }
                 for (const { card, marker } of pairs) {
                     const remaining = remainingPercent(card, marker);
-                    const record = remaining > 0 ? ringFor(marker) : rings.get(marker);
+                    const record = remaining > 0 ? indicatorFor(marker) : indicators.get(marker);
                     if (record) paint(record, remaining);
                 }
             }
@@ -202,7 +223,7 @@
                 }
             };
         },
-        // Reports pairing counts so an in-game Copy Logs shows why a ring is missing.
+        // Reports pairing counts so an in-game Copy Logs shows why an indicator is missing.
         test() {
             const hud = P.findHud($.GetContextPanel());
             const core = P.findChildByClass(hud, "HudCore");
