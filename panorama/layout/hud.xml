@@ -109,6 +109,7 @@
 		<include src="s2r://panorama/scripts/manifests/ql_crosshair_stats/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_unsecured_hud/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_color_warnings/manifest.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_showrank/match_ranks.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_showrank/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_rejuv_hud/manifest.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_minimap_timers/team_chat.vjs_c" />

@@ -54,6 +54,12 @@
 		<Panel id="QOLRankTeamAverages" hittest="false" hittestchildren="false">
 			<Image id="QOLRankAverageTeamFriendly" scaling="stretch-to-fit-preserve-aspect" />
 			<Image id="QOLRankAverageTeamEnemy" scaling="stretch-to-fit-preserve-aspect" />
+			<Panel id="QOLRankAverageTeamFriendlyGame" hittest="false" hittestchildren="false">
+				<CitadelRankedBadgeMini class="QOLGameRankBadge" style="ui-scale: 16.5%;" />
+			</Panel>
+			<Panel id="QOLRankAverageTeamEnemyGame" hittest="false" hittestchildren="false">
+				<CitadelRankedBadgeMini class="QOLGameRankBadge" style="ui-scale: 16.5%;" />
+			</Panel>
 		</Panel>
 		<!-- ==== END QOLLOCK: Average rank badges ==== -->
 		<CitadelObjectivesMap id="ObjectivesMap" liveGame="true" />

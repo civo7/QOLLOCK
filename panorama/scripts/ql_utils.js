@@ -854,6 +854,32 @@
     }
     exports.ResolveWashColorFromPalette = ResolveWashColorFromPalette;
 
+    // ---- Rank Badge ----
+
+    // [top, left] of the numeral. Deadlock's own offsets put some numerals off their plate, and a
+    // reused badge keeps them, so every painted rank sets its margin.
+    const RANK_NUMERAL_MARGINS = { 2: [62, -2], 7: [42, -2], 9: [46, 5], 10: [35, 6], 11: [16, -6] };
+    const DEFAULT_RANK_NUMERAL_MARGIN = [68, -2];
+    const paintedRankBadges = new WeakMap();
+    function PaintRankBadge(badge, rank) {
+        if (!IsPanelValid(badge) || !rank) return false;
+        const painted = `${rank.rank}.${rank.subRank}`;
+        if (paintedRankBadges.get(badge) === painted) return true;
+        badge.rank = rank.rank;
+        badge.subRank = rank.subRank;
+        const labels = badge.FindChildrenWithClassTraverse("Subrank");
+        if (labels.length === 1) {
+            const [top, left] = RANK_NUMERAL_MARGINS[rank.rank] || DEFAULT_RANK_NUMERAL_MARGIN;
+            labels[0].style.margin = `${top}px 0px 0px ${left}px`;
+            paintedRankBadges.set(badge, painted);
+        } else {
+            // The badge now holds a rank whose numeral is not placed yet.
+            paintedRankBadges.delete(badge);
+        }
+        return true;
+    }
+    exports.PaintRankBadge = PaintRankBadge;
+
     // ---- Export ----
 
     // Publish to global scope so other scripts can access it

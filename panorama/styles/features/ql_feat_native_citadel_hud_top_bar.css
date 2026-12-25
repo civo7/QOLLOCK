@@ -1419,16 +1419,31 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	visibility: visible;
 }
 
-#QOLRankTeamAverages > Image {
+#QOLRankTeamAverages > Image,
+#QOLRankAverageTeamFriendlyGame,
+#QOLRankAverageTeamEnemyGame {
 	width: 56px;
 	height: 34px;
 	visibility: collapse;
 }
 
-#QOLRankTeamAverages > Image.ShowRankVisible {
+#QOLRankTeamAverages > Image.ShowRankVisible,
+#QOLRankAverageTeamFriendlyGame.ShowRankVisible,
+#QOLRankAverageTeamEnemyGame.ShowRankVisible {
 	visibility: visible;
 }
 
-#QOLRankAverageTeamEnemy {
+#QOLRankAverageTeamEnemy,
+#QOLRankAverageTeamEnemyGame {
 	horizontal-align: right;
+}
+
+#QOLRankAverageTeamFriendlyGame,
+#QOLRankAverageTeamEnemyGame {
+	overflow: noclip;
+}
+
+.QOLGameRankBadge {
+	horizontal-align: center;
+	vertical-align: center;
 }
