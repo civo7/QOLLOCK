@@ -10,7 +10,8 @@
     const Q = QOL, P = Q.core.panel, U = Q.utils, H = Q.core.topbarHealth;
     const FEATURE_ID = "ql_minimap_hero_health";
     const STYLE_KEY = "MINIMAP_HERO_HEALTH_STYLE";
-    const STYLE_RING = 1;
+    const STYLE_BAR = 0, STYLE_RING = 1, STYLE_COLORED_BAR = 2;
+    const COLORED_CLASS = "QOLHealthColored";
     const RING_ID = "QOLMinimapHeroHealthRing";
     const BAR_ID = "QOLMinimapHeroHealthBar";
     const TRACK_ID = "QOLMinimapHeroHealthBarTrack";
@@ -128,7 +129,7 @@
             // marker panel -> { panel, fill (bars only), remaining, band }
             const indicators = new Map();
             let loop = null, renderer = null, topBar = null, nextScan = 0;
-            let pairs = [], ringStyle = false;
+            let pairs = [], style = STYLE_BAR;
 
             function dropIndicator(marker) {
                 const record = indicators.get(marker);
@@ -166,6 +167,7 @@
             }
 
             function indicatorFor(marker) {
+                const ringStyle = style === STYLE_RING;
                 const record = indicators.get(marker);
                 if (record && P.isAlive(record.panel) && record.panel.GetParent() === marker &&
                     (ringStyle || P.isAlive(record.fill))) return record;
@@ -176,6 +178,7 @@
                 const fill = P.isAlive(track) ? tree.create("Panel", track, FILL_ID, { hittest: "false" }) : null;
                 if (!ringStyle && !P.isAlive(fill)) { tree.remove(panel); return null; }
                 P.setClass(marker, HOST_CLASS, true);
+                P.setClass(panel, COLORED_CLASS, style === STYLE_COLORED_BAR);
                 const created = { panel, fill, remaining: -1 };
                 indicators.set(marker, created);
                 return created;
@@ -209,10 +212,10 @@
                     renderer = nextRenderer; topBar = nextTop;
                     force = true;
                 }
-                const nextRingStyle = Number(ctx.config.view()[STYLE_KEY]) === STYLE_RING;
-                if (nextRingStyle !== ringStyle) {
+                const nextStyle = Number(ctx.config.view()[STYLE_KEY]) || STYLE_BAR;
+                if (nextStyle !== style) {
                     for (const marker of indicators.keys()) dropIndicator(marker);
-                    ringStyle = nextRingStyle;
+                    style = nextStyle;
                 }
                 if (!P.isAlive(renderer) || !P.isAlive(topBar)) return;
                 const now = U.PerfNowMs();

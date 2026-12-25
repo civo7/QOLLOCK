@@ -197,6 +197,10 @@ test("changing the style swaps the indicator in place", () => {
     assert.equal(target.BHasClass(HOST_CLASS), true, "rings also extend past the icon");
     setStyle(0);
     assertBar(target, "40%", "QOLHealthMid");
+    assert.equal(target.FindChild(BAR_ID).BHasClass("QOLHealthColored"), false, "the default bar is plain");
+    setStyle(2);
+    assertBar(target, "40%", "QOLHealthMid");
+    assert.equal(target.FindChild(BAR_ID).BHasClass("QOLHealthColored"), true);
     assert.equal(ringOf(target), null);
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
