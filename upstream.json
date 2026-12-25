@@ -1,6 +1,6 @@
 {
   "repository": "SteamTracking/GameTracking-Deadlock",
-  "commit": "3545d6e48768fcefd23b2c54d0134c19e579ad8f",
+  "commit": "7710b45d095368535a94595755d14ae212893aba",
   "files": {
     "layout/ability_hud_elements/element_progress_bar_text.xml": {
       "blob": "50a5460022136433f1701043d9430aac11798f4b",
@@ -524,12 +524,12 @@
       "local_sha256": "46613a154595bfc6ca4276b5856eff52409d08cd5573a2354e75b99267ba845b"
     },
     "styles/hero_testing_menu.css": {
-      "blob": "218a10b2567c5a9142faf0ba53c8c49282341157",
+      "blob": "be63ea99a580ef4bc97d3c7d8c37c191bae5a6c2",
       "destination": "panorama/styles/base/hero_testing_menu.css",
       "kind": "css",
       "auto_sync": true,
-      "local_sha256": "efbcca665b962968dbf8c9116140624af20179cbaac321ac061c7275e7193635",
-      "base_commit": "37c2518b18fb51058f81f08dbe153e1a8cfa2e63"
+      "local_sha256": "4a7004d7a83bef4119111e332f3e32ed1a82f8d8ab3e784c8e5a1f7aa93e7b45",
+      "base_commit": "7710b45d095368535a94595755d14ae212893aba"
     },
     "styles/hud.css": {
       "blob": "d60d5edbdfac8b2b9a0bb6a4bd183c66ee81c273",
@@ -715,5 +715,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "1f34c64ea4aef13c92dee9708febbae948fca5dc86812299ac025745a7355ede"
+  "fingerprint": "91bd4c80952d6787b42d43339e3ee05a9b2c1037f3d922fa63bb6e55dada4bb7"
 }
