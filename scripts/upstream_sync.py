@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from collections import Counter
 import hashlib
 import http.client
 import json
@@ -203,6 +204,59 @@ def plan(manifest, index, reader, root, accept_reviews=()):
     return changes, writes, updated, contents
 
 
+def layout_evidence(data):
+    """Count native lookups and bindings, including repeated snippets."""
+    result = Counter()
+    for node in ET.fromstring(data).iter():
+        target = node.tag
+        if node.get("id"):
+            target += "#" + node.get("id")
+            result[target] += 1
+        if node.tag == "GlobalClassListener":
+            result.update("listener " + token for token in node.get("classes", "").split())
+        for attr, value in node.attrib.items():
+            for binding in re.findall(r"\{[a-zA-Z]+:[^{}]+\}", value):
+                result[f"{target}.{attr} {binding}"] += 1
+    return result
+
+
+def missing_native_elements(native, override):
+    """Review evidence only. A matching count cannot establish parentage."""
+    missing = layout_evidence(native) - layout_evidence(override)
+    return sorted(missing.elements())
+
+
+def xml_review(manifest, changes, contents, writes, root):
+    """Compare the proposal, or the retained local source when merging failed."""
+    lines = []
+    for item in changes:
+        if item["kind"] != "xml" or item["removed"]:
+            continue
+        path = item["path"]
+        destination = manifest["files"][path]["destination"]
+        candidate = writes.get(destination)
+        if candidate is None:
+            if not (root / destination).is_file():
+                continue
+            candidate = (root / destination).read_bytes()
+        try:
+            missing = missing_native_elements(contents[path][1], candidate)
+        except (ET.ParseError, ValueError, LookupError):
+            lines.append(f"- `{path}` could not be compared. Check the XML manually.")
+            continue
+        if missing:
+            lines.append(f"- `{path}`")
+            for name in missing:
+                safe = " ".join(name.replace("`", "'").split())
+                lines.append(f"  - `{safe}`")
+    if not lines:
+        return ""
+    return ("\n## Native XML checks\n\n"
+            "Inspect missing IDs, bindings and listeners in the proposed or retained XML. "
+            "Matching counts cannot verify placement or client behavior.\n\n"
+            + "\n".join(lines) + "\n")
+
+
 def report(manifest, sha, changes):
     lines = ["# Native resource update", "",
              f"Upstream: `{manifest['commit']}` -> `{sha}`", "",
@@ -234,7 +288,7 @@ def synchronize(sha, output, dry_run=False, accept_reviews=()):
     unknown = set(accept_reviews) - manifest["files"].keys()
     if unknown:
         raise ValueError("Unknown review paths: " + ", ".join(sorted(unknown)))
-    changes, writes, updated, _ = plan(manifest, native_index(sha), read_blob, ROOT, accept_reviews)
+    changes, writes, updated, contents = plan(manifest, native_index(sha), read_blob, ROOT, accept_reviews)
     for entry in updated["files"].values():
         if "base_commit" in entry and entry["base_commit"] is None:
             entry["base_commit"] = sha
@@ -244,7 +298,7 @@ def synchronize(sha, output, dry_run=False, accept_reviews=()):
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if not changes:
         return summary
-    text = report(manifest, sha, changes)
+    text = report(manifest, sha, changes) + xml_review(manifest, changes, contents, writes, ROOT)
     (output / "report.md").write_text(text, encoding="utf-8")
     if dry_run:
         return summary

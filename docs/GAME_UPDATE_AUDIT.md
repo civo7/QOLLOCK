@@ -39,7 +39,11 @@ artifact even on failure. Incomplete native listings must stop the review.
   local syntax repairs. Source scanning cannot verify native grammar.
   For XML inspect insertion parents, unique anchors, bindings and reference
   suffixes after structural checks. Keep upstream deletions and conflicts
-  pending for review.
+  pending for review. The Native XML checks in `report.md` compare the
+  proposed XML (or retained local file) against the new native file. Check
+  missing tag/ID pairs, attribute bindings and global listener classes.
+  Repeated items count separately. These hints do not change merge status
+  or detect a move that preserves the counts.
 - `blob` and `base_commit` track the applied base. `pending_blob` preserves
   unresolved evidence, including removal. After resolving a specific override
   the maintainer can acknowledge it with

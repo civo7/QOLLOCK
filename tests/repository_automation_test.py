@@ -134,6 +134,35 @@ class UpstreamReviewTests(unittest.TestCase):
         self.assertEqual(changes[0]["status"], "manual review")
         self.assertEqual(writes, {})
 
+    def test_xml_review_compares_the_result_and_preserves_a_pending_conflict(self):
+        path = "layout/hud.xml"
+        old = b'<root><Label id="P" text="old"/></root>'
+        local = b'<root><Label id="P" text="mod"/></root>'
+        native = (b'<root><Label id="P" text="{s:paused_text}"/><Panel id="Badge"/>'
+                  b'<GlobalClassListener classes="gShopOpen gDetailView"/></root>')
+        manifest = {"files": {path: {"kind": "xml", "blob": "old", "destination": "hud.xml"}}}
+        destination = self.root / "hud.xml"
+        destination.write_bytes(local)
+        changes, writes, updated, contents = sync.plan(
+            manifest, {path: "new"}, {"old": old, "new": native}.__getitem__, self.root)
+        report = sync.xml_review(manifest, changes, contents, writes, self.root)
+        self.assertIn("Label#P.text {s:paused_text}", report)
+        self.assertIn("Panel#Badge", report)
+        self.assertIn("listener gShopOpen", report)
+        self.assertIn("listener gDetailView", report)
+        self.assertEqual(updated["files"][path]["pending_blob"], "new")
+        self.assertEqual(writes, {})
+        self.assertEqual(destination.read_bytes(), local)
+        self.assertEqual(sync.xml_review(manifest, changes, contents, {"hud.xml": native}, self.root), "")
+        destination.write_bytes(b"<broken>")
+        self.assertIn("could not be compared", sync.xml_review(manifest, changes, contents, writes, self.root))
+
+    def test_xml_review_counts_repeated_ids_and_ignores_listener_order(self):
+        listener = b'<GlobalClassListener classes="one two"/>'
+        native = b'<root><Panel id="Row"/><Panel id="Row"/>' + listener + b'</root>'
+        local = b'<root><Panel id="Row"/><GlobalClassListener classes="two one"/></root>'
+        self.assertEqual(sync.missing_native_elements(native, local), ["Panel#Row"])
+
     def test_removed_upstream_file_is_not_deleted_locally(self):
         changes, writes, _, _ = sync.plan(self.manifest, {}, self.blobs.__getitem__, self.root)
         self.assertTrue(changes[0]["removed"])
