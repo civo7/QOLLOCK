@@ -308,15 +308,34 @@
     }
     exports.SetStyleIfChanged = SetStyleIfChanged;
 
-    /**
-     * Release a native code style override before trying legacy fallbacks.
-     */
+    // Panorama Lab STYLE_RESET: a member write and its CSS clear use different keys.
+    const styleFamilies = new Map();
+    function family(name, ...members) {
+        for (const key of [name, ...members]) styleFamilies.set(key, name);
+    }
+    const sides = ["Top", "Right", "Bottom", "Left"];
+    for (const name of ["margin", "padding"]) family(name, ...sides.map(side => name + side));
+    family("position", "x", "y", "z");
+    family("align", "horizontalAlign", "verticalAlign");
+    family("uiScale", "uiScaleX", "uiScaleY", "uiScaleZ");
+    for (const side of ["", ...sides]) {
+        family("border", ...["", "Color", "Width", "Style"].map(kind => "border" + side + kind));
+    }
+    family("borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius");
+    family("borderImage", "borderImageSource", "borderImageOutset", "borderImageRepeat", "borderImageSlice", "borderImageWidth");
+    family("backgroundImage", "backgroundPosition", "backgroundRepeat", "backgroundSize", "backgroundTextureSize");
+    family("backgroundColor", "backgroundColorOpacity");
+    family("opacityMask", "opacityMaskPosition", "opacityMaskScale", "opacityMaskThreshold");
+    family("font", "fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch");
+    family("animation", "animationName", "animationDuration", "animationTimingFunction", "animationDelay",
+        "animationIterationCount", "animationDirection", "animationFillMode", "animationFrameTime");
+    family("transition", "transitionProperty", "transitionDuration", "transitionTimingFunction", "transitionDelay",
+        "transitionFrameTime", "transitionHighFramerate");
+
+    exports.StyleFamily = key => styleFamilies.get(key);
     const NativeStylePropertyName = property => {
-        const name = String(property).replace(/[A-Z]/g, c => "-" + c.toLowerCase());
-        if (/^border-(?:color|width|style)$/.test(name)) return "border";
-        if (/^font-(?:size|family|weight|style)$/.test(name)) return "font";
-        if (/^margin-(?:left|right|top|bottom)$/.test(name)) return "margin";
-        return name;
+        const key = String(property).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        return (styleFamilies.get(key) || key).replace(/[A-Z]/g, c => "-" + c.toLowerCase());
     };
     exports.NativeStylePropertyName = NativeStylePropertyName;
 

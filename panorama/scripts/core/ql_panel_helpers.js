@@ -133,141 +133,166 @@
         } catch (_) { return false; }
     };
 
-    // Pure JS shadow-state style owner: zero C++ style/class readback on settled ticks.
+    // A native family can span several owners (e.g. independent X and Y offsets).
+    // Only reconcile on a changed request. The engine normalizes inline readbacks.
+    const layers = new WeakMap();
+    const familyOf = QOL_UTILS.StyleFamily;
+    const baseKeys = {
+        position: ["x", "y", "z"], align: ["horizontalAlign", "verticalAlign"],
+        margin: ["marginTop", "marginRight", "marginBottom", "marginLeft"],
+        padding: ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]
+    };
+
+    function inlineBase(name, value) {
+        if (!value) return {};
+        if (name === "uiScale" || (name === "backgroundColor" && /^#[\da-f]{8}$/i.test(value))) return { [name]: value };
+        const keys = baseKeys[name];
+        const parts = value.trim().split(/\s+/);
+        if (!keys || parts.length !== keys.length) return null;
+        const result = {};
+        parts.forEach((v, i) => {
+            if (v !== "none" && v !== "unset") result[keys[i]] = v;
+        });
+        return result;
+    }
+
+    function updateFamily(panel, owner, name, patch) {
+        let groups = layers.get(panel);
+        let group = groups?.get(name);
+        const style = panel.style;
+        const current = style[name];
+        if (group && group.applied !== current) {
+            // A newer engine write owns the whole family, including on teardown.
+            groups.delete(name);
+            group = null;
+        }
+        if (!group) {
+            if (!patch) return;
+            const base = inlineBase(name, current);
+            if (!base) {
+                // Remember the request without overwriting an opaque native declaration.
+                Object.assign(owner.styles, patch);
+                return;
+            }
+            if (!groups) layers.set(panel, groups = new Map());
+            group = { base, owners: new Map(), applied: current };
+            groups.set(name, group);
+        }
+        const previous = group.owners.get(owner);
+        if (!previous && !patch) return;
+        const rebuild = previous && (!patch || Object.keys(previous).some(k => !(k in patch)));
+        if (rebuild && !clearStyleProperty(panel, name)) throw new Error("Cannot clear " + name);
+        // Keep failed partial writes reachable for a retry or immediate disable.
+        if (patch) {
+            Object.assign(owner.styles, patch);
+            group.owners.set(owner, patch);
+        } else group.owners.delete(owner);
+        try {
+            if (rebuild) Object.assign(style, group.base);
+            for (const fields of group.owners.values()) Object.assign(style, fields);
+        } finally {
+            group.applied = style[name];
+            if (!group.owners.size) groups.delete(name);
+        }
+    }
+
+    function matches(previous, next, count, boolean) {
+        let seen = 0;
+        for (const key in next) {
+            if (!Object.prototype.hasOwnProperty.call(next, key)) continue;
+            if (previous[key] !== (boolean ? Boolean(next[key]) : next[key])) return false;
+            seen++;
+        }
+        return count === seen;
+    }
+
     const createNativeStyleOwner = ({ resetValues = {}, releasePosition = true, preserveClasses = false, preserveStyles = [] } = {}) => {
         const records = new Map();
-        const resets = { ...resetValues };
-        const preserved = new Set(preserveStyles.map(nativeStylePropertyName));
+        const preserved = new Set(preserveStyles);
+        const family = key => !releasePosition && (key === "x" || key === "y") ? null : familyOf(key);
 
-        const clearProp = (panel, record, prop) => {
-            try {
-                const canonical = nativeStylePropertyName(prop);
-                if (preserved.has(canonical) && record.baselines.has(prop)) {
-                    const orig = record.baselines.get(prop);
-                    if (orig) { panel.style[prop] = orig; return; }
+        function syncStylesForOwner(panel, record, styles) {
+            const changed = new Set();
+            for (const prop of Object.keys(record.styles)) {
+                if (Object.prototype.hasOwnProperty.call(styles, prop)) continue;
+                const name = family(prop);
+                if (name) {
+                    changed.add(name);
+                    continue;
                 }
-                if (Object.prototype.hasOwnProperty.call(resets, prop)) {
-                    panel.style[prop] = resets[prop];
+                const original = record.baselines.get(prop);
+                if (original) panel.style[prop] = original;
+                else {
+                    if (prop in resetValues) panel.style[prop] = resetValues[prop];
+                    if (releasePosition || (prop !== "x" && prop !== "y")) clearStyleProperty(panel, prop);
                 }
-                clearStyleProperty(panel, prop);
-                if (prop === "position") {
-                    clearStyleProperty(panel, "x");
-                    clearStyleProperty(panel, "y");
-                } else if (releasePosition && (prop === "x" || prop === "y") &&
-                    !Object.prototype.hasOwnProperty.call(record.styles, "x") &&
-                    !Object.prototype.hasOwnProperty.call(record.styles, "y") &&
-                    !Object.prototype.hasOwnProperty.call(record.styles, "position")) {
-                    clearStyleProperty(panel, "position");
-                }
-            } catch (_) {}
-        };
-
-        const release = (panel) => {
-            const record = records.get(panel);
-            if (!record) return true;
-            records.delete(panel);
-            if (!isPanelAlive(panel)) return true;
-            const prevStyles = record.styles;
-            record.styles = {};
-            for (const prop in prevStyles) {
-                if (Object.prototype.hasOwnProperty.call(prevStyles, prop)) clearProp(panel, record, prop);
+                record.baselines.delete(prop);
+                delete record.styles[prop];
             }
-            for (const cls in record.classes) {
-                if (!Object.prototype.hasOwnProperty.call(record.classes, cls)) continue;
-                const base = preserveClasses ? Boolean(record.classBaselines.get(cls)) : false;
-                setClass(panel, cls, base);
+            const keys = Object.keys(styles);
+            for (const prop of keys) {
+                if (record.styleCount >= 0 && record.styles[prop] === styles[prop]) continue;
+                const name = family(prop);
+                if (name) {
+                    changed.add(name);
+                    continue;
+                }
+                if (preserved.has(prop) && !record.baselines.has(prop)) record.baselines.set(prop, panel.style[prop] ?? "");
+                panel.style[prop] = styles[prop];
+                record.styles[prop] = styles[prop];
             }
-            return true;
-        };
+            for (const name of changed) {
+                const patch = {};
+                for (const key of keys) if (family(key) === name) patch[key] = styles[key];
+                updateFamily(panel, record, name, Object.keys(patch).length ? patch : null);
+                for (const key of Object.keys(record.styles)) {
+                    if (family(key) === name && !(key in patch)) delete record.styles[key];
+                }
+            }
+            record.styleCount = keys.length;
+        }
 
-        const apply = (panel, styles = {}, classes = {}) => {
+        function apply(panel, styles = {}, classes = {}) {
             if (!isPanelAlive(panel)) { records.delete(panel); return false; }
             let record = records.get(panel);
+            if (record && matches(record.styles, styles, record.styleCount, false) &&
+                matches(record.classes, classes, record.classCount, true)) return true;
 
-            // Fast path: pure JS comparison — ZERO C++ style or class readbacks!
-            if (record) {
-                let same = true;
-                let sCount = 0;
-                for (const prop in styles) {
-                    if (!Object.prototype.hasOwnProperty.call(styles, prop)) continue;
-                    if (!Object.prototype.hasOwnProperty.call(record.styles, prop) || record.styles[prop] !== styles[prop]) {
-                        same = false; break;
-                    }
-                    sCount++;
-                }
-                if (same && sCount === record.styleCount) {
-                    let cCount = 0;
-                    for (const cls in classes) {
-                        if (!Object.prototype.hasOwnProperty.call(classes, cls)) continue;
-                        const val = Boolean(classes[cls]);
-                        if (!Object.prototype.hasOwnProperty.call(record.classes, cls) || record.classes[cls] !== val) {
-                            same = false; break;
-                        }
-                        cCount++;
-                    }
-                    if (same && cCount === record.classCount) return true;
-                }
-            }
-
-            const styleKeys = Object.keys(styles);
             const classKeys = Object.keys(classes);
-            if (!record && styleKeys.length === 0 && classKeys.length === 0) return true;
             if (!record) {
+                if (!classKeys.length && !Object.keys(styles).length) return true;
                 record = { styles: {}, styleCount: 0, classes: {}, classCount: 0, baselines: new Map(), classBaselines: new Map() };
                 records.set(panel, record);
             }
-
-            for (const prop in record.styles) {
-                if (Object.prototype.hasOwnProperty.call(record.styles, prop) &&
-                    !Object.prototype.hasOwnProperty.call(styles, prop)) {
-                    delete record.styles[prop];
-                    clearProp(panel, record, prop);
-                }
-            }
-
-            for (let i = 0; i < styleKeys.length; i++) {
-                const prop = styleKeys[i];
-                const nextVal = styles[prop];
-                if (record.styles[prop] === nextVal) continue;
-                const canonical = nativeStylePropertyName(prop);
-                if (preserved.has(canonical) && !record.baselines.has(prop)) {
-                    try {
-                        const cur = panel.style[prop];
-                        record.baselines.set(prop, cur === null || cur === undefined ? "" : String(cur));
-                    } catch (_) { record.baselines.set(prop, ""); }
-                }
-                try {
-                    panel.style[prop] = nextVal;
-                    record.styles[prop] = nextVal;
-                } catch (_) {}
-            }
-            record.styleCount = styleKeys.length;
-
-            for (const cls in record.classes) {
-                if (Object.prototype.hasOwnProperty.call(record.classes, cls) &&
-                    !Object.prototype.hasOwnProperty.call(classes, cls)) {
-                    const base = preserveClasses ? Boolean(record.classBaselines.get(cls)) : false;
-                    setClass(panel, cls, base);
+            try {
+                syncStylesForOwner(panel, record, styles);
+                for (const cls of Object.keys(record.classes)) {
+                    if (Object.prototype.hasOwnProperty.call(classes, cls)) continue;
+                    setClass(panel, cls, record.classBaselines.get(cls) || false);
+                    record.classBaselines.delete(cls);
                     delete record.classes[cls];
                 }
-            }
-
-            for (let i = 0; i < classKeys.length; i++) {
-                const cls = classKeys[i];
-                const nextVal = Boolean(classes[cls]);
-                if (preserveClasses && !record.classBaselines.has(cls)) {
-                    try { record.classBaselines.set(cls, panel.BHasClass(cls)); } catch (_) { record.classBaselines.set(cls, false); }
+                for (const cls of classKeys) {
+                    const value = Boolean(classes[cls]);
+                    if (record.classes[cls] === value) continue;
+                    if (preserveClasses && !record.classBaselines.has(cls)) record.classBaselines.set(cls, panel.BHasClass(cls));
+                    setClass(panel, cls, record.classBaselines.get(cls) || value);
+                    record.classes[cls] = value;
                 }
-                if (record.classes[cls] === nextVal) continue;
-                const effective = preserveClasses ? (record.classBaselines.get(cls) || nextVal) : nextVal;
-                setClass(panel, cls, effective);
-                record.classes[cls] = nextVal;
+                record.classCount = classKeys.length;
+                if (!record.styleCount && !record.classCount) records.delete(panel);
+                return true;
+            } catch (error) {
+                record.styleCount = -1;
+                $.Msg("[QOLLock] Style update failed: " + error);
+                return false;
             }
-            record.classCount = classKeys.length;
+        }
 
-            if (record.styleCount === 0 && record.classCount === 0) records.delete(panel);
-            return true;
-        };
+        function release(panel) {
+            apply(panel);
+            records.delete(panel);
+        }
 
         const retain = (panels) => {
             if (!records.size) return true;

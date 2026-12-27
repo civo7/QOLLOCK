@@ -253,3 +253,85 @@ for (const change of ["move targets", "move owner", "remove owner class"]) {
         assert.equal(clock.errors.length, 0);
     });
 }
+
+test("compound properties clear once, rebuild surviving members and leave independent fields alone", () => {
+    const { sandbox, root, doc } = bootHud();
+    const P = sandbox.global.QOL.core.panel;
+    const owner = P.createNativeStyleOwner();
+    const panel = root.addChild(doc.create("Panel"));
+    const clear = panel.ClearPropertyFromCode.bind(panel);
+    const calls = [];
+    panel.ClearPropertyFromCode = name => { calls.push(name); return clear(name); };
+    for (const [family, first, second] of [
+        ["position", "x", "y"], ["margin", "marginLeft", "marginTop"], ["padding", "paddingRight", "paddingBottom"],
+        ["align", "horizontalAlign", "verticalAlign"], ["ui-scale", "uiScaleX", "uiScaleY"],
+        ["font", "fontSize", "fontWeight"], ["border", "borderColor", "borderRightStyle"],
+        ["border-radius", "borderTopLeftRadius", "borderBottomLeftRadius"],
+        ["border-image", "borderImageWidth", "borderImageRepeat"],
+        ["background-image", "backgroundPosition", "backgroundRepeat"],
+        ["background-color", "backgroundColorOpacity", "backgroundColor"],
+        ["opacity-mask", "opacityMaskPosition", "opacityMaskThreshold"],
+        ["animation", "animationDuration", "animationDirection"],
+        ["transition", "transitionDelay", "transitionDuration"]
+    ]) {
+        calls.length = 0;
+        owner.apply(panel, { [first]: "first", [second]: "second", opacity: "0.5" });
+        owner.apply(panel, { [second]: "second", opacity: "0.5" });
+        owner.apply(panel, { [second]: "second", opacity: "0.5" });
+        assert.deepEqual(calls, [family]);
+        assert.equal(panel.style[first], undefined, first);
+        assert.equal(panel.style[second], "second", second);
+        assert.equal(panel.style.opacity, "0.5");
+        owner.clear();
+        assert.equal(panel.style[second], undefined);
+    }
+});
+
+test("shared offsets restore parseable baselines and yield to newer engine writes", () => {
+    const { sandbox, root, doc } = bootHud();
+    const P = sandbox.global.QOL.core.panel;
+    const x = P.createNativeStyleOwner(), y = P.createNativeStyleOwner();
+    const panel = root.addChild(doc.create("Panel"));
+    panel.style.margin = "5px none unset none";
+    x.apply(panel, { marginLeft: "10px" });
+    y.apply(panel, { marginTop: "20px" });
+    x.clear();
+    assert.equal(panel.style.marginLeft, undefined);
+    assert.equal(panel.style.marginTop, "20px");
+    y.clear();
+    assert.equal(panel.style.marginTop, "5px");
+    x.apply(panel, { marginLeft: "10px" });
+    panel.style.margin = "1px 2px 3px 4px";
+    x.clear();
+    assert.equal(panel.style.margin, "1px 2px 3px 4px");
+    panel.style.font = "opaque native font";
+    y.apply(panel, { fontSize: "16px" });
+    y.clear();
+    assert.equal(panel.style.font, "opaque native font");
+    assert.equal(panel.style.fontSize, undefined);
+});
+
+test("a failed compound write can be retried or released immediately", () => {
+    const { sandbox, root, doc } = bootHud();
+    const P = sandbox.global.QOL.core.panel;
+    const owner = P.createNativeStyleOwner();
+    const panel = root.addChild(doc.create("Panel"));
+    const patch = { marginLeft: "12px", marginTop: "7px" };
+    let fail = true;
+    const style = panel.style;
+    const proxy = new Proxy(style, {
+        set(target, key, value) {
+            if (fail && key === "marginTop") throw new Error("temporary failure");
+            target[key] = value;
+            return true;
+        }
+    });
+    Object.defineProperty(panel, "style", { value: proxy });
+    assert.equal(owner.apply(panel, patch), false);
+    owner.clear();
+    assert.equal(style.marginLeft, undefined);
+    assert.equal(owner.apply(panel, patch), false);
+    fail = false;
+    assert.equal(owner.apply(panel, patch), true);
+    assert.equal(style.marginTop, "7px");
+});

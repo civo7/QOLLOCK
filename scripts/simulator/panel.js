@@ -36,6 +36,30 @@
 
 const { descendants } = require("./search.js");
 
+// Independent alias observations from the live STYLE_RESET probe.
+// Clearing a member by its CSS name silently leaves its aggregate untouched.
+const styleMembers = new Map();
+for (const keys of [
+    ["margin", "marginLeft", "marginRight", "marginTop", "marginBottom"],
+    ["padding", "paddingLeft", "paddingRight", "paddingTop", "paddingBottom"],
+    ["font", "fontSize", "fontFamily", "fontWeight", "fontStyle", "fontStretch"],
+    ["position", "x", "y", "z"],
+    ["align", "horizontalAlign", "verticalAlign"],
+    ["uiScale", "uiScaleX", "uiScaleY", "uiScaleZ"],
+    ["border", "borderColor", "borderWidth", "borderStyle",
+        ...["Top", "Right", "Bottom", "Left"].flatMap(side =>
+            ["", "Color", "Width", "Style"].map(field => "border" + side + field))],
+    ["borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"],
+    ["borderImage", "borderImageSource", "borderImageOutset", "borderImageRepeat", "borderImageSlice", "borderImageWidth"],
+    ["backgroundImage", "backgroundPosition", "backgroundRepeat", "backgroundSize", "backgroundTextureSize"],
+    ["backgroundColor", "backgroundColorOpacity"],
+    ["opacityMask", "opacityMaskPosition", "opacityMaskScale", "opacityMaskThreshold"],
+    ["animation", "animationName", "animationDuration", "animationTimingFunction", "animationDelay",
+        "animationIterationCount", "animationDirection", "animationFillMode", "animationFrameTime"],
+    ["transition", "transitionProperty", "transitionDuration", "transitionTimingFunction", "transitionDelay",
+        "transitionFrameTime", "transitionHighFramerate"]
+]) for (const key of keys) styleMembers.set(key, keys);
+
 let _panelSeq = 0;
 
 class Panel {
@@ -307,21 +331,12 @@ class Panel {
         if (this.style && typeof prop === "string") {
             // Native API takes CSS names; style writes expose camelCase aliases.
             if (/[A-Z]/.test(prop)) return false;
-            // CStylePropertyBorder stores color/width/style aliases as one
-            // `border` code property. Clearing an alias is a native void no-op.
-            if (/^border-(?:color|width|style)$/.test(prop)) return;
-            if (/^font-(?:size|family|weight|style)$/.test(prop) || /^margin-(?:left|right|top|bottom)$/.test(prop)) return;
-            if (prop === "font" || prop === "margin") {
-                const components = prop === "font" ? ["font", "fontSize", "fontFamily", "fontWeight", "fontStyle"] :
-                    ["margin", "marginLeft", "marginRight", "marginTop", "marginBottom"];
-                for (const key of components) delete this.style[key];
-                return;
-            }
-            if (prop === "border") {
-                for (const key of ["border", "borderColor", "borderWidth", "borderStyle"]) delete this.style[key];
-                return;
-            }
             const jsProp = prop.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+            const family = styleMembers.get(jsProp);
+            if (family) {
+                if (jsProp === family[0]) for (const key of family) delete this.style[key];
+                return;
+            }
             delete this.style[jsProp];
             return true;
         }

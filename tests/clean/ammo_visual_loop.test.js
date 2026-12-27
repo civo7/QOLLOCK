@@ -43,6 +43,28 @@ function fixture({ mirrored = false } = {}) {
     return { $, clock, FeatureRegistry, retired, mountGun, gun, ...ammo, mirror, refresh, ticks, set };
 }
 
+test("resetting one ammo offset and scale keeps the selected Y and font", () => {
+    const { current, set, clock, refresh, FeatureRegistry } = fixture();
+    set("AMMO_CURRENT_X_OFFSET", 12);
+    set("AMMO_CURRENT_Y_OFFSET", 8);
+    set("AMMO_CURRENT_SCALE", 125);
+    set("AMMO_CURRENT_FONT_STYLE", 2);
+    set("AMMO_CURRENT_X_OFFSET", 0);
+    set("AMMO_CURRENT_SCALE", 100);
+    clock.advance(5000);
+    refresh();
+    assert.equal(current.style.marginLeft, undefined);
+    assert.equal(current.style.marginTop, "-8px");
+    assert.equal(current.style.marginBottom, "8px");
+    assert.equal(current.style.fontSize, undefined);
+    assert.equal(current.style.fontFamily, "Radiance");
+    assert.equal(current.style.fontWeight, "bold");
+    FeatureRegistry.disable(feature);
+    assert.equal(current.style.marginTop, undefined);
+    assert.equal(current.style.fontFamily, undefined);
+    assert.deepEqual(clock.errors, []);
+});
+
 test("stable ammo refreshes reuse the native gun data", () => {
     const { clock, gun, ring, refresh, set } = fixture();
     set("AMMO_VISUAL_COLOR", 1);

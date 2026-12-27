@@ -17,20 +17,19 @@ native property. Retire a previous writer before handing its target to another.
 - `preserveClasses` includes original class membership. `preserveStyles`
   captures selected code values, e.g. stamina rotation. `baseline` lets the
   caller compose a transform relative to the original. `resetValues` writes
-  neutral values before clearing. Check `releasePosition` when x/y and a
-  composite position share a target. Cleanup is best effort.
+  neutral values for scalar properties before clearing. Keep the default
+  position release when editing offsets. A family update rebuilds surviving
+  members across owners on the same panel and restores known inline bases.
+  Unknown native declarations are left alone. Later engine writes supersede
+  the stored aggregate. Identical requests still avoid native readbacks.
 - `syncStyles(panel, styles, lastSig)` needs a per-target signature. Invalidate
   it on replacement. Retry a null signature after partial failure.
-- `clearStyleProperty` reports native-call rejection. `QOL_UTILS.ClearStyleSafe`
-  has legacy fallbacks without an acknowledgment. `NativeStylePropertyName`
-  converts camelCase to CSS names and maps border color/width/style to `border`,
-  font components to `font` and margin sides to `margin`. Clearing one component
-  can affect the others. Reapply surviving values where required.
-
-Historical evidence from October 2026 identified composite storage in
-`panorama.dll` (border `0x174990`, font `0x174D80`, margin `0x176F30`).
-The clear binding in `panoramauiclient.dll` (`0xCD170`) could return silently
-for an unknown symbol. Treat those offsets as build-specific observations.
+- `clearStyleProperty` reports native-call rejection. A successful native
+  return does not prove a visual reset. `QOL_UTILS.NativeStylePropertyName`
+  maps 71 member setters to 14 aggregate CSS names based on Panorama Lab
+  STYLE_RESET (December 2026, 124 setters). Use the owner for partial edits.
+  A direct clear releases the entire family. The simulator checks membership
+  and removal, but does not model normalized readbacks or CSS grammar.
 
 ## Created trees
 
