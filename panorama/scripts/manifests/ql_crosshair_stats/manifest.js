@@ -95,7 +95,6 @@
             const content = new Map();
             let sourceRoot = null;
             let nextVisCheckMs = 0, cachedHidden = false, lastShopOpen = false;
-            const resolvedOwners = Object.create(null);
 
             function removeOverlay() {
                 if (P.isAlive(overlay)) {
@@ -110,11 +109,22 @@
             function readModel() {
                 const cfg = QOL.presentation.captureVisibility(ctx, ctx.config.view());
                 const num = key => QOL.settings.readNumber(key, cfg[key]);
+                // Partition once per settings change. Cache paths, never live slot values.
+                const columns = new Map(), stats = new Map();
+                let firstKey;
+                for (const def of STAT_DEFS) {
+                    if (Number(cfg[def.cfg]) !== 1) continue;
+                    firstKey ??= def.key;
+                    const name = SOURCE_OWNER[def.key];
+                    const group = def.deltaSelector ? stats : columns;
+                    if (!group.has(name)) group.set(name, []);
+                    group.get(name).push(def);
+                }
                 return {
                     enabled: Number(cfg.ENABLE_CROSSHAIR_STATS) === 1,
                     showBuffs: Number(cfg.CROSSHAIR_STATS_SHOW_BUFFS) === 1,
                     showDebuffs: Number(cfg.CROSSHAIR_STATS_SHOW_DEBUFFS) === 1,
-                    enabledDefs: STAT_DEFS.filter(def => Number(cfg[def.cfg]) === 1),
+                    columns, stats, firstKey,
                     styles: {
                         marginLeft: BASE_X + "px",
                         marginTop: BASE_Y + "px",
@@ -158,6 +168,22 @@
                 if (def.deltaSelector) return formatDelta(def, value);
                 if (!def.expectsPostfix) return value;
                 return value + readLabel(resolveChild(core, "statPostfix", now, P.findChildByClass));
+            }
+
+            function readGroup(root, groups, now) {
+                if (!root) return;
+                for (const [name, defs] of groups) {
+                    const owner = resolveChild(root, name, now);
+                    if (!owner) continue;
+                    for (const def of defs) {
+                        const container = resolveChild(owner, def.id, now);
+                        if (!container?.panel.BHasClass("shouldShow")) continue;
+                        const text = readModifierValue(container, def, now);
+                        if (!text) continue;
+                        const negative = (classifyByGameClass(container.panel) || classifyBySign(text)) < 0;
+                        if (negative ? model.showDebuffs : model.showBuffs) content.set(def.key, { text, negative });
+                    }
+                }
             }
 
             function ensureRow(def, nextRow) {
@@ -281,7 +307,7 @@
                     removeOverlay(); syncLoop(false); return;
                 }
                 const preview = QOL.presentation.preview.selected(root, "activeStats");
-                if (!preview && (!model.enabledDefs.length || (!model.showBuffs && !model.showDebuffs) ||
+                if (!preview && (!model.firstKey || (!model.showBuffs && !model.showDebuffs) ||
                     QOL.core.hud.isInHideout(root))) {
                     removeOverlay(); syncLoop(false); return;
                 }
@@ -305,36 +331,14 @@
                 const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild, REFRESH_MS);
                 content.clear();
                 if (source) {
-                    // Validate each shared branch prefix once, including a scoped miss.
-                    let columns, coreStats;
-                    resolvedOwners.WeaponColumn = resolvedOwners.SpiritColumn = resolvedOwners.VitalityColumn =
-                        resolvedOwners.Weapon = resolvedOwners.Spirit = undefined;
-                    const defs = model.enabledDefs;
-                    for (let i = 0; i < defs.length; i++) {
-                        const def = defs[i];
-                        const ownerKey = SOURCE_OWNER[def.key];
-                        let ownerRef = resolvedOwners[ownerKey];
-                        if (ownerRef === undefined) {
-                            const coreStat = ownerKey === "Weapon" || ownerKey === "Spirit";
-                            if (coreStat && coreStats === undefined) {
-                                coreStats = resolveChild(resolveChild(source, "HudStatBlock", now), "CoreStats", now);
-                            } else if (!coreStat && columns === undefined) {
-                                columns = resolveChild(source, "StatList", now);
-                            }
-                            ownerRef = resolvedOwners[ownerKey] = resolveChild(coreStat ? coreStats : columns, ownerKey, now);
-                        }
-                        const container = resolveChild(ownerRef, def.id, now);
-                        if (!container || !container.panel.BHasClass("shouldShow")) continue;
-                        const text = readModifierValue(container, def, now);
-                        if (!text) continue;
-                        const pol = classifyByGameClass(container.panel) || classifyBySign(text);
-                        const negative = pol < 0;
-                        if (negative ? !model.showDebuffs : !model.showBuffs) continue;
-                        content.set(def.key, { text, negative });
+                    if (model.columns.size) readGroup(resolveChild(source, "StatList", now), model.columns, now);
+                    if (model.stats.size) {
+                        const block = resolveChild(source, "HudStatBlock", now);
+                        readGroup(resolveChild(block, "CoreStats", now), model.stats, now);
                     }
                 }
                 if (preview && !content.size) {
-                    const key = model.enabledDefs[0]?.key || STAT_DEFS[0].key;
+                    const key = model.firstKey || STAT_DEFS[0].key;
                     content.set(key, { text: "--", negative: false, neutral: true });
                 }
                 if (!content.size) {

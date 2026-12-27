@@ -128,7 +128,7 @@
     }
 
     function _readPanelHeadingDegrees(panel, hint) {
-        if (!_isAlive(panel)) return null;
+        if (!panel) return null;
         if (hint.mode) {
             const fast = _readHeadingFromProp(panel, hint, hint.mode);
             if (fast !== null) return fast;
@@ -236,7 +236,7 @@
             }
 
             const headingImageResolver = QOL.panelCache.createIdResolver("MainImage", {
-                ownerPath: [], retryMs: MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS, refreshMs: COMPASS_OWNER_CHECK_MS
+                ownerPath: [], validateOwnerPath: true, retryMs: MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS, refreshMs: COMPASS_OWNER_CHECK_MS
             });
             let _minimapLocalMainImage = null, usingCone = false;
             let _flipClassApplied = null;
@@ -466,10 +466,8 @@
                     headingSample = null;
                     return null;
                 }
-                const previous = _minimapLocalMainImage;
-                const moved = _isAlive(previous) && (previous.GetParent() !== player || previous.id !== "MainImage");
-                const image = headingImageResolver.resolve(player, moved);
-                if (image !== previous) {
+                const image = headingImageResolver.resolve(player);
+                if (image !== _minimapLocalMainImage) {
                     _minimapLocalMainImage = image;
                     _imageHeadingHint.mode = 0;
                     resetMotion();
@@ -499,7 +497,7 @@
 
             function _setFlipClass(target, activeFlip) {
                 const key = activeFlip ? "1" : "0";
-                if (_flipClassApplied === key && _isAlive(target)) return;
+                if (_flipClassApplied === key) return;
                 P.setClass(target, "qol_minimap_flip_active", activeFlip);
                 P.setClass(_minimapContainer, "qol_minimap_flip_active", activeFlip);
                 _flipClassApplied = key;
@@ -682,9 +680,11 @@
             }
 
             function _hideCompassOverlay() {
+                if (_overlayHidden && _overlayReady) return;
                 if (_isAlive(_compassRoot)) _setStyleIfChanged(_compassRoot, "visibility", "collapse");
                 if (_isAlive(_speedRoot)) _setStyleIfChanged(_speedRoot, "visibility", "collapse");
-                if (!_overlayHidden) { _resetCompassRuntimeState(); layoutStyles.clear(); }
+                _resetCompassRuntimeState();
+                layoutStyles.clear();
                 appliedLayout = null;
                 _overlayHidden = true;
             }
@@ -844,6 +844,18 @@
                 }
             }
 
+            function setPollRate(rate) {
+                if (!rate) {
+                    _loop?.stop();
+                    _loop = null;
+                } else if (!_loop) {
+                    _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);
+                } else if (rate !== _lastLoopRate) {
+                    _loop.reschedule(rate);
+                }
+                _lastLoopRate = rate;
+            }
+
             function _tick(force = false) {
                 if (!active) return;
                 const nowMs = _nowMs();
@@ -873,15 +885,7 @@
                 if (inHideout && !previewMap) {
                     if (!_inHideout) _releaseMinimapRuntime();
                     _inHideout = true;
-                    if (!hasWork) {
-                        if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
-                    } else if (!_loop) {
-                        _loop = QOL.core.Scheduler.createPollLoop(_tick, COMPASS_INTERVAL_IDLE_SEC, FEATURE_ID);
-                        _lastLoopRate = COMPASS_INTERVAL_IDLE_SEC;
-                    } else if (_lastLoopRate !== COMPASS_INTERVAL_IDLE_SEC) {
-                        _loop.reschedule(COMPASS_INTERVAL_IDLE_SEC);
-                        _lastLoopRate = COMPASS_INTERVAL_IDLE_SEC;
-                    }
+                    setPollRate(hasWork ? COMPASS_INTERVAL_IDLE_SEC : 0);
                     return;
                 }
                 _inHideout = false;
@@ -889,7 +893,7 @@
                 if (!hasWork) {
                     _hideCompassOverlay();
                     _releaseMinimapRuntime();
-                    if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
+                    setPollRate(0);
                     return;
                 }
 
@@ -902,7 +906,7 @@
 
                 if (!needsContinuous && _isAlive(minimapScope)) {
                     // Static flip-only mode: applied once, drop to 0 Hz until game state / settings change.
-                    if (_loop) { _loop.stop(); _loop = null; _lastLoopRate = 0; }
+                    setPollRate(0);
                 } else {
                     let rate = COMPASS_INTERVAL_IDLE_SEC;
                     if (cfg.compass || cfg.spin) {
@@ -920,13 +924,7 @@
                     } else if (cfg.speed) {
                         rate = COMPASS_SPEED_SAMPLE_MS / 1000;
                     }
-                    if (!_loop) {
-                        _loop = QOL.core.Scheduler.createPollLoop(_tick, rate, FEATURE_ID);
-                        _lastLoopRate = rate;
-                    } else if (_lastLoopRate !== rate) {
-                        _loop.reschedule(rate);
-                        _lastLoopRate = rate;
-                    }
+                    setPollRate(rate);
                 }
             }
 
@@ -952,8 +950,9 @@
                 onDisable() {
                     active = false;
                     ctx.events.off("engine:game_state_changed", onGameStateChanged);
-                    if (_loop) { _loop.stop(); _loop = null; }
-                    _lastLoopRate = 0; _steadyHeadingTicks = 0; _lastSeenHeadingDeg = null;
+                    setPollRate(0);
+                    _steadyHeadingTicks = 0;
+                    _lastSeenHeadingDeg = null;
                     _releaseOverlay(); overlays.dispose();
                     _releaseMinimapRuntime();
                     model = rootOwner = null;

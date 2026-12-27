@@ -102,6 +102,14 @@ test("signature flash follows an ability binding moved out of its still-live slo
     assert.equal(previous.IsValid(), true);
     assert.equal(current.GetParent() === keys, true);
     assert.equal(icon.BHasClass("qol_signature_cooldown_pressed"), true);
+    current.DeleteAsync(0);
+    clock.advance(200);
+    assert.equal(icon.BHasClass("qol_signature_cooldown_pressed"), false);
+    panel(keys, "ability_binding_component", "IsPressed");
+    clock.advance(1000);
+    assert.equal(icon.BHasClass("qol_signature_cooldown_pressed"), true);
+    clock.advance(400);
+    assert.equal(icon.BHasClass("qol_signature_cooldown_pressed"), false, "holding does not extend the flash");
     stop();
 });
 

@@ -28,7 +28,7 @@
             let enabled = false, loop = null;
 
             function releaseSlot(slot) {
-                if (slot.lastActive || P.isAlive(slot.icon)) P.setClass(slot.icon, FLASH_CLASS, false);
+                P.setClass(slot.icon, FLASH_CLASS, false);
                 slot.icon = slot.binding = null;
                 slot.pressed = false;
                 slot.lastActive = false;
@@ -45,25 +45,22 @@
             function ensureSlot(slot, abilities, now) {
                 if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) {
                     const keys = slot.binding.GetParent();
-                    const button = P.isAlive(keys) ? keys.GetParent() : null;
-                    if (slot.icon.id === slot.id && slot.binding.id === "ability_binding_component" &&
-                        slot.icon.GetParent() === abilities && P.hasClassToken(keys, "ability_key_container") &&
-                        P.isAlive(button) && button.id === "button_container" && button.GetParent() === slot.icon) return true;
-                    releaseSlot(slot);
+                    if (P.hasClassToken(keys, "ability_key_container")) {
+                        const button = keys.GetParent();
+                        if (P.isAlive(button) && button.id === "button_container" && button.GetParent() === slot.icon &&
+                            slot.icon.id === slot.id && slot.icon.GetParent() === abilities &&
+                            slot.binding.id === "ability_binding_component") return true;
+                    }
                 }
+                if (slot.binding) releaseSlot(slot);
                 if (now < slot.nextScanMs) return false;
                 slot.nextScanMs = now + MISS_BACKOFF_MS;
                 const icon = P.findChild(abilities, slot.id);
                 const btn = P.findChild(icon, "button_container");
                 const keyContainer = P.findChildByClass(btn, "ability_key_container");
                 const binding = P.findChild(keyContainer, "ability_binding_component");
-                if (icon !== slot.icon || binding !== slot.binding) {
-                    P.setClass(slot.icon, FLASH_CLASS, false);
-                    slot.icon = icon;
-                    slot.binding = binding;
-                    slot.pressed = false;
-                    slot.until = 0;
-                }
+                slot.icon = icon;
+                slot.binding = binding;
                 return P.isAlive(icon) && P.isAlive(binding);
             }
 
@@ -93,7 +90,7 @@
                 if (!P.isAlive(signaturePanel)) return;
                 if (!P.isAlive(abilitiesPanel) || abilitiesPanel.GetParent() !== abilitiesGroup ||
                     !P.isAlive(abilitiesGroup) || abilitiesGroup.GetParent() !== signaturePanel ||
-                    !P.hasClassToken(abilitiesGroup, "hud_abilities")) {
+                    !abilitiesGroup.BHasClass("hud_abilities")) {
                     abilitiesGroup = P.findChildByClass(signaturePanel, "hud_abilities");
                     const nextAbilities = P.findChild(abilitiesGroup, "abilities");
                     if (nextAbilities !== abilitiesPanel) for (const slot of slots) releaseSlot(slot);
@@ -104,9 +101,9 @@
                 for (let i = 0; i < slots.length; i++) {
                     const slot = slots[i];
                     if (!ensureSlot(slot, abilitiesPanel, now)) continue;
-                    const pressed = P.hasClassToken(slot.binding, "IsPressed") || P.hasClassToken(slot.binding, "DownActivated");
+                    const pressed = slot.binding.BHasClass("IsPressed") || slot.binding.BHasClass("DownActivated");
                     if (pressed && !slot.pressed &&
-                        (P.hasClassToken(slot.icon, "cooling_down") || P.hasClassToken(slot.icon, "ability_not_ready"))) {
+                        (slot.icon.BHasClass("cooling_down") || slot.icon.BHasClass("ability_not_ready"))) {
                         slot.until = now + FLASH_MS;
                     }
                     slot.pressed = pressed;

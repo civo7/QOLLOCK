@@ -21,3 +21,12 @@ A valid panel can remain in a detached HUD, move or represent a new player.
 
 Test a missing source that appears late, a living replaced ancestor, same-size
 row reuse and re-enable. [Cache regression](../../tests/clean/panel_cache_and_style_owner.test.js).
+
+## Validity and identity in the HUD
+
+Panorama Lab recorded live handles with unchanged parents that no longer
+matched the current damage or top-bar slot (Hero Testing run my4gf5g7).
+Validate a stable branch once per synchronous read. Keep bounded re-selection
+for promoted siblings, and match the actual slot for per-player writes.
+The compass image and gameplay HUD use the resolver's owner check. A
+signature binding that disappears releases its flash before the next retry.

@@ -279,7 +279,7 @@
         if (!owner || owner.id !== childId) {
             let options = { ownerPath: [] };
             if (coreChild) {
-                options = { ownerPath: [{ className: "HudCore" }], retryMs: 500, refreshMs: 5000 };
+                options = { ownerPath: [{ className: "HudCore" }], validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
             } else if (reload) {
                 options.ownerPath = [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive",
                     "crosshair", "gun", "gun_data", "reticle_status"];
@@ -290,14 +290,8 @@
             nativeResolvers.set(cacheKey, owner);
         }
         const target = coreChild || reload ? findHud(root) : root || findHud();
-        const previous = getCachedPanel(cacheKey);
-        if (coreChild && previous && !force) {
-            const core = directParent(previous);
-            force = core !== owner.core || directParent(core) !== target || !_panelHelpers.hasClassToken(core, "HudCore");
-        }
         const panel = owner.resolver.resolve(target, force);
-        if (coreChild && (!panel || force || previous !== panel)) owner.core = directParent(panel);
-        if (previous !== panel) setCachedPanel(cacheKey, panel);
+        if (getCachedPanel(cacheKey) !== panel) setCachedPanel(cacheKey, panel);
         return panel;
     };
 
