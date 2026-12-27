@@ -31,13 +31,6 @@
       "auto_sync": false,
       "local_sha256": "a6e61ac43598788cd54d1610f93e9c456cd2cd628ccca8890019eb9488e20bfb"
     },
-    "layout/citadel_db_play_menu.xml": {
-      "blob": null,
-      "destination": "panorama/layout/citadel_db_play_menu.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "d7c43f443ca5b10cd13c6f1097361dfabb43b6767ca7f06d25d9f92ca83964a5"
-    },
     "layout/citadel_hud_hero_builds.xml": {
       "blob": "664bd4779098caaffdb9838a31013af6e573957c",
       "destination": "panorama/layout/citadel_hud_hero_builds.xml",
@@ -262,13 +255,6 @@
       "kind": "css",
       "auto_sync": true,
       "local_sha256": "f034c7b5ab39357d43aaf3d0f641f1352c6c9c329ea84a4d60abb3f5e85cd698"
-    },
-    "styles/citadel_db_play_menu.css": {
-      "blob": null,
-      "destination": "panorama/styles/base/citadel_db_play_menu.css",
-      "kind": "css",
-      "auto_sync": false,
-      "local_sha256": "2ec54177d4237f0b449f0712d25dc00292a44d63e610bfc39058bfec0891a2f5"
     },
     "styles/citadel_hero_stats_panels_shared.css": {
       "blob": "69ffff035182fdd81e9063fa890e821e50ce32f4",
@@ -713,5 +699,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "4a2202837b2d535e77b95635eb54b99b7e1b1852999affb4d0112caa4a1f88fc"
+  "fingerprint": "6c09de640e174e6165ae546b65b160e1c0d810a99b552a9149309b1f0a4a1072"
 }

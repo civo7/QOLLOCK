@@ -38,7 +38,6 @@ Adding baseline imports would reintroduce deliberately omitted rules.
 | `ability_hud_elements/element_progress_bar_text.xml` | Legacy cast-bar children with native progress context and bound ability name. |
 | `citadel_db_page_learn.xml` | Changed native sandbox-card activation. |
 | `citadel_db_page_training.xml` | Additional dashboard cards/actions in the menu context. |
-| `citadel_db_play_menu.xml` | Practice-versus child in a historical menu override. Verify current native and C++ reachability before removal. |
 
 ## After retiring an override
 
