@@ -8,7 +8,6 @@
     const rangeClass = "QOLScaledMinimapRanges";
     const transparentBackground = { backgroundColor: "rgba(0, 0, 0, 0)" };
     const hiddenBackground = { opacity: "0" };
-    const hasClass = (panel, className) => U.HasClassInHierarchy(panel, className);
     Q.core.FeatureRegistry.register({
         id,
         enabledByDefault: true,
@@ -55,7 +54,7 @@
             let loop = null, viewRefresh = null;
             let active = false, model = null, rootOwner = null;
             let anchor = null, renderer = null, canvas = null, mapRender = null;
-            let backgroundImages = [];
+            let backgroundImages = [], backgrounds = null, layerCount = 0, nextLayerScan = 0;
             let tunnel = null, crates = null, markers = null;
             let crateReady = false;
             let crateImage = null;
@@ -71,7 +70,7 @@
                     if (!underground && cur.BHasClass("is_underground")) underground = true;
                     if (!tunnels && cur.BHasClass("in_tunnels")) tunnels = true;
                     if (checkDetail && !detail && cur.BHasClass("gDetailView")) detail = true;
-                    cur = cur.GetParent ? cur.GetParent() : null;
+                    cur = cur.GetParent();
                 }
                 return { midtown, underground, tunnels, detail };
             }
@@ -105,7 +104,6 @@
             }
 
             function releasePanel(panel) {
-                nativeStyles.apply(panel, {});
                 const record = owned.get(panel);
                 if (record && P.isAlive(panel)) for (const property of Object.keys(record.styles)) U.ClearStyleSafe(panel, property);
                 owned.delete(panel);
@@ -145,44 +143,31 @@
                 const found = geometry.resolve(root, force);
                 const nextAnchor = found.viewport;
                 if (anchor !== nextAnchor) releaseOverlays();
-                if (renderer !== found.renderer) {
-                    releasePanel(renderer);
-                    lastPollSig = null;
-                }
                 if (found.changed) lastPollSig = null;
                 anchor = nextAnchor;
                 renderer = found.renderer;
                 return found.host;
             }
 
-            let bgOwner = null;
-            function discoverDecoration(minimalist) {
-                if (!minimalist && !model.iconColor) {
-                    if (canvas) { releasePanel(canvas); canvas = null; }
-                    if (mapRender) { releasePanel(mapRender); mapRender = null; }
-                    if (backgroundImages.length) {
-                        for (const p of backgroundImages) releasePanel(p);
-                        backgroundImages = [];
-                    }
-                    bgOwner = null;
-                    return;
-                }
-                if (bgOwner === renderer && P.isAlive(renderer) &&
-                    (!minimalist || P.isAlive(mapRender)) && (!model.iconColor || P.isAlive(canvas))) {
-                    return;
-                }
-                bgOwner = renderer;
-                const backgrounds = P.findChild(renderer, "MinimapBackgroundTest");
-                const nextRender = minimalist ? P.findChild(backgrounds, "map_render") : null;
-                const nextCanvas = model.iconColor ? P.findChild(backgrounds, "canvas") : null;
-                if (canvas !== nextCanvas) releasePanel(canvas);
-                if (mapRender !== nextRender) releasePanel(mapRender);
-                canvas = nextCanvas;
+            function needsRender(force, now) {
+                const owner = model.minimalist || model.iconColor ? P.findChild(renderer, "MinimapBackgroundTest") : null;
+                const count = owner ? owner.GetChildCount() : 0;
+                // map_render is optional. Recheck equal-size swaps without enumerating every poll.
+                if (!force && owner === backgrounds && count === layerCount && now < nextLayerScan) return false;
+                backgrounds = owner;
+                layerCount = count;
+                nextLayerScan = now + 2000;
+                const nextRender = model.minimalist ? P.findChild(owner, "map_render") : null;
+                const nextCanvas = model.iconColor ? P.findChild(owner, "canvas") : null;
+                const images = model.minimalist && owner ? owner.Children().filter(panel =>
+                    panel.BHasClass("backgroundImage1") || panel.BHasClass("backgroundImage2") || panel.BHasClass("backgroundImage3")) : [];
+                const changed = force || nextRender !== mapRender || nextCanvas !== canvas || images.length !== backgroundImages.length ||
+                    images.some((panel, i) => panel !== backgroundImages[i]);
                 mapRender = nextRender;
-                const nextImages = minimalist && P.isAlive(backgrounds) ? backgrounds.Children().filter(panel =>
-                    P.isAlive(panel) && (panel.BHasClass("backgroundImage1") || panel.BHasClass("backgroundImage2") || panel.BHasClass("backgroundImage3"))) : [];
-                for (const panel of backgroundImages) if (!nextImages.includes(panel)) releasePanel(panel);
-                backgroundImages = nextImages;
+                canvas = nextCanvas;
+                backgroundImages = images;
+                if (changed) nativeStyles.retain([renderer, canvas, mapRender, ...images]);
+                return changed;
             }
 
             function ensure(parent, panelId, previous) {
@@ -199,8 +184,8 @@
                 show(tunnel, ready);
             }
 
-            function renderCrates(model) {
-                if (!model.crates || Q.core.hud.isInHideout(rootOwner) || Q.isStreetBrawlModeActive?.(rootOwner)) {
+            function renderCrates(model, blocked) {
+                if (!model.crates || blocked) {
                     show(crates, false); return;
                 }
                 const next = tree.child(renderer, "Panel", "minimap_overlay_root", {
@@ -228,26 +213,15 @@
                 show(crates, crateReady);
             }
 
-            function render(model, view, hidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner)) {
-                geometry.apply(view, model.fixedIcons, hidden);
-                renderNativeDecoration(model, view);
-                renderTunnel(view);
-                renderCrates(model);
-            }
-
-            function renderNativeDecoration(model, view) {
+            function renderNativeDecoration(view, midtown, underground, tunnels) {
                 const minimalist = model.minimalist;
                 nativeStyles.apply(renderer, minimalist ? transparentBackground : {},
                     { minimalist_minimap_active: minimalist, [rangeClass]: Math.abs(view.size - 400) >= 0.5 });
                 nativeStyles.apply(mapRender, minimalist ? model.mapStyles : {});
-                const fadeBackgrounds = minimalist && backgroundImages.length > 0;
-                const midtown = fadeBackgrounds && hasClass(renderer, "dl_midtown");
-                const underground = midtown && hasClass(renderer, "is_underground");
-                const tunnels = midtown && hasClass(renderer, "in_tunnels");
                 for (const image of backgroundImages) {
                     const hidden = midtown && (image.BHasClass("backgroundImage1") ? underground || tunnels :
                         image.BHasClass("backgroundImage2") ? !underground : !tunnels);
-                    nativeStyles.apply(image, fadeBackgrounds ? (hidden ? hiddenBackground : model.backgroundStyles) : {});
+                    nativeStyles.apply(image, hidden ? hiddenBackground : model.backgroundStyles);
                 }
                 nativeStyles.apply(canvas, model.canvasStyles);
             }
@@ -269,30 +243,36 @@
                     releasePresentation(); syncLoop(false); return;
                 }
                 const host = discover(root, force);
-                if (!P.isAlive(host)) { lastPollSig = null; show(tunnel, false); show(crates, false); syncLoop(true); return; }
+                if (!P.isAlive(host)) {
+                    releasePresentation();
+                    syncLoop(true);
+                    return;
+                }
                 const flags = scanRendererFlags(P.isAlive(renderer) ? renderer : host, model.alt);
                 const alt = model.alt && (flags.detail || Q.core.hud.isClassActive("gDetailView"));
                 const view = alt ? model.altView : model.tab && Q.core.hud.isScoreboardOpen(root, host) ? model.tabView : model.base;
-                discoverDecoration(model.minimalist);
                 const now = U.PerfNowMs();
                 const visibilityFresh = force || now >= nextVisCheckMs;
-                if (visibilityFresh) {
-                    cachedHidden = Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner);
-                    nextVisCheckMs = now + 1500;
-                }
-                const hidden = cachedHidden;
                 const midtown = flags.midtown;
                 const underground = midtown && flags.underground;
                 const tunnels = midtown && flags.tunnels;
                 const hideout = Q.core.hud.isInHideout(rootOwner);
                 const streetBrawl = Boolean(Q.isStreetBrawlModeActive?.(rootOwner));
-                const pollSig = `${hidden ? 1 : 0}|${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
-                if (force || lastPollSig !== pollSig || !crateReady && model.crates && !hideout && !streetBrawl) {
-                    render(model, view, visibilityFresh ? hidden : undefined);
+                const pollSig = `${midtown ? 1 : 0}|${underground ? 1 : 0}|${tunnels ? 1 : 0}|${hideout ? 1 : 0}|${streetBrawl ? 1 : 0}|${view === model.altView ? 2 : view === model.tabView ? 1 : 0}`;
+                const refreshView = force || lastPollSig !== pollSig || (!crateReady && model.crates && !hideout && !streetBrawl);
+                const hidden = visibilityFresh || refreshView
+                    ? Q.presentation.shouldHide("minimap", Q.presentation.visibilityConfig(ctx), rootOwner) : cachedHidden;
+                if (visibilityFresh || refreshView) nextVisCheckMs = now + 1500;
+                if (needsRender(refreshView || hidden !== cachedHidden, now)) {
+                    cachedHidden = hidden;
+                    geometry.apply(view, model.fixedIcons, hidden);
+                    renderNativeDecoration(view, midtown, underground, tunnels);
+                    renderTunnel(view);
+                    renderCrates(model, hideout || streetBrawl);
                     lastPollSig = pollSig;
                 }
-                // Poll while in Hideout (practice area exit has no game_state event) or when minimalist map tracks underground/tunnel flips.
-                syncLoop(Boolean(hideout || (model.minimalist && backgroundImages.length > 0 && midtown)));
+                // Hideout exit, late layers and Midtown floor changes can arrive without a HUD event.
+                syncLoop(Boolean(hideout || (model.minimalist && (midtown || !backgroundImages.length))));
             }
 
             function queueViewRefresh() {
@@ -319,7 +299,7 @@
                 nativeStyles.clear();
                 for (const panel of owned.keys()) releasePanel(panel);
                 releaseOverlays();
-                anchor = renderer = canvas = mapRender = bgOwner = null;
+                anchor = renderer = canvas = mapRender = backgrounds = null;
                 backgroundImages = [];
                 lastPollSig = null;
                 nextVisCheckMs = 0;
@@ -330,7 +310,6 @@
                 const previousScale = model?.crateMarkerScale;
                 model = readModel();
                 if (previousScale !== model.crateMarkerScale) crateReady = false;
-                bgOwner = null;
                 lastPollSig = null;
                 update();
             }

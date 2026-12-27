@@ -18,7 +18,11 @@ break inherited district/building variables and produce `INVALID`.
   Whole-map scaling also scales icon content. Keep independent group alpha,
   native surface/underground visibility and sibling effects intact.
 - Within `MinimapBackgroundTest` separate canvas tint from minimalist
-  background images. Scope range CSS to the renderer so late doorway and
+  background images. Current native XML has three background images and a
+  canvas. A missing legacy `map_render` is normal. Rebind on parent, count
+  or view changes and periodically check for same-size replacements while
+  polling. Release old styles even when the previous image is still alive.
+  Scope range CSS to the renderer so late doorway and
   ability snippets inherit it. Check replacement, default size and recasts.
 - Static references follow map transforms. Tunnels stay on the viewport
   with a rectangular clip excluding credit bands. Loot requires Midtown.

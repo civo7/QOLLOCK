@@ -99,3 +99,51 @@ test("minimalist geometry follows a replaced clamp even with the whole old map s
     assert.equal(next.frame.style.width, "550px");
     assert.equal(clock.errors.length, 0);
 });
+
+test("replacing the live minimap background transfers opacity even when the map and layer count are unchanged", () => {
+    const { first, add, retired, clock, FeatureRegistry } = fixture(true);
+    const bg = first.renderer.FindChild("MinimapBackgroundTest");
+    const old = bg.FindChildrenWithClassTraverse("backgroundImage1")[0];
+    const opacity = old.style.opacity;
+    assert.ok(Number(opacity) > 0);
+    old.SetParent(retired);
+    const surface = add(bg, "");
+    surface.AddClass("backgroundImage1");
+    clock.advance(2600);
+    assert.equal(old.style.opacity, undefined);
+    assert.equal(surface.style.opacity, opacity);
+
+    const tunnel = add(bg, "");
+    tunnel.AddClass("backgroundImage3");
+    first.renderer.AddClass("in_tunnels");
+    clock.advance(550);
+    assert.equal(surface.style.opacity, "0");
+    assert.equal(tunnel.style.opacity, opacity);
+    FeatureRegistry.disable(id);
+    assert.equal(tunnel.style.opacity, undefined);
+    assert.equal(surface.style.opacity, undefined);
+    assert.deepEqual(clock.errors, []);
+});
+
+test("a late Midtown background without a legacy map renderer follows floor changes and retirement", () => {
+    const { first, add, retired, clock, EventBus } = fixture(true);
+    const old = first.renderer.FindChild("MinimapBackgroundTest");
+    const original = old.FindChildrenWithClassTraverse("backgroundImage1")[0];
+    const opacity = original.style.opacity;
+    old.SetParent(retired);
+    EventBus.emit("engine:game_state_changed");
+    assert.equal(original.style.opacity, undefined);
+    const bg = add(first.renderer, "MinimapBackgroundTest");
+    const surface = add(bg, "");
+    surface.AddClass("backgroundImage1");
+    const underground = add(bg, "");
+    underground.AddClass("backgroundImage2");
+    clock.advance(550);
+    assert.equal(surface.style.opacity, opacity);
+    assert.equal(underground.style.opacity, "0");
+    first.renderer.AddClass("is_underground");
+    clock.advance(550);
+    assert.equal(surface.style.opacity, "0");
+    assert.equal(underground.style.opacity, opacity);
+    assert.deepEqual(clock.errors, []);
+});
