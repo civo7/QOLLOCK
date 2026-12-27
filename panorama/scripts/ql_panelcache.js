@@ -1,10 +1,11 @@
-// Cache hits are O(1) unless the caller opts into path validation.
+// Named HUD lookups and feature-local lookups share the same resolver.
 (() => {
     "use strict";
 
     const valid = QOL_UTILS.IsPanelValid;
     const validList = QOL_UTILS.IsPanelListValid;
     const panels = new Map();
+    const legacyLookup = { retryMs: 0 };
     const lists = new Map();
     const data = new Map();
 
@@ -58,13 +59,14 @@
 
     const cache = {
         getPanel(key) {
-            const panel = panels.get(key);
-            if (valid(panel)) return panel;
-            panels.delete(key);
+            const entry = panels.get(key);
+            if (valid(entry?.panel)) return entry.panel;
+            // Keep a pending miss until its retry deadline or explicit invalidation.
+            if (entry?.panel) panels.delete(key);
             return null;
         },
         setPanel(key, panel) {
-            if (valid(panel)) panels.set(key, panel);
+            if (valid(panel)) panels.set(key, { panel });
             else panels.delete(key);
         },
         getList(key) {
@@ -81,7 +83,7 @@
         setData: (key, value) => { data.set(key, value); },
         sweep() {
             let swept = 0;
-            for (const [key, panel] of panels) if (!valid(panel)) { panels.delete(key); swept++; }
+            for (const [key, { panel }] of panels) if (panel && !valid(panel)) { panels.delete(key); swept++; }
             for (const [key, list] of lists) if (!validList(list)) { lists.delete(key); swept++; }
             return swept;
         },
@@ -90,14 +92,13 @@
             lists.clear();
             data.clear();
         },
-        resolve(parent, key, id) {
-            if (!valid(parent)) { panels.delete(key); return null; }
-            let panel = panels.get(key);
-            if (valid(panel)) return panel;
-            try { panel = parent.FindChildTraverse ? parent.FindChildTraverse(id) : null; } catch (_) { panel = null; }
-            if (valid(panel)) { panels.set(key, panel); return panel; }
-            panels.delete(key);
-            return null;
+        resolve(parent, key, id, options = legacyLookup, force = false) {
+            let entry = panels.get(key);
+            if (!entry || entry.id !== id || entry.options !== options) {
+                entry = cache.createIdResolver(id, options);
+                panels.set(key, entry);
+            }
+            return entry.resolve(parent, force);
         },
         createIdResolver(id, options = {}) {
             const retryMs = options.retryMs === undefined ? 1000 : Math.max(0, Number(options.retryMs) || 0);
@@ -115,17 +116,18 @@
                 nextSearchMs = 0;
             }
 
+            function current() {
+                if (!ownerPath) return panel.id === id && QOL.core.panel.isWithin(panel, root);
+                return !owners || pathIsCurrent(root, ownerPath, owners, panel, id);
+            }
+
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                const cachedHit = !force && valid(panel) && (refreshMs === Infinity || Date.now() < nextSearchMs);
-                if (cachedHit && !owners) return panel;
-
                 const now = Date.now();
                 if (!force && !panel && now < nextSearchMs) return null;
-
                 try {
-                    if (cachedHit && pathIsCurrent(root, ownerPath, owners, panel, id)) return panel;
+                    if (!force && now < nextSearchMs && valid(panel) && current()) return panel;
                     if (owners) owners.length = 0;
                     const found = ownerPath
                         ? walkPath(root, ownerPath, id, owners)
@@ -139,7 +141,7 @@
                 return panel;
             }
 
-            return { resolve, reset };
+            return { resolve, reset, id, options, get panel() { return panel; } };
         }
     };
 

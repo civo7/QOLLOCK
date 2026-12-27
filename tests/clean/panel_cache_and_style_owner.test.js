@@ -335,3 +335,55 @@ test("a failed compound write can be retried or released immediately", () => {
     assert.equal(owner.apply(panel, patch), true);
     assert.equal(style.marginTop, "7px");
 });
+
+test("a named lookup follows its parent and requested ID even when the previous match is still alive", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const add = (parent, id) => $.CreatePanel("Panel", parent, id);
+    const first = add(root, "First"), second = add(root, "Second");
+    const a = add(first, "Item"), b = add(second, "Item"), other = add(second, "Other");
+    const lookup = (parent, id) => QOL.panelCache.resolve(parent, "listEntry", id);
+    assert.ok(lookup(first, "Item") === a);
+    assert.ok(lookup(second, "Item") === b);
+    assert.ok(lookup(second, "Other") === other);
+    other.SetParent(first);
+    assert.ok(lookup(second, "Other") === null);
+    assert.equal(QOL.getCachedPanel("listEntry"), null);
+    QOL.setCachedPanel("listEntry", a);
+    assert.ok(QOL.getCachedPanel("listEntry") === a);
+    assert.ok(lookup(second, "Item") === b);
+});
+
+test("clearing the HUD cache retires both positive and negative named results", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const core = hudCore($, root);
+    const lookup = () => QOL.core.hud.resolveCachedPanel(root, "gameplayHud", "gameplay_hud");
+    const old = $.CreatePanel("Panel", core, "gameplay_hud");
+    assert.ok(lookup() === old);
+    assert.ok(QOL.getCachedPanel("gameplayHud") === old);
+    const current = $.CreatePanel("Panel", core, "gameplay_hud");
+    core.MoveChildBefore(current, old);
+    QOL.panelCache.clear();
+    assert.ok(lookup() === current);
+    old.id = "Previous";
+    current.id = "Removed";
+    assert.ok(lookup() === null);
+    const late = $.CreatePanel("Panel", core, "gameplay_hud");
+    assert.ok(lookup() === null);
+    QOL.clearPanelCache();
+    assert.ok(lookup() === late);
+});
+
+test("Street Brawl reselects the round counter after the mode check expires", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const top = $.CreatePanel("Panel", hudCore($, root), "TopBar");
+    const previous = $.CreatePanel("Panel", top, "StretBrawlContainer");
+    assert.equal(QOL.isStreetBrawlModeActive(root), false);
+    const current = $.CreatePanel("Panel", top, "StretBrawlContainer");
+    current.AddClass("visible");
+    top.MoveChildBefore(current, previous);
+    clock.advance(5000);
+    assert.equal(QOL.isStreetBrawlModeActive(root), true);
+});

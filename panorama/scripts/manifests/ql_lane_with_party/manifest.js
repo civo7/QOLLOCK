@@ -56,8 +56,7 @@
                 if (!Q.core.hud.isInHideout(root)) { release(); syncLoop(false); return; }
                 syncLoop(true);
                 const popups = P.findChild(root, "PopupManager");
-                let current = selectorResolver.resolve(popups);
-                if (current && !P.isWithin(current, popups)) current = selectorResolver.resolve(popups, true);
+                const current = selectorResolver.resolve(popups);
                 if (selector !== current) {
                     selector = current;
                     nextApplyMs = 0;

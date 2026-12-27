@@ -47,7 +47,6 @@
     let _lastStreetBrawlCheckMs = 0;
     let _lastStreetBrawlResult = false;
     let _lastStreetBrawlHud = null;
-    let _streetBrawlRefs = null;
 
     const isStreetBrawl = (root) => {
         const now = Date.now ? Date.now() : (new Date()).getTime();
@@ -64,12 +63,10 @@
                 } else {
                     // hud.xml owns TopBar/gameplay_hud directly under HudCore;
                     // citadel_hud_top_bar.xml owns the round counter directly.
-                    let refs = _streetBrawlRefs && _streetBrawlRefs.hud === hud ? _streetBrawlRefs : null;
-                    let core = refs && directParent(refs.core) === hud ? refs.core : _panelHelpers.findChildByClass(hud, "HudCore");
-                    let topBar = refs && directParent(refs.topBar) === core ? refs.topBar : _panelHelpers.findChild(core, "TopBar");
-                    let sb = refs && refs.sb && directParent(refs.sb) === topBar ? refs.sb : _panelHelpers.findChild(topBar, "StretBrawlContainer");
-                    let gpHud = refs && directParent(refs.gpHud) === core ? refs.gpHud : _panelHelpers.findChild(core, "gameplay_hud");
-                    _streetBrawlRefs = { hud, core, topBar, sb, gpHud };
+                    const core = _panelHelpers.findChildByClass(hud, "HudCore");
+                    const topBar = _panelHelpers.findChild(core, "TopBar");
+                    const sb = _panelHelpers.findChild(topBar, "StretBrawlContainer");
+                    const gpHud = _panelHelpers.findChild(core, "gameplay_hud");
                     if (isAlive(sb) && (sb.BHasClass("visible") || sb.style?.visibility === "visible")) {
                         result = true;
                     } else if (hasBrawlClass(gpHud) || hasBrawlClass(topBar)) {
@@ -235,9 +232,6 @@
             .some(key => Number(cfg?.[key]) === 1);
     };
 
-    const getCachedPanel = key => Q.panelCache?.getPanel(key) || null;
-    const setCachedPanel = (key, panel) => Q.panelCache?.setPanel(key, panel);
-    const nativeResolvers = new Map();
     const coreClassState = {
         rootClassCache: { panel: null, values: {} },
         abilitiesClassCache: { panel: null, values: {} },
@@ -271,28 +265,18 @@
         try { return isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; }
     };
 
+    const corePath = [{ className: "HudCore" }];
+    const coreLookup = { ownerPath: corePath, validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
+    const reloadLookup = { ...coreLookup, retryMs: 1000, refreshMs: 500, ownerPath: [
+        ...corePath, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"
+    ] };
+    const directLookup = { ownerPath: [], validateOwnerPath: true };
+
     const resolveCachedPanel = (root, cacheKey, childId, force = false) => {
-        if (!Q.panelCache) return null;
-        const coreChild = childId === "gameplay_hud" || childId === "AbilitiesContainer";
-        const reload = childId === "active_reload_progress_bar";
-        let owner = nativeResolvers.get(cacheKey);
-        if (!owner || owner.id !== childId) {
-            let options = { ownerPath: [] };
-            if (coreChild) {
-                options = { ownerPath: [{ className: "HudCore" }], validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
-            } else if (reload) {
-                options.ownerPath = [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive",
-                    "crosshair", "gun", "gun_data", "reticle_status"];
-                options.validateOwnerPath = true;
-                options.refreshMs = 500;
-            }
-            owner = { id: childId, resolver: Q.panelCache.createIdResolver(childId, options) };
-            nativeResolvers.set(cacheKey, owner);
-        }
-        const target = coreChild || reload ? findHud(root) : root || findHud();
-        const panel = owner.resolver.resolve(target, force);
-        if (getCachedPanel(cacheKey) !== panel) setCachedPanel(cacheKey, panel);
-        return panel;
+        const options = childId === "gameplay_hud" || childId === "AbilitiesContainer" ? coreLookup
+            : childId === "active_reload_progress_bar" ? reloadLookup : directLookup;
+        const target = options === directLookup ? root || findHud() : findHud(root);
+        return Q.panelCache.resolve(target, cacheKey, childId, options, force);
     };
 
     // Share one discovery pass across consumers; native events are hints, so
@@ -371,7 +355,7 @@
 
     Q.core.EventBus?.on("engine:game_state_changed", () => {
         rosterDirty = true;
-        _lastStreetBrawlCheckMs = 0;
+        _lastStreetBrawlHud = null;
     });
 
     let _minimapHud = null;
@@ -458,29 +442,12 @@
         return true;
     };
 
-    // These bridge hosts belong to core projection. PanelCache is loaded after
-    // this file, so allocate scoped resolvers on first use rather than at load.
-    let quickbuyResolver = null, healthBridgeResolver = null;
+    const bridgePath = [{ id: "Hud", optional: true }, ...corePath];
+    const quickbuyLookup = { ...coreLookup, retryMs: 1000, ownerPath: [...bridgePath, "StatsAndModsContainer", "LowerLeft"] };
+    const healthLookup = { ...coreLookup, retryMs: 1000, ownerPath: [...bridgePath, "gameplay_hud"] };
     let quickbuyHost = null, healthBridgeHost = null;
     const retiredQuickbuyHosts = new Set(), retiredHealthHosts = new Set();
     const quickbuyClasses = ["enhanced_quickbuy_active", "shop_click_to_notify_active"];
-
-    const resolveBridgeHost = (root, kind, force) => {
-        const id = kind === "quickbuy" ? "CitadelHudQuickbuy" : "health_and_abilities_container";
-        let resolver = kind === "quickbuy" ? quickbuyResolver : healthBridgeResolver;
-        if (!resolver && Q.panelCache?.createIdResolver) {
-            resolver = Q.panelCache.createIdResolver(id, { retryMs: 1000, refreshMs: 5000, validateOwnerPath: true,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" },
-                    ...(kind === "quickbuy" ? ["StatsAndModsContainer", "LowerLeft"] : ["gameplay_hud"])]
-            });
-            if (kind === "quickbuy") quickbuyResolver = resolver;
-            else healthBridgeResolver = resolver;
-        }
-        const panel = resolver?.resolve(root, force) || null;
-        const alias = kind === "quickbuy" ? "quickbuy" : "healthContainer";
-        if (getCachedPanel(alias) !== panel) setCachedPanel(alias, panel);
-        return panel;
-    };
 
     const clearBridgeAttribute = (panel, name) => {
         try {
@@ -502,8 +469,8 @@
     };
 
     const projectNativeBridges = (root, cfg, enhanced, notify, warning, force) => {
-        const quickbuy = resolveBridgeHost(root, "quickbuy", force);
-        const health = resolveBridgeHost(root, "health", force);
+        const quickbuy = Q.panelCache.resolve(root, "quickbuy", "CitadelHudQuickbuy", quickbuyLookup, force);
+        const health = Q.panelCache.resolve(root, "healthContainer", "health_and_abilities_container", healthLookup, force);
         if (quickbuy !== quickbuyHost) {
             if (isAlive(quickbuyHost)) retiredQuickbuyHosts.add(quickbuyHost);
             quickbuyHost = quickbuy;
@@ -600,7 +567,7 @@
         const state = coreClassState;
         if (!hideReloadCircleEnabled) {
             setPanelClassCached(root, state.rootClassCache, "hide_reload_circle_exception_active", false);
-            setCachedPanel("activeReloadProgressBar", null);
+            Q.panelCache.setPanel("activeReloadProgressBar", null);
             return;
         }
 
@@ -943,7 +910,7 @@
 
         projectNativeBridges(root, cfg, enhancedQuickbuyEnabled, quickbuyClickToNotifyEnabled, colorWarningEnabled, shouldApplyStaticClasses);
 
-        if (Number(cfg?.ENABLE_HIDE_RELOAD_CIRCLE) === 1 || getCachedPanel("activeReloadProgressBar")) {
+        if (Number(cfg?.ENABLE_HIDE_RELOAD_CIRCLE) === 1 || shouldApplyStaticClasses || state.rootClassCache.values.hide_reload_circle_exception_active) {
             updateReloadCircleExceptionState(root, cfg);
         }
 
