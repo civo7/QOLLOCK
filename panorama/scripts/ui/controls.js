@@ -157,11 +157,6 @@
         else if (typeof globalThis.SetConfigFeedbackMessage === "function") globalThis.SetConfigFeedbackMessage(msg, tone, holdMs);
     };
 
-    const setLocalizedConfigFeedbackMessage = (msg, tone, holdMs) => {
-        if (typeof SetLocalizedConfigFeedbackMessage === "function") SetLocalizedConfigFeedbackMessage(msg, tone, holdMs);
-        else if (typeof globalThis.SetLocalizedConfigFeedbackMessage === "function") globalThis.SetLocalizedConfigFeedbackMessage(msg, tone, holdMs);
-    };
-
     const requestSettingsListRefresh = (delay, force) => {
         if (typeof RequestSettingsListRefresh === "function") RequestSettingsListRefresh(delay, force);
         else if (typeof globalThis.RequestSettingsListRefresh === "function") globalThis.RequestSettingsListRefresh(delay, force);
@@ -1452,14 +1447,9 @@
         }
 
         let rowResetBtn = null;
-        let runtimeSliderResetAction = null;
-        let runtimeButtonGroupResetAction = null;
+        const hooks = {};
         let showCustomRowTooltip = () => {};
         let hideCustomRowTooltip = () => {};
-        let syncRowVisualState = () => {
-            if (!row || !row.IsValid || !row.IsValid()) return false;
-            return true;
-        };
 
         if (rowConfigKeys.length > 0 || isRuntimeSliderRow || isRuntimeButtonGroupRow) {
             rowResetBtn = $.CreatePanel("Button", labelContainer, "");
@@ -1493,12 +1483,8 @@
                 getTooltip().hideTooltipDeferred(rowResetBtn);
             });
             rowResetBtn.SetPanelEvent("onactivate", () => {
-                if (isRuntimeSliderRow) {
-                    if (runtimeSliderResetAction) runtimeSliderResetAction();
-                    return;
-                }
-                if (isRuntimeButtonGroupRow) {
-                    if (runtimeButtonGroupResetAction) runtimeButtonGroupResetAction();
+                if (isRuntimeSliderRow || isRuntimeButtonGroupRow) {
+                    hooks.reset?.();
                     return;
                 }
                 const changedCount = resetAndSaveConfigKeys(rowConfigKeys);
@@ -1516,8 +1502,9 @@
         }
 
         const refreshRowChangedState = bindRowChangedState(row, labelContainer, rowConfigKeys, rowResetBtn);
-        syncRowVisualState = () => {
-            if (!row || !row.IsValid || !row.IsValid()) return false;
+        const syncRowVisualState = () => {
+            if (!row.IsValid()) return false;
+            hooks.sync?.();
             refreshRowChangedState();
             return true;
         };
@@ -1533,1242 +1520,1263 @@
             row.SetPanelEvent("onmouseout", () => { hideCustomRowTooltip(); });
         }
 
-        const modCfg = getConfig();
+        const context = { row, configId, label, type, min, max, step, options, modCfg: getConfig(),
+            hideCustomRowTooltip, refreshRowChangedState, hooks };
 
         if (type === "slider" || type === "angle_slider") {
-            const checkboxOptions = options && options.inlineCheckbox;
-            const sliderValueGroup = $.CreatePanel("Panel", row, "");
-            sliderValueGroup.AddClass("SliderValueGroup");
-            sliderValueGroup.AddClass("SettingControlRoot");
-            const sliderContainer = $.CreatePanel("Panel", sliderValueGroup, "");
-            sliderContainer.AddClass("SliderContainer");
-            const slider = $.CreatePanel("Slider", sliderContainer, "", { direction: "horizontal" });
-            slider.AddClass("HorizontalSlider");
-            const isAngleSlider = (type === "angle_slider");
-            const contract = Q.settings?.get(configId);
-            const isFloat = (contract?.displayFactor || 1) === 100;
-            const isPercentSlider = contract?.unit === "%";
-            const isSecondsSlider = (configId === "BRIDGE_BUFF_START" || configId === "MINIMAP_REMINDER_INTERVAL" || configId === "RECENT_PURCHASES_QUICK_DISPLAY_SEC");
-            // Slider travel is a UI range. Exact values use the independent setting contract.
-            const catalogField = SLIDER_FIELDS[configId];
-            const valueField = catalogField || { min, max, step };
-            const displayValue = value => Q.presentation?.toDisplayValue ? Q.presentation.toDisplayValue(configId, value) : Number(value);
-            const storedValue = value => Q.presentation?.fromDisplayValue ? Q.presentation.fromDisplayValue(configId, value) : Number(value);
-            const lower = Math.max(min, valueField.min);
-            const upper = Math.min(max, valueField.max);
-            const displayBounds = Q.presentation?.displayBounds
-                ? Q.presentation.displayBounds(configId, lower, upper) : { min: lower, max: upper };
-            const commitValue = rawValue => {
-                if (contract) return Q.settings.normalize(configId, storedValue(rawValue));
-                const bounded = Math.max(lower, Math.min(upper, storedValue(rawValue)));
-                return Number((valueField.min + Math.round((bounded - valueField.min) / valueField.step) * valueField.step).toFixed(6));
-            };
-            let syncingSlider = false;
-            const syncSlider = value => {
-                const shown = displayValue(value) * (contract?.displayFactor || 1);
-                syncingSlider = true;
-                try { slider.value = Math.max(slider.min, Math.min(slider.max, shown)); }
-                finally { syncingSlider = false; }
-            };
-
-            const formatSliderInputValue = value => {
-                const numeric = displayValue(value);
-                const shown = Number((numeric * (contract?.displayFactor || 1)).toFixed(6));
-                if (isPercentSlider) return String(shown) + "%";
-                if (isSecondsSlider) return String(shown) + "s";
-                if (isAngleSlider) return String(shown) + "°";
-                return String(shown);
-            };
-            const parseSliderInputValue = text => {
-                let raw = String(text ?? "").trim().replace(",", ".");
-                if (isPercentSlider) raw = raw.replace(/%$/, "").trim();
-                else if (isSecondsSlider) raw = raw.replace(/s$/, "").trim();
-                else if (isAngleSlider) raw = raw.replace(/°$/, "").trim();
-                if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw)) return null;
-                const displayed = Number(raw) / (contract?.displayFactor || 1);
-                const stored = storedValue(displayed);
-                if (contract && Q.settings.normalize(configId, stored, false) === null) return null;
-                return displayed;
-            };
-
-            slider.min = isFloat ? displayBounds.min * 100 : displayBounds.min;
-            slider.max = isFloat ? displayBounds.max * 100 : displayBounds.max;
-            slider.value = displayValue(modCfg[configId]) * (isFloat ? 100 : 1);
-            const input = $.CreatePanel("TextEntry", sliderValueGroup, "");
-            input.AddClass("ValueInput");
-            input.text = formatSliderInputValue(modCfg[configId]);
-            forceCenterSliderValueInput(input);
-
-            slider.SetPanelEvent("onvaluechanged", () => {
-                if (syncingSlider) return;
-                const rawValue = Math.max(slider.min, Math.min(slider.max, Number(slider.value))) / (isFloat ? 100 : 1);
-                if (!isFinite(rawValue)) return;
-                const val = commitValue(rawValue);
-                if (val !== modCfg[configId]) {
-                    input.text = formatSliderInputValue(val);
-                    modCfg[configId] = val;
-                    markConfigDirty();
-                    refreshRowChangedState();
-                }
-            });
-
-            const submitSliderInput = () => {
-                const rawVal = parseSliderInputValue(input.text);
-                if (rawVal === null || !isFinite(Number(rawVal))) {
-                    input.AddClass("Invalid");
-                    return;
-                }
-                input.RemoveClass("Invalid");
-                const nextVal = commitValue(rawVal);
-                const changed = nextVal !== modCfg[configId];
-                modCfg[configId] = nextVal;
-                syncSlider(nextVal);
-                input.text = formatSliderInputValue(nextVal);
-                if (changed) {
-                    input.RemoveClass("ValueSavedFlash");
-                    input.AddClass("ValueSavedFlash");
-                    markConfigDirty();
-                    refreshRowChangedState();
-                }
-            };
-            input.SetPanelEvent("oninputsubmit", submitSliderInput);
-            input.SetPanelEvent("onblur", submitSliderInput);
-            input.SetPanelEvent("onmousewheel", delta => {
-                if (!delta) return false;
-                const current = parseSliderInputValue(input.text);
-                const raw = current === null ? Number(modCfg[configId]) : storedValue(current);
-                const shown = displayValue(raw) + (delta > 0 ? 1 : -1) * valueField.step;
-                input.text = formatSliderInputValue(commitValue(shown));
-                submitSliderInput();
-                return true;
-            });
-
-            const checkbox = checkboxOptions ? createSectionTitleCheckboxToggle(sliderValueGroup,
-                checkboxOptions.label, checkboxOptions.key, {
-                    description: checkboxOptions.description,
-                    onChanged: refreshRowChangedState
-                }) : null;
-            if (checkbox) {
-                checkbox.style.maxWidth = "220px";
-                sliderValueGroup.style.width = "fit-children";
-                sliderContainer.style.width = "140px";
-            }
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                const nextVal = contract ? Q.settings.readNumber(configId, modCfg[configId]) : Number(modCfg[configId]);
-                syncSlider(nextVal);
-                input.text = formatSliderInputValue(nextVal);
-                if (checkbox) checkbox.qolRefreshTitleCheckbox();
-                refreshRowChangedState();
-                return true;
-            };
+            mountSlider(context);
         } else if (type === "runtime_slider") {
-            const runtimeConfig = (Array.isArray(options) && options.length > 0 && options[0]) ? options[0] : {};
-            const runtimeCommand = String(runtimeConfig.command || "").trim();
-            let runtimeMin = Number(min);
-            let runtimeMax = Number(max);
-            let runtimeStep = Number(step);
-            let runtimeDefault = Number(runtimeConfig.defaultValue);
-            if (!isFinite(runtimeMin)) runtimeMin = 0;
-            if (!isFinite(runtimeMax)) runtimeMax = runtimeMin + 1;
-            if (runtimeMax < runtimeMin) {
-                const swapTmp = runtimeMax;
-                runtimeMax = runtimeMin;
-                runtimeMin = swapTmp;
+            mountRuntimeSlider(context);
+        } else if (type === "multitoggle" && Array.isArray(options)) {
+            mountMultiToggle(context);
+        } else if (type === "runtime_buttongroup" && Array.isArray(options)) {
+            mountRuntimeButtonGroup(context);
+        } else if (type === "buttongroup" && Array.isArray(options)) {
+            mountButtonGroup(context);
+        } else if (type === "palette" && Array.isArray(options)) {
+            mountPalette(context);
+        } else if (type === "dropdown" && Array.isArray(options)) {
+            mountDropdown(context);
+        } else if (type === "preset" && Array.isArray(options)) {
+            mountPreset(context);
+        } else if (type === "actionbutton") {
+            mountAction(context);
+        } else if (type === "runtime_toggle") {
+            mountRuntimeToggle(context);
+        } else {
+            mountToggle(context);
+        }
+
+        registerSettingsListRowSync(syncRowVisualState);
+        return row;
+    }
+
+    function mountSlider({ row, configId, type, min, max, step, options, modCfg, refreshRowChangedState, hooks }) {
+        const checkboxOptions = options && options.inlineCheckbox;
+        const sliderValueGroup = $.CreatePanel("Panel", row, "");
+        sliderValueGroup.AddClass("SliderValueGroup");
+        sliderValueGroup.AddClass("SettingControlRoot");
+        const sliderContainer = $.CreatePanel("Panel", sliderValueGroup, "");
+        sliderContainer.AddClass("SliderContainer");
+        const slider = $.CreatePanel("Slider", sliderContainer, "", { direction: "horizontal" });
+        slider.AddClass("HorizontalSlider");
+        const isAngleSlider = (type === "angle_slider");
+        const contract = Q.settings?.get(configId);
+        const isFloat = (contract?.displayFactor || 1) === 100;
+        const isPercentSlider = contract?.unit === "%";
+        const isSecondsSlider = (configId === "BRIDGE_BUFF_START" || configId === "MINIMAP_REMINDER_INTERVAL" || configId === "RECENT_PURCHASES_QUICK_DISPLAY_SEC");
+        // Slider travel is a UI range. Exact values use the independent setting contract.
+        const catalogField = SLIDER_FIELDS[configId];
+        const valueField = catalogField || { min, max, step };
+        const displayValue = value => Q.presentation?.toDisplayValue ? Q.presentation.toDisplayValue(configId, value) : Number(value);
+        const storedValue = value => Q.presentation?.fromDisplayValue ? Q.presentation.fromDisplayValue(configId, value) : Number(value);
+        const lower = Math.max(min, valueField.min);
+        const upper = Math.min(max, valueField.max);
+        const displayBounds = Q.presentation?.displayBounds
+            ? Q.presentation.displayBounds(configId, lower, upper) : { min: lower, max: upper };
+        const commitValue = rawValue => {
+            if (contract) return Q.settings.normalize(configId, storedValue(rawValue));
+            const bounded = Math.max(lower, Math.min(upper, storedValue(rawValue)));
+            return Number((valueField.min + Math.round((bounded - valueField.min) / valueField.step) * valueField.step).toFixed(6));
+        };
+        let syncingSlider = false;
+        const syncSlider = value => {
+            const shown = displayValue(value) * (contract?.displayFactor || 1);
+            syncingSlider = true;
+            try { slider.value = Math.max(slider.min, Math.min(slider.max, shown)); }
+            finally { syncingSlider = false; }
+        };
+
+        const formatSliderInputValue = value => {
+            const numeric = displayValue(value);
+            const shown = Number((numeric * (contract?.displayFactor || 1)).toFixed(6));
+            if (isPercentSlider) return String(shown) + "%";
+            if (isSecondsSlider) return String(shown) + "s";
+            if (isAngleSlider) return String(shown) + "°";
+            return String(shown);
+        };
+        const parseSliderInputValue = text => {
+            let raw = String(text ?? "").trim().replace(",", ".");
+            if (isPercentSlider) raw = raw.replace(/%$/, "").trim();
+            else if (isSecondsSlider) raw = raw.replace(/s$/, "").trim();
+            else if (isAngleSlider) raw = raw.replace(/°$/, "").trim();
+            if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw)) return null;
+            const displayed = Number(raw) / (contract?.displayFactor || 1);
+            const stored = storedValue(displayed);
+            if (contract && Q.settings.normalize(configId, stored, false) === null) return null;
+            return displayed;
+        };
+
+        slider.min = isFloat ? displayBounds.min * 100 : displayBounds.min;
+        slider.max = isFloat ? displayBounds.max * 100 : displayBounds.max;
+        slider.value = displayValue(modCfg[configId]) * (isFloat ? 100 : 1);
+        const input = $.CreatePanel("TextEntry", sliderValueGroup, "");
+        input.AddClass("ValueInput");
+        input.text = formatSliderInputValue(modCfg[configId]);
+        forceCenterSliderValueInput(input);
+
+        slider.SetPanelEvent("onvaluechanged", () => {
+            if (syncingSlider) return;
+            const rawValue = Math.max(slider.min, Math.min(slider.max, Number(slider.value))) / (isFloat ? 100 : 1);
+            if (!isFinite(rawValue)) return;
+            const val = commitValue(rawValue);
+            if (val !== modCfg[configId]) {
+                input.text = formatSliderInputValue(val);
+                modCfg[configId] = val;
+                markConfigDirty();
+                refreshRowChangedState();
             }
-            if (!isFinite(runtimeStep) || runtimeStep <= 0) runtimeStep = 1;
-            if (!isFinite(runtimeDefault)) runtimeDefault = runtimeMin;
-            runtimeDefault = Math.max(runtimeMin, Math.min(runtimeMax, runtimeDefault));
+        });
 
-            const stepText = String(runtimeStep);
-            const stepDot = stepText.indexOf(".");
-            let runtimePrecision = 0;
-            if (stepDot !== -1) runtimePrecision = stepText.length - stepDot - 1;
-            if (runtimePrecision < 0) runtimePrecision = 0;
-            if (runtimePrecision > 6) runtimePrecision = 6;
-            const runtimeScale = Math.pow(10, runtimePrecision);
-
-            const quantizeRuntimeValue = (value) => {
-                let numeric = Number(value);
-                if (!isFinite(numeric)) numeric = runtimeDefault;
-                numeric = Math.max(runtimeMin, Math.min(runtimeMax, numeric));
-                let stepped = Math.round((numeric - runtimeMin) / runtimeStep) * runtimeStep + runtimeMin;
-                stepped = Math.max(runtimeMin, Math.min(runtimeMax, stepped));
-                if (runtimePrecision > 0) {
-                    stepped = Number(stepped.toFixed(runtimePrecision));
-                } else {
-                    stepped = Math.round(stepped);
-                }
-                return stepped;
-            };
-
-            const formatRuntimeValue = (value) => {
-                let numeric = Number(value);
-                if (!isFinite(numeric)) numeric = runtimeDefault;
-                if (runtimePrecision <= 0) return String(Math.round(numeric));
-                let out = numeric.toFixed(runtimePrecision);
-                out = out.replace(/\.?0+$/, "");
-                if (out === "-0") out = "0";
-                return out;
-            };
-
-            const runtimeKey = String(configId || runtimeCommand || label || "runtime_slider");
-            if (row && row.SetAttributeString) {
-                try { row.SetAttributeString(RUNTIME_ROW_KIND_ATTR, "runtime_slider"); } catch (eKind0) {
-                    warnLog("settings", "op failed: " + (eKind0 && eKind0.message ? eKind0.message : String(eKind0 || "")));
-                }
-                try { row.SetAttributeString(RUNTIME_ROW_KEY_ATTR, runtimeKey); } catch (eKey0) {
-                    warnLog("settings", "op failed: " + (eKey0 && eKey0.message ? eKey0.message : String(eKey0 || "")));
-                }
+        const submitSliderInput = () => {
+            const rawVal = parseSliderInputValue(input.text);
+            if (rawVal === null || !isFinite(Number(rawVal))) {
+                input.AddClass("Invalid");
+                return;
             }
+            input.RemoveClass("Invalid");
+            const nextVal = commitValue(rawVal);
+            const changed = nextVal !== modCfg[configId];
+            modCfg[configId] = nextVal;
+            syncSlider(nextVal);
+            input.text = formatSliderInputValue(nextVal);
+            if (changed) {
+                input.RemoveClass("ValueSavedFlash");
+                input.AddClass("ValueSavedFlash");
+                markConfigDirty();
+                refreshRowChangedState();
+            }
+        };
+        input.SetPanelEvent("oninputsubmit", submitSliderInput);
+        input.SetPanelEvent("onblur", submitSliderInput);
+        input.SetPanelEvent("onmousewheel", delta => {
+            if (!delta) return false;
+            const current = parseSliderInputValue(input.text);
+            const raw = current === null ? Number(modCfg[configId]) : storedValue(current);
+            const shown = displayValue(raw) + (delta > 0 ? 1 : -1) * valueField.step;
+            input.text = formatSliderInputValue(commitValue(shown));
+            submitSliderInput();
+            return true;
+        });
 
-            const sliderState = getRuntimeSliderState();
-            let initialRuntimeValue = Number(sliderState[runtimeKey]);
-            if (!isFinite(initialRuntimeValue)) initialRuntimeValue = runtimeDefault;
-            initialRuntimeValue = quantizeRuntimeValue(initialRuntimeValue);
-            sliderState[runtimeKey] = initialRuntimeValue;
+        const checkbox = checkboxOptions ? createSectionTitleCheckboxToggle(sliderValueGroup,
+            checkboxOptions.label, checkboxOptions.key, {
+                description: checkboxOptions.description,
+                onChanged: refreshRowChangedState
+            }) : null;
+        if (checkbox) {
+            checkbox.style.maxWidth = "220px";
+            sliderValueGroup.style.width = "fit-children";
+            sliderContainer.style.width = "140px";
+        }
+        hooks.sync = () => {
+            const nextVal = contract ? Q.settings.readNumber(configId, modCfg[configId]) : Number(modCfg[configId]);
+            syncSlider(nextVal);
+            input.text = formatSliderInputValue(nextVal);
+            if (checkbox) checkbox.qolRefreshTitleCheckbox();
+        };
+    }
 
-            const runtimeGroup = $.CreatePanel("Panel", row, "");
-            runtimeGroup.AddClass("SliderValueGroup");
-            runtimeGroup.AddClass("SettingControlRoot");
-            const runtimeSliderContainer = $.CreatePanel("Panel", runtimeGroup, "");
-            runtimeSliderContainer.AddClass("SliderContainer");
-            const runtimeSlider = $.CreatePanel("Slider", runtimeSliderContainer, "", { direction: "horizontal" });
-            runtimeSlider.AddClass("HorizontalSlider");
-            runtimeSlider.min = Math.round(runtimeMin * runtimeScale);
-            runtimeSlider.max = Math.round(runtimeMax * runtimeScale);
-            runtimeSlider.value = Math.round(initialRuntimeValue * runtimeScale);
+    function mountRuntimeSlider({ row, configId, label, min, max, step, options, hooks }) {
+        const runtimeConfig = (Array.isArray(options) && options.length > 0 && options[0]) ? options[0] : {};
+        const runtimeCommand = String(runtimeConfig.command || "").trim();
+        let runtimeMin = Number(min);
+        let runtimeMax = Number(max);
+        let runtimeStep = Number(step);
+        let runtimeDefault = Number(runtimeConfig.defaultValue);
+        if (!isFinite(runtimeMin)) runtimeMin = 0;
+        if (!isFinite(runtimeMax)) runtimeMax = runtimeMin + 1;
+        if (runtimeMax < runtimeMin) {
+            const swapTmp = runtimeMax;
+            runtimeMax = runtimeMin;
+            runtimeMin = swapTmp;
+        }
+        if (!isFinite(runtimeStep) || runtimeStep <= 0) runtimeStep = 1;
+        if (!isFinite(runtimeDefault)) runtimeDefault = runtimeMin;
+        runtimeDefault = Math.max(runtimeMin, Math.min(runtimeMax, runtimeDefault));
 
-            const runtimeInput = $.CreatePanel("TextEntry", runtimeGroup, "");
-            runtimeInput.AddClass("ValueInput");
-            runtimeInput.text = formatRuntimeValue(initialRuntimeValue);
-            forceCenterSliderValueInput(runtimeInput);
+        const stepText = String(runtimeStep);
+        const stepDot = stepText.indexOf(".");
+        let runtimePrecision = 0;
+        if (stepDot !== -1) runtimePrecision = stepText.length - stepDot - 1;
+        if (runtimePrecision < 0) runtimePrecision = 0;
+        if (runtimePrecision > 6) runtimePrecision = 6;
+        const runtimeScale = Math.pow(10, runtimePrecision);
 
-            const applyRuntimeValue = (nextValue, runCommand) => {
-                const quantized = quantizeRuntimeValue(nextValue);
-                let previous = Number(sliderState[runtimeKey]);
-                if (!isFinite(previous)) previous = runtimeDefault;
-                const changed = Math.abs(previous - quantized) > 0.000001;
-                sliderState[runtimeKey] = quantized;
+        const quantizeRuntimeValue = (value) => {
+            let numeric = Number(value);
+            if (!isFinite(numeric)) numeric = runtimeDefault;
+            numeric = Math.max(runtimeMin, Math.min(runtimeMax, numeric));
+            let stepped = Math.round((numeric - runtimeMin) / runtimeStep) * runtimeStep + runtimeMin;
+            stepped = Math.max(runtimeMin, Math.min(runtimeMax, stepped));
+            if (runtimePrecision > 0) {
+                stepped = Number(stepped.toFixed(runtimePrecision));
+            } else {
+                stepped = Math.round(stepped);
+            }
+            return stepped;
+        };
 
-                const sliderValue = Math.round(quantized * runtimeScale);
-                if (Math.round(Number(runtimeSlider.value)) !== sliderValue) {
-                    runtimeSlider.value = sliderValue;
-                }
-                runtimeInput.text = formatRuntimeValue(quantized);
+        const formatRuntimeValue = (value) => {
+            let numeric = Number(value);
+            if (!isFinite(numeric)) numeric = runtimeDefault;
+            if (runtimePrecision <= 0) return String(Math.round(numeric));
+            let out = numeric.toFixed(runtimePrecision);
+            out = out.replace(/\.?0+$/, "");
+            if (out === "-0") out = "0";
+            return out;
+        };
 
-                if (changed && runCommand && runtimeCommand) {
-                    runConsoleCommandBestEffort(runtimeCommand + " " + formatRuntimeValue(quantized));
-                }
-                return changed;
-            };
+        const runtimeKey = String(configId || runtimeCommand || label || "runtime_slider");
+        if (row && row.SetAttributeString) {
+            try { row.SetAttributeString(RUNTIME_ROW_KIND_ATTR, "runtime_slider"); } catch (eKind0) {
+                warnLog("settings", "op failed: " + (eKind0 && eKind0.message ? eKind0.message : String(eKind0 || "")));
+            }
+            try { row.SetAttributeString(RUNTIME_ROW_KEY_ATTR, runtimeKey); } catch (eKey0) {
+                warnLog("settings", "op failed: " + (eKey0 && eKey0.message ? eKey0.message : String(eKey0 || "")));
+            }
+        }
 
-            runtimeSlider.SetPanelEvent("onvaluechanged", () => {
-                let numericSliderValue = Number(runtimeSlider.value);
-                if (!isFinite(numericSliderValue)) numericSliderValue = Math.round(runtimeDefault * runtimeScale);
-                const desired = numericSliderValue / runtimeScale;
-                applyRuntimeValue(desired, true);
-            });
+        const sliderState = getRuntimeSliderState();
+        let initialRuntimeValue = Number(sliderState[runtimeKey]);
+        if (!isFinite(initialRuntimeValue)) initialRuntimeValue = runtimeDefault;
+        initialRuntimeValue = quantizeRuntimeValue(initialRuntimeValue);
+        sliderState[runtimeKey] = initialRuntimeValue;
 
-            runtimeInput.SetPanelEvent("oninputsubmit", () => {
-                let raw = String(runtimeInput.text === undefined || runtimeInput.text === null ? "" : runtimeInput.text).trim();
-                raw = raw.replace(",", ".");
-                const parsed = parseFloat(raw);
-                if (!isFinite(parsed)) {
-                    runtimeInput.text = formatRuntimeValue(sliderState[runtimeKey]);
-                    return;
-                }
-                const changed = applyRuntimeValue(parsed, true);
-                if (changed) {
-                    runtimeInput.RemoveClass("ValueSavedFlash");
-                    runtimeInput.AddClass("ValueSavedFlash");
-                }
-            });
+        const runtimeGroup = $.CreatePanel("Panel", row, "");
+        runtimeGroup.AddClass("SliderValueGroup");
+        runtimeGroup.AddClass("SettingControlRoot");
+        const runtimeSliderContainer = $.CreatePanel("Panel", runtimeGroup, "");
+        runtimeSliderContainer.AddClass("SliderContainer");
+        const runtimeSlider = $.CreatePanel("Slider", runtimeSliderContainer, "", { direction: "horizontal" });
+        runtimeSlider.AddClass("HorizontalSlider");
+        runtimeSlider.min = Math.round(runtimeMin * runtimeScale);
+        runtimeSlider.max = Math.round(runtimeMax * runtimeScale);
+        runtimeSlider.value = Math.round(initialRuntimeValue * runtimeScale);
 
-            runtimeSliderResetAction = () => {
-                const changed = applyRuntimeValue(runtimeDefault, true);
-                if (!changed) {
-                    setConfigFeedbackMessage("Already at default value.", "info", 1200);
-                    return;
-                }
+        const runtimeInput = $.CreatePanel("TextEntry", runtimeGroup, "");
+        runtimeInput.AddClass("ValueInput");
+        runtimeInput.text = formatRuntimeValue(initialRuntimeValue);
+        forceCenterSliderValueInput(runtimeInput);
+
+        const applyRuntimeValue = (nextValue, runCommand) => {
+            const quantized = quantizeRuntimeValue(nextValue);
+            let previous = Number(sliderState[runtimeKey]);
+            if (!isFinite(previous)) previous = runtimeDefault;
+            const changed = Math.abs(previous - quantized) > 0.000001;
+            sliderState[runtimeKey] = quantized;
+
+            const sliderValue = Math.round(quantized * runtimeScale);
+            if (Math.round(Number(runtimeSlider.value)) !== sliderValue) {
+                runtimeSlider.value = sliderValue;
+            }
+            runtimeInput.text = formatRuntimeValue(quantized);
+
+            if (changed && runCommand && runtimeCommand) {
+                runConsoleCommandBestEffort(runtimeCommand + " " + formatRuntimeValue(quantized));
+            }
+            return changed;
+        };
+
+        runtimeSlider.SetPanelEvent("onvaluechanged", () => {
+            let numericSliderValue = Number(runtimeSlider.value);
+            if (!isFinite(numericSliderValue)) numericSliderValue = Math.round(runtimeDefault * runtimeScale);
+            const desired = numericSliderValue / runtimeScale;
+            applyRuntimeValue(desired, true);
+        });
+
+        runtimeInput.SetPanelEvent("oninputsubmit", () => {
+            let raw = String(runtimeInput.text === undefined || runtimeInput.text === null ? "" : runtimeInput.text).trim();
+            raw = raw.replace(",", ".");
+            const parsed = parseFloat(raw);
+            if (!isFinite(parsed)) {
+                runtimeInput.text = formatRuntimeValue(sliderState[runtimeKey]);
+                return;
+            }
+            const changed = applyRuntimeValue(parsed, true);
+            if (changed) {
                 runtimeInput.RemoveClass("ValueSavedFlash");
                 runtimeInput.AddClass("ValueSavedFlash");
-                setConfigFeedbackMessage("Reset to default value.", "success", 1200);
-            };
-            getRuntimeSliderResetters()[runtimeKey] = runtimeSliderResetAction;
-        } else if (type === "multitoggle" && Array.isArray(options)) {
-            row.AddClass("MultiToggleRow");
-            let isItemCooldownFilterRow = false;
-            const isColorWarningFilterRow = isColorWarningThresholdOptions(options) || isEnemyColorWarningThresholdOptions(options) || isAllyColorWarningThresholdOptions(options);
-            const isBridgeBuffFilterRow = isBridgeBuffFilterOptions(options);
-            if (options && options.length === 4) {
-                let itemFilterKeyCount = 0;
-                for (let mi = 0; mi < options.length; mi++) {
-                    const mk = options[mi] && options[mi].key ? String(options[mi].key) : "";
-                    if (mk.indexOf("ITEM_FILTER_") === 0) itemFilterKeyCount += 1;
-                }
-                isItemCooldownFilterRow = (itemFilterKeyCount === 4);
             }
-            const isRecentPurchaseRepositionRow = isRecentPurchaseRepositionOptions(options);
-            const useCheckboxStyle = isNeutralCampTypeFilterOptions(options) || isColorWarningFilterRow || isItemCooldownFilterRow || isBridgeBuffFilterRow || isRecentPurchaseRepositionRow;
-            if (useCheckboxStyle) {
-                row.AddClass("MultiCheckboxRow");
+        });
+
+        hooks.reset = () => {
+            const changed = applyRuntimeValue(runtimeDefault, true);
+            if (!changed) {
+                setConfigFeedbackMessage("Already at default value.", "info", 1200);
+                return;
             }
-            if (isColorWarningFilterRow || isRecentPurchaseRepositionRow) {
-                row.AddClass("AnnouncerTypeFilterRow");
+            runtimeInput.RemoveClass("ValueSavedFlash");
+            runtimeInput.AddClass("ValueSavedFlash");
+            setConfigFeedbackMessage("Reset to default value.", "success", 1200);
+        };
+        getRuntimeSliderResetters()[runtimeKey] = hooks.reset;
+    }
+
+    function mountMultiToggle({ row, options, modCfg, refreshRowChangedState, hooks }) {
+        row.AddClass("MultiToggleRow");
+        let isItemCooldownFilterRow = false;
+        const isColorWarningFilterRow = isColorWarningThresholdOptions(options) || isEnemyColorWarningThresholdOptions(options) || isAllyColorWarningThresholdOptions(options);
+        const isBridgeBuffFilterRow = isBridgeBuffFilterOptions(options);
+        if (options && options.length === 4) {
+            let itemFilterKeyCount = 0;
+            for (let mi = 0; mi < options.length; mi++) {
+                const mk = options[mi] && options[mi].key ? String(options[mi].key) : "";
+                if (mk.indexOf("ITEM_FILTER_") === 0) itemFilterKeyCount += 1;
             }
+            isItemCooldownFilterRow = (itemFilterKeyCount === 4);
+        }
+        const isRecentPurchaseRepositionRow = isRecentPurchaseRepositionOptions(options);
+        const useCheckboxStyle = isNeutralCampTypeFilterOptions(options) || isColorWarningFilterRow || isItemCooldownFilterRow || isBridgeBuffFilterRow || isRecentPurchaseRepositionRow;
+        if (useCheckboxStyle) {
+            row.AddClass("MultiCheckboxRow");
+        }
+        if (isColorWarningFilterRow || isRecentPurchaseRepositionRow) {
+            row.AddClass("AnnouncerTypeFilterRow");
+        }
+        if (isBridgeBuffFilterRow) {
+            row.AddClass("AnnouncerTypeFilterRow");
+            row.AddClass("AnnouncerBuffFilterRow");
+        }
+        if (isItemCooldownFilterRow) {
+            row.AddClass("ItemCooldownFilterRow");
+        }
+        const multiGroup = $.CreatePanel("Panel", row, "");
+        multiGroup.AddClass("SettingButtonGroup");
+        multiGroup.AddClass("MultiToggleGroup");
+        multiGroup.AddClass("SettingControlRoot");
+        if (useCheckboxStyle) {
+            multiGroup.AddClass("MultiCheckboxGroup");
+        }
+        if (isItemCooldownFilterRow) {
+            multiGroup.AddClass("ItemCooldownFilterGroup");
+        }
+        if (isBridgeBuffFilterRow) {
+            multiGroup.AddClass("AnnouncerBuffFilterGroup");
+        }
+        const multiRefreshFns = [];
+        let itemCooldownOptionLine = null;
+        options.forEach((opt, optIndex) => {
+            if (!opt || !opt.key) return;
+            const key = opt.key;
+            if (!Object.prototype.hasOwnProperty.call(modCfg, key)) return;
+
+            let buttonParent = multiGroup;
+            let optionWrap = null;
             if (isBridgeBuffFilterRow) {
-                row.AddClass("AnnouncerTypeFilterRow");
-                row.AddClass("AnnouncerBuffFilterRow");
+                optionWrap = $.CreatePanel("Panel", multiGroup, "");
+                optionWrap.AddClass("AnnouncerBuffFilterOptionWrap");
+                buttonParent = optionWrap;
             }
             if (isItemCooldownFilterRow) {
-                row.AddClass("ItemCooldownFilterRow");
-            }
-            const multiGroup = $.CreatePanel("Panel", row, "");
-            multiGroup.AddClass("SettingButtonGroup");
-            multiGroup.AddClass("MultiToggleGroup");
-            multiGroup.AddClass("SettingControlRoot");
-            if (useCheckboxStyle) {
-                multiGroup.AddClass("MultiCheckboxGroup");
-            }
-            if (isItemCooldownFilterRow) {
-                multiGroup.AddClass("ItemCooldownFilterGroup");
-            }
-            if (isBridgeBuffFilterRow) {
-                multiGroup.AddClass("AnnouncerBuffFilterGroup");
-            }
-            const multiRefreshFns = [];
-            let itemCooldownOptionLine = null;
-            options.forEach((opt, optIndex) => {
-                if (!opt || !opt.key) return;
-                const key = opt.key;
-                if (!Object.prototype.hasOwnProperty.call(modCfg, key)) return;
-
-                let buttonParent = multiGroup;
-                let optionWrap = null;
-                if (isBridgeBuffFilterRow) {
-                    optionWrap = $.CreatePanel("Panel", multiGroup, "");
-                    optionWrap.AddClass("AnnouncerBuffFilterOptionWrap");
-                    buttonParent = optionWrap;
+                if (optIndex % 2 === 0 || !itemCooldownOptionLine) {
+                    itemCooldownOptionLine = $.CreatePanel("Panel", multiGroup, "");
+                    itemCooldownOptionLine.AddClass("ItemCooldownFilterLine");
                 }
-                if (isItemCooldownFilterRow) {
-                    if (optIndex % 2 === 0 || !itemCooldownOptionLine) {
-                        itemCooldownOptionLine = $.CreatePanel("Panel", multiGroup, "");
-                        itemCooldownOptionLine.AddClass("ItemCooldownFilterLine");
-                    }
-                    buttonParent = itemCooldownOptionLine;
-                }
-
-                const multiBtn = useCheckboxStyle
-                    ? $.CreatePanel("ToggleButton", buttonParent, "")
-                    : $.CreatePanel("Button", buttonParent, "");
-                if (!useCheckboxStyle) {
-                    multiBtn.AddClass("SegmentBtn");
-                    multiBtn.AddClass("MultiToggleBtn");
-                } else {
-                    multiBtn.AddClass("MultiCheckboxBtn");
-                    multiBtn.AddClass("CitadelSettingsCheckbox");
-                }
-                if (isBridgeBuffFilterRow) {
-                    multiBtn.AddClass("AnnouncerBuffFilterMainBtn");
-                }
-                if (isItemCooldownFilterRow) {
-                    multiBtn.AddClass("ItemCooldownFilterBtn");
-                    if (optIndex < 2) {
-                        multiBtn.AddClass("ItemCooldownTopRowBtn");
-                    } else {
-                        multiBtn.AddClass("ItemCooldownBottomRowBtn");
-                    }
-                }
-                const multiBtnLbl = $.CreatePanel("Label", multiBtn, "");
-                multiBtnLbl.AddClass(useCheckboxStyle ? "MultiCheckboxLabel" : "MultiToggleLabel");
-                multiBtnLbl.text = localize(opt.label || key);
-                let suppressNextOptionToggle = false;
-
-                const updateMultiBtn = () => {
-                    const isActive = (modCfg[key] === 1);
-                    if (useCheckboxStyle) {
-                        try { multiBtn.SetSelected(isActive); } catch (eSel) {
-                            warnLog("settings", "op failed: " + (eSel && eSel.message ? eSel.message : String(eSel || "")));
-                        }
-                        multiBtn.SetHasClass("selected", isActive);
-                        multiBtn.SetHasClass("IsSelected", isActive);
-                    }
-                    multiBtn.SetHasClass("Active", isActive);
-                };
-                updateMultiBtn();
-                multiRefreshFns.push(updateMultiBtn);
-
-                multiBtn.SetPanelEvent("onactivate", () => {
-                    if (suppressNextOptionToggle) {
-                        suppressNextOptionToggle = false;
-                        return;
-                    }
-                    modCfg[key] = (modCfg[key] === 1 ? 0 : 1);
-                    updateMultiBtn();
-                    saveAndSync();
-                    refreshRowChangedState();
-                });
-
-                if (isBridgeBuffFilterRow && optionWrap) {
-                    let soundVariant = optIndex + 1;
-                    const keyText = String(key || "");
-                    if (keyText.indexOf("ENABLE_BUFF_SOUND_") === 0) {
-                        const parsedVariant = parseInt(keyText.substring("ENABLE_BUFF_SOUND_".length), 10);
-                        if (isFinite(parsedVariant) && parsedVariant >= 1 && parsedVariant <= 3) {
-                            soundVariant = parsedVariant;
-                        }
-                    }
-
-                    const testBtn = $.CreatePanel("Button", multiBtn, "");
-                    testBtn.AddClass("SectionTitleActionBtn");
-                    testBtn.AddClass("AnnouncerBuffFilterTestBtn");
-                    const testIcon = $.CreatePanel("Image", testBtn, "", {
-                        src: "s2r://panorama/images/icons/icon_sound_on.vsvg",
-                        defaultsrc: "",
-                        scaling: "contain"
-                    });
-                    testIcon.AddClass("SectionTitleActionIcon");
-                    testIcon.AddClass("AnnouncerBuffFilterTestIcon");
-
-                    const testTooltipText = localize("Play Sound", true) + " " + localize(String(soundVariant), true);
-                    testBtn.SetPanelEvent("onmouseover", () => {
-                        getTooltip().hideTextTooltip();
-                        getTooltip().showRowTooltip(
-                            testBtn,
-                            "",
-                            testTooltipText,
-                            PERF_IMPACT_TIER_NONE,
-                            ""
-                        );
-                    });
-                    testBtn.SetPanelEvent("onmouseout", () => {
-                        getTooltip().hideTooltipDeferred(testBtn);
-                    });
-                    testBtn.SetPanelEvent("onactivate", () => {
-                        suppressNextOptionToggle = true;
-                        playAnnouncerBridgeVariantPreviewSound(soundVariant);
-                        testBtn.AddClass("SuccessState");
-                        $.Schedule(0.28, () => {
-                            if (testBtn && testBtn.IsValid && testBtn.IsValid()) {
-                                testBtn.RemoveClass("SuccessState");
-                            }
-                        });
-                    });
-                }
-            });
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                for (let mr = 0; mr < multiRefreshFns.length; mr++) {
-                    const multiRefreshFn = multiRefreshFns[mr];
-                    if (typeof multiRefreshFn !== "function") continue;
-                    try { multiRefreshFn(); } catch (eMulti) {
-                        warnLog("settings", "op failed: " + (eMulti && eMulti.message ? eMulti.message : String(eMulti || "")));
-                    }
-                }
-                refreshRowChangedState();
-                return true;
-            };
-        } else if (type === "runtime_buttongroup" && Array.isArray(options)) {
-            const runtimeGroup = $.CreatePanel("Panel", row, "");
-            runtimeGroup.AddClass("SettingButtonGroup");
-            runtimeGroup.AddClass("SettingControlRoot");
-            runtimeGroup.AddClass("RuntimeOnOffGroup");
-            const runtimeGroupKey = String(configId || label || "runtime_buttongroup");
-            const isAudioBeepTestGroup = (runtimeGroupKey === "AUDIO_BEEP_TEST_RUNTIME");
-            if (isAudioBeepTestGroup) {
-                row.AddClass("RuntimeSoundTestRow");
-                runtimeGroup.AddClass("RuntimeSoundTestGroup");
-            }
-            if (row && row.SetAttributeString) {
-                try { row.SetAttributeString(RUNTIME_ROW_KIND_ATTR, "runtime_buttongroup"); } catch (eKind1) {
-                    warnLog("settings", "op failed: " + (eKind1 && eKind1.message ? eKind1.message : String(eKind1 || "")));
-                }
-                try { row.SetAttributeString(RUNTIME_ROW_KEY_ATTR, runtimeGroupKey); } catch (eKey1) {
-                    warnLog("settings", "op failed: " + (eKey1 && eKey1.message ? eKey1.message : String(eKey1 || "")));
-                }
-            }
-            let defaultRuntimeIndex = getRuntimeButtonGroupDefaultIndex(runtimeGroupKey, null);
-            if (defaultRuntimeIndex >= options.length) defaultRuntimeIndex = 0;
-            getRuntimeButtonGroupConfig()[runtimeGroupKey] = {
-                options: options,
-                defaultIndex: defaultRuntimeIndex,
-                alwaysRunAction: isAudioBeepTestGroup
-            };
-            const toggleState = getRuntimeToggleState();
-            let initialRuntimeIndex = Number(toggleState[runtimeGroupKey]);
-            if (!isFinite(initialRuntimeIndex) || initialRuntimeIndex < 0 || initialRuntimeIndex >= options.length) {
-                initialRuntimeIndex = defaultRuntimeIndex;
-            }
-            toggleState[runtimeGroupKey] = initialRuntimeIndex;
-            const runtimeButtons = [];
-            const refreshRuntimeButtons = () => {
-                for (let rb = 0; rb < runtimeButtons.length; rb++) {
-                    const runtimeBtn = runtimeButtons[rb];
-                    if (!runtimeBtn || !runtimeBtn.IsValid || !runtimeBtn.IsValid()) continue;
-                    runtimeBtn.SetHasClass("Active", rb === toggleState[runtimeGroupKey]);
-                }
-            };
-            options.forEach((opt, index) => {
-                const runtimeBtn = $.CreatePanel("Button", runtimeGroup, "");
-                runtimeBtn.AddClass("SegmentBtn");
-                runtimeBtn.AddClass("RuntimeOnOffBtn");
-                if (isAudioBeepTestGroup) {
-                    runtimeBtn.AddClass("RuntimeSoundTestBtn");
-                }
-                const runtimeBtnLbl = $.CreatePanel("Label", runtimeBtn, "");
-                runtimeBtnLbl.text = localize((opt && opt.label) ? opt.label : String(index), true);
-                runtimeButtons.push(runtimeBtn);
-                runtimeBtn.SetPanelEvent("onactivate", () => {
-                    applyRuntimeButtonGroupIndex(runtimeGroupKey, index, true);
-                });
-            });
-            getRuntimeButtonGroupRefreshers()[runtimeGroupKey] = refreshRuntimeButtons;
-            runtimeButtonGroupResetAction = () => {
-                const changed = resetRuntimeButtonGroupToDefault(runtimeGroupKey, true);
-                if (!changed) {
-                    setConfigFeedbackMessage("Already at default value.", "info", 1200);
-                    return;
-                }
-                setConfigFeedbackMessage("Reset to default value.", "success", 1200);
-            };
-            refreshRuntimeButtons();
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                refreshRuntimeButtons();
-                refreshRowChangedState();
-                return true;
-            };
-        } else if (type === "buttongroup" && Array.isArray(options)) {
-            const group = $.CreatePanel("Panel", row, "");
-            group.AddClass("SettingButtonGroup");
-            group.AddClass("SettingControlRoot");
-            if (configId === "VOICE_TYPE") {
-                group.AddClass("CompactSegmentGroup");
-            }
-            if (configId === "LANGUAGE") {
-                group.AddClass("LanguageSwitchGroup");
-            }
-            if (configId === "SETTINGS_THEME") {
-                group.AddClass("ThemeSwitchGroup");
-            }
-            if (configId === "GAME_DEFAULT_DIFFICULTY") {
-                group.AddClass("ArcadeDifficultyDefaultGroup");
-            }
-            const groupButtons = [];
-            const buttonGroupRefreshFns = [];
-            const themeClassNames = [
-                "QOLThemeDefault",
-                "QOLThemeCream",
-                "QOLThemeKitten",
-                "QOLThemeEmo",
-                "QOLThemeOcean",
-                "QOLThemePsycho",
-                "QOLThemeMunfins"
-            ];
-
-            options.forEach((opt, index) => {
-                const btn = $.CreatePanel("Button", group, "");
-                btn.AddClass("SegmentBtn");
-                if (configId === "LANGUAGE") {
-                    btn.AddClass("LanguageSwitchBtn");
-                }
-                if (configId === "SETTINGS_THEME") {
-                    btn.AddClass("ThemeSwitchBtn");
-                    btn.AddClass("QOLThemeSwatch");
-                    btn.AddClass("ThemeSwitchBtn_" + String(opt.label || "").replace(/[^A-Za-z0-9_]/g, ""));
-                    let themeSwatchIndex = Math.round(Number(opt.value));
-                    if (!isFinite(themeSwatchIndex)) themeSwatchIndex = 0;
-                    if (themeSwatchIndex < 0) themeSwatchIndex = 0;
-                    if (themeSwatchIndex >= themeClassNames.length) themeSwatchIndex = themeClassNames.length - 1;
-                    btn.AddClass(themeClassNames[themeSwatchIndex]);
-                }
-                if (configId === "GAME_DEFAULT_DIFFICULTY") {
-                    btn.AddClass("ArcadeDifficultyDefaultBtn");
-                }
-                const btnLbl = $.CreatePanel("Label", btn, "");
-                btnLbl.text = localize(opt.label);
-                groupButtons.push(btn);
-                let optionConfigValue = index;
-                if (configId === "SETTINGS_THEME") {
-                    optionConfigValue = Math.round(Number(opt.value));
-                    if (!isFinite(optionConfigValue)) optionConfigValue = 0;
-                    if (optionConfigValue < 0) optionConfigValue = 0;
-                    if (optionConfigValue > 6) optionConfigValue = 6;
-                } else if (configId === "LANGUAGE") {
-                    optionConfigValue = Math.round(Number(opt.value));
-                    if (!isFinite(optionConfigValue)) optionConfigValue = 0;
-                    if (optionConfigValue < 0 || optionConfigValue > 14) optionConfigValue = 0;
-                }
-                const updateBtn = () => {
-                    btn.SetHasClass("Active", modCfg[configId] === optionConfigValue);
-                };
-                updateBtn();
-                buttonGroupRefreshFns.push(updateBtn);
-                btn.SetPanelEvent("onactivate", () => {
-                    const previousLanguage = modCfg.LANGUAGE;
-                    modCfg[configId] = optionConfigValue;
-                    for (let i = 0; i < buttonGroupRefreshFns.length; i++) {
-                        try { buttonGroupRefreshFns[i](); } catch (eGroupRefresh) {
-                            warnLog("settings", "op failed: " + (eGroupRefresh && eGroupRefresh.message ? eGroupRefresh.message : String(eGroupRefresh || "")));
-                        }
-                    }
-                    saveAndSync();
-                    refreshRowChangedState();
-                    if (configId === "LANGUAGE") {
-                        Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(previousLanguage);
-                    } else if (configId === "SETTINGS_THEME") {
-                        const applyTheme = (typeof ApplySettingsThemeClasses === "function")
-                            ? ApplySettingsThemeClasses
-                            : (typeof globalThis.ApplySettingsThemeClasses === "function" ? globalThis.ApplySettingsThemeClasses : (Q.ui && Q.ui.theme && Q.ui.theme.ApplySettingsThemeClasses));
-                        if (typeof applyTheme === "function") applyTheme(null);
-                        requestSettingsListRefresh(0, false);
-                    }
-                });
-            });
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                for (let br = 0; br < buttonGroupRefreshFns.length; br++) {
-                    const buttonRefreshFn = buttonGroupRefreshFns[br];
-                    if (typeof buttonRefreshFn !== "function") continue;
-                    try { buttonRefreshFn(); } catch (eBtn) {
-                        warnLog("settings", "op failed: " + (eBtn && eBtn.message ? eBtn.message : String(eBtn || "")));
-                    }
-                }
-                refreshRowChangedState();
-                return true;
-            };
-        } else if (type === "palette" && Array.isArray(options)) {
-            row.AddClass("PalettePickerRow");
-            const paletteGroup = $.CreatePanel("Panel", row, "");
-            paletteGroup.AddClass("SettingControlRoot");
-            paletteGroup.AddClass("PalettePickerGroup");
-            const paletteButtons = [];
-            const paletteRefreshFns = [];
-            const sanitizePaletteValue = (value) => {
-                if (QOL_UTILS.SupportsCustomColor(configId) && QOL_UTILS.IsCustomColor(value)) return value;
-                let numeric = Math.round(Number(value));
-                if (!isFinite(numeric)) numeric = 0;
-                if (numeric < 0) numeric = 0;
-                if (numeric > 29) numeric = 29;
-                return numeric;
-            };
-            const buildPaletteTooltip = (opt) => {
-                const name = localize((opt && opt.label) ? opt.label : "Default", true);
-                if (!opt || !opt.hex) return name + " - " + localize("No color wash", true);
-                return name + " - " + String(opt.hex);
-            };
-            let paletteRowPanel = null;
-            options.forEach((opt, optIndex) => {
-                if (!opt) return;
-                if (!paletteRowPanel || (optIndex % 10) === 0) {
-                    paletteRowPanel = $.CreatePanel("Panel", paletteGroup, "");
-                    paletteRowPanel.AddClass("PalettePickerSwatchRow");
-                }
-                const value = sanitizePaletteValue(opt.value);
-                const swatch = $.CreatePanel("Button", paletteRowPanel, "");
-                swatch.AddClass("PalettePickerSwatch");
-                if (value === 0) swatch.AddClass("PalettePickerSwatchDefault");
-                const colorChip = $.CreatePanel("Panel", swatch, "");
-                colorChip.AddClass("PalettePickerSwatchChip");
-                if (opt.hex) {
-                    try { colorChip.style.backgroundColor = String(opt.hex); } catch (eColor) {
-                        warnLog("settings", "op failed: " + (eColor && eColor.message ? eColor.message : String(eColor || "")));
-                    }
-                    try { colorChip.style.border = "1px solid rgba(255, 255, 255, 0.28)"; } catch (eBorder) {
-                        warnLog("settings", "op failed: " + (eBorder && eBorder.message ? eBorder.message : String(eBorder || "")));
-                    }
-                } else {
-                    colorChip.AddClass("PalettePickerSwatchChipDefault");
-                }
-                const activeDot = $.CreatePanel("Panel", swatch, "");
-                activeDot.AddClass("PalettePickerSwatchActiveDot");
-                const updateSwatch = () => {
-                    const active = sanitizePaletteValue(modCfg[configId]) === value;
-                    swatch.SetHasClass("Active", active);
-                };
-                updateSwatch();
-                paletteRefreshFns.push(updateSwatch);
-                paletteButtons.push(swatch);
-                swatch.SetPanelEvent("onmouseover", () => {
-                    hideCustomRowTooltip();
-                    getTooltip().hideTextTooltip();
-                    getTooltip().showRowTooltip(
-                        swatch,
-                        "",
-                        buildPaletteTooltip(opt),
-                        PERF_IMPACT_TIER_NONE,
-                        ""
-                    );
-                });
-                swatch.SetPanelEvent("onmouseout", () => {
-                    getTooltip().hideTooltipDeferred(swatch);
-                });
-                swatch.SetPanelEvent("onactivate", () => {
-                    modCfg[configId] = value;
-                    for (let pi = 0; pi < paletteRefreshFns.length; pi++) {
-                        try { paletteRefreshFns[pi](); } catch (eRefresh) {
-                            warnLog("settings", "op failed: " + (eRefresh && eRefresh.message ? eRefresh.message : String(eRefresh || "")));
-                        }
-                    }
-                    saveAndSync();
-                    refreshRowChangedState();
-                });
-            });
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                modCfg[configId] = sanitizePaletteValue(modCfg[configId]);
-                for (let pr = 0; pr < paletteRefreshFns.length; pr++) {
-                    try { paletteRefreshFns[pr](); } catch (ePaletteRefresh) {
-                        warnLog("settings", "op failed: " + (ePaletteRefresh && ePaletteRefresh.message ? ePaletteRefresh.message : String(ePaletteRefresh || "")));
-                    }
-                }
-                refreshRowChangedState();
-                return true;
-            };
-        } else if (type === "dropdown" && Array.isArray(options)) {
-            const dropdownId = String(configId || "dropdown") + "_dropdown";
-            let dropdownParent = row;
-            let languageIconPanel = null;
-            if (configId === "VOICE_TYPE") {
-                const voiceControlGroup = $.CreatePanel("Panel", row, "VoiceDropdownControlGroup");
-                voiceControlGroup.AddClass("SettingControlRoot");
-                voiceControlGroup.AddClass("VoiceDropdownControlGroup");
-                dropdownParent = voiceControlGroup;
-            } else if (configId === "LANGUAGE") {
-                const languageControlGroup = $.CreatePanel("Panel", row, "LanguageDropdownControlGroup");
-                languageControlGroup.AddClass("SettingControlRoot");
-                languageControlGroup.AddClass("LanguageDropdownControlGroup");
-                languageIconPanel = $.CreatePanel("Image", languageControlGroup, "LanguageDropdownIcon");
-                languageIconPanel.AddClass("LanguageDropdownIcon");
-                dropdownParent = languageControlGroup;
-            }
-            const dropdown = $.CreatePanel("DropDown", dropdownParent, dropdownId);
-            dropdown.AddClass("SettingsDropDown");
-            dropdown.AddClass("QOLSettingsDropDown");
-            dropdown.AddClass("SettingControlRoot");
-            if (configId === "VOICE_TYPE") {
-                dropdown.AddClass("VoicePrimaryDropDown");
-            }
-            if (dropdown && dropdown.style) {
-                dropdown.style.width = (configId === "VOICE_TYPE")
-                    ? "150px"
-                    : ((configId === "LANGUAGE") ? "130px" : "150px");
-            }
-            const syncLanguageIcon = (languageValue) => {
-                if (!languageIconPanel || !languageIconPanel.IsValid || !languageIconPanel.IsValid()) return;
-                try { languageIconPanel.SetImage(getLanguageIconPath(languageValue)); } catch (eLanguageIcon) {
-                    warnLog("settings", "op failed: " + (eLanguageIcon && eLanguageIcon.message ? eLanguageIcon.message : String(eLanguageIcon || "")));
-                }
-            };
-
-            const valueByOptionId = {};
-            const optionIdByValueKey = {};
-            let selectedOptionId = "";
-            const selectedConfigValue = modCfg[configId];
-            const selectedConfigValueKey = String(selectedConfigValue === undefined || selectedConfigValue === null ? "" : selectedConfigValue);
-            let suppressNextDropdownSubmit = false;
-
-            for (let oi = 0; oi < options.length; oi++) {
-                const opt = options[oi] || {};
-                const optionValue = (opt.value !== undefined && opt.value !== null)
-                    ? opt.value
-                    : String(opt.label || "");
-                const optionValueKey = String(optionValue === undefined || optionValue === null ? "" : optionValue);
-                if (!optionValueKey || optionValueKey.length === 0) continue;
-                const optionId = String(configId || "dropdown") + "_opt_" + String(oi);
-                const optionPanel = $.CreatePanel("Label", dropdown, optionId);
-                optionPanel.AddClass("QOLSettingsDropDownItem");
-                optionPanel.AddClass("DropDownChild");
-                if (configId === "LANGUAGE") {
-                    optionPanel.AddClass("LanguageDropDownItem");
-                    try { optionPanel.style.backgroundImage = 'url("' + getLanguageIconPath(optionValueKey) + '")'; } catch (eLangBgImg) {
-                        warnLog("settings", "op failed: " + (eLangBgImg && eLangBgImg.message ? eLangBgImg.message : String(eLangBgImg || "")));
-                    }
-                    try { optionPanel.style.backgroundRepeat = "no-repeat"; } catch (eLangBgRepeat) {
-                        warnLog("settings", "op failed: " + (eLangBgRepeat && eLangBgRepeat.message ? eLangBgRepeat.message : String(eLangBgRepeat || "")));
-                    }
-                    try { optionPanel.style.backgroundPosition = "10px 50%"; } catch (eLangBgPos) {
-                        warnLog("settings", "op failed: " + (eLangBgPos && eLangBgPos.message ? eLangBgPos.message : String(eLangBgPos || "")));
-                    }
-                    try { optionPanel.style.backgroundSize = "18px 18px"; } catch (eLangBgSize) {
-                        warnLog("settings", "op failed: " + (eLangBgSize && eLangBgSize.message ? eLangBgSize.message : String(eLangBgSize || "")));
-                    }
-                    ((optionIdRef, optionValueRef) => {
-                        optionPanel.SetPanelEvent("onactivate", () => {
-                            suppressNextDropdownSubmit = true;
-                            selectedOptionId = optionIdRef;
-                            $.Schedule(0, () => {
-                                commitDropdownSelection(optionValueRef);
-                            });
-                        });
-                    })(optionId, optionValue);
-                }
-
-                const localizeOptionLabel = (configId !== "VOICE_TYPE" && configId !== "LANGUAGE");
-                const optionLabelText = String(opt.label !== undefined && opt.label !== null ? opt.label : optionValueKey);
-                optionPanel.text = localizeOptionLabel ? localize(optionLabelText, true) : optionLabelText;
-                if (optionPanel.SetAttributeString) {
-                    optionPanel.SetAttributeString("data_value", optionValueKey);
-                }
-
-                if (configId === "VOICE_TYPE") {
-                    ((optionPanelRef, optionValueRef, rowAnchorRef) => {
-                        const customSlotIndex = (Q.ui && Q.ui.audio && typeof Q.ui.audio.getCustomAnnouncerSlotIndexFromOptionValue === "function")
-                            ? Q.ui.audio.getCustomAnnouncerSlotIndexFromOptionValue(optionValueRef)
-                            : (typeof globalThis.GetCustomAnnouncerSlotIndexFromOptionValue === "function" ? globalThis.GetCustomAnnouncerSlotIndexFromOptionValue(optionValueRef) : 0);
-                        if (customSlotIndex <= 0) return;
-                        optionPanelRef.SetPanelEvent("onmouseover", () => {
-                            getTooltip().hideTextTooltip();
-                            const hoverInfo = (Q.ui && Q.ui.audio && typeof Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo === "function")
-                                ? Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex)
-                                : (typeof globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo === "function" ? globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex) : null);
-                            getTooltip().showRowTooltip(
-                                rowAnchorRef,
-                                "",
-                                "",
-                                PERF_IMPACT_TIER_NONE,
-                                "",
-                                { voiceMeta: hoverInfo, trigger: optionPanelRef }
-                            );
-                        });
-                        optionPanelRef.SetPanelEvent("onmouseout", () => {
-                            getTooltip().hideTooltipDeferred(optionPanelRef);
-                        });
-                    })(optionPanel, optionValue, row);
-                }
-
-                dropdown.AddOption(optionPanel);
-                valueByOptionId[optionId] = optionValue;
-                optionIdByValueKey[optionValueKey] = optionId;
-                if (!selectedOptionId && selectedConfigValueKey === optionValueKey) {
-                    selectedOptionId = optionId;
-                }
+                buttonParent = itemCooldownOptionLine;
             }
 
-            let firstOptionId = "";
-            for (const optionKey in valueByOptionId) {
-                firstOptionId = optionKey;
-                break;
-            }
-            if (!selectedOptionId) selectedOptionId = firstOptionId;
-            if (selectedOptionId) {
-                try { dropdown.SetSelected(selectedOptionId); } catch (e0) {
-                    warnLog("settings", "op failed: " + (e0 && e0.message ? e0.message : String(e0 || "")));
-                }
-                if (modCfg[configId] === undefined || modCfg[configId] === null || modCfg[configId] === "") {
-                    modCfg[configId] = valueByOptionId[selectedOptionId];
-                }
-            }
-            if (configId === "LANGUAGE") {
-                syncLanguageIcon(modCfg[configId]);
-            }
-
-            let dropdownSyncMute = false;
-            const commitDropdownSelection = (forcedValue) => {
-                if (dropdownSyncMute) return;
-                if (suppressNextDropdownSubmit && (forcedValue === undefined || forcedValue === null || String(forcedValue).length <= 0)) {
-                    suppressNextDropdownSubmit = false;
-                    return;
-                }
-                let selectedValue;
-                let hasSelectedValue = false;
-                if (forcedValue !== undefined && forcedValue !== null && String(forcedValue).length > 0) {
-                    selectedValue = forcedValue;
-                    hasSelectedValue = true;
-                } else {
-                    let selectedPanel = null;
-                    try { selectedPanel = dropdown.GetSelected ? dropdown.GetSelected() : null; } catch (e1) { selectedPanel = null; }
-                    if (selectedPanel) {
-                        let selectedId = "";
-                        try { selectedId = selectedPanel.id ? String(selectedPanel.id) : ""; } catch (e2) { selectedId = ""; }
-                        if (selectedId) selectedOptionId = selectedId;
-                        if (selectedId && Object.prototype.hasOwnProperty.call(valueByOptionId, selectedId)) {
-                            selectedValue = valueByOptionId[selectedId];
-                            hasSelectedValue = true;
-                        }
-                        if (!hasSelectedValue && selectedPanel.GetAttributeString) {
-                            try { selectedValue = String(selectedPanel.GetAttributeString("data_value", "") || ""); } catch (e3) { selectedValue = ""; }
-                            hasSelectedValue = (selectedValue !== undefined && selectedValue !== null && String(selectedValue).length > 0);
-                        }
-                    }
-                }
-                if (!hasSelectedValue && selectedOptionId && Object.prototype.hasOwnProperty.call(valueByOptionId, selectedOptionId)) {
-                    selectedValue = valueByOptionId[selectedOptionId];
-                    hasSelectedValue = true;
-                }
-                if (!hasSelectedValue) return;
-
-                const currentValue = modCfg[configId];
-                if (typeof currentValue === "number") {
-                    const asNumber = Number(selectedValue);
-                    if (!isFinite(asNumber)) return;
-                    selectedValue = Math.round(asNumber);
-                }
-
-                let selectionChanged = String(currentValue === undefined || currentValue === null ? "" : currentValue) !==
-                    String(selectedValue === undefined || selectedValue === null ? "" : selectedValue);
-                if (configId === "HEALTHBAR_TYPE") {
-                    const previousTypeValue = currentValue;
-                    applyHealthbarTypeSelection(selectedValue);
-                    selectedValue = modCfg.HEALTHBAR_TYPE;
-                    selectionChanged = String(previousTypeValue === undefined || previousTypeValue === null ? "" : previousTypeValue) !==
-                        String(selectedValue === undefined || selectedValue === null ? "" : selectedValue);
-                }
-                if (selectionChanged) {
-                    modCfg[configId] = selectedValue;
-                    saveAndSync();
-                    refreshRowChangedState();
-                    if (configId === "LANGUAGE") {
-                        syncLanguageIcon(selectedValue);
-                        Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(currentValue);
-                    }
-                }
-            };
-
-            if (configId === "LANGUAGE") {
-                dropdown.SetPanelEvent("oninputsubmit", () => {});
+            const multiBtn = useCheckboxStyle
+                ? $.CreatePanel("ToggleButton", buttonParent, "")
+                : $.CreatePanel("Button", buttonParent, "");
+            if (!useCheckboxStyle) {
+                multiBtn.AddClass("SegmentBtn");
+                multiBtn.AddClass("MultiToggleBtn");
             } else {
-                dropdown.SetPanelEvent("oninputsubmit", commitDropdownSelection);
+                multiBtn.AddClass("MultiCheckboxBtn");
+                multiBtn.AddClass("CitadelSettingsCheckbox");
             }
+            if (isBridgeBuffFilterRow) {
+                multiBtn.AddClass("AnnouncerBuffFilterMainBtn");
+            }
+            if (isItemCooldownFilterRow) {
+                multiBtn.AddClass("ItemCooldownFilterBtn");
+                if (optIndex < 2) {
+                    multiBtn.AddClass("ItemCooldownTopRowBtn");
+                } else {
+                    multiBtn.AddClass("ItemCooldownBottomRowBtn");
+                }
+            }
+            const multiBtnLbl = $.CreatePanel("Label", multiBtn, "");
+            multiBtnLbl.AddClass(useCheckboxStyle ? "MultiCheckboxLabel" : "MultiToggleLabel");
+            multiBtnLbl.text = localize(opt.label || key);
+            let suppressNextOptionToggle = false;
 
-            if (configId === "VOICE_TYPE" && dropdownParent && dropdownParent.IsValid && dropdownParent.IsValid()) {
-                const voiceTestBtn = $.CreatePanel("Button", dropdownParent, "VoiceDropdownTestBtn");
-                voiceTestBtn.AddClass("SectionTitleActionBtn");
-                voiceTestBtn.AddClass("VoiceDropdownTestBtn");
+            const updateMultiBtn = () => {
+                const isActive = (modCfg[key] === 1);
+                if (useCheckboxStyle) {
+                    try { multiBtn.SetSelected(isActive); } catch (eSel) {
+                        warnLog("settings", "op failed: " + (eSel && eSel.message ? eSel.message : String(eSel || "")));
+                    }
+                    multiBtn.SetHasClass("selected", isActive);
+                    multiBtn.SetHasClass("IsSelected", isActive);
+                }
+                multiBtn.SetHasClass("Active", isActive);
+            };
+            updateMultiBtn();
+            multiRefreshFns.push(updateMultiBtn);
 
-                const voiceTestIcon = $.CreatePanel("Image", voiceTestBtn, "VoiceDropdownTestBtnIcon", {
+            multiBtn.SetPanelEvent("onactivate", () => {
+                if (suppressNextOptionToggle) {
+                    suppressNextOptionToggle = false;
+                    return;
+                }
+                modCfg[key] = (modCfg[key] === 1 ? 0 : 1);
+                updateMultiBtn();
+                saveAndSync();
+                refreshRowChangedState();
+            });
+
+            if (isBridgeBuffFilterRow && optionWrap) {
+                let soundVariant = optIndex + 1;
+                const keyText = String(key || "");
+                if (keyText.indexOf("ENABLE_BUFF_SOUND_") === 0) {
+                    const parsedVariant = parseInt(keyText.substring("ENABLE_BUFF_SOUND_".length), 10);
+                    if (isFinite(parsedVariant) && parsedVariant >= 1 && parsedVariant <= 3) {
+                        soundVariant = parsedVariant;
+                    }
+                }
+
+                const testBtn = $.CreatePanel("Button", multiBtn, "");
+                testBtn.AddClass("SectionTitleActionBtn");
+                testBtn.AddClass("AnnouncerBuffFilterTestBtn");
+                const testIcon = $.CreatePanel("Image", testBtn, "", {
                     src: "s2r://panorama/images/icons/icon_sound_on.vsvg",
                     defaultsrc: "",
                     scaling: "contain"
                 });
-                voiceTestIcon.AddClass("SectionTitleActionIcon");
+                testIcon.AddClass("SectionTitleActionIcon");
+                testIcon.AddClass("AnnouncerBuffFilterTestIcon");
 
-                const voiceTestLabel = $.CreatePanel("Label", voiceTestBtn, "VoiceDropdownTestBtnLabel");
-                voiceTestLabel.AddClass("SectionTitleActionLabel");
-                voiceTestLabel.text = "";
-
-                const voiceTestTooltipText = localize("Play current announcer voice.", true);
-                voiceTestBtn.SetPanelEvent("onmouseover", () => {
+                const testTooltipText = localize("Play Sound", true) + " " + localize(String(soundVariant), true);
+                testBtn.SetPanelEvent("onmouseover", () => {
                     getTooltip().hideTextTooltip();
                     getTooltip().showRowTooltip(
-                        voiceTestBtn,
+                        testBtn,
                         "",
-                        voiceTestTooltipText,
+                        testTooltipText,
                         PERF_IMPACT_TIER_NONE,
                         ""
                     );
                 });
-                voiceTestBtn.SetPanelEvent("onmouseout", () => {
-                    getTooltip().hideTooltipDeferred(voiceTestBtn);
+                testBtn.SetPanelEvent("onmouseout", () => {
+                    getTooltip().hideTooltipDeferred(testBtn);
                 });
-                voiceTestBtn.SetPanelEvent("onactivate", () => {
-                    playAnnouncerPreviewSound();
-                    voiceTestBtn.AddClass("SuccessState");
+                testBtn.SetPanelEvent("onactivate", () => {
+                    suppressNextOptionToggle = true;
+                    playAnnouncerBridgeVariantPreviewSound(soundVariant);
+                    testBtn.AddClass("SuccessState");
                     $.Schedule(0.28, () => {
-                        if (voiceTestBtn && voiceTestBtn.IsValid && voiceTestBtn.IsValid()) {
-                            voiceTestBtn.RemoveClass("SuccessState");
+                        if (testBtn && testBtn.IsValid && testBtn.IsValid()) {
+                            testBtn.RemoveClass("SuccessState");
                         }
                     });
                 });
             }
+        });
+        hooks.sync = () => {
+            for (let mr = 0; mr < multiRefreshFns.length; mr++) {
+                const multiRefreshFn = multiRefreshFns[mr];
+                if (typeof multiRefreshFn !== "function") continue;
+                try { multiRefreshFn(); } catch (eMulti) {
+                    warnLog("settings", "op failed: " + (eMulti && eMulti.message ? eMulti.message : String(eMulti || "")));
+                }
+            }
+        };
+    }
 
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                const currentValueKey = String(modCfg[configId] === undefined || modCfg[configId] === null ? "" : modCfg[configId]);
-                const targetOptionId = optionIdByValueKey[currentValueKey] || firstOptionId;
-                if (targetOptionId) {
-                    selectedOptionId = targetOptionId;
-                    dropdownSyncMute = true;
-                    try { dropdown.SetSelected(targetOptionId); } catch (eSel) {
-                        warnLog("settings", "op failed: " + (eSel && eSel.message ? eSel.message : String(eSel || "")));
-                    }
-                    dropdownSyncMute = false;
-                }
-                if (configId === "LANGUAGE") {
-                    syncLanguageIcon(modCfg[configId]);
-                }
-                refreshRowChangedState();
-                return true;
-            };
-        } else if (type === "preset" && Array.isArray(options)) {
-            const group = $.CreatePanel("Panel", row, "");
-            group.AddClass("SettingButtonGroup");
-            group.AddClass("SettingControlRoot");
-            options.forEach((opt) => {
-                const btn = $.CreatePanel("Button", group, "");
-                btn.AddClass("SegmentBtn");
-                const btnLbl = $.CreatePanel("Label", btn, "");
-                btnLbl.text = opt.label;
-                btn.SetPanelEvent("onactivate", () => {
-                    const presetList = (typeof PRESETS !== "undefined" && PRESETS) ? PRESETS : ((typeof globalThis !== "undefined" && (globalThis.QOL_PRESETS || globalThis.PRESETS)) ? (globalThis.QOL_PRESETS || globalThis.PRESETS) : {});
-                    const presetData = opt.label === "Default" ? getDefaultConfig() : presetList[opt.label];
-                    const applyPreset = globalThis.ApplyPresetConfig || (Q.ui && Q.ui.presets && Q.ui.presets.applyPresetConfig);
-                    if (applyPreset && presetData && applyPreset(presetData)) {
-                        saveAndSync();
-                        btn.AddClass("SuccessState");
-                        $.Schedule(0.28, () => {
-                            if (btn.IsValid()) btn.RemoveClass("SuccessState");
-                            requestSettingsListSoftRefresh(0);
-                        });
-                    }
-                });
+    function mountRuntimeButtonGroup({ row, configId, label, options, hooks }) {
+        const runtimeGroup = $.CreatePanel("Panel", row, "");
+        runtimeGroup.AddClass("SettingButtonGroup");
+        runtimeGroup.AddClass("SettingControlRoot");
+        runtimeGroup.AddClass("RuntimeOnOffGroup");
+        const runtimeGroupKey = String(configId || label || "runtime_buttongroup");
+        const isAudioBeepTestGroup = (runtimeGroupKey === "AUDIO_BEEP_TEST_RUNTIME");
+        if (isAudioBeepTestGroup) {
+            row.AddClass("RuntimeSoundTestRow");
+            runtimeGroup.AddClass("RuntimeSoundTestGroup");
+        }
+        if (row && row.SetAttributeString) {
+            try { row.SetAttributeString(RUNTIME_ROW_KIND_ATTR, "runtime_buttongroup"); } catch (eKind1) {
+                warnLog("settings", "op failed: " + (eKind1 && eKind1.message ? eKind1.message : String(eKind1 || "")));
+            }
+            try { row.SetAttributeString(RUNTIME_ROW_KEY_ATTR, runtimeGroupKey); } catch (eKey1) {
+                warnLog("settings", "op failed: " + (eKey1 && eKey1.message ? eKey1.message : String(eKey1 || "")));
+            }
+        }
+        let defaultRuntimeIndex = getRuntimeButtonGroupDefaultIndex(runtimeGroupKey, null);
+        if (defaultRuntimeIndex >= options.length) defaultRuntimeIndex = 0;
+        getRuntimeButtonGroupConfig()[runtimeGroupKey] = {
+            options: options,
+            defaultIndex: defaultRuntimeIndex,
+            alwaysRunAction: isAudioBeepTestGroup
+        };
+        const toggleState = getRuntimeToggleState();
+        let initialRuntimeIndex = Number(toggleState[runtimeGroupKey]);
+        if (!isFinite(initialRuntimeIndex) || initialRuntimeIndex < 0 || initialRuntimeIndex >= options.length) {
+            initialRuntimeIndex = defaultRuntimeIndex;
+        }
+        toggleState[runtimeGroupKey] = initialRuntimeIndex;
+        const runtimeButtons = [];
+        const refreshRuntimeButtons = () => {
+            for (let rb = 0; rb < runtimeButtons.length; rb++) {
+                const runtimeBtn = runtimeButtons[rb];
+                if (!runtimeBtn || !runtimeBtn.IsValid || !runtimeBtn.IsValid()) continue;
+                runtimeBtn.SetHasClass("Active", rb === toggleState[runtimeGroupKey]);
+            }
+        };
+        options.forEach((opt, index) => {
+            const runtimeBtn = $.CreatePanel("Button", runtimeGroup, "");
+            runtimeBtn.AddClass("SegmentBtn");
+            runtimeBtn.AddClass("RuntimeOnOffBtn");
+            if (isAudioBeepTestGroup) {
+                runtimeBtn.AddClass("RuntimeSoundTestBtn");
+            }
+            const runtimeBtnLbl = $.CreatePanel("Label", runtimeBtn, "");
+            runtimeBtnLbl.text = localize((opt && opt.label) ? opt.label : String(index), true);
+            runtimeButtons.push(runtimeBtn);
+            runtimeBtn.SetPanelEvent("onactivate", () => {
+                applyRuntimeButtonGroupIndex(runtimeGroupKey, index, true);
             });
-        } else if (type === "actionbutton") {
-            const actionConfig = (Array.isArray(options) && options.length > 0) ? options[0] : {};
-            const isArcadePlayAction = (
-                configId === "OPEN_MINESWEEPER" ||
-                configId === "OPEN_FLAPPY_BIRD" ||
-                configId === "OPEN_AIM_TRAINER" ||
-                configId === "OPEN_TRAIN_TRACKING" ||
-                configId === "OPEN_WHACK_A_REM" ||
-                configId === "OPEN_BLACKJACK"
-            );
-            const actionGroup = $.CreatePanel("Panel", row, "");
-            actionGroup.AddClass("SettingActionGroup");
-            actionGroup.AddClass("SettingControlRoot");
-            if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
-                actionGroup.AddClass("OptimizeFiltersActionGroup");
+        });
+        getRuntimeButtonGroupRefreshers()[runtimeGroupKey] = refreshRuntimeButtons;
+        hooks.reset = () => {
+            const changed = resetRuntimeButtonGroupToDefault(runtimeGroupKey, true);
+            if (!changed) {
+                setConfigFeedbackMessage("Already at default value.", "info", 1200);
+                return;
             }
-            if (isArcadePlayAction) {
-                actionGroup.AddClass("ArcadePlayActionGroup");
+            setConfigFeedbackMessage("Reset to default value.", "success", 1200);
+        };
+        refreshRuntimeButtons();
+        hooks.sync = () => {
+            refreshRuntimeButtons();
+        };
+    }
+
+    function mountButtonGroup({ row, configId, options, modCfg, refreshRowChangedState, hooks }) {
+        const group = $.CreatePanel("Panel", row, "");
+        group.AddClass("SettingButtonGroup");
+        group.AddClass("SettingControlRoot");
+        if (configId === "VOICE_TYPE") {
+            group.AddClass("CompactSegmentGroup");
+        }
+        if (configId === "LANGUAGE") {
+            group.AddClass("LanguageSwitchGroup");
+        }
+        if (configId === "SETTINGS_THEME") {
+            group.AddClass("ThemeSwitchGroup");
+        }
+        if (configId === "GAME_DEFAULT_DIFFICULTY") {
+            group.AddClass("ArcadeDifficultyDefaultGroup");
+        }
+        const groupButtons = [];
+        const buttonGroupRefreshFns = [];
+        const themeClassNames = [
+            "QOLThemeDefault",
+            "QOLThemeCream",
+            "QOLThemeKitten",
+            "QOLThemeEmo",
+            "QOLThemeOcean",
+            "QOLThemePsycho",
+            "QOLThemeMunfins"
+        ];
+
+        options.forEach((opt, index) => {
+            const btn = $.CreatePanel("Button", group, "");
+            btn.AddClass("SegmentBtn");
+            if (configId === "LANGUAGE") {
+                btn.AddClass("LanguageSwitchBtn");
             }
-
-            const actionBtn = $.CreatePanel("Button", actionGroup, "");
-            actionBtn.AddClass("SettingActionBtn");
-            if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
-                actionBtn.AddClass("OptimizeFiltersActionBtn");
+            if (configId === "SETTINGS_THEME") {
+                btn.AddClass("ThemeSwitchBtn");
+                btn.AddClass("QOLThemeSwatch");
+                btn.AddClass("ThemeSwitchBtn_" + String(opt.label || "").replace(/[^A-Za-z0-9_]/g, ""));
+                let themeSwatchIndex = Math.round(Number(opt.value));
+                if (!isFinite(themeSwatchIndex)) themeSwatchIndex = 0;
+                if (themeSwatchIndex < 0) themeSwatchIndex = 0;
+                if (themeSwatchIndex >= themeClassNames.length) themeSwatchIndex = themeClassNames.length - 1;
+                btn.AddClass(themeClassNames[themeSwatchIndex]);
             }
-            if (isArcadePlayAction) {
-                actionBtn.AddClass("ArcadePlayActionBtn");
+            if (configId === "GAME_DEFAULT_DIFFICULTY") {
+                btn.AddClass("ArcadeDifficultyDefaultBtn");
             }
-            const actionInner = $.CreatePanel("Panel", actionBtn, "");
-            actionInner.AddClass("SettingActionBtnInner");
-
-            const iconSrc = actionConfig.icon || "";
-            if (iconSrc !== "") {
-                const actionIcon = $.CreatePanel("Image", actionInner, "", {
-                    src: iconSrc,
-                    defaultsrc: "",
-                    scaling: "contain"
-                });
-                actionIcon.AddClass("SettingActionBtnIcon");
+            const btnLbl = $.CreatePanel("Label", btn, "");
+            btnLbl.text = localize(opt.label);
+            groupButtons.push(btn);
+            let optionConfigValue = index;
+            if (configId === "SETTINGS_THEME") {
+                optionConfigValue = Math.round(Number(opt.value));
+                if (!isFinite(optionConfigValue)) optionConfigValue = 0;
+                if (optionConfigValue < 0) optionConfigValue = 0;
+                if (optionConfigValue > 6) optionConfigValue = 6;
+            } else if (configId === "LANGUAGE") {
+                optionConfigValue = Math.round(Number(opt.value));
+                if (!isFinite(optionConfigValue)) optionConfigValue = 0;
+                if (optionConfigValue < 0 || optionConfigValue > 14) optionConfigValue = 0;
             }
-
-            const actionLbl = $.CreatePanel("Label", actionInner, "");
-            actionLbl.AddClass("SettingActionBtnLabel");
-            actionLbl.text = localize(actionConfig.label || "Test");
-
-            if (isArcadePlayAction && actionConfig.onDeathCheckbox) {
-                let onDeathConfigKey = String(actionConfig.onDeathConfigKey || "");
-                if (!onDeathConfigKey) onDeathConfigKey = "ENABLE_ON_DEATH_GAMES";
-                const onDeathToggleBtn = $.CreatePanel("ToggleButton", actionGroup, "");
-                onDeathToggleBtn.AddClass("CitadelSettingsCheckbox");
-                onDeathToggleBtn.AddClass("MultiCheckboxBtn");
-                onDeathToggleBtn.AddClass("ArcadeOnDeathCheckBtn");
-
-                const onDeathLbl = $.CreatePanel("Label", onDeathToggleBtn, "");
-                onDeathLbl.AddClass("MultiCheckboxLabel");
-                onDeathLbl.AddClass("ArcadeOnDeathCheckLabel");
-                onDeathLbl.text = localize("Play When On Death Enabled");
-
-                const syncOnDeathToggleVisual = () => {
-                    if (!onDeathToggleBtn || !onDeathToggleBtn.IsValid || !onDeathToggleBtn.IsValid()) return false;
-                    const enabled = (Number(modCfg[onDeathConfigKey]) === 1);
-                    try { onDeathToggleBtn.SetSelected(enabled); } catch (eSel0) {
-                        warnLog("settings", "op failed: " + (eSel0 && eSel0.message ? eSel0.message : String(eSel0 || "")));
-                    }
-                    onDeathToggleBtn.SetHasClass("selected", enabled);
-                    onDeathToggleBtn.SetHasClass("IsSelected", enabled);
-                    onDeathToggleBtn.SetHasClass("Active", enabled);
-                    return true;
-                };
-                syncOnDeathToggleVisual();
-                getArcadeOnDeathSyncFns().push(syncOnDeathToggleVisual);
-
-                onDeathToggleBtn.SetPanelEvent("onactivate", () => {
-                    modCfg[onDeathConfigKey] = (Number(modCfg[onDeathConfigKey]) === 1) ? 0 : 1;
-                    saveAndSync();
-                    const deathFns = getArcadeOnDeathSyncFns();
-                    for (let iSync = deathFns.length - 1; iSync >= 0; iSync--) {
-                        const syncFn = deathFns[iSync];
-                        let keep = true;
-                        if (typeof syncFn !== "function") {
-                            keep = false;
-                        } else {
-                            try { keep = (syncFn() !== false); } catch (eSync) { keep = false; }
-                        }
-                        if (!keep) deathFns.splice(iSync, 1);
-                    }
-                });
-            }
-
-            if (actionConfig.tooltip) {
-                const localizedTooltip = localize(actionConfig.tooltip);
-                actionBtn.SetPanelEvent("onmouseover", () => {
-                    $.DispatchEvent("UIShowTextTooltip", actionBtn, localizedTooltip);
-                });
-                actionBtn.SetPanelEvent("onmouseout", () => {
-                    $.DispatchEvent("UIHideTextTooltip");
-                });
-            }
-
-            actionBtn.SetPanelEvent("onactivate", () => {
-                let handled = false;
-                if (configId === "PREVIEW_ANNOUNCER") {
-                    playAnnouncerPreviewSound();
-                    handled = true;
-                } else if (configId === "OPEN_MINESWEEPER") {
-                    getArcade().openMinesweeper();
-                    handled = true;
-                } else if (configId === "OPEN_FLAPPY_BIRD") {
-                    getArcade().openFlappy();
-                    handled = true;
-                } else if (configId === "OPEN_AIM_TRAINER") {
-                    getArcade().openAimTrainer();
-                    handled = true;
-                } else if (configId === "OPEN_TRAIN_TRACKING") {
-                    getArcade().openTrainTracking();
-                    handled = true;
-                } else if (configId === "OPEN_WHACK_A_REM") {
-                    getArcade().openWhackRem();
-                    handled = true;
-                } else if (configId === "OPEN_BLACKJACK") {
-                    getArcade().openBlackjack();
-                    handled = true;
-                } else if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
-                    $.DispatchEvent("ExternalBrowserGoToURL", "https://gamebanana.com/mods/601444");
-                    handled = true;
-                } else if (configId && configId.indexOf("SEARCH_PRESET:") === 0) {
-                    const presetName = configId.slice("SEARCH_PRESET:".length);
-                    const applyPresetName = globalThis.ApplyPresetByName || (Q.ui && Q.ui.presets && Q.ui.presets.applyPresetByName);
-                    handled = applyPresetName ? applyPresetName(presetName) : false;
-                } else if (configId === "OPEN_COMMISSIONS") {
-                    $.DispatchEvent("ExternalBrowserGoToURL", "https://ko-fi.com/civocivocivo/commissions");
-                    handled = true;
-                } else if (configId && configId.indexOf("SEARCH_TAB:") === 0) {
-                    const targetTab = configId.slice("SEARCH_TAB:".length);
-                    if (targetTab) {
-                        const rootPanel = $.GetContextPanel();
-                        if (typeof ClearSettingsSearchQuery === "function") ClearSettingsSearchQuery(rootPanel);
-                        else if (typeof globalThis.ClearSettingsSearchQuery === "function") globalThis.ClearSettingsSearchQuery(rootPanel);
-                        if (getCurrentTab() === targetTab) {
-                            const settingsList = rootPanel ? rootPanel.FindChildTraverse("SettingsList") : null;
-                            if (settingsList && settingsList.IsValid && settingsList.IsValid()) {
-                                requestSettingsListRefresh(0, false);
-                            }
-                        } else {
-                            if (typeof SetActiveTabAndRefresh === "function") SetActiveTabAndRefresh(targetTab);
-                            else if (typeof globalThis.SetActiveTabAndRefresh === "function") globalThis.SetActiveTabAndRefresh(targetTab);
-                            else if (Q.ui && Q.ui.window && typeof Q.ui.window.setActiveTab === "function") Q.ui.window.setActiveTab(targetTab);
-                        }
-                        handled = true;
-                    }
-                }
-                if (!handled) return;
-                actionBtn.AddClass("SuccessState");
-                $.Schedule(0.28, () => {
-                    if (actionBtn.IsValid()) actionBtn.RemoveClass("SuccessState");
-                });
-            });
-        } else if (type === "runtime_toggle") {
-            const runtimeConfig = (Array.isArray(options) && options.length > 0) ? options[0] : {};
-            const runtimeKey = runtimeConfig.key || configId || label || "runtime_toggle";
-            const toggleState = getRuntimeToggleState();
-            if (!Object.prototype.hasOwnProperty.call(toggleState, runtimeKey)) {
-                toggleState[runtimeKey] = false;
-            }
-            const runtimeBtn = $.CreatePanel("Panel", row, "");
-            runtimeBtn.AddClass("SettingToggleBtn");
-            runtimeBtn.AddClass("SettingControlRoot");
-            const runtimeSwitchButton = $.CreatePanel("Button", runtimeBtn, "");
-            runtimeSwitchButton.AddClass("SwitchButton");
-            const runtimeHandle = $.CreatePanel("Panel", runtimeSwitchButton, "handle");
-            runtimeHandle.AddClass("SettingToggleHandle");
-            const setRuntimeSwitchState = (isOn) => {
-                runtimeBtn.SetHasClass("ToggleActive", isOn === true);
-                runtimeBtn.SetHasClass("ToggleOn", isOn === true);
-                runtimeBtn.SetHasClass("ToggleOff", isOn !== true);
+            const updateBtn = () => {
+                btn.SetHasClass("Active", modCfg[configId] === optionConfigValue);
             };
-            const updateRuntimeBtn = () => {
-                setRuntimeSwitchState(toggleState[runtimeKey] === true);
-            };
-            updateRuntimeBtn();
-            const activateRuntimeToggle = () => {
-                const nextState = !toggleState[runtimeKey];
-                toggleState[runtimeKey] = nextState;
-                updateRuntimeBtn();
-                const commandToRun = nextState ? runtimeConfig.onCommand : runtimeConfig.offCommand;
-                runConsoleCommandBestEffort(commandToRun || "");
-            };
-            runtimeSwitchButton.SetPanelEvent("onactivate", activateRuntimeToggle);
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                updateRuntimeBtn();
-                refreshRowChangedState();
-                return true;
-            };
-        } else {
-            let toggleConfig = null;
-            if (Array.isArray(options) && options.length > 0 && options[0] && typeof options[0] === "object") {
-                toggleConfig = options[0];
-            } else if (options && typeof options === "object") {
-                toggleConfig = options;
-            }
-            const invertToggle = !!(toggleConfig && toggleConfig.invert === true);
-            const getToggleIsActive = () => {
-                const baseState = (modCfg[configId] === 1);
-                return invertToggle ? !baseState : baseState;
-            };
-            const initialToggleActive = getToggleIsActive();
-            const btn = $.CreatePanel("Panel", row, "");
-            btn.AddClass("SettingToggleBtn");
-            btn.AddClass("SettingControlRoot");
-            const setSwitchState = (isOn) => {
-                btn.SetHasClass("ToggleActive", isOn === true);
-                btn.SetHasClass("ToggleOn", isOn === true);
-                btn.SetHasClass("ToggleOff", isOn !== true);
-            };
-            setSwitchState(initialToggleActive);
-            const switchButton = $.CreatePanel("Button", btn, "");
-            switchButton.AddClass("SwitchButton");
-            const handlePanel = $.CreatePanel("Panel", switchButton, "handle");
-            handlePanel.AddClass("SettingToggleHandle");
-            const update = () => { setSwitchState(getToggleIsActive()); };
-            if (!getSearchResultRenderMode()) update();
-
-            const activateToggle = () => {
-                const nextActive = !getToggleIsActive();
-                modCfg[configId] = invertToggle ? (nextActive ? 0 : 1) : (nextActive ? 1 : 0);
-                const enableKey = toggleConfig?.enableOnChange;
-                if (enableKey && Object.prototype.hasOwnProperty.call(getDefaultConfig(), enableKey)) modCfg[enableKey] = 1;
-                update();
-                if (configId === "DRAG_ENABLED") {
-                    const settingsWindow = $.GetContextPanel().FindChildTraverse("SettingsWindow");
-                    if (settingsWindow && settingsWindow.IsValid && settingsWindow.IsValid()) {
-                        const setupDrag = globalThis.SetupSettingsWindowDragging || (Q.ui && Q.ui.drag && Q.ui.drag.setupSettingsWindowDragging);
-                        if (typeof setupDrag === "function") {
-                            setupDrag(settingsWindow.FindChildTraverse("SettingsHeader"), settingsWindow);
-                        }
+            updateBtn();
+            buttonGroupRefreshFns.push(updateBtn);
+            btn.SetPanelEvent("onactivate", () => {
+                const previousLanguage = modCfg.LANGUAGE;
+                modCfg[configId] = optionConfigValue;
+                for (let i = 0; i < buttonGroupRefreshFns.length; i++) {
+                    try { buttonGroupRefreshFns[i](); } catch (eGroupRefresh) {
+                        warnLog("settings", "op failed: " + (eGroupRefresh && eGroupRefresh.message ? eGroupRefresh.message : String(eGroupRefresh || "")));
                     }
                 }
                 saveAndSync();
                 refreshRowChangedState();
-                if (configId === "ENABLE_OLD_ITEM_COOLDOWNS") {
-                    requestSettingsListRefresh(0, true);
+                if (configId === "LANGUAGE") {
+                    Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(previousLanguage);
+                } else if (configId === "SETTINGS_THEME") {
+                    const applyTheme = (typeof ApplySettingsThemeClasses === "function")
+                        ? ApplySettingsThemeClasses
+                        : (typeof globalThis.ApplySettingsThemeClasses === "function" ? globalThis.ApplySettingsThemeClasses : (Q.ui && Q.ui.theme && Q.ui.theme.ApplySettingsThemeClasses));
+                    if (typeof applyTheme === "function") applyTheme(null);
+                    requestSettingsListRefresh(0, false);
                 }
+            });
+        });
+        hooks.sync = () => {
+            for (let br = 0; br < buttonGroupRefreshFns.length; br++) {
+                const buttonRefreshFn = buttonGroupRefreshFns[br];
+                if (typeof buttonRefreshFn !== "function") continue;
+                try { buttonRefreshFn(); } catch (eBtn) {
+                    warnLog("settings", "op failed: " + (eBtn && eBtn.message ? eBtn.message : String(eBtn || "")));
+                }
+            }
+        };
+    }
+
+    function mountPalette({ row, configId, options, modCfg, hideCustomRowTooltip, refreshRowChangedState, hooks }) {
+        row.AddClass("PalettePickerRow");
+        const paletteGroup = $.CreatePanel("Panel", row, "");
+        paletteGroup.AddClass("SettingControlRoot");
+        paletteGroup.AddClass("PalettePickerGroup");
+        const paletteButtons = [];
+        const paletteRefreshFns = [];
+        const sanitizePaletteValue = (value) => {
+            if (QOL_UTILS.SupportsCustomColor(configId) && QOL_UTILS.IsCustomColor(value)) return value;
+            let numeric = Math.round(Number(value));
+            if (!isFinite(numeric)) numeric = 0;
+            if (numeric < 0) numeric = 0;
+            if (numeric > 29) numeric = 29;
+            return numeric;
+        };
+        const buildPaletteTooltip = (opt) => {
+            const name = localize((opt && opt.label) ? opt.label : "Default", true);
+            if (!opt || !opt.hex) return name + " - " + localize("No color wash", true);
+            return name + " - " + String(opt.hex);
+        };
+        let paletteRowPanel = null;
+        options.forEach((opt, optIndex) => {
+            if (!opt) return;
+            if (!paletteRowPanel || (optIndex % 10) === 0) {
+                paletteRowPanel = $.CreatePanel("Panel", paletteGroup, "");
+                paletteRowPanel.AddClass("PalettePickerSwatchRow");
+            }
+            const value = sanitizePaletteValue(opt.value);
+            const swatch = $.CreatePanel("Button", paletteRowPanel, "");
+            swatch.AddClass("PalettePickerSwatch");
+            if (value === 0) swatch.AddClass("PalettePickerSwatchDefault");
+            const colorChip = $.CreatePanel("Panel", swatch, "");
+            colorChip.AddClass("PalettePickerSwatchChip");
+            if (opt.hex) {
+                try { colorChip.style.backgroundColor = String(opt.hex); } catch (eColor) {
+                    warnLog("settings", "op failed: " + (eColor && eColor.message ? eColor.message : String(eColor || "")));
+                }
+                try { colorChip.style.border = "1px solid rgba(255, 255, 255, 0.28)"; } catch (eBorder) {
+                    warnLog("settings", "op failed: " + (eBorder && eBorder.message ? eBorder.message : String(eBorder || "")));
+                }
+            } else {
+                colorChip.AddClass("PalettePickerSwatchChipDefault");
+            }
+            const activeDot = $.CreatePanel("Panel", swatch, "");
+            activeDot.AddClass("PalettePickerSwatchActiveDot");
+            const updateSwatch = () => {
+                const active = sanitizePaletteValue(modCfg[configId]) === value;
+                swatch.SetHasClass("Active", active);
             };
-            switchButton.SetPanelEvent("onactivate", activateToggle);
-            syncRowVisualState = () => {
-                if (!row || !row.IsValid || !row.IsValid()) return false;
-                update();
+            updateSwatch();
+            paletteRefreshFns.push(updateSwatch);
+            paletteButtons.push(swatch);
+            swatch.SetPanelEvent("onmouseover", () => {
+                hideCustomRowTooltip();
+                getTooltip().hideTextTooltip();
+                getTooltip().showRowTooltip(
+                    swatch,
+                    "",
+                    buildPaletteTooltip(opt),
+                    PERF_IMPACT_TIER_NONE,
+                    ""
+                );
+            });
+            swatch.SetPanelEvent("onmouseout", () => {
+                getTooltip().hideTooltipDeferred(swatch);
+            });
+            swatch.SetPanelEvent("onactivate", () => {
+                modCfg[configId] = value;
+                for (let pi = 0; pi < paletteRefreshFns.length; pi++) {
+                    try { paletteRefreshFns[pi](); } catch (eRefresh) {
+                        warnLog("settings", "op failed: " + (eRefresh && eRefresh.message ? eRefresh.message : String(eRefresh || "")));
+                    }
+                }
+                saveAndSync();
                 refreshRowChangedState();
-                return true;
-            };
+            });
+        });
+        hooks.sync = () => {
+            modCfg[configId] = sanitizePaletteValue(modCfg[configId]);
+            for (let pr = 0; pr < paletteRefreshFns.length; pr++) {
+                try { paletteRefreshFns[pr](); } catch (ePaletteRefresh) {
+                    warnLog("settings", "op failed: " + (ePaletteRefresh && ePaletteRefresh.message ? ePaletteRefresh.message : String(ePaletteRefresh || "")));
+                }
+            }
+        };
+    }
+
+    function mountDropdown({ row, configId, options, modCfg, refreshRowChangedState, hooks }) {
+        const dropdownId = String(configId || "dropdown") + "_dropdown";
+        let dropdownParent = row;
+        let languageIconPanel = null;
+        if (configId === "VOICE_TYPE") {
+            const voiceControlGroup = $.CreatePanel("Panel", row, "VoiceDropdownControlGroup");
+            voiceControlGroup.AddClass("SettingControlRoot");
+            voiceControlGroup.AddClass("VoiceDropdownControlGroup");
+            dropdownParent = voiceControlGroup;
+        } else if (configId === "LANGUAGE") {
+            const languageControlGroup = $.CreatePanel("Panel", row, "LanguageDropdownControlGroup");
+            languageControlGroup.AddClass("SettingControlRoot");
+            languageControlGroup.AddClass("LanguageDropdownControlGroup");
+            languageIconPanel = $.CreatePanel("Image", languageControlGroup, "LanguageDropdownIcon");
+            languageIconPanel.AddClass("LanguageDropdownIcon");
+            dropdownParent = languageControlGroup;
+        }
+        const dropdown = $.CreatePanel("DropDown", dropdownParent, dropdownId);
+        dropdown.AddClass("SettingsDropDown");
+        dropdown.AddClass("QOLSettingsDropDown");
+        dropdown.AddClass("SettingControlRoot");
+        if (configId === "VOICE_TYPE") {
+            dropdown.AddClass("VoicePrimaryDropDown");
+        }
+        if (dropdown && dropdown.style) {
+            dropdown.style.width = (configId === "VOICE_TYPE")
+                ? "150px"
+                : ((configId === "LANGUAGE") ? "130px" : "150px");
+        }
+        const syncLanguageIcon = (languageValue) => {
+            if (!languageIconPanel || !languageIconPanel.IsValid || !languageIconPanel.IsValid()) return;
+            try { languageIconPanel.SetImage(getLanguageIconPath(languageValue)); } catch (eLanguageIcon) {
+                warnLog("settings", "op failed: " + (eLanguageIcon && eLanguageIcon.message ? eLanguageIcon.message : String(eLanguageIcon || "")));
+            }
+        };
+
+        const valueByOptionId = {};
+        const optionIdByValueKey = {};
+        let selectedOptionId = "";
+        const selectedConfigValue = modCfg[configId];
+        const selectedConfigValueKey = String(selectedConfigValue === undefined || selectedConfigValue === null ? "" : selectedConfigValue);
+        let suppressNextDropdownSubmit = false;
+
+        for (let oi = 0; oi < options.length; oi++) {
+            const opt = options[oi] || {};
+            const optionValue = (opt.value !== undefined && opt.value !== null)
+                ? opt.value
+                : String(opt.label || "");
+            const optionValueKey = String(optionValue === undefined || optionValue === null ? "" : optionValue);
+            if (!optionValueKey || optionValueKey.length === 0) continue;
+            const optionId = String(configId || "dropdown") + "_opt_" + String(oi);
+            const optionPanel = $.CreatePanel("Label", dropdown, optionId);
+            optionPanel.AddClass("QOLSettingsDropDownItem");
+            optionPanel.AddClass("DropDownChild");
+            if (configId === "LANGUAGE") {
+                optionPanel.AddClass("LanguageDropDownItem");
+                try { optionPanel.style.backgroundImage = 'url("' + getLanguageIconPath(optionValueKey) + '")'; } catch (eLangBgImg) {
+                    warnLog("settings", "op failed: " + (eLangBgImg && eLangBgImg.message ? eLangBgImg.message : String(eLangBgImg || "")));
+                }
+                try { optionPanel.style.backgroundRepeat = "no-repeat"; } catch (eLangBgRepeat) {
+                    warnLog("settings", "op failed: " + (eLangBgRepeat && eLangBgRepeat.message ? eLangBgRepeat.message : String(eLangBgRepeat || "")));
+                }
+                try { optionPanel.style.backgroundPosition = "10px 50%"; } catch (eLangBgPos) {
+                    warnLog("settings", "op failed: " + (eLangBgPos && eLangBgPos.message ? eLangBgPos.message : String(eLangBgPos || "")));
+                }
+                try { optionPanel.style.backgroundSize = "18px 18px"; } catch (eLangBgSize) {
+                    warnLog("settings", "op failed: " + (eLangBgSize && eLangBgSize.message ? eLangBgSize.message : String(eLangBgSize || "")));
+                }
+                ((optionIdRef, optionValueRef) => {
+                    optionPanel.SetPanelEvent("onactivate", () => {
+                        suppressNextDropdownSubmit = true;
+                        selectedOptionId = optionIdRef;
+                        $.Schedule(0, () => {
+                            commitDropdownSelection(optionValueRef);
+                        });
+                    });
+                })(optionId, optionValue);
+            }
+
+            const localizeOptionLabel = (configId !== "VOICE_TYPE" && configId !== "LANGUAGE");
+            const optionLabelText = String(opt.label !== undefined && opt.label !== null ? opt.label : optionValueKey);
+            optionPanel.text = localizeOptionLabel ? localize(optionLabelText, true) : optionLabelText;
+            if (optionPanel.SetAttributeString) {
+                optionPanel.SetAttributeString("data_value", optionValueKey);
+            }
+
+            if (configId === "VOICE_TYPE") {
+                ((optionPanelRef, optionValueRef, rowAnchorRef) => {
+                    const customSlotIndex = (Q.ui && Q.ui.audio && typeof Q.ui.audio.getCustomAnnouncerSlotIndexFromOptionValue === "function")
+                        ? Q.ui.audio.getCustomAnnouncerSlotIndexFromOptionValue(optionValueRef)
+                        : (typeof globalThis.GetCustomAnnouncerSlotIndexFromOptionValue === "function" ? globalThis.GetCustomAnnouncerSlotIndexFromOptionValue(optionValueRef) : 0);
+                    if (customSlotIndex <= 0) return;
+                    optionPanelRef.SetPanelEvent("onmouseover", () => {
+                        getTooltip().hideTextTooltip();
+                        const hoverInfo = (Q.ui && Q.ui.audio && typeof Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo === "function")
+                            ? Q.ui.audio.buildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex)
+                            : (typeof globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo === "function" ? globalThis.BuildCustomAnnouncerSlotMetadataHoverInfo(customSlotIndex) : null);
+                        getTooltip().showRowTooltip(
+                            rowAnchorRef,
+                            "",
+                            "",
+                            PERF_IMPACT_TIER_NONE,
+                            "",
+                            { voiceMeta: hoverInfo, trigger: optionPanelRef }
+                        );
+                    });
+                    optionPanelRef.SetPanelEvent("onmouseout", () => {
+                        getTooltip().hideTooltipDeferred(optionPanelRef);
+                    });
+                })(optionPanel, optionValue, row);
+            }
+
+            dropdown.AddOption(optionPanel);
+            valueByOptionId[optionId] = optionValue;
+            optionIdByValueKey[optionValueKey] = optionId;
+            if (!selectedOptionId && selectedConfigValueKey === optionValueKey) {
+                selectedOptionId = optionId;
+            }
         }
 
-        registerSettingsListRowSync(() => syncRowVisualState());
-        return row;
+        let firstOptionId = "";
+        for (const optionKey in valueByOptionId) {
+            firstOptionId = optionKey;
+            break;
+        }
+        if (!selectedOptionId) selectedOptionId = firstOptionId;
+        if (selectedOptionId) {
+            try { dropdown.SetSelected(selectedOptionId); } catch (e0) {
+                warnLog("settings", "op failed: " + (e0 && e0.message ? e0.message : String(e0 || "")));
+            }
+            if (modCfg[configId] === undefined || modCfg[configId] === null || modCfg[configId] === "") {
+                modCfg[configId] = valueByOptionId[selectedOptionId];
+            }
+        }
+        if (configId === "LANGUAGE") {
+            syncLanguageIcon(modCfg[configId]);
+        }
+
+        let dropdownSyncMute = false;
+        const commitDropdownSelection = (forcedValue) => {
+            if (dropdownSyncMute) return;
+            if (suppressNextDropdownSubmit && (forcedValue === undefined || forcedValue === null || String(forcedValue).length <= 0)) {
+                suppressNextDropdownSubmit = false;
+                return;
+            }
+            let selectedValue;
+            let hasSelectedValue = false;
+            if (forcedValue !== undefined && forcedValue !== null && String(forcedValue).length > 0) {
+                selectedValue = forcedValue;
+                hasSelectedValue = true;
+            } else {
+                let selectedPanel = null;
+                try { selectedPanel = dropdown.GetSelected ? dropdown.GetSelected() : null; } catch (e1) { selectedPanel = null; }
+                if (selectedPanel) {
+                    let selectedId = "";
+                    try { selectedId = selectedPanel.id ? String(selectedPanel.id) : ""; } catch (e2) { selectedId = ""; }
+                    if (selectedId) selectedOptionId = selectedId;
+                    if (selectedId && Object.prototype.hasOwnProperty.call(valueByOptionId, selectedId)) {
+                        selectedValue = valueByOptionId[selectedId];
+                        hasSelectedValue = true;
+                    }
+                    if (!hasSelectedValue && selectedPanel.GetAttributeString) {
+                        try { selectedValue = String(selectedPanel.GetAttributeString("data_value", "") || ""); } catch (e3) { selectedValue = ""; }
+                        hasSelectedValue = (selectedValue !== undefined && selectedValue !== null && String(selectedValue).length > 0);
+                    }
+                }
+            }
+            if (!hasSelectedValue && selectedOptionId && Object.prototype.hasOwnProperty.call(valueByOptionId, selectedOptionId)) {
+                selectedValue = valueByOptionId[selectedOptionId];
+                hasSelectedValue = true;
+            }
+            if (!hasSelectedValue) return;
+
+            const currentValue = modCfg[configId];
+            if (typeof currentValue === "number") {
+                const asNumber = Number(selectedValue);
+                if (!isFinite(asNumber)) return;
+                selectedValue = Math.round(asNumber);
+            }
+
+            let selectionChanged = String(currentValue === undefined || currentValue === null ? "" : currentValue) !==
+                String(selectedValue === undefined || selectedValue === null ? "" : selectedValue);
+            if (configId === "HEALTHBAR_TYPE") {
+                const previousTypeValue = currentValue;
+                applyHealthbarTypeSelection(selectedValue);
+                selectedValue = modCfg.HEALTHBAR_TYPE;
+                selectionChanged = String(previousTypeValue === undefined || previousTypeValue === null ? "" : previousTypeValue) !==
+                    String(selectedValue === undefined || selectedValue === null ? "" : selectedValue);
+            }
+            if (selectionChanged) {
+                modCfg[configId] = selectedValue;
+                saveAndSync();
+                refreshRowChangedState();
+                if (configId === "LANGUAGE") {
+                    syncLanguageIcon(selectedValue);
+                    Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(currentValue);
+                }
+            }
+        };
+
+        if (configId === "LANGUAGE") {
+            dropdown.SetPanelEvent("oninputsubmit", () => {});
+        } else {
+            dropdown.SetPanelEvent("oninputsubmit", commitDropdownSelection);
+        }
+
+        if (configId === "VOICE_TYPE" && dropdownParent && dropdownParent.IsValid && dropdownParent.IsValid()) {
+            const voiceTestBtn = $.CreatePanel("Button", dropdownParent, "VoiceDropdownTestBtn");
+            voiceTestBtn.AddClass("SectionTitleActionBtn");
+            voiceTestBtn.AddClass("VoiceDropdownTestBtn");
+
+            const voiceTestIcon = $.CreatePanel("Image", voiceTestBtn, "VoiceDropdownTestBtnIcon", {
+                src: "s2r://panorama/images/icons/icon_sound_on.vsvg",
+                defaultsrc: "",
+                scaling: "contain"
+            });
+            voiceTestIcon.AddClass("SectionTitleActionIcon");
+
+            const voiceTestLabel = $.CreatePanel("Label", voiceTestBtn, "VoiceDropdownTestBtnLabel");
+            voiceTestLabel.AddClass("SectionTitleActionLabel");
+            voiceTestLabel.text = "";
+
+            const voiceTestTooltipText = localize("Play current announcer voice.", true);
+            voiceTestBtn.SetPanelEvent("onmouseover", () => {
+                getTooltip().hideTextTooltip();
+                getTooltip().showRowTooltip(
+                    voiceTestBtn,
+                    "",
+                    voiceTestTooltipText,
+                    PERF_IMPACT_TIER_NONE,
+                    ""
+                );
+            });
+            voiceTestBtn.SetPanelEvent("onmouseout", () => {
+                getTooltip().hideTooltipDeferred(voiceTestBtn);
+            });
+            voiceTestBtn.SetPanelEvent("onactivate", () => {
+                playAnnouncerPreviewSound();
+                voiceTestBtn.AddClass("SuccessState");
+                $.Schedule(0.28, () => {
+                    if (voiceTestBtn && voiceTestBtn.IsValid && voiceTestBtn.IsValid()) {
+                        voiceTestBtn.RemoveClass("SuccessState");
+                    }
+                });
+            });
+        }
+
+        hooks.sync = () => {
+            const currentValueKey = String(modCfg[configId] === undefined || modCfg[configId] === null ? "" : modCfg[configId]);
+            const targetOptionId = optionIdByValueKey[currentValueKey] || firstOptionId;
+            if (targetOptionId) {
+                selectedOptionId = targetOptionId;
+                dropdownSyncMute = true;
+                try { dropdown.SetSelected(targetOptionId); } catch (eSel) {
+                    warnLog("settings", "op failed: " + (eSel && eSel.message ? eSel.message : String(eSel || "")));
+                }
+                dropdownSyncMute = false;
+            }
+            if (configId === "LANGUAGE") {
+                syncLanguageIcon(modCfg[configId]);
+            }
+        };
+    }
+
+    function mountPreset({ row, options }) {
+        const group = $.CreatePanel("Panel", row, "");
+        group.AddClass("SettingButtonGroup");
+        group.AddClass("SettingControlRoot");
+        options.forEach((opt) => {
+            const btn = $.CreatePanel("Button", group, "");
+            btn.AddClass("SegmentBtn");
+            const btnLbl = $.CreatePanel("Label", btn, "");
+            btnLbl.text = opt.label;
+            btn.SetPanelEvent("onactivate", () => {
+                const presetList = (typeof PRESETS !== "undefined" && PRESETS) ? PRESETS : ((typeof globalThis !== "undefined" && (globalThis.QOL_PRESETS || globalThis.PRESETS)) ? (globalThis.QOL_PRESETS || globalThis.PRESETS) : {});
+                const presetData = opt.label === "Default" ? getDefaultConfig() : presetList[opt.label];
+                const applyPreset = globalThis.ApplyPresetConfig || (Q.ui && Q.ui.presets && Q.ui.presets.applyPresetConfig);
+                if (applyPreset && presetData && applyPreset(presetData)) {
+                    saveAndSync();
+                    btn.AddClass("SuccessState");
+                    $.Schedule(0.28, () => {
+                        if (btn.IsValid()) btn.RemoveClass("SuccessState");
+                        requestSettingsListSoftRefresh(0);
+                    });
+                }
+            });
+        });
+    }
+
+    function mountAction({ row, configId, options, modCfg }) {
+        const actionConfig = (Array.isArray(options) && options.length > 0) ? options[0] : {};
+        const isArcadePlayAction = (
+            configId === "OPEN_MINESWEEPER" ||
+            configId === "OPEN_FLAPPY_BIRD" ||
+            configId === "OPEN_AIM_TRAINER" ||
+            configId === "OPEN_TRAIN_TRACKING" ||
+            configId === "OPEN_WHACK_A_REM" ||
+            configId === "OPEN_BLACKJACK"
+        );
+        const actionGroup = $.CreatePanel("Panel", row, "");
+        actionGroup.AddClass("SettingActionGroup");
+        actionGroup.AddClass("SettingControlRoot");
+        if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
+            actionGroup.AddClass("OptimizeFiltersActionGroup");
+        }
+        if (isArcadePlayAction) {
+            actionGroup.AddClass("ArcadePlayActionGroup");
+        }
+
+        const actionBtn = $.CreatePanel("Button", actionGroup, "");
+        actionBtn.AddClass("SettingActionBtn");
+        if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
+            actionBtn.AddClass("OptimizeFiltersActionBtn");
+        }
+        if (isArcadePlayAction) {
+            actionBtn.AddClass("ArcadePlayActionBtn");
+        }
+        const actionInner = $.CreatePanel("Panel", actionBtn, "");
+        actionInner.AddClass("SettingActionBtnInner");
+
+        const iconSrc = actionConfig.icon || "";
+        if (iconSrc !== "") {
+            const actionIcon = $.CreatePanel("Image", actionInner, "", {
+                src: iconSrc,
+                defaultsrc: "",
+                scaling: "contain"
+            });
+            actionIcon.AddClass("SettingActionBtnIcon");
+        }
+
+        const actionLbl = $.CreatePanel("Label", actionInner, "");
+        actionLbl.AddClass("SettingActionBtnLabel");
+        actionLbl.text = localize(actionConfig.label || "Test");
+
+        if (isArcadePlayAction && actionConfig.onDeathCheckbox) {
+            let onDeathConfigKey = String(actionConfig.onDeathConfigKey || "");
+            if (!onDeathConfigKey) onDeathConfigKey = "ENABLE_ON_DEATH_GAMES";
+            const onDeathToggleBtn = $.CreatePanel("ToggleButton", actionGroup, "");
+            onDeathToggleBtn.AddClass("CitadelSettingsCheckbox");
+            onDeathToggleBtn.AddClass("MultiCheckboxBtn");
+            onDeathToggleBtn.AddClass("ArcadeOnDeathCheckBtn");
+
+            const onDeathLbl = $.CreatePanel("Label", onDeathToggleBtn, "");
+            onDeathLbl.AddClass("MultiCheckboxLabel");
+            onDeathLbl.AddClass("ArcadeOnDeathCheckLabel");
+            onDeathLbl.text = localize("Play When On Death Enabled");
+
+            const syncOnDeathToggleVisual = () => {
+                if (!onDeathToggleBtn || !onDeathToggleBtn.IsValid || !onDeathToggleBtn.IsValid()) return false;
+                const enabled = (Number(modCfg[onDeathConfigKey]) === 1);
+                try { onDeathToggleBtn.SetSelected(enabled); } catch (eSel0) {
+                    warnLog("settings", "op failed: " + (eSel0 && eSel0.message ? eSel0.message : String(eSel0 || "")));
+                }
+                onDeathToggleBtn.SetHasClass("selected", enabled);
+                onDeathToggleBtn.SetHasClass("IsSelected", enabled);
+                onDeathToggleBtn.SetHasClass("Active", enabled);
+                return true;
+            };
+            syncOnDeathToggleVisual();
+            getArcadeOnDeathSyncFns().push(syncOnDeathToggleVisual);
+
+            onDeathToggleBtn.SetPanelEvent("onactivate", () => {
+                modCfg[onDeathConfigKey] = (Number(modCfg[onDeathConfigKey]) === 1) ? 0 : 1;
+                saveAndSync();
+                const deathFns = getArcadeOnDeathSyncFns();
+                for (let iSync = deathFns.length - 1; iSync >= 0; iSync--) {
+                    const syncFn = deathFns[iSync];
+                    let keep = true;
+                    if (typeof syncFn !== "function") {
+                        keep = false;
+                    } else {
+                        try { keep = (syncFn() !== false); } catch (eSync) { keep = false; }
+                    }
+                    if (!keep) deathFns.splice(iSync, 1);
+                }
+            });
+        }
+
+        if (actionConfig.tooltip) {
+            const localizedTooltip = localize(actionConfig.tooltip);
+            actionBtn.SetPanelEvent("onmouseover", () => {
+                $.DispatchEvent("UIShowTextTooltip", actionBtn, localizedTooltip);
+            });
+            actionBtn.SetPanelEvent("onmouseout", () => {
+                $.DispatchEvent("UIHideTextTooltip");
+            });
+        }
+
+        actionBtn.SetPanelEvent("onactivate", () => {
+            let handled = false;
+            if (configId === "PREVIEW_ANNOUNCER") {
+                playAnnouncerPreviewSound();
+                handled = true;
+            } else if (configId === "OPEN_MINESWEEPER") {
+                getArcade().openMinesweeper();
+                handled = true;
+            } else if (configId === "OPEN_FLAPPY_BIRD") {
+                getArcade().openFlappy();
+                handled = true;
+            } else if (configId === "OPEN_AIM_TRAINER") {
+                getArcade().openAimTrainer();
+                handled = true;
+            } else if (configId === "OPEN_TRAIN_TRACKING") {
+                getArcade().openTrainTracking();
+                handled = true;
+            } else if (configId === "OPEN_WHACK_A_REM") {
+                getArcade().openWhackRem();
+                handled = true;
+            } else if (configId === "OPEN_BLACKJACK") {
+                getArcade().openBlackjack();
+                handled = true;
+            } else if (configId === "OPEN_OLD_ITEM_FILTERS_DOWNLOAD") {
+                $.DispatchEvent("ExternalBrowserGoToURL", "https://gamebanana.com/mods/601444");
+                handled = true;
+            } else if (configId && configId.indexOf("SEARCH_PRESET:") === 0) {
+                const presetName = configId.slice("SEARCH_PRESET:".length);
+                const applyPresetName = globalThis.ApplyPresetByName || (Q.ui && Q.ui.presets && Q.ui.presets.applyPresetByName);
+                handled = applyPresetName ? applyPresetName(presetName) : false;
+            } else if (configId === "OPEN_COMMISSIONS") {
+                $.DispatchEvent("ExternalBrowserGoToURL", "https://ko-fi.com/civocivocivo/commissions");
+                handled = true;
+            } else if (configId && configId.indexOf("SEARCH_TAB:") === 0) {
+                const targetTab = configId.slice("SEARCH_TAB:".length);
+                if (targetTab) {
+                    const rootPanel = $.GetContextPanel();
+                    if (typeof ClearSettingsSearchQuery === "function") ClearSettingsSearchQuery(rootPanel);
+                    else if (typeof globalThis.ClearSettingsSearchQuery === "function") globalThis.ClearSettingsSearchQuery(rootPanel);
+                    if (getCurrentTab() === targetTab) {
+                        const settingsList = rootPanel ? rootPanel.FindChildTraverse("SettingsList") : null;
+                        if (settingsList && settingsList.IsValid && settingsList.IsValid()) {
+                            requestSettingsListRefresh(0, false);
+                        }
+                    } else {
+                        if (typeof SetActiveTabAndRefresh === "function") SetActiveTabAndRefresh(targetTab);
+                        else if (typeof globalThis.SetActiveTabAndRefresh === "function") globalThis.SetActiveTabAndRefresh(targetTab);
+                        else if (Q.ui && Q.ui.window && typeof Q.ui.window.setActiveTab === "function") Q.ui.window.setActiveTab(targetTab);
+                    }
+                    handled = true;
+                }
+            }
+            if (!handled) return;
+            actionBtn.AddClass("SuccessState");
+            $.Schedule(0.28, () => {
+                if (actionBtn.IsValid()) actionBtn.RemoveClass("SuccessState");
+            });
+        });
+    }
+
+    function mountRuntimeToggle({ row, configId, label, options, hooks }) {
+        const runtimeConfig = (Array.isArray(options) && options.length > 0) ? options[0] : {};
+        const runtimeKey = runtimeConfig.key || configId || label || "runtime_toggle";
+        const toggleState = getRuntimeToggleState();
+        if (!Object.prototype.hasOwnProperty.call(toggleState, runtimeKey)) {
+            toggleState[runtimeKey] = false;
+        }
+        const runtimeBtn = $.CreatePanel("Panel", row, "");
+        runtimeBtn.AddClass("SettingToggleBtn");
+        runtimeBtn.AddClass("SettingControlRoot");
+        const runtimeSwitchButton = $.CreatePanel("Button", runtimeBtn, "");
+        runtimeSwitchButton.AddClass("SwitchButton");
+        const runtimeHandle = $.CreatePanel("Panel", runtimeSwitchButton, "handle");
+        runtimeHandle.AddClass("SettingToggleHandle");
+        const setRuntimeSwitchState = (isOn) => {
+            runtimeBtn.SetHasClass("ToggleActive", isOn === true);
+            runtimeBtn.SetHasClass("ToggleOn", isOn === true);
+            runtimeBtn.SetHasClass("ToggleOff", isOn !== true);
+        };
+        const updateRuntimeBtn = () => {
+            setRuntimeSwitchState(toggleState[runtimeKey] === true);
+        };
+        updateRuntimeBtn();
+        const activateRuntimeToggle = () => {
+            const nextState = !toggleState[runtimeKey];
+            toggleState[runtimeKey] = nextState;
+            updateRuntimeBtn();
+            const commandToRun = nextState ? runtimeConfig.onCommand : runtimeConfig.offCommand;
+            runConsoleCommandBestEffort(commandToRun || "");
+        };
+        runtimeSwitchButton.SetPanelEvent("onactivate", activateRuntimeToggle);
+        hooks.sync = () => {
+            updateRuntimeBtn();
+        };
+    }
+
+    function mountToggle({ row, configId, options, modCfg, refreshRowChangedState, hooks }) {
+        let toggleConfig = null;
+        if (Array.isArray(options) && options.length > 0 && options[0] && typeof options[0] === "object") {
+            toggleConfig = options[0];
+        } else if (options && typeof options === "object") {
+            toggleConfig = options;
+        }
+        const invertToggle = !!(toggleConfig && toggleConfig.invert === true);
+        const getToggleIsActive = () => {
+            const baseState = (modCfg[configId] === 1);
+            return invertToggle ? !baseState : baseState;
+        };
+        const initialToggleActive = getToggleIsActive();
+        const btn = $.CreatePanel("Panel", row, "");
+        btn.AddClass("SettingToggleBtn");
+        btn.AddClass("SettingControlRoot");
+        const setSwitchState = (isOn) => {
+            btn.SetHasClass("ToggleActive", isOn === true);
+            btn.SetHasClass("ToggleOn", isOn === true);
+            btn.SetHasClass("ToggleOff", isOn !== true);
+        };
+        setSwitchState(initialToggleActive);
+        const switchButton = $.CreatePanel("Button", btn, "");
+        switchButton.AddClass("SwitchButton");
+        const handlePanel = $.CreatePanel("Panel", switchButton, "handle");
+        handlePanel.AddClass("SettingToggleHandle");
+        const update = () => { setSwitchState(getToggleIsActive()); };
+        if (!getSearchResultRenderMode()) update();
+
+        const activateToggle = () => {
+            const nextActive = !getToggleIsActive();
+            modCfg[configId] = invertToggle ? (nextActive ? 0 : 1) : (nextActive ? 1 : 0);
+            const enableKey = toggleConfig?.enableOnChange;
+            if (enableKey && Object.prototype.hasOwnProperty.call(getDefaultConfig(), enableKey)) modCfg[enableKey] = 1;
+            update();
+            if (configId === "DRAG_ENABLED") {
+                const settingsWindow = $.GetContextPanel().FindChildTraverse("SettingsWindow");
+                if (settingsWindow && settingsWindow.IsValid && settingsWindow.IsValid()) {
+                    const setupDrag = globalThis.SetupSettingsWindowDragging || (Q.ui && Q.ui.drag && Q.ui.drag.setupSettingsWindowDragging);
+                    if (typeof setupDrag === "function") {
+                        setupDrag(settingsWindow.FindChildTraverse("SettingsHeader"), settingsWindow);
+                    }
+                }
+            }
+            saveAndSync();
+            refreshRowChangedState();
+            if (configId === "ENABLE_OLD_ITEM_COOLDOWNS") {
+                requestSettingsListRefresh(0, true);
+            }
+        };
+        switchButton.SetPanelEvent("onactivate", activateToggle);
+        hooks.sync = () => {
+            update();
+        };
     }
 
     function createInlineSecondaryCheckboxToggleRow(parent, label, configId, secondaryLabel, secondaryConfigId, description, secondaryDescription, rowOptions) {

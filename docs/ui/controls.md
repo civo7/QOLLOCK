@@ -10,7 +10,11 @@ Work in [the menu scripts](../../panorama/scripts/ui/) loaded by
    `gameplay_tabs.js`. Escape has no gameplay registry. Register every tab in
    a loaded script. Resolve `Q.ui.controls` at render time because its script
    loads after the tab modules. Layout sections still feed breadcrumbs.
-2. Follow [the setting](../ADDING_SETTINGS.md) into `controls.js`. Use contract
+2. `createRow` owns registration, validity checks, reset and changed state.
+   Each `mount*` function builds one widget. Attach a `hooks.sync` callback
+   for visual refresh and `hooks.reset` only for runtime controls with their
+   own reset semantics. Search collection exits before mounting widgets.
+   Follow [the setting](../ADDING_SETTINGS.md) into `controls.js`. Use contract
    units, steps and display factors. A valid exact position can exceed thumb
    travel. Preserve it on native readback and refresh. Validate full numbers
    on Enter and blur. Keep the last accepted value on error.
