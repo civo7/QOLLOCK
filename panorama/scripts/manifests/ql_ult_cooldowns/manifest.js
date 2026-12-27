@@ -2,6 +2,7 @@
     "use strict";
     const FEATURE_ID = "ql_ult_cooldowns";
     const CLASS_NAME = "ult_cooldowns_active";
+    const labelOptions = { retryMs: 2000, refreshMs: 5000, validateOwnerPath: true };
 
     QOL.core.FeatureRegistry.register({
         id: FEATURE_ID,
@@ -11,7 +12,7 @@
         create(ctx) {
             const P = QOL.core.panel;
             let active = false, enabled = false, loop = null;
-            let root = null, topBar = null, source = null;
+            let root = null, topBar = null;
             const entries = new Map();
 
             function clearShown(panel) {
@@ -28,22 +29,18 @@
             function release() {
                 for (const [player, entry] of entries) releasePlayer(player, entry);
                 P.setClass(topBar, CLASS_NAME, false);
-                topBar = source = null;
+                topBar = null;
             }
 
             function bindPlayer(row) {
                 P.setClass(row.player, CLASS_NAME, true);
-                const options = { retryMs: 2000, refreshMs: 5000, validateOwnerPath: true };
                 return {
                     row,
-                    statusRow: QOL.panelCache.createIdResolver("StatusRow", {
-                        ...options, retryMs: 1000, ownerPath: []
-                    }),
                     input: QOL.panelCache.createIdResolver("UltimateCooldownTextHidden", {
-                        ...options, ownerPath: ["UltimateStatus", "UltimateStatusBG"]
+                        ...labelOptions, ownerPath: ["UltimateStatus", "UltimateStatusBG"]
                     }),
                     output: QOL.panelCache.createIdResolver("UltimateCooldownTextShown", {
-                        ...options, ownerPath: []
+                        ...labelOptions, ownerPath: []
                     })
                 };
             }
@@ -63,9 +60,7 @@
                     topBar = nextTop;
                     P.setClass(topBar, CLASS_NAME, true);
                 }
-                const recheck = next !== source || force;
-                source = next;
-                for (const { players } of source.teams) {
+                for (const { players } of next.teams) {
                     for (const row of players) {
                         const { player, details } = row;
                         let entry = entries.get(player);
@@ -74,23 +69,21 @@
                             entry = bindPlayer(row);
                             entries.set(player, entry);
                         }
-                        entry.source = source;
-                        if (recheck || entry.status === undefined || (entry.status && !P.isAlive(entry.status))) {
-                            entry.status = entry.statusRow.resolve(details, force && !!entry.status);
-                        }
-                        // Events refresh hits, never bypass a pending label retry.
-                        const shown = entry.output.resolve(entry.status, force && !!entry.shown);
+                        entry.source = next;
+                        // A late or promoted StatusRow does not change player membership.
+                        const status = P.findChild(details, "StatusRow");
+                        const shown = entry.output.resolve(status, force && !!entry.shown);
                         if (entry.shown !== shown) {
                             clearShown(entry.shown);
                             entry.lastShownText = undefined;
                         }
                         entry.shown = shown;
-                        entry.hidden = entry.input.resolve(entry.status, force && !!entry.hidden);
+                        entry.hidden = entry.input.resolve(status, force && !!entry.hidden);
                     }
                 }
                 // Retire old targets before writing; a living label can switch rows.
                 for (const [player, entry] of entries) {
-                    if (entry.source !== source) releasePlayer(player, entry);
+                    if (entry.source !== next) releasePlayer(player, entry);
                 }
                 for (const entry of entries.values()) {
                     const { shown, hidden } = entry;

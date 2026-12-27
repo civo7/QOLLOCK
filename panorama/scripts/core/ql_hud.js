@@ -350,28 +350,13 @@
             }
             teams.push({ team, roster, players });
         }
-        let unchanged = rosterSnapshot !== emptyRosters &&
-            rosterSnapshot.topBar === topBar &&
-            rosterSnapshot.teamsPanel === teamsPanel &&
-            rosterSnapshot.teams.length === teams.length;
-        if (unchanged) {
-            for (let t = 0; t < teams.length; t++) {
-                const prevTeam = rosterSnapshot.teams[t];
-                const nextTeam = teams[t];
-                if (prevTeam.team !== nextTeam.team || prevTeam.roster !== nextTeam.roster ||
-                    prevTeam.players.length !== nextTeam.players.length) {
-                    unchanged = false;
-                    break;
-                }
-                for (let p = 0; p < nextTeam.players.length; p++) {
-                    if (prevTeam.players[p] !== nextTeam.players[p]) {
-                        unchanged = false;
-                        break;
-                    }
-                }
-                if (!unchanged) break;
-            }
-        }
+        const unchanged = rosterSnapshot !== emptyRosters && rosterSnapshot.topBar === topBar &&
+            rosterSnapshot.teamsPanel === teamsPanel && rosterSnapshot.teams.length === teams.length &&
+            teams.every(({ team, roster, players }, index) => {
+                const previous = rosterSnapshot.teams[index];
+                return previous.team === team && previous.roster === roster && previous.players.length === players.length &&
+                    players.every((row, i) => row === previous.players[i]);
+            });
         if (!unchanged) rosterSnapshot = { topBar, teamsPanel, teams };
         rosterCheckAt = now + 1000;
         rosterDirty = false;

@@ -236,3 +236,28 @@ test("a late second team is observed without a game-state event; a different HUD
     check(next, "6");
     assert.equal(clock.errors.length, 0);
 });
+
+test("a missing or promoted StatusRow is reselected even while the player and team stay alive", () => {
+    const { $, player, enable, time, retired, clock } = fixture();
+    const row = player("9");
+    const details = row.status.GetParent();
+    row.status.SetParent(retired);
+    enable();
+    assert.equal(row.shown.text, "");
+    row.status.SetParent(details);
+    advanceGameSeconds(time, clock, 2);
+    check(row, "9");
+
+    const next = $.CreatePanel("Panel", details, "StatusRow");
+    details.MoveChildBefore(next, row.status);
+    const ultimate = $.CreatePanel("Panel", next, "UltimateStatus");
+    const bg = $.CreatePanel("Panel", ultimate, "UltimateStatusBG");
+    $.CreatePanel("Label", bg, "UltimateCooldownTextHidden").text = "7";
+    const shown = $.CreatePanel("Label", next, "UltimateCooldownTextShown");
+    time.text = "1:03";
+    clock.advance(1000);
+    assert.ok(row.status.IsValid());
+    assert.equal(row.shown.text, "");
+    assert.equal(shown.text, "7");
+    assert.deepEqual(clock.errors, []);
+});

@@ -30,3 +30,5 @@ Validate a stable branch once per synchronous read. Keep bounded re-selection
 for promoted siblings, and match the actual slot for per-player writes.
 The compass image and gameplay HUD use the resolver's owner check. A
 signature binding that disappears releases its flash before the next retry.
+Top-bar membership can stay stable while `StatusRow` appears or moves.
+Resolve it directly on each game second before reading its cached labels.
