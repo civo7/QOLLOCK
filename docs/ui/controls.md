@@ -30,6 +30,10 @@ Work in [the menu scripts](../../panorama/scripts/ui/) loaded by
    icons before Active Stats and shared animations before consumers. Check
    short viewports, long translations, focus and disabled controls.
 
+Config builds its ordinary rows once for both the card layout and search.
+Only a visible render may replace feedback ownership. Search indexes backup
+actions without creating the clipboard controls or cancelling pending feedback.
+
 ## Window lifetime
 
 - Bind drag once per handle. Retire cached content, fades and late feedback

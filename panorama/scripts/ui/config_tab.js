@@ -1,10 +1,7 @@
 (() => {
     "use strict";
 
-    const Q = (typeof globalThis !== "undefined" && globalThis.QOL)
-        ? globalThis.QOL
-        : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
-    Q.ui = Q.ui || {};
+    const Q = globalThis.QOL;
 
     let gConfigFeedbackLabel = null;
     let gConfigFeedbackClearToken = 0;
@@ -172,108 +169,97 @@
         return button;
     };
 
-    const renderConfigTab = (list) => {
-        if (!globalThis.gSearchCollectMode && !isAlive(list)) return;
-
+    function renderConfigTab(list) {
+        const { createSectionTitle, createRow, createSeparator } = Q.ui.controls;
+        const collecting = globalThis.gSearchCollectMode;
+        if (collecting ? !globalThis.gSearchCollectState : !isAlive(list)) return;
         globalThis.gCurrentSettingsSectionTitle = "";
-        gConfigFeedbackLabel = null;
-        gConfigFeedbackClearToken++;
-
-        // Auto-disabled feature warning banner
-        if (!globalThis.gSearchCollectMode && Q.autoDisabledFeatures && Q.autoDisabledFeatures.length > 0) {
-            try {
-                const disabledFeatures = Q.autoDisabledFeatures;
-                const filtered = [];
-                for (let di = 0; di < disabledFeatures.length; di++) {
-                    const dn = String(disabledFeatures[di]).trim();
-                    if (dn) filtered.push(dn);
-                }
-                if (filtered.length > 0) {
-                    const warnSection = $.CreatePanel("Panel", list, "AutoDisableWarning");
-                    warnSection.AddClass("ConfigFeedbackPanel");
-                    warnSection.AddClass("AutoDisableWarning");
-                    const warnTitle = $.CreatePanel("Label", warnSection, "AutoDisableWarningTitle");
-                    warnTitle.AddClass("ConfigFeedbackLabel");
-                    warnTitle.text = localize("Some QOLLOCK features were auto-disabled due to errors:", true);
-                    const warnList = $.CreatePanel("Label", warnSection, "AutoDisableWarningList");
-                    warnList.AddClass("ConfigFeedbackText");
-                    warnList.text = filtered.join(", ");
-                    const warnHint = $.CreatePanel("Label", warnSection, "AutoDisableWarningHint");
-                    warnHint.AddClass("ConfigFeedbackText");
-                    warnHint.text = localize("Restart your game to re-enable these features.", true);
-                }
-            } catch {}
+        if (!collecting) {
+            gConfigFeedbackLabel = null;
+            gConfigFeedbackClearToken++;
+            renderDisabledWarning(list);
+            list.AddClass("ConfigTabSurface");
         }
 
-        // Search collection mode
-        if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
-            if (typeof globalThis.CreateSectionTitle === "function" && typeof globalThis.CreateRow === "function") {
-                globalThis.CreateSectionTitle(list, "General");
-                globalThis.CreateRow(list, "Auto-Save Changes", "AUTO_SAVE_CHANGES", "toggle", null, null, null, null, "Automatically save settings after changes.");
-                globalThis.CreateRow(list, "Update Checker", "ENABLE_UPDATE_CHECKER", "toggle", null, null, null, null, "Check for new QOLLOCK releases when opening settings.");
-                globalThis.CreateRow(list, "Language", "LANGUAGE", "dropdown", null, null, null, globalThis.SETTINGS_LANGUAGE_OPTIONS);
-                globalThis.CreateRow(list, "Theme", "SETTINGS_THEME", "buttongroup", null, null, null, globalThis.SETTINGS_THEME_OPTIONS);
-
-                if (typeof globalThis.CreateSeparator === "function") {
-                    globalThis.CreateSeparator(list);
-                }
-                globalThis.CreateSectionTitle(list, "Backup & Restore");
-                globalThis.CreateRow(list, "Export String", "SEARCH_TAB:Config", "actionbutton", null, null, null, [
-                    { label: "Open Settings" },
-                ], "Share your settings string");
-                globalThis.CreateRow(list, "Import String", "SEARCH_TAB:Config", "actionbutton", null, null, null, [
-                    { label: "Open Settings" },
-                ], "Paste and apply an exported settings string");
-
-                if (typeof globalThis.CreateSeparator === "function") {
-                    globalThis.CreateSeparator(list);
-                }
-                globalThis.CreateSectionTitle(list, "Display & Resolution");
-                globalThis.CreateRow(list, "16:10 Support", "SUPPORT_16_10", "toggle", null, null, null, null, "Hud Shift");
-                globalThis.CreateRow(list, "4:3 Support", "SUPPORT_4_3", "toggle", null, null, null, null, "Hud Shift");
-                globalThis.CreateRow(list, "21:9 Stream Fix", "ENABLE_HUD_SHIFT", "toggle", null, null, null, null, "Hud Shift");
-
-                if (typeof globalThis.CreateSeparator === "function") {
-                    globalThis.CreateSeparator(list);
-                }
-                globalThis.CreateSectionTitle(list, "Game & Interface");
-                globalThis.CreateRow(list, "Lane with Party", "ENABLE_LANE_WITH_PARTY", "toggle", null, null, null, null, "Automatically selects 'With Party' in lane preference. Requires the party screen to be open.");
-                globalThis.CreateRow(list, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
-                globalThis.CreateRow(list, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
-                globalThis.CreateRow(list, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
-                globalThis.CreateRow(list, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
-                globalThis.CreateRow(list, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
-                globalThis.CreateRow(list, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
+        function section(id, title, after) {
+            if (collecting) {
+                if (after) createSeparator(list);
+                createSectionTitle(list, title);
+                return list;
             }
-            return;
+            if (after) divider(list, after);
+            const panel = card(list, id);
+            createSectionTitle(panel, title);
+            return panel;
         }
 
-        list.AddClass("ConfigTabSurface");
+        const general = section("General", "General");
+        createRow(general, "Auto-Save Changes", "AUTO_SAVE_CHANGES", "toggle", null, null, null, null, "Automatically save settings after changes.");
+        createRow(general, "Update Checker", "ENABLE_UPDATE_CHECKER", "toggle", null, null, null, null, "Check for new QOLLOCK releases when opening settings.");
+        createRow(general, "Language", "LANGUAGE", "dropdown", null, null, null, globalThis.SETTINGS_LANGUAGE_OPTIONS);
+        createRow(general, "Theme", "SETTINGS_THEME", "buttongroup", null, null, null, globalThis.SETTINGS_THEME_OPTIONS);
 
-        // --- Card: General ---
-        const cardGeneral = $.CreatePanel("Panel", list, "ConfigCardGeneral");
-        cardGeneral.AddClass("ConfigTabCard");
-        if (typeof globalThis.CreateSectionTitle === "function") {
-            globalThis.CreateSectionTitle(cardGeneral, "General");
+        if (collecting) {
+            section("", "Backup & Restore", "General");
+            createRow(list, "Export String", "SEARCH_TAB:Config", "actionbutton", null, null, null, [
+                { label: "Open Settings" },
+            ], "Share your settings string");
+            createRow(list, "Import String", "SEARCH_TAB:Config", "actionbutton", null, null, null, [
+                { label: "Open Settings" },
+            ], "Paste and apply an exported settings string");
+        } else {
+            divider(list, "General");
+            renderExport(card(list, "Export"));
+            divider(list, "Export");
+            renderImport(card(list, "Import"));
         }
-        if (typeof globalThis.CreateRow === "function") {
-            globalThis.CreateRow(cardGeneral, "Auto-Save Changes", "AUTO_SAVE_CHANGES", "toggle", null, null, null, null, "Automatically save settings after changes.");
-            globalThis.CreateRow(cardGeneral, "Update Checker", "ENABLE_UPDATE_CHECKER", "toggle", null, null, null, null, "Check for new QOLLOCK releases when opening settings.");
-            globalThis.CreateRow(cardGeneral, "Language", "LANGUAGE", "dropdown", null, null, null, globalThis.SETTINGS_LANGUAGE_OPTIONS);
-            globalThis.CreateRow(cardGeneral, "Theme", "SETTINGS_THEME", "buttongroup", null, null, null, globalThis.SETTINGS_THEME_OPTIONS);
-        }
 
-        const dividerAfterGeneral = $.CreatePanel("Panel", list, "ConfigDividerAfterGeneral");
-        dividerAfterGeneral.AddClass("ConfigTabDivider");
-        dividerAfterGeneral.AddClass("RowSeparator");
+        const display = section("Display", "Display & Resolution", "Import");
+        createRow(display, "16:10 Support", "SUPPORT_16_10", "toggle", null, null, null, null, "Hud Shift");
+        createRow(display, "4:3 Support", "SUPPORT_4_3", "toggle", null, null, null, null, "Hud Shift");
+        createRow(display, "21:9 Stream Fix", "ENABLE_HUD_SHIFT", "toggle", null, null, null, null, "Hud Shift");
 
-        // --- Card: Export ---
-        const cardExport = $.CreatePanel("Panel", list, "ConfigCardExport");
-        cardExport.AddClass("ConfigTabCard");
+        const system = section("GameInterface", "Game & Interface", "Display");
+        createRow(system, "Lane with Party", "ENABLE_LANE_WITH_PARTY", "toggle", null, null, null, null, "Automatically selects 'With Party' in lane preference. Requires the party screen to be open.");
+        createRow(system, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
+        createRow(system, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
+        createRow(system, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
+        createRow(system, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
+        createRow(system, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
+        createRow(system, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
+    }
 
-        const exportHeader = typeof globalThis.CreateSectionTitle === "function"
-            ? globalThis.CreateSectionTitle(cardExport, "Export Settings")
-            : null;
+    function card(list, id) {
+        const panel = $.CreatePanel("Panel", list, "ConfigCard" + id);
+        panel.AddClass("ConfigTabCard");
+        return panel;
+    }
+
+    function divider(list, after) {
+        const panel = $.CreatePanel("Panel", list, "ConfigDividerAfter" + after);
+        panel.AddClass("ConfigTabDivider");
+        panel.AddClass("RowSeparator");
+    }
+
+    function renderDisabledWarning(list) {
+        const filtered = Q.autoDisabledFeatures?.map(name => String(name).trim()).filter(Boolean);
+        if (!filtered?.length) return;
+        const warnSection = $.CreatePanel("Panel", list, "AutoDisableWarning");
+        warnSection.AddClass("ConfigFeedbackPanel");
+        warnSection.AddClass("AutoDisableWarning");
+        const warnTitle = $.CreatePanel("Label", warnSection, "AutoDisableWarningTitle");
+        warnTitle.AddClass("ConfigFeedbackLabel");
+        warnTitle.text = localize("Some QOLLOCK features were auto-disabled due to errors:", true);
+        const warnList = $.CreatePanel("Label", warnSection, "AutoDisableWarningList");
+        warnList.AddClass("ConfigFeedbackText");
+        warnList.text = filtered.join(", ");
+        const warnHint = $.CreatePanel("Label", warnSection, "AutoDisableWarningHint");
+        warnHint.AddClass("ConfigFeedbackText");
+        warnHint.text = localize("Restart your game to re-enable these features.", true);
+    }
+
+    function renderExport(cardExport) {
+        const exportHeader = Q.ui.controls.createSectionTitle(cardExport, "Export Settings");
         const copyBtn = createSectionInlineIconButton(
             exportHeader,
             "ConfigCopyBtn",
@@ -317,18 +303,10 @@
                 }
             });
         }
+    }
 
-        const dividerAfterExport = $.CreatePanel("Panel", list, "ConfigDividerAfterExport");
-        dividerAfterExport.AddClass("ConfigTabDivider");
-        dividerAfterExport.AddClass("RowSeparator");
-
-        // --- Card: Import ---
-        const cardImport = $.CreatePanel("Panel", list, "ConfigCardImport");
-        cardImport.AddClass("ConfigTabCard");
-
-        const importHeader = typeof globalThis.CreateSectionTitle === "function"
-            ? globalThis.CreateSectionTitle(cardImport, "Import Settings")
-            : null;
+    function renderImport(cardImport) {
+        const importHeader = Q.ui.controls.createSectionTitle(cardImport, "Import Settings");
         const applyBtn = createSectionInlineIconButton(
             importHeader,
             "ConfigApplyBtn",
@@ -364,9 +342,7 @@
                 if (!raw || raw.length === 0) return;
                 try {
                     setLocalizedConfigFeedbackMessage("Import: parsing string...", "info", 0);
-                    const parseImportFn = Q.ui.modal?.tryApplyImportStringWithDiagnostics ||
-                        globalThis.TryApplyImportStringWithDiagnostics;
-                    const importResult = parseImportFn ? parseImportFn(raw) : null;
+                    const importResult = Q.ui.modal.tryApplyImportStringWithDiagnostics(raw);
                     if (importResult?.requiresUpdate) {
                         const error = new Error("Unsupported settings code");
                         error.requiresUpdate = true;
@@ -376,9 +352,7 @@
                         throw new Error("Invalid import string");
                     }
 
-                    const diffRowsFn = Q.ui.modal?.buildConfigDiffRows ||
-                        globalThis.BuildConfigDiffRows;
-                    const diffRows = diffRowsFn ? diffRowsFn(globalThis.MOD_CONFIG || {}, importResult.candidateConfig) : [];
+                    const diffRows = Q.ui.modal.buildConfigDiffRows(Q.getSettingsConfig(), importResult.candidateConfig);
                     const schemaText = importResult.schemaVersion
                         ? (`[QOL-${String(importResult.schemaVersion).replace(/\./g, "-")}]`)
                         : "[unknown]";
@@ -386,11 +360,7 @@
                         schema: schemaText, clamped: importResult.clampedKeys, unknown: importResult.unknownKeys
                     });
 
-                    const openModalFn = Q.ui.modal?.openConfigDiffPreviewModal ||
-                        globalThis.OpenConfigDiffPreviewModal;
-                    if (!openModalFn) throw new Error("Modal subsystem not available");
-
-                    openModalFn({
+                    Q.ui.modal.openConfigDiffPreviewModal({
                         title: "Settings Changes",
                         summary: format("Changes: {count}", { count: diffRows.length }),
                         details: detailsText,
@@ -398,22 +368,17 @@
                         applyText: "Confirm",
                         cancelText: "Cancel",
                         onApply: () => {
+                            if (!isAlive(applyBtn) || gConfigFeedbackLabel !== configFeedback) return false;
                             try {
                                 setLocalizedConfigFeedbackMessage("Import: applying settings...", "info", 0);
-                                const previousLanguage = typeof globalThis.GetSettingsLanguage === "function"
-                                    ? globalThis.GetSettingsLanguage()
-                                    : "english";
-                                Q.ui?.presets?.capturePreviousSnapshot?.(importResult.candidateConfig);
+                                const previousLanguage = globalThis.GetSettingsLanguage();
+                                Q.ui.presets.capturePreviousSnapshot(importResult.candidateConfig);
                                 const appliedDiag = Q.persistence.applyParsedConfigWithDiagnostics(
                                     importResult.parsedConfig,
                                     importResult.schemaVersion || globalThis.QOL_SCHEMA_SEMVER
                                 );
-                                if (typeof globalThis.SaveAndSync === "function") {
-                                    globalThis.SaveAndSync();
-                                }
-                                const didRefreshLanguageUi = typeof globalThis.RefreshSettingsLanguageUiAfterConfigChange === "function"
-                                    ? globalThis.RefreshSettingsLanguageUiAfterConfigChange(previousLanguage)
-                                    : false;
+                                globalThis.SaveAndSync();
+                                const didRefreshLanguageUi = Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(previousLanguage);
                                 setLocalizedConfigFeedbackMessage("Import: refreshing UI...", "info", 0);
                                 if (isAlive(importHeader)) {
                                     importHeader.text = localize("Import Settings", true);
@@ -426,9 +391,7 @@
                                 });
                                 const diagTone = (appliedDiag.unknownKeys > 0 || appliedDiag.clampedKeys > 0) ? "warning" : "success";
                                 setConfigFeedbackMessage(diagText, diagTone, 3000);
-                                if (!didRefreshLanguageUi && typeof globalThis.RequestSettingsListRefresh === "function") {
-                                    globalThis.RequestSettingsListRefresh(0.02, true);
-                                }
+                                if (!didRefreshLanguageUi) Q.ui.window.requestSettingsListRefresh(0.02, true);
                                 if (typeof $.Schedule === "function") {
                                     $.Schedule(0.6, () => {
                                         if (isAlive(applyBtn)) applyBtn.RemoveClass("SuccessState");
@@ -466,48 +429,7 @@
                 }
             });
         }
-
-        const palette = (typeof globalThis.QOL_COLOR_PALETTE_OPTIONS !== "undefined" ? globalThis.QOL_COLOR_PALETTE_OPTIONS : []);
-        const createRow = (typeof globalThis.CreateRow === "function" ? globalThis.CreateRow : null);
-        const createSliderRow = (typeof globalThis.CreateSliderRow === "function" ? globalThis.CreateSliderRow : null);
-        const createAnimatedToggle = (typeof globalThis.CreateAnimatedInlineToggleSection === "function" ? globalThis.CreateAnimatedInlineToggleSection : null);
-
-        // --- Card: Display & Resolution ---
-        const dividerAfterImport = $.CreatePanel("Panel", list, "ConfigDividerAfterImport");
-        dividerAfterImport.AddClass("ConfigTabDivider");
-        dividerAfterImport.AddClass("RowSeparator");
-
-        const cardDisplay = $.CreatePanel("Panel", list, "ConfigCardDisplay");
-        cardDisplay.AddClass("ConfigTabCard");
-        if (typeof globalThis.CreateSectionTitle === "function") {
-            globalThis.CreateSectionTitle(cardDisplay, "Display & Resolution");
-        }
-        if (createRow) {
-            createRow(cardDisplay, "16:10 Support", "SUPPORT_16_10", "toggle", null, null, null, null, "Hud Shift");
-            createRow(cardDisplay, "4:3 Support", "SUPPORT_4_3", "toggle", null, null, null, null, "Hud Shift");
-            createRow(cardDisplay, "21:9 Stream Fix", "ENABLE_HUD_SHIFT", "toggle", null, null, null, null, "Hud Shift");
-        }
-
-        // --- Card: Game & Interface ---
-        const dividerAfterDisplay = $.CreatePanel("Panel", list, "ConfigDividerAfterDisplay");
-        dividerAfterDisplay.AddClass("ConfigTabDivider");
-        dividerAfterDisplay.AddClass("RowSeparator");
-
-        const cardSystem = $.CreatePanel("Panel", list, "ConfigCardGameInterface");
-        cardSystem.AddClass("ConfigTabCard");
-        if (typeof globalThis.CreateSectionTitle === "function") {
-            globalThis.CreateSectionTitle(cardSystem, "Game & Interface");
-        }
-        if (createRow) {
-            createRow(cardSystem, "Lane with Party", "ENABLE_LANE_WITH_PARTY", "toggle", null, null, null, null, "Automatically selects 'With Party' in lane preference. Requires the party screen to be open.");
-            createRow(cardSystem, "Centered ESC Menu", "ENABLE_CENTER_ESC", "toggle", null, null, null, null, "Easier Access");
-            createRow(cardSystem, "Centered Friends List", "ENABLE_CENTER_FRIENDS_LIST", "toggle", null, null, null, null, "");
-            createRow(cardSystem, "Minimalistic Pause", "ENABLE_MINIMALISTIC_PAUSE", "toggle", null, null, null, null, "Use the compact minimalistic pause screen instead of the default large one.");
-            createRow(cardSystem, "Testing Tools", "ENABLE_HIDE_TESTING_TOOLS", "toggle", null, null, null, [{ invert: true }]);
-            createRow(cardSystem, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
-            createRow(cardSystem, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
-        }
-    };
+    }
 
     Q.ui.configTab = {
         render: renderConfigTab,
@@ -521,9 +443,8 @@
         createSectionInlineIconButton,
     };
 
-    if (typeof Q.ui.window?.registerTabRenderer === "function") {
-        Q.ui.window.registerTabRenderer("Config", renderConfigTab);
-    }
+    // The schema validator loads the import/export helpers without a window.
+    Q.ui.window?.registerTabRenderer("Config", renderConfigTab);
 
     globalThis.GetCurrentExportSettingsString = getCurrentExportSettingsString;
     globalThis.FormatExportSettingsDisplayString = formatExportSettingsDisplayString;
