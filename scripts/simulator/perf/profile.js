@@ -170,7 +170,7 @@ function createProfiledHud({
     if (capturedTree === null) capturedTree = JSON.parse(fs.readFileSync(path.join(layout.REPO_ROOT, "tests/fixtures/hud/2026-10-03-hero-testing.json"), "utf8"));
     const clock = new Clock(1000);
     const doc = new Document(clock);
-    const sandbox = new Sandbox({ clock, doc, name: "hud" });
+    const sandbox = new Sandbox({ clock, doc, name: "hud", clientCadence: true });
     if (beforeLoad) beforeLoad(sandbox);
 
     // Attribution hooks the wrappers call from inside the VM.
@@ -288,7 +288,7 @@ function createProfiledHud({
         wrapperErrors,
         inputConfig,
         meta: {
-            modelFingerprint, unsupportedCalls: sandbox.unsupportedCalls,
+            modelFingerprint, clientCadence: true, unsupportedCalls: sandbox.unsupportedCalls,
             wrapperErrors,
             sourceCoverage: { scripts: loadedScripts, fingerprint: sourceHash.digest("hex") },
             readCoverage: READ_COVERAGE,

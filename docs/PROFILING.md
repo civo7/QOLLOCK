@@ -21,6 +21,11 @@
    `GetChildCount`, `GetParent` and `IsValid` separately. Moving traversal
    into JS or slowing a retry can hide work or delay recovery.
 
+The HUD profiler, its tracers and the lifecycle audit run the client cadence
+on a virtual clock. This includes the scheduler grid, staggered subscribers,
+steady compass rate and closed-shop Quickbuy backoff. Unit fixtures may use
+exact delays instead. Never compare old exact-delay counts to client cadence.
+
 The profiler and lookup tracer normally use expanded settings. Use
 `--defaults` for the normal configuration and `--enable KEY=VALUE` for
 specific branches. Choose `--healthbar` explicitly when comparing variants.

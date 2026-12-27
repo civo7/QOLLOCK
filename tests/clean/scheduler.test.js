@@ -67,3 +67,17 @@ test("cancelling the next deadline leaves no empty master wake-up", () => {
     assert.deepEqual(calls, [300]);
     later.stop();
 });
+
+test("profiling keeps virtual time but dispatches on the client grid", () => {
+    const { createProfiledHud } = require("../../scripts/simulator/perf/profile.js");
+    const { sandbox, clock } = createProfiledHud({ enableAll: false, warmupMs: 0 });
+    const scheduler = sandbox.global.QOL.core.Scheduler;
+    const calls = [];
+    const loop = scheduler.createPollLoop(() => calls.push(sandbox.eval("Date.now()")), 0.125, "grid_probe");
+    clock.advance(600);
+    loop.stop();
+    assert.ok(calls.length >= 3);
+    assert.ok(calls.every(t => t % 50 === 0));
+    assert.equal(clock.now(), sandbox.eval("Date.now()"));
+    assert.deepEqual(clock.errors, []);
+});

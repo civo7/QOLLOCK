@@ -40,7 +40,7 @@ function errors(env) {
 }
 
 function quickbuyEnvironment(active, source) {
-    const sandbox = new Sandbox({ name: "quickbuy-audit" });
+    const sandbox = new Sandbox({ name: "quickbuy-audit", clientCadence: true });
     const $ = sandbox.global.$;
     const probe = installScheduleProbe(sandbox);
     const host = $.CreatePanel("Panel", sandbox.doc.root, "CitadelHudQuickbuy");

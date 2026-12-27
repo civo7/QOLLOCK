@@ -11,10 +11,9 @@ const { quickbuyEnvironment } = require("../../scripts/audit_runtime_lifecycle.j
 const { hudCore, lowerLeft } = require("../native_hud_fixture.js");
 
 function quickbuy(t, options = {}) {
-    const sandbox = new Sandbox({ name: "quickbuy", clock: new Clock(options.startMs) });
+    const sandbox = new Sandbox({ name: "quickbuy", clock: new Clock(options.startMs), clientCadence: options.clientCadence });
     const { clock, doc } = sandbox;
     const { $ } = sandbox.global;
-    if (options.clientCadence) delete sandbox.global.__hostNowMs;
     const add = (parent, id, type = "Panel") => $.CreatePanel(type, parent, id);
     const group = (parent, name) => $.CreatePanel("Panel", parent, "", { classes: [name] });
     const label = (parent, id, text = "0") => {

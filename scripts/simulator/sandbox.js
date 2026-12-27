@@ -62,7 +62,7 @@ class Sandbox {
      * @param {string}  opts.name      "hud" | "settings", used in log prefixes
      * @param {object}  opts.localization  token -> string map for $.Localize
      */
-    constructor({ clock, doc, name = "hud", localization = {} } = {}) {
+    constructor({ clock, doc, name = "hud", localization = {}, clientCadence = false } = {}) {
         this.name = name;
         this.clock = clock || new Clock();
         this.doc = doc || new Document(this.clock);
@@ -80,6 +80,9 @@ class Sandbox {
         this.global = this._buildGlobal();
         this.context = vm.createContext(this.global);
         vm.runInContext(this._bootstrapSource(), this.context, { filename: "<simulator-bootstrap>" });
+        // Date already closed over the virtual clock. Hide the test-only signal
+        // so profiling exercises the client's batching, phase and poll choices.
+        if (clientCadence) delete this.global.__hostNowMs;
     }
 
     // ── $ implementation ──────────────────────────────────────────────────
