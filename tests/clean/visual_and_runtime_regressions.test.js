@@ -20,6 +20,20 @@ function addPanel(doc, parent, id = "", classes = [], type = "Panel") {
 }
 
 describe("Visual and runtime regressions", () => {
+    it("compact pause follows the native countdown and leaves the default pause intact", () => {
+        const { root, sandbox, clock } = bootHud();
+        const hud = sandbox.global.QOL.core.hud;
+        for (const enabled of [0, 1, 0]) {
+            hud.applyRootClasses(root, { ENABLE_MINIMALISTIC_PAUSE: enabled }, clock.now, false);
+            assert.equal(root.BHasClass("minimal_pause_active"), Boolean(enabled));
+        }
+        const css = readStyle("features/ql_feat_native_hud_paused.css").replace(/\/\*[\s\S]*?\*\//g, "");
+        const selectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap(match => match[1].split(","));
+        for (const selector of selectors) assert.match(selector.trim(), /^\.minimal_pause_active /);
+        assert.match(css, /#PausedLabel\s*\{[^}]*icon_pause\.vsvg/);
+        assert.match(css, /#PausedLabel\.PausedTextMoved\s*\{[^}]*visibility:\s*collapse/);
+    });
+
     it("keeps ObjectivesMap, TopBar timers, Urn/Rift masks, and Quickbuy blur intact", () => {
         const objCss = readStyle("objectives_map.css");
         assert.match(objCss, /\.LiveGame\s+\.ObjectiveCtn\s*\{[^}]*background-color:\s*#00000030;[^}]*world-blur:\s*ingameHudBlur;/s);

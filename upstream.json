@@ -116,13 +116,6 @@
       "local_sha256": "7b96199a1aa0ff97ff1b775e43d48e508a320ef4289b2ab822ce4ccd92121c7b",
       "base_commit": "7710b45d095368535a94595755d14ae212893aba"
     },
-    "layout/hud_paused.xml": {
-      "blob": "fcfbf11eed544b621017d29e1b5ff6f330601670",
-      "destination": "panorama/layout/hud_paused.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "4c38d6ebb4aea0953920d18f9ee62e582450656bd48d6f4f5be131fd8393daf5"
-    },
     "layout/hud_quickbuy.xml": {
       "blob": "a976f0b346500caa9a11c0600270806df64d6b6e",
       "destination": "panorama/layout/hud_quickbuy.xml",
@@ -699,5 +692,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "6c09de640e174e6165ae546b65b160e1c0d810a99b552a9149309b1f0a4a1072"
+  "fingerprint": "a232dff77d7a172a6966295996b9c46e65d042f5da600f02cbcbe1aa3c75087d"
 }

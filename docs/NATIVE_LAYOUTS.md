@@ -16,6 +16,10 @@ and native placement before globals in [hud.css](../panorama/styles/hud.css).
 [objectives](../panorama/styles/objectives_map.css) are full replacements.
 Adding baseline imports would reintroduce deliberately omitted rules.
 
+Compact pause uses [scoped styles](../panorama/styles/features/ql_feat_native_hud_paused.css)
+on the native `PausedLabel`. Preserve its `{s:paused_text}` binding and hide
+the icon on `PausedTextMoved` during the countdown.
+
 ## Override map
 
 | Layout(s) under `panorama/layout` | QOLLOCK addition / owning boundary |
@@ -34,7 +38,6 @@ Adding baseline imports would reintroduce deliberately omitted rules.
 | `hud_quickbuy.xml`, `hud_quickbuy_entry.xml` | Independent quickbuy companion, summary/preview/queue children and native pointer-input changes. |
 | `citadel_db_page_profile.xml`, `profile_card.xml` | Independent profile/card callbacks, bound account evidence, rank and Statlocker children. |
 | `friends_list.xml` | Search input/clear button children and their local stylesheet. |
-| `hud_paused.xml` | Pause glyph plus localized pause text alongside native countdown controls. |
 | `ability_hud_elements/element_progress_bar_text.xml` | Legacy cast-bar children with native progress context and bound ability name. |
 | `citadel_db_page_learn.xml` | Changed native sandbox-card activation. |
 | `citadel_db_page_training.xml` | Additional dashboard cards/actions in the menu context. |
