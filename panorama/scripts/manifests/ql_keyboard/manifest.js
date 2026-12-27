@@ -95,7 +95,10 @@
                 const y = Math.round(Number(cfg.KEYBOARD_OVERLAY_Y_OFFSET)) || 0;
                 return { full, layout, layoutKey: layout + ":" + full,
                     scale,
-                    themeClasses: Object.fromEntries(Array.from({ length: 8 }, (_, i) => ["QOLKeyboardTheme" + i, i === theme])),
+                    boxClasses: {
+                        QOLKeyboardUnpositioned: x === 0 && y === 0,
+                        ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ["QOLKeyboardTheme" + i, i === theme]))
+                    },
                     wash: P.resolvePaletteColor(cfg.KEYBOARD_OVERLAY_WASH_COLOR),
                     box: { marginLeft: (full ? 70 : 150) + "px", x: x + "px", y: -y + "px" }
                 };
@@ -160,7 +163,7 @@
                 // chain supplies typography, mouse sizes, themes and press states.
                 let ready = styles.retain(desired.keys());
                 for (const [panel, next] of desired) ready = styles.apply(panel, next,
-                    panel === generation.box ? model.themeClasses : undefined) && ready;
+                    panel === generation.box ? model.boxClasses : undefined) && ready;
                 const visible = ready;
                 if (generation.overlay.visible !== visible) P.setVisible(generation.overlay, visible);
                 return ready && generation.overlay.visible === visible;

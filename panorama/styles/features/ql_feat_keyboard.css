@@ -29,6 +29,13 @@
     margin-left: 70px;
 }
 
+/* In a replay the spectator stat block occupies the lower left. Keep
+   explicit placements and the editable anchor in normal HUD coordinates. */
+.spec_mode #QOLKeyboardOverlayRoot #AllBindingsBox.QOLKeyboardUnpositioned:not(.QOLCustomizeKeyboardSample)
+{
+    margin-bottom: 520px;
+}
+
 .keyboard_overlay_active #QOLKeyboardOverlayRoot .KeyboardLayout
 {
     flow-children: none;

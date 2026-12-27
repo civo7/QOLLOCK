@@ -26,7 +26,7 @@ function harness(feature, options, inHideout = false) {
         assert.deepEqual(clock.errors, []);
         assert.deepEqual(doc.eventErrors, []);
     };
-    return { $, QOL, root, clock, panel, core, retired, instance, signal, stop };
+    return { $, QOL, root, clock, panel, core, retired, instance, config, signal, stop };
 }
 
 for (const sample of [
@@ -87,6 +87,28 @@ for (const name of ["target shapes", "damage numbers"]) {
         });
     }
 }
+
+test("the spectator keyboard adjustment only applies to unpositioned layouts", () => {
+    const { panel, core, root, instance: keyboard, config, stop } = harness("ql_keyboard", {
+        ENABLE_KEYBOARD_OVERLAY: 1, ENABLE_FULL_KEYBOARD_LAYOUT: 1
+    });
+    const parent = panel(core, "gameplay_hud");
+    root.AddClass("spec_mode");
+    keyboard.onEnable();
+    const box = parent.FindChild("QOLKeyboardOverlayRoot").FindChild("AllBindingsBox");
+    assert.equal(box.BHasClass("QOLKeyboardUnpositioned"), true);
+    for (const axis of ["X", "Y"]) {
+        const key = "KEYBOARD_OVERLAY_" + axis + "_OFFSET";
+        config[key] = 15;
+        keyboard.onSettingsChanged();
+        assert.equal(box.BHasClass("QOLKeyboardUnpositioned"), false);
+        assert.equal(box.style[axis.toLowerCase()], axis === "Y" ? "-15px" : "15px");
+        config[key] = 0;
+        keyboard.onSettingsChanged();
+        assert.equal(box.BHasClass("QOLKeyboardUnpositioned"), true);
+    }
+    stop();
+});
 
 test("signature flash follows an ability binding moved out of its still-live slot", () => {
     const { panel, core, retired, clock, instance, stop } = harness("ql_sigflash", { ENABLE_PASSIVE_COOLDOWN: 1 });
