@@ -35,9 +35,19 @@ test("Zip Boost follows late and replaced hints and buffs under the current game
     expect("READY");
 
     const effects = add(alive, "StatusEffects");
-    add(effects, "status_citadel_ability_zipline_boost");
+    const container = add(effects, "StatusEffectContainer");
+    expect("READY");
+    const buff = add(container, "status_citadel_ability_zipline_boost");
+    expect("ACTIVE");
+    buff.id = "unrelated";
+    expect("READY");
+    buff.id = "status_citadel_ability_zipline_boost";
     expect("ACTIVE");
     effects.SetParent(retired);
+    expect("READY");
+    add(add(alive, "StatusEffects"), "status_citadel_ability_zipline_boost");
+    expect("ACTIVE");
+    alive.FindChild("StatusEffects").SetParent(retired);
     expect("READY");
     hints.SetParent(retired);
     hint(add(crosshair, "button_hints_container"), "in_use");
@@ -87,5 +97,32 @@ test("Zip Boost keeps an attached gameplay sibling until its ID or HudCore stops
     clock.advance(500);
     assert.equal(earlier.FindChild("QOLZipBoostOverlay"), null);
     assert.ok(current.FindChild("QOLZipBoostOverlay"));
+    assert.equal(clock.errors.length, 0);
+});
+
+test("Zip Boost reads a promoted countdown inside the same hint without borrowing a nearby one", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const add = (parent, id) => $.CreatePanel("Panel", parent, id);
+    const play = gameplay($, root);
+    const aim = add(add(play, "gameplay_hud_alive"), "crosshair");
+    const hints = add(aim, "button_hints_container");
+    const bucket = add(add(hints, "LeftContainer"), "PriorityBucket1");
+    add(bucket, "context_label").text = "99s";
+    const source = add(bucket, "citadel_ability_zipline_boost_");
+    source.AddClass("on_cooldown");
+    const row = add(source, "");
+    row.AddClass("buttonRow");
+    const old = add(row, "context_label");
+    old.text = "42s";
+    QOL.core.ConfigStore.set("ql_zipboost", "ENABLE_ZIP_BOOST", 1);
+    QOL.core.FeatureRegistry.enable("ql_zipboost");
+    const label = play.FindChildTraverse("QOLZipBoostState");
+    assert.equal(label.text, "COOLDOWN 42s");
+    const fresh = add(row, "context_label");
+    fresh.text = "19s";
+    row.MoveChildBefore(fresh, old);
+    clock.advance(500);
+    assert.equal(label.text, "COOLDOWN 19s");
     assert.equal(clock.errors.length, 0);
 });

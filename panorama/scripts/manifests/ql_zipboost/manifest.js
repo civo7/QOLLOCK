@@ -23,33 +23,32 @@
                 retryMs: SEARCH_MS, validateOwnerPath: true,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
+            // Retry before the next 400 ms poll. Only the two native containers persist.
+            const branch = { validateOwnerPath: true, retryMs: 350, refreshMs: 5000 };
+            const hintsOwner = QOL.panelCache.createIdResolver("button_hints_container", {
+                ...branch, ownerPath: ["gameplay_hud_alive", "crosshair"]
+            });
+            const effects = QOL.panelCache.createIdResolver("StatusEffects", {
+                ...branch, ownerPath: ["gameplay_hud_alive"]
+            });
             const tree = P.createOwnedTree();
             const presentation = P.createNativeStyleOwner();
-            // Native button hints can move between directional buckets.
-            const hint = QOL.panelCache.createIdResolver("citadel_ability_zipline_boost_", { retryMs: SEARCH_MS });
             let running = false, rootOwner = null, loop = null, model = null, overlay = null, textContainer = null, titleLabel = null, stateLabel = null;
-            let alive = null, crosshair = null, hints = null, effects = null;
             let activeEndMs = 0, cooldownEndMs = 0, wasInUse = false, lastState = null, readyFlashUntilMs = 0;
-            let cachedContextSource = null, cachedContextLabel = null, lastContextText = null, lastContextSec = null;
             let lastVisOverlay = null, lastVisHidden = null, lastVisModel = null;
             let nextVisCheckMs = 0, cachedVisHidden = false;
-            let lastHintsOwner = null, lastHintsSig = null, nextHintFallbackMs = 0, lastHintSource = null, nextCooldownHintScanMs = 0;
-
-            function hintsBucketSig(container) {
-                if (!P.isAlive(container)) return "";
-                const n = container.GetChildCount();
-                let sig = String(n);
-                for (let i = 0; i < n; i++) {
-                    const bucket = container.GetChild(i);
-                    if (!P.isAlive(bucket)) continue;
-                    const bn = bucket.GetChildCount();
-                    sig += ":" + bn;
-                    for (let j = 0; j < bn; j++) {
-                        const sub = bucket.GetChild(j);
-                        if (P.isAlive(sub)) sig += "," + sub.GetChildCount();
+            function findHint(hints) {
+                if (!hints) return null;
+                for (let d = 0, n = hints.GetChildCount(); d < n; d++) {
+                    const direction = hints.GetChild(d);
+                    if (!P.isAlive(direction)) continue;
+                    for (let i = 0, count = direction.GetChildCount(); i < count; i++) {
+                        const bucket = direction.GetChild(i);
+                        const source = P.findChild(bucket, "citadel_ability_zipline_boost_");
+                        if (source) return source;
                     }
                 }
-                return sig;
+                return null;
             }
 
             function readModel() {
@@ -63,52 +62,20 @@
                 } };
             }
 
-            function findNumericText(panel) {
-                const queue = [panel];
-                let best = "", visited = 0;
-                while (queue.length && visited++ < 15) {
-                    const current = queue.shift();
-                    if (!P.isAlive(current)) continue;
-                    const text = typeof current.text === "string" ? current.text.trim() : "";
-                    const match = text.match(/(\d+(?:\.\d+)?)/);
-                    if (match && (!best || match[1].length <= best.length)) {
-                        best = match[1];
-                        if (text.length <= 2) return best;
-                    }
-                    const childCount = current.GetChildCount ? current.GetChildCount() : 0;
-                    for (let i = 0; i < childCount; i++) queue.push(current.GetChild(i));
-                }
-                return best;
-            }
-
-            function cooldownSeconds(panel) {
-                if (!P.isAlive(panel)) return null;
-                if (cachedContextSource !== panel || (cachedContextLabel && !P.isWithin(cachedContextLabel, panel))) {
-                    cachedContextSource = panel;
-                    cachedContextLabel = P.findTraverse(panel, "context_label");
-                    lastContextText = null;
-                    lastContextSec = null;
-                }
-                if (P.isAlive(cachedContextLabel) && typeof cachedContextLabel.text === "string") {
-                    if (cachedContextLabel.text === lastContextText) return lastContextSec;
-                    lastContextText = cachedContextLabel.text;
-                    const match = lastContextText.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
-                        lastContextText.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || lastContextText.match(/\b(\d{1,4})\b/);
-                    const value = match ? Number(match[1]) : NaN;
-                    lastContextSec = value > 0 && value <= 600 ? value : null;
-                    if (lastContextSec !== null) return lastContextSec;
-                }
-                if (typeof panel.text === "string") {
-                    const match = panel.text.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
-                        panel.text.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || panel.text.match(/\b(\d{1,4})\b/);
-                    const value = match ? Number(match[1]) : NaN;
-                    if (value > 0 && value <= 600) return value;
-                }
-                const value = Number(findNumericText(panel));
+            function parseSeconds(text) {
+                if (typeof text !== "string") return null;
+                const match = text.match(/Countdown[^>]*>\s*(\d+(?:\.\d+)?)/i) ||
+                    text.match(/\b(\d+(?:\.\d+)?)\s*s\b/i) || text.match(/\b(\d{1,4})\b/);
+                const value = match && Number(match[1]);
                 return value > 0 && value <= 600 ? value : null;
             }
 
-            let lastEffectsOwner = null, lastEffectsCount = -1, cachedBuff = null;
+            function cooldownSeconds(panel) {
+                const row = P.findChildByClass(panel, "buttonRow");
+                return parseSeconds(P.findChild(row, "context_label")?.text) ??
+                    parseSeconds(P.findChildByClass(panel, "cooldownNotice")?.text) ?? parseSeconds(panel.text);
+            }
+
             let lastTitleSet = false, lastStateText = null;
 
             function release(resetTracking = true) {
@@ -120,19 +87,11 @@
                 nextVisCheckMs = 0;
                 if (resetTracking) {
                     rootOwner = null;
-                    alive = crosshair = hints = effects = null;
-                    lastEffectsOwner = null; lastEffectsCount = -1; cachedBuff = null;
-                    cachedContextSource = null; cachedContextLabel = null; lastContextText = null; lastContextSec = null;
-                    lastHintsOwner = null; lastHintsSig = null; nextHintFallbackMs = 0; lastHintSource = null; nextCooldownHintScanMs = 0;
                     gameplayResolver.reset();
-                    hint.reset();
+                    hintsOwner.reset();
+                    effects.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
                 }
-            }
-
-            function currentChild(parent, child, id) {
-                if (parent && P.isAlive(child) && child.GetParent() === parent && child.id === id) return child;
-                return P.findChild(parent, id);
             }
 
             function ensureOverlay(parent) {
@@ -184,71 +143,10 @@
                     lastVisHidden = visHidden;
                     lastVisModel = model;
                 }
-                alive = currentChild(gameplay, alive, "gameplay_hud_alive");
-                crosshair = currentChild(alive, crosshair, "crosshair");
-                hints = currentChild(crosshair, hints, "button_hints_container");
-                effects = currentChild(alive, effects, "StatusEffects");
-                let source = null;
-                if (P.isAlive(hints)) {
-                    if (P.isAlive(lastHintSource) && lastHintSource.id === "citadel_ability_zipline_boost_" && P.isWithin(lastHintSource, hints)) {
-                        source = lastHintSource;
-                    } else {
-                        lastHintSource = null;
-                        const longCooldown = cooldownEndMs > now + 5000 && !wasInUse;
-                        if (!longCooldown || now >= nextCooldownHintScanMs) {
-                            const hSig = hintsBucketSig(hints);
-                            const sigChanged = hints !== lastHintsOwner || hSig !== lastHintsSig;
-                            if (sigChanged) {
-                                lastHintsOwner = hints;
-                                lastHintsSig = hSig;
-                                source = hint.resolve(hints, true);
-                                nextHintFallbackMs = now + 3000;
-                            } else {
-                                source = hint.resolve(hints, false);
-                                if (!source && now >= nextHintFallbackMs) {
-                                    source = hint.resolve(hints, true);
-                                    nextHintFallbackMs = now + 3000;
-                                }
-                            }
-                            if (source && !P.isWithin(source, hints)) source = hint.resolve(hints, true);
-                            lastHintSource = source || null;
-                            if (longCooldown) nextCooldownHintScanMs = now + 1500;
-                        }
-                    }
-                } else {
-                    lastHintsOwner = null;
-                    lastHintsSig = null;
-                    nextHintFallbackMs = 0;
-                    lastHintSource = null;
-                    nextCooldownHintScanMs = 0;
-                    hint.reset();
-                }
-                let buff = null;
-                if (P.isAlive(effects)) {
-                    const count = effects.GetChildCount();
-                    if (effects === lastEffectsOwner && count === lastEffectsCount &&
-                        (!cachedBuff || P.isWithin(cachedBuff, effects))) {
-                        buff = cachedBuff;
-                    } else {
-                        lastEffectsOwner = effects;
-                        lastEffectsCount = count;
-                        let found = count > 0 ? P.findChild(effects, "status_citadel_ability_zipline_boost") : null;
-                        if (!found && count > 0) {
-                            for (let i = 0; i < count; i++) {
-                                const child = effects.GetChild(i);
-                                if (!P.isAlive(child) || child.GetChildCount() === 0) continue;
-                                found = P.findChild(child, "status_citadel_ability_zipline_boost");
-                                if (found) break;
-                            }
-                        }
-                        cachedBuff = found;
-                        buff = found;
-                    }
-                } else {
-                    lastEffectsOwner = null;
-                    lastEffectsCount = -1;
-                    cachedBuff = null;
-                }
+                const source = findHint(hintsOwner.resolve(gameplay));
+                const host = effects.resolve(gameplay);
+                const container = P.findChild(host, "StatusEffectContainer") || host;
+                const buff = P.findChild(container, "status_citadel_ability_zipline_boost");
                 const buttonReady = source && source.BHasClass("active");
                 const buttonInUse = source && source.BHasClass("in_use");
                 const buttonCooldown = source && (source.BHasClass("on_cooldown") || source.BHasClass("cooling_down"));

@@ -54,7 +54,7 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | [ql_unsecured_souls_timer](../../panorama/scripts/manifests/ql_unsecured_souls_timer/manifest.js) | Estimate conversion from compact amounts, minute boundaries and current net worth. Missing opponent cards allow a zero bonus only if team totals exclude a deficit, otherwise use the full range. Hide at zero, show -- without data, collapse a one-second spread to its upper bound. Approximation marks narrowed bonus ranges. |
 | [ql_urn_timer](../../panorama/scripts/manifests/ql_urn_timer/manifest.js) | Urn/rift state and spawn-window display derived from game clock/minimap signals. The overlay stays in the current HudCore/TopBar and its direct TeamNetworth child. Preserve state and source identity. |
 | [ql_urn_tracker](../../panorama/scripts/manifests/ql_urn_tracker/manifest.js) | Urn/networth difference, native total selection and private readout lifetime. Separate from the rift timer and topbar geometry. |
-| [ql_zipboost](../../panorama/scripts/manifests/ql_zipboost/manifest.js) | Distinguish hints under crosshair/button_hints_container from boosts under StatusEffects of the same living gameplay owner. |
+| [ql_zipboost](../../panorama/scripts/manifests/ql_zipboost/manifest.js) | Reuse the hint and effect containers. Read directional hint buckets under crosshair/button_hints_container and the boost under StatusEffects/StatusEffectContainer each update. A stable outer count can hide a new buff. |
 
 ## Across contexts
 

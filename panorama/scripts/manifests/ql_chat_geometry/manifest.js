@@ -1,5 +1,11 @@
 (() => {
     "use strict";
+    function findChat(root) {
+        const P = QOL.core.panel;
+        if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) return null;
+        return P.findChild(P.findChildByClass(root, "HudCore"), "Chat");
+    }
+
     QOL.core.FeatureRegistry.register({
         id: "ql_chat_geometry",
         enabledByDefault: true,
@@ -14,10 +20,6 @@
         create(ctx) {
             const P = QOL.core.panel;
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", uiScale: "100%" }, releasePosition: true });
-            const resolver = QOL.panelCache.createIdResolver("Chat", {
-                retryMs: 500, validateOwnerPath: true,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
             let model = null, retry = null, active = false;
 
             function readModel() {
@@ -48,10 +50,10 @@
             function update() {
                 if (!active || !model) return;
                 if (!model.customized) { stopRetry(); styles.clear(); return; }
+                if (retry) return;
                 const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
+                const panel = findChat(root);
                 if (!panel) { styles.clear(); scheduleRetry(); return; }
-                stopRetry();
                 styles.retain([panel]);
                 styles.apply(panel, QOL.presentation.visibilityStyles("chat", QOL.presentation.visibilityConfig(ctx), root, model.styles));
             }
@@ -78,13 +80,12 @@
                     ctx.events.off("engine:game_state_changed", onEvent);
                     ctx.events.off("engine:scoreboard_toggle", onEvent);
                     styles.clear();
-                    resolver.reset();
                     model = null;
                 }
             }, update);
         },
         test() {
-            const panel = QOL.core.panel.findTraverse(QOL.core.panel.findHud($.GetContextPanel()), "Chat");
+            const panel = findChat(QOL.core.panel.findHud());
             return panel ? { passed: true, name: "Native chat panel exists", message: "" } : null;
         }
     });

@@ -58,3 +58,12 @@ test("game-state change releases a moved HudCore and retries only the current ch
     assert.equal(clock.errors.length, 0);
     assert.equal(FeatureRegistry.getErrorCounts()[feature] || 0, 0);
 });
+
+test("chat geometry follows the current sibling on a settings update", () => {
+    const { chat, mount, ConfigStore } = fixture();
+    const next = mount();
+    chat.GetParent().MoveChildBefore(next, chat);
+    ConfigStore.set(feature, "CHAT_X_OFFSET", 36);
+    assert.equal(chat.style.x, undefined);
+    assert.equal(next.style.x, "36px");
+});
