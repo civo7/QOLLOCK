@@ -173,25 +173,14 @@
     function renderDevTab(list) {
         if (!list) return;
 
-        const createTitle = typeof globalThis.CreateSectionTitle === "function" ?
-            globalThis.CreateSectionTitle :
-            ((p, t) => Q.ui?.renderer?.createSectionHeader?.(p, t));
-        const createRow = typeof globalThis.CreateRow === "function" ? globalThis.CreateRow : null;
-        const createSliderRow = typeof globalThis.CreateSliderRow === "function" ? globalThis.CreateSliderRow : null;
-        const createSep = typeof globalThis.CreateSeparator === "function" ?
-            globalThis.CreateSeparator :
-            ((p) => Q.ui?.renderer?.createSeparator?.(p));
+        const { createSectionTitle: createTitle, createRow, createSliderRow, createSeparator: createSep } = Q.ui.controls;
 
         createTitle(list, "Performance", "ENABLE_PERF_DEBUG");
-        if (createRow) {
-            createRow(list, "Perf Debug", "ENABLE_PERF_DEBUG", "toggle", null, null, null, null, "Enable performance tracking (required for overlay).");
-            createRow(list, "Detailed Console", "ENABLE_PERF_DEBUG_DETAIL", "toggle", null, null, null, null, "Show full feature breakdown in console every 5s.");
-            createRow(list, "Show Overlay", "ENABLE_PERF_OVERLAY", "toggle", null, null, null, null, "Show the performance overlay HUD in-game.");
-        }
-        if (createSliderRow) {
-            createSliderRow(list, "Alert Threshold", "PERF_ALERT_THRESHOLD_MS", "alert_ms_1_50", "Console alert when any feature exceeds this ms threshold.");
-            createSliderRow(list, "Overlay Opacity", "PERF_OVERLAY_OPACITY", "opacity_perf", "Opacity of the performance overlay panel.");
-        }
+        createRow(list, "Perf Debug", "ENABLE_PERF_DEBUG", "toggle", null, null, null, null, "Enable performance tracking (required for overlay).");
+        createRow(list, "Detailed Console", "ENABLE_PERF_DEBUG_DETAIL", "toggle", null, null, null, null, "Show full feature breakdown in console every 5s.");
+        createRow(list, "Show Overlay", "ENABLE_PERF_OVERLAY", "toggle", null, null, null, null, "Show the performance overlay HUD in-game.");
+        createSliderRow(list, "Alert Threshold", "PERF_ALERT_THRESHOLD_MS", "alert_ms_1_50", "Console alert when any feature exceeds this ms threshold.");
+        createSliderRow(list, "Overlay Opacity", "PERF_OVERLAY_OPACITY", "opacity_perf", "Opacity of the performance overlay panel.");
 
         createSep(list);
         createTitle(list, "Diagnostics");

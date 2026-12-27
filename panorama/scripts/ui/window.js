@@ -565,122 +565,6 @@
         }
     };
 
-    // Layout-driven Tab Rendering
-
-    const getConfigValue = (featureId, key, fallback) => {
-        if (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG !== null && Object.prototype.hasOwnProperty.call(globalThis.MOD_CONFIG, key)) {
-            return globalThis.MOD_CONFIG[key];
-        }
-        if (Q.core?.ConfigStore?.hasSchema?.(featureId)) {
-            const val = Q.core.ConfigStore.get(featureId, key);
-            if (val !== undefined) return val;
-        }
-        return fallback;
-    };
-
-    const setConfigValue = (featureId, key, value) => {
-        if (Q.core?.ConfigStore?.hasSchema?.(featureId)) {
-            Q.core.ConfigStore.set(featureId, key, value);
-        }
-        if (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG !== null) {
-            globalThis.MOD_CONFIG[key] = value;
-        }
-        if (typeof globalThis.MarkConfigDirty === "function") {
-            globalThis.MarkConfigDirty();
-        } else if (typeof globalThis.SaveAndSync === "function") {
-            globalThis.SaveAndSync();
-        }
-    };
-
-    const renderSectionFeatures = (parent, features, sectionEnableKey) => {
-        if (!Array.isArray(features) || !parent) return;
-        const renderer = Q.ui?.renderer;
-        if (!renderer) return;
-
-        for (let i = 0; i < features.length; i++) {
-            const item = features[i];
-            const featureId = typeof item === "string" ? item : item?.id;
-            const manifest = Q.core?.FeatureRegistry?.getManifest?.(featureId);
-            if (!manifest || !Array.isArray(manifest.settings)) continue;
-
-            const hideToggle = typeof item === "object" && item.hideToggle === true;
-
-            for (let j = 0; j < manifest.settings.length; j++) {
-                const setting = manifest.settings[j];
-                if (sectionEnableKey && setting.key === sectionEnableKey) continue;
-                if (hideToggle && setting.key === manifest.enableKey) continue;
-
-                let curVal;
-                if (setting.type === "multitoggle" && Array.isArray(setting.options)) {
-                    curVal = {};
-                    for (let k = 0; k < setting.options.length; k++) {
-                        const opt = setting.options[k];
-                        if (opt && opt.key) {
-                            curVal[opt.key] = getConfigValue(featureId, opt.key, 0);
-                        }
-                    }
-                } else {
-                    curVal = getConfigValue(featureId, setting.key, setting.default);
-                }
-                const onChange = (k, v) => setConfigValue(featureId, k, v);
-
-                renderer.createControl(parent, setting, curVal, onChange, {
-                    getDependencyValue: (depKey) => getConfigValue(featureId, depKey)
-                });
-            }
-        }
-    };
-
-    const renderLayoutTab = (tabId, container) => {
-        const renderer = Q.ui?.renderer;
-        if (!renderer || !container) return false;
-
-        const tabDef = typeof Q.ui?.getTabLayout === "function"
-            ? Q.ui.getTabLayout(tabId)
-            : (Array.isArray(Q.ui?.layout) ? Q.ui.layout.find((t) => t.id === tabId) : null);
-
-        if (!tabDef || tabDef.custom || !Array.isArray(tabDef.sections)) {
-            return false;
-        }
-
-        for (let i = 0; i < tabDef.sections.length; i++) {
-            const section = tabDef.sections[i];
-            if (!section) continue;
-
-            if (i > 0) {
-                renderer.createSeparator(container);
-            }
-
-            if (section.animatedToggle && section.enableKey) {
-                renderer.createAnimatedInlineToggleSection(
-                    container,
-                    section.title || "",
-                    section.enableKey,
-                    section.description || "",
-                    (sectionBody) => {
-                        renderSectionFeatures(sectionBody, section.features, section.enableKey);
-                    },
-                    {
-                        invert: section.invertToggle === true,
-                        onChange: (k, v) => setConfigValue("", k, section.invertToggle ? (v ? 0 : 1) : (v ? 1 : 0))
-                    }
-                );
-            } else {
-                if (section.title) {
-                    renderer.createSectionHeader(container, section.title, section.description || "");
-                }
-                renderSectionFeatures(container, section.features, null);
-            }
-        }
-
-        return true;
-    };
-
-    const clearTabContent = (container) => {
-        Q.ui.renderer.clearDependentsForContainer(container);
-        container.RemoveAndDeleteChildren();
-    };
-
     const renderTab = (tabId, targetContainer) => {
         const isSearchCollect = (typeof globalThis.gSearchCollectMode !== "undefined" && globalThis.gSearchCollectMode);
         let container = null;
@@ -690,28 +574,13 @@
                 : (findShell() && isAlive(_contentList) ? _contentList : null);
             if (!container || !isAlive(container)) return;
 
-            clearTabContent(container);
+            container.RemoveAndDeleteChildren();
         }
 
         const customRenderer = _tabRenderers.get(tabId);
         if (typeof customRenderer === "function") {
             customRenderer(container, Q.ui.renderer);
             return;
-        }
-
-        // Layout-driven declarative rendering
-        if (container && renderLayoutTab(tabId, container)) {
-            return;
-        }
-
-        // Fallback: If legacy renderer exists (and is not our own renderCurrentTabContent), delegate
-        if (container && typeof globalThis.RenderCurrentTabContent === "function" && globalThis.RenderCurrentTabContent !== renderCurrentTabContent) {
-            try {
-                globalThis.RenderCurrentTabContent(container);
-                return;
-            } catch (e) {
-                $.Msg(`[QOLLock][WARN][Window] RenderCurrentTabContent failed: ${e?.message || e}`);
-            }
         }
 
         // Default placeholder for unmapped tabs
@@ -1565,7 +1434,7 @@
             if (!isAlive(entry.panel)) continue;
             entry.panel.SetHasClass("Hidden", key !== sig);
             if (key !== sig && entry.config && entry.config !== config) {
-                clearTabContent(entry.panel);
+                entry.panel.RemoveAndDeleteChildren();
                 delete _settingsListRowSyncFnsBySig[key];
                 entry.config = null;
             }
@@ -1816,7 +1685,6 @@
         setActiveTab,
         getActiveTab,
         renderTab,
-        renderLayoutTab,
         registerTabRenderer,
         setOpen,
         toggle,

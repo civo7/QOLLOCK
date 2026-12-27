@@ -7,8 +7,9 @@ Work in [the menu scripts](../../panorama/scripts/ui/) loaded by
 
 1. `layout.js` owns sidebar order, groups, names and icons via `ql_settings_tabs.js`.
    Follow `registerTabRenderer` in `window.js` to the visible rows, usually in
-   `gameplay_tabs.js`. Fallback layout sections can lack controls because the
-   menu has no gameplay registry. Register new renderers in a loaded script.
+   `gameplay_tabs.js`. Escape has no gameplay registry. Register every tab in
+   a loaded script. Resolve `Q.ui.controls` at render time because its script
+   loads after the tab modules. Layout sections still feed breadcrumbs.
 2. Follow [the setting](../ADDING_SETTINGS.md) into `controls.js`. Use contract
    units, steps and display factors. A valid exact position can exceed thumb
    travel. Preserve it on native readback and refresh. Validate full numbers

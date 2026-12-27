@@ -177,23 +177,13 @@
     function renderArcadeTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
-        const createTitle = (typeof globalThis.CreateSectionTitle === "function")
-            ? globalThis.CreateSectionTitle
-            : ((p, t) => Q.ui?.renderer?.createSectionHeader?.(p, t));
-        const createRow = (typeof globalThis.CreateRow === "function")
-            ? globalThis.CreateRow
-            : null;
-        const createSep = (typeof globalThis.CreateSeparator === "function")
-            ? globalThis.CreateSeparator
-            : ((p) => Q.ui?.renderer?.createSeparator?.(p));
+        const { createSectionTitle: createTitle, createRow, createSeparator: createSep } = Q.ui.controls;
 
         // 1. Game Settings Section
         createTitle(list, "Game Settings");
-        if (createRow) {
-            createRow(list, "Game Audio", "ENABLE_GAME_AUDIO", "toggle", null, null, null, null, "Enable sounds in arcade games.");
-            createRow(list, "Difficulty", "GAME_DEFAULT_DIFFICULTY", "buttongroup", null, null, null, ARCADE_DEFAULT_DIFFICULTY_OPTIONS, "Default difficulty when opening games.");
-            createRow(list, "On Death", "ENABLE_ON_DEATH_GAMES", "toggle", null, null, null, null, "Randomly opens an enabled arcade game while dead.");
-        }
+        createRow(list, "Game Audio", "ENABLE_GAME_AUDIO", "toggle", null, null, null, null, "Enable sounds in arcade games.");
+        createRow(list, "Difficulty", "GAME_DEFAULT_DIFFICULTY", "buttongroup", null, null, null, ARCADE_DEFAULT_DIFFICULTY_OPTIONS, "Default difficulty when opening games.");
+        createRow(list, "On Death", "ENABLE_ON_DEATH_GAMES", "toggle", null, null, null, null, "Randomly opens an enabled arcade game while dead.");
 
         createSep(list);
 

@@ -242,17 +242,7 @@
 
     function createDl4dReminderRow(parent, reminder) {
         if (!reminder || !reminder.key) return null;
-        let row = null;
-        if (typeof globalThis.CreateRow === "function") {
-            row = globalThis.CreateRow(parent, reminder.label, reminder.key, "toggle", null, null, null, null);
-        } else if (Q.ui?.renderer?.createToggle) {
-            const val = (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG) ? globalThis.MOD_CONFIG[reminder.key] : 0;
-            const res = Q.ui.renderer.createToggle(parent, { key: reminder.key, label: reminder.label }, val, (k, v) => {
-                if (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG) globalThis.MOD_CONFIG[k] = v;
-                if (typeof globalThis.SaveAndSync === "function") globalThis.SaveAndSync();
-            });
-            row = res?.row || null;
-        }
+        const row = Q.ui.controls.createRow(parent, reminder.label, reminder.key, "toggle");
         if (!row || (row.IsValid && !row.IsValid())) return row;
         row.AddClass("DL4DReminderRow");
 
@@ -300,51 +290,36 @@
     function renderAudioTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
-        const createTitle = (typeof globalThis.CreateSectionTitle === "function")
-            ? globalThis.CreateSectionTitle
-            : ((p, t) => Q.ui?.renderer?.createSectionHeader?.(p, t));
-        const createRow = (typeof globalThis.CreateRow === "function")
-            ? globalThis.CreateRow
-            : null;
-        const createSlider = (typeof globalThis.CreateSliderRow === "function")
-            ? globalThis.CreateSliderRow
-            : null;
-        const createSep = (typeof globalThis.CreateSeparator === "function")
-            ? globalThis.CreateSeparator
-            : ((p) => Q.ui?.renderer?.createSeparator?.(p));
-        const createToggleSec = (typeof globalThis.CreateAnimatedInlineToggleSection === "function")
-            ? globalThis.CreateAnimatedInlineToggleSection
-            : ((p, t, k, d, cb) => Q.ui?.renderer?.createAnimatedInlineToggleSection?.(p, t, k, d, cb));
+        const { createRow, createSectionTitle: createTitle, createSeparator: createSep,
+            createSliderRow: createSlider, createAnimatedInlineToggleSection: createToggleSec } = Q.ui.controls;
 
         // 1. Announcer Section
         createTitle(list, "Announcer");
-        if (createRow) {
-            createRow(list, "Voice", "VOICE_TYPE", "dropdown", null, null, null, buildVoiceDropdownOptions());
-            if (createSlider) createSlider(list, "Volume", "VOICE_VOLUME", "volume_0_100");
-            const announcerTypeRow = createRow(list, "Type", null, "multitoggle", null, null, null, NEUTRAL_CAMP_TIER_OPTIONS);
-            if (announcerTypeRow && typeof announcerTypeRow.IsValid === "function" && announcerTypeRow.IsValid()) {
-                announcerTypeRow.AddClass("AnnouncerTypeFilterRow");
-            }
-            const announcerBuffFilterRow = createRow(list, "Buff Filter", null, "multitoggle", null, null, null, BRIDGE_BUFF_FILTER_OPTIONS);
-            if (announcerBuffFilterRow && typeof announcerBuffFilterRow.IsValid === "function" && announcerBuffFilterRow.IsValid()) {
-                announcerBuffFilterRow.AddClass("AnnouncerTypeFilterRow");
-            }
-            if (createSlider) createSlider(list, "Buff Delay", "BRIDGE_BUFF_START", "sec_0_60", "In Seconds");
+        createRow(list, "Voice", "VOICE_TYPE", "dropdown", null, null, null, buildVoiceDropdownOptions());
+        createSlider(list, "Volume", "VOICE_VOLUME", "volume_0_100");
+        const announcerTypeRow = createRow(list, "Type", null, "multitoggle", null, null, null, NEUTRAL_CAMP_TIER_OPTIONS);
+        if (announcerTypeRow && typeof announcerTypeRow.IsValid === "function" && announcerTypeRow.IsValid()) {
+            announcerTypeRow.AddClass("AnnouncerTypeFilterRow");
         }
+        const announcerBuffFilterRow = createRow(list, "Buff Filter", null, "multitoggle", null, null, null, BRIDGE_BUFF_FILTER_OPTIONS);
+        if (announcerBuffFilterRow && typeof announcerBuffFilterRow.IsValid === "function" && announcerBuffFilterRow.IsValid()) {
+            announcerBuffFilterRow.AddClass("AnnouncerTypeFilterRow");
+        }
+        createSlider(list, "Buff Delay", "BRIDGE_BUFF_START", "sec_0_60", "In Seconds");
 
         createSep(list);
 
         // 2. Minimap Reminder Section
         createToggleSec(list, "Minimap Reminder", "ENABLE_MINIMAP_REMINDER", "Ding to Check Minimap", (sectionParent) => {
-            if (createSlider) createSlider(sectionParent, "Timer", "MINIMAP_REMINDER_INTERVAL", "sec_5_60", "In Seconds");
+            createSlider(sectionParent, "Timer", "MINIMAP_REMINDER_INTERVAL", "sec_5_60", "In Seconds");
         });
 
         createSep(list);
 
         // 3. Deadlock For Dummies Section
         createToggleSec(list, "Deadlock For Dummies", "ENABLE_DL4D_REMINDERS", "Timed audio reminders from Deadlock For Dummies.", (sectionParent) => {
-            if (createSlider) createSlider(sectionParent, "Volume", "DL4D_VOLUME", "volume_0_100");
-            if (createRow) createRow(sectionParent, "Captions", "ENABLE_DL4D_CAPTIONS", "toggle", null, null, null, null);
+            createSlider(sectionParent, "Volume", "DL4D_VOLUME", "volume_0_100");
+            createRow(sectionParent, "Captions", "ENABLE_DL4D_CAPTIONS", "toggle", null, null, null, null);
             for (let dl4dIndex = 0; dl4dIndex < DL4D_REMINDER_OPTIONS.length; dl4dIndex++) {
                 createDl4dReminderRow(sectionParent, DL4D_REMINDER_OPTIONS[dl4dIndex]);
             }

@@ -50,7 +50,9 @@ function scanSettings() {
             return original.call(this, parent, title, ...rest);
         };
     };
-    for (const name of ["createSectionHeader", "createSubsectionHeader", "createAnimatedInlineToggleSection"]) wrapTitle(Q.ui.renderer, name);
+    for (const name of ["createSectionTitle", "createRuntimeSectionTitle", "createAnimatedInlineToggleSection"]) {
+        wrapTitle(Q.ui.controls, name);
+    }
     wrapTitle(global, "CreateSectionTitle");
     const tabs = [...new Set([...global.GetSettingsTabOrder(), ...registered])];
     const container = global.$.CreatePanel("Panel", escapeMenu, "LocalizationScan");

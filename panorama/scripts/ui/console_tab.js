@@ -234,61 +234,42 @@
     function renderConsoleTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
-        const createRow = (typeof globalThis.CreateRow === "function")
-            ? globalThis.CreateRow
-            : null;
-        const createSep = (typeof globalThis.CreateSeparator === "function")
-            ? globalThis.CreateSeparator
-            : ((p) => Q.ui?.renderer?.createSeparator?.(p));
-        const createTitle = (typeof globalThis.CreateRuntimeSectionTitle === "function")
-            ? globalThis.CreateRuntimeSectionTitle
-            : ((p, t) => {
-                if (typeof globalThis.CreateSectionTitle === "function") {
-                    return globalThis.CreateSectionTitle(p, t);
-                }
-                return Q.ui?.renderer?.createSectionHeader?.(p, t);
-            });
+        const { createRow, createSeparator: createSep, createRuntimeSectionTitle: createTitle } = Q.ui.controls;
 
         // 1. Console Notes Hero Card
         if (!globalThis.gSearchCollectMode) createConsoleNotesCard(list);
 
         // 2. General Section (Hitmarkers)
         createTitle(list, "General");
-        if (createRow) {
-            createRow(list, "Hitmarkers", "HITMARKERS_RUNTIME", "runtime_buttongroup", null, null, null, HITMARKERS_RUNTIME_OPTIONS);
-        }
+        createRow(list, "Hitmarkers", "HITMARKERS_RUNTIME", "runtime_buttongroup", null, null, null, HITMARKERS_RUNTIME_OPTIONS);
 
         createSep(list);
 
         // 3. Minimap Section (Runtime Sliders)
         createTitle(list, "Minimap");
-        if (createRow) {
-            for (const def of RUNTIME_SLIDER_DEFS) {
-                createRow(
-                    list,
-                    def.label,
-                    def.key,
-                    "runtime_slider",
-                    def.min,
-                    def.max,
-                    def.step,
-                    [{ command: def.command, defaultValue: def.defaultValue }],
-                    def.description
-                );
-            }
+        for (const def of RUNTIME_SLIDER_DEFS) {
+            createRow(
+                list,
+                def.label,
+                def.key,
+                "runtime_slider",
+                def.min,
+                def.max,
+                def.step,
+                [{ command: def.command, defaultValue: def.defaultValue }],
+                def.description
+            );
         }
 
         createSep(list);
 
         // 4. Statistics Section (Runtime Buttongroups)
         createTitle(list, "Statistics");
-        if (createRow) {
-            createRow(list, "Show Memory", "RUNTIME_STATS_SHOWMEM", "runtime_buttongroup", null, null, null, SHOW_MEMORY_RUNTIME_OPTIONS, "RAM and GPU Memory real time usage statistics.");
-            createRow(list, "Show Position", "RUNTIME_STATS_SHOWPOS", "runtime_buttongroup", null, null, null, SHOW_POSITION_RUNTIME_OPTIONS, "Position and Velocity real time statistics.");
-            createRow(list, "Show Tick", "RUNTIME_STATS_SHOWTICK", "runtime_buttongroup", null, null, null, SHOW_TICK_RUNTIME_OPTIONS, "Shows real time tick information, mostly useless.");
-            createRow(list, "Show FPS", "RUNTIME_STATS_SHOWFPS", "runtime_buttongroup", null, null, null, SHOW_FPS_RUNTIME_OPTIONS, "Shows raw FPS count.");
-            createRow(list, "Show Frame", "RUNTIME_STATS_SHOWFRAME", "runtime_buttongroup", null, null, null, SHOW_FRAME_RUNTIME_OPTIONS, "Shows current frame count, mostly useless.");
-        }
+        createRow(list, "Show Memory", "RUNTIME_STATS_SHOWMEM", "runtime_buttongroup", null, null, null, SHOW_MEMORY_RUNTIME_OPTIONS, "RAM and GPU Memory real time usage statistics.");
+        createRow(list, "Show Position", "RUNTIME_STATS_SHOWPOS", "runtime_buttongroup", null, null, null, SHOW_POSITION_RUNTIME_OPTIONS, "Position and Velocity real time statistics.");
+        createRow(list, "Show Tick", "RUNTIME_STATS_SHOWTICK", "runtime_buttongroup", null, null, null, SHOW_TICK_RUNTIME_OPTIONS, "Shows real time tick information, mostly useless.");
+        createRow(list, "Show FPS", "RUNTIME_STATS_SHOWFPS", "runtime_buttongroup", null, null, null, SHOW_FPS_RUNTIME_OPTIONS, "Shows raw FPS count.");
+        createRow(list, "Show Frame", "RUNTIME_STATS_SHOWFRAME", "runtime_buttongroup", null, null, null, SHOW_FRAME_RUNTIME_OPTIONS, "Shows current frame count, mostly useless.");
     }
 
     if (Q.ui?.window?.registerTabRenderer) {
