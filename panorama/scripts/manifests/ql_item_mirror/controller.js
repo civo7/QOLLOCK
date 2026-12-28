@@ -109,7 +109,7 @@
             if (!alive(parent)) { release(); idle(); return; }
             const ownerChanged = hudOwner !== hud;
             if (ownerChanged) { release(); hudOwner = hud; }
-            const abilityOwner = hudSources.resolveCachedPanel(hud, "abilitiesContainer", "AbilitiesContainer", ownerChanged);
+            const abilityOwner = hudSources.getAbilitiesContainer(hud, ownerChanged);
             const shopOpen = !!(abilityOwner && Q.utils.HasClassInHierarchy(abilityOwner, "gShopOpen"));
             const shopJustClosed = lastShopOpen && !shopOpen;
             lastShopOpen = shopOpen;

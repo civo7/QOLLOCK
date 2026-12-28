@@ -16,11 +16,6 @@
         ],
         create(ctx) {
             const panelAPI = QOL.core.panel;
-            const resolver = QOL.panelCache.createIdResolver("hud_passive_items", {
-                retryMs: 500,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
-                validateOwnerPath: true
-            });
             const styles = panelAPI.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             const sampleTree = panelAPI.createOwnedTree();
             const sampleStyles = (target, values) => {
@@ -71,7 +66,6 @@
                     sampleTree.clear();
                     releaseRoot(root);
                     root = currentRoot;
-                    resolver.reset();
                 }
                 if (!panelAPI.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) {
                     sampleTree.clear();
@@ -80,7 +74,8 @@
                 const mode = presentationMode();
                 const basic = mode === "basic";
                 styles.apply(root, {}, { passive_cooldown_basic_active: basic, passive_cooldown_advanced_active: mode === "advanced" });
-                const current = resolver.resolve(root, force === true);
+                const abilities = QOL.core.hud.getAbilitiesContainer(root, force === true);
+                const current = panelAPI.findChild(abilities, "hud_passive_items");
                 if (current !== panel) {
                     sampleTree.clear();
                     releasePanel(panel);
@@ -118,8 +113,7 @@
             function refreshSettings() {
                 if (!active) return;
                 model = readModel();
-                resolver.reset();
-                update();
+                update(true);
             }
             const onGameState = () => update(true);
             function presentationChanged(payload) {
@@ -145,7 +139,6 @@
                     styles.clear();
                     sampleTree.dispose();
                     root = panel = model = null;
-                    resolver.reset();
                 }
             }, update);
         },

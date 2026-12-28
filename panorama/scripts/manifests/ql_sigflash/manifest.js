@@ -11,10 +11,6 @@
         settings: [{ key: "ENABLE_PASSIVE_COOLDOWN", type: "toggle" }],
         create(ctx) {
             const P = QOL.core.panel;
-            const sigResolver = QOL.panelCache.createIdResolver("hud_signature", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "AbilitiesContainer"],
-                validateOwnerPath: true, retryMs: MISS_BACKOFF_MS, refreshMs: 4000
-            });
             const slots = [1, 2, 3, 4].map(i => ({
                 id: "slot_signature_" + i,
                 icon: null,
@@ -39,7 +35,6 @@
             function release() {
                 for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                 signaturePanel = abilitiesGroup = abilitiesPanel = null;
-                sigResolver.reset();
             }
 
             function ensureSlot(slot, abilities, now) {
@@ -75,19 +70,20 @@
 
             function update() {
                 if (!enabled) { syncLoop(false); return; }
-                const root = $.GetContextPanel();
-                const hud = P.findHud(root);
+                const hud = P.findHud($.GetContextPanel());
                 if (P.isAlive(hud) && QOL.core.hud.isInHideout(hud)) {
                     release(); syncLoop(false); return;
                 }
                 syncLoop(true);
-                const current = sigResolver.resolve(root);
+                const owner = QOL.core.hud.getAbilitiesContainer(hud);
+                const current = owner && P.isAlive(signaturePanel) && signaturePanel.GetParent() === owner && signaturePanel.id === "hud_signature"
+                    ? signaturePanel : P.findChild(owner, "hud_signature");
                 if (current !== signaturePanel) {
                     for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                     signaturePanel = current;
                     abilitiesGroup = abilitiesPanel = null;
                 }
-                if (!P.isAlive(signaturePanel)) return;
+                if (!signaturePanel) return;
                 if (!P.isAlive(abilitiesPanel) || abilitiesPanel.GetParent() !== abilitiesGroup ||
                     !P.isAlive(abilitiesGroup) || abilitiesGroup.GetParent() !== signaturePanel ||
                     !abilitiesGroup.BHasClass("hud_abilities")) {
@@ -138,7 +134,7 @@
             };
         },
         test() {
-            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "hud_signature");
+            const panel = QOL.core.panel.findChild(QOL.core.hud.getAbilitiesContainer(QOL.core.panel.findHud()), "hud_signature");
             if (!panel) return null;
             return { passed: true, name: "Signature flash panel exists", message: "", assertions: [{ passed: true, name: "hud_signature panel exists" }] };
         }

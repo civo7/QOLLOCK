@@ -38,6 +38,31 @@ function driveReload(clock, bar, samples = 15) {
 
 const reloadLabel = panel => panel.FindChild("QOLReloadCooldownText");
 
+test("reload samples the radial at high frequency without walking the gun path on every frame", () => {
+    const { $, QOL, root, clock, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
+    const old = reticle($, gun);
+    const bar = radial($, old);
+    instance.onEnable();
+    const parent = gun.GetParent.bind(gun);
+    let checks = 0;
+    gun.GetParent = () => { checks++; return parent(); };
+    driveReload(clock, bar, 14);
+    assert.ok(reloadLabel(old)?.text);
+    assert.ok(checks <= 2, "the native gun should outlive the 50 ms samples");
+
+    parent().SetParent(retired);
+    const current = reticle($, nativeGun($, root));
+    const replacement = radial($, current);
+    QOL.core.EventBus.emit("engine:game_state_changed");
+    clock.advance(1);
+    assert.equal(reloadLabel(old), null);
+    assert.ok(reloadLabel(current));
+    driveReload(clock, replacement);
+    assert.ok(reloadLabel(current).text);
+    instance.onDisable();
+    assert.deepEqual(clock.errors, []);
+});
+
 test("reload countdown switches when the old live reticle leaves the current gun", () => {
     const { $, clock, doc, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
     const old = reticle($, gun);

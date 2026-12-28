@@ -18,6 +18,12 @@ geometry, timers and created UI with the [feature](../features/README.md).
 - `readHudLifeState` requires a HUD and exactly one of `alive` or `dead`.
   Spectating, replay, hideout and ambiguous evidence yield `unknown`.
   This cannot identify the local entity or replace respawn timer logic.
+- Ammo, hit markers and reload share `getGunData(hud)`. During a reload
+  the radial and reticle are selected directly at 20 Hz. Recheck the gun
+  path at 500 ms intervals, on game-state and settings events, on HUD
+  replacement or when the gun becomes invalid.
+- Use `getAbilitiesContainer(hud)` for the bottom bar, passive items, item
+  mirror and signature flash. Read each native child directly under it.
 - Use `getTopBar(hud)` for the native bar. Clock discovery and explicit
   refreshes replace the shared binding and expire stale roster membership.
   A clockless HUD uses the same bounded refresh as other HudCore children.

@@ -310,16 +310,33 @@
 
     const corePath = [{ className: "HudCore" }];
     const coreLookup = { ownerPath: corePath, validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
-    const reloadLookup = { ...coreLookup, retryMs: 1000, refreshMs: 500, ownerPath: [
-        ...corePath, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data", "reticle_status"
-    ] };
+    const gunLookup = {
+        ownerPath: [...corePath, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun"],
+        validateOwnerPath: true, retryMs: 0, refreshMs: 3000
+    };
+    const reloadLookup = { ownerPath: [], validateOwnerPath: true, retryMs: 1000, refreshMs: 500 };
     const directLookup = { ownerPath: [], validateOwnerPath: true };
 
+    // Ammo can receive a game-state event with the same gun. Validate the existing path first.
+    let gunSource;
+    function getGunData(hud, force = false) {
+        if (!gunSource) gunSource = Q.panelCache.createIdResolver("gun_data", gunLookup);
+        return gunSource.resolve(hud, force);
+    }
+
+    function getAbilitiesContainer(hud, force = false) {
+        return Q.panelCache.resolve(hud, "abilitiesContainer", "AbilitiesContainer", coreLookup, force);
+    }
+
     const resolveCachedPanel = (root, cacheKey, childId, force = false) => {
-        const options = childId === "gameplay_hud" || childId === "AbilitiesContainer" ? coreLookup
-            : childId === "active_reload_progress_bar" ? reloadLookup : directLookup;
-        const target = options === directLookup ? root || findHud() : findHud(root);
-        return Q.panelCache.resolve(target, cacheKey, childId, options, force);
+        if (childId === "active_reload_progress_bar") {
+            const gun = getGunData(findHud(root), force);
+            const reticle = _panelHelpers.findChild(gun, "reticle_status");
+            return Q.panelCache.resolve(reticle, cacheKey, childId, reloadLookup, force);
+        }
+        const underCore = childId === "gameplay_hud" || childId === "AbilitiesContainer";
+        return Q.panelCache.resolve(underCore ? findHud(root) : root || findHud(),
+            cacheKey, childId, underCore ? coreLookup : directLookup, force);
     };
 
     // Share one discovery pass across consumers; native events are hints, so
@@ -1022,7 +1039,7 @@
         }
 
         // Project onto the current first owner even while a retired sibling remains live.
-        const abilitiesContainer = resolveCachedPanel(root, "abilitiesContainer", "AbilitiesContainer", true);
+        const abilitiesContainer = getAbilitiesContainer(findHud(root), true);
         const previousAbilities = state.abilitiesClassCache?.panel;
         if (previousAbilities !== abilitiesContainer) abilitiesClassSig = null;
         bindClassOwner(state.abilitiesClassCache, abilitiesContainer);
@@ -1051,6 +1068,8 @@
         isCombatSignalActive,
         findLowerLeft,
         findGold,
+        getGunData,
+        getAbilitiesContainer,
         getTopBar,
         getTopBarRosters,
         getLiveTopBarRosters,

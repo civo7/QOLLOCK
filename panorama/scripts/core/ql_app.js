@@ -486,6 +486,7 @@
             ConfigAdapter?.loadFromFlat(_getGlobalState()?.lastConfig || QOL.buildDefaultConfig(), _enableKeyMap);
         }
         FeatureRegistry.shutdown();
+        QOL.panelCache.clear();
         if (ConfigStore && PanelHelpers.isPanelAlive(hud) && typeof hud.SetAttributeString === "function") {
             try {
                 const best = _readBestConfig(hud);

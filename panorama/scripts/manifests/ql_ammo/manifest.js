@@ -65,11 +65,6 @@
             const VISUAL_POLL_SECONDS = 0.2;
             const ringColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
             const flatColors = panelAPI.createNativeStyleOwner({ resetValues: {} });
-            const gunResolver = QOL.panelCache.createIdResolver("gun_data", {
-                ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun"],
-                validateOwnerPath: true,
-                retryMs: 0 // The mount loop already bounds missing-source retries.
-            });
             let panel = null;
             let model = null;
             let loop = null;
@@ -389,7 +384,7 @@
                 if (!active || !model) return;
                 const candidate = panelAPI.findHud($.GetContextPanel());
                 const root = panelAPI.isAlive(candidate) && (candidate.id === "Hud" || candidate.paneltype === "CitadelHud") ? candidate : null;
-                const gun = gunResolver.resolve(root);
+                const gun = QOL.core.hud.getGunData(root);
                 if (visualState && visualState.gun !== gun) releaseSources();
                 if (!gun) { syncVisualLoop(); ensureMountRetry(); return; }
                 const current = panelAPI.isAlive(panel) && panel.GetParent() === gun ? panel : panelAPI.findChild(gun, "ammo_panel");
@@ -442,7 +437,6 @@
                     if (fastLoop) { fastLoop.stop(); fastLoop = null; }
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     releaseSources();
-                    gunResolver.reset();
                     model = null;
                     if (nativeVisual !== null) setNativeVisual(false);
                     nativeVisual = null;

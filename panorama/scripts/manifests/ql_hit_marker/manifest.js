@@ -14,10 +14,6 @@
             ...["CUSTOM_HITMARKER_COLOR", "CUSTOM_HITMARKER_CRIT_COLOR"].map(key => ({ key, type: "palette" }))
         ],
         create(ctx) {
-            const hostResolver = QOL.panelCache.createIdResolver("hit_markers", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
-                validateOwnerPath: true, retryMs: OWNER_CHECK_SECONDS * 1000, refreshMs: 3000
-            });
             const tree = P.createOwnedTree();
             const native = P.createNativeStyleOwner();
             const signatures = new Map();
@@ -54,7 +50,7 @@
             function checkOwner(force = false) {
                 const currentRoot = P.findHud($.GetContextPanel());
                 const currentHost = P.isAlive(currentRoot) && (currentRoot.id === "Hud" || currentRoot.paneltype === "CitadelHud")
-                    ? hostResolver.resolve(currentRoot, force) : null;
+                    ? P.findChild(QOL.core.hud.getGunData(currentRoot, force), "hit_markers") : null;
                 if (currentRoot === root && currentHost === host) return false;
                 release(); root = currentRoot; host = currentHost;
                 return true;
@@ -92,7 +88,7 @@
             function refresh() {
                 if (!running) return;
                 model = readModel();
-                if (!model.enabled) { ownerCheck?.stop(); ownerCheck = null; release(); hostResolver.reset(); root = null; return; }
+                if (!model.enabled) { ownerCheck?.stop(); ownerCheck = null; release(); root = null; return; }
                 update();
                 if (!ownerCheck) ownerCheck = QOL.core.Scheduler.createPollLoop(() => {
                     if (checkOwner() || renderIncomplete) render();
@@ -115,7 +111,7 @@
                     ctx.events.off("engine:game_state_changed", onGameState);
                     ctx.events.off("presentation:preview_changed", onPreview);
                     ownerCheck?.stop(); ownerCheck = null;
-                    release(); tree.dispose(); hostResolver.reset(); model = root = null;
+                    release(); tree.dispose(); model = root = null;
                 }
             };
         }

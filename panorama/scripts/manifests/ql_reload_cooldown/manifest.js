@@ -74,11 +74,8 @@
             const P = QOL.core.panel;
             const estimate = createEstimate();
             const tree = P.createOwnedTree();
-            const reticleResolver = QOL.panelCache.createIdResolver("reticle_status", {
-                ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun", "gun_data"],
-                validateOwnerPath: true, retryMs: 500, refreshMs: 3000
-            });
             let running = false, rootOwner = null;
+            let gun = null, nextGunCheck = 0;
             let reticle = null, progress = null, label = null, model = null, signature = null, loop = null;
             let lastLabelText = null, lastLabelVis = "";
 
@@ -109,7 +106,7 @@
             }
 
             function retireLabel() { tree.clear(); label = null; signature = null; lastLabelText = null; lastLabelVis = ""; }
-            function releaseSources() { retireLabel(); estimate.reset(); reticle = progress = null; }
+            function releaseSources() { retireLabel(); estimate.reset(); gun = reticle = progress = null; nextGunCheck = 0; }
 
             function ensureLabel() {
                 if (P.isAlive(label) && label.GetParent() === reticle) return true;
@@ -132,8 +129,18 @@
                     loop?.reschedule(IDLE_SECONDS);
                     return;
                 }
-                const nextReticle = reticleResolver.resolve(hud);
-                if (reticle !== nextReticle) { releaseSources(); reticle = nextReticle; }
+                // Only the radial needs 20 Hz. Keep checking the gun at the idle cadence.
+                const now = QOL.utils.PerfNowMs();
+                if (now >= nextGunCheck || !P.isAlive(gun)) {
+                    gun = QOL.core.hud.getGunData(hud);
+                    nextGunCheck = now + IDLE_SECONDS * 1000;
+                }
+                const nextReticle = P.findChild(gun, "reticle_status");
+                if (reticle !== nextReticle) {
+                    retireLabel(); estimate.reset();
+                    reticle = nextReticle;
+                    progress = null;
+                }
                 const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
                 if (progress !== nextProgress) { estimate.reset(); renderText(""); progress = nextProgress; }
                 const preview = QOL.presentation.preview.selected(hud, "reload");
@@ -162,27 +169,34 @@
                     return;
                 }
                 loop?.reschedule(ACTIVE_SECONDS);
-                renderText(estimate.sample(angle, QOL.utils.PerfNowMs()));
+                renderText(estimate.sample(angle, now));
+            }
+
+            function refreshOwner() {
+                nextGunCheck = 0;
+                update();
             }
 
             function refreshSettings() {
                 if (!running) return;
                 model = readModel();
-                update();
+                refreshOwner();
                 QOL.core.hud.refreshRootClasses(P.findHud($.GetContextPanel()));
             }
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     running = true;
+                    ctx.events.on("engine:game_state_changed", refreshOwner);
                     refreshSettings();
                     loop = QOL.core.Scheduler.createPollLoop(update, IDLE_SECONDS, ctx.id);
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
+                    ctx.events.off("engine:game_state_changed", refreshOwner);
                     if (loop) { loop.stop(); loop = null; }
-                    releaseSources(); tree.dispose(); reticleResolver.reset(); model = rootOwner = null;
+                    releaseSources(); tree.dispose(); model = rootOwner = null;
                 }
             }, update);
         },
