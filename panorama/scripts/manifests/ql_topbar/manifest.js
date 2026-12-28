@@ -35,10 +35,6 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            const resolver = QOL.panelCache.createIdResolver("TopBar", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }],
-                validateOwnerPath: true
-            });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px", opacity: "1.00" } });
             let model = null, retry = null, active = false;
 
@@ -81,7 +77,7 @@
                     return;
                 }
                 const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root, force === true) : null;
+                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? QOL.core.hud.getTopBar(root, force === true) : null;
                 if (!panel) {
                     styles.clear();
                     scheduleRetry();
@@ -120,12 +116,11 @@
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();
                     model = null;
-                    resolver.reset();
                 }
             }, update);
         },
         test() {
-            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "TopBar");
+            const panel = QOL.core.hud.getTopBar(QOL.core.panel.findHud(), true);
             return panel ? { passed: true, name: "Top bar panel exists", message: "" } : null;
         }
     });

@@ -12,10 +12,6 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            const resolver = QOL.panelCache.createIdResolver("gold_and_ap_container", {
-                refreshMs: 0,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"]
-            });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true });
             let model = null, retry = null, active = false;
 
@@ -47,7 +43,7 @@
                 if (!active || !model) return;
                 if (!model.customized) { stopRetry(); styles.clear(); return; }
                 const root = P.findHud($.GetContextPanel());
-                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? resolver.resolve(root) : null;
+                const panel = P.isAlive(root) && (root.id === "Hud" || root.paneltype === "CitadelHud") ? QOL.core.hud.findGold(P.findChildByClass(root, "HudCore")) : null;
                 if (!panel) { styles.clear(); scheduleRetry(); return; }
                 stopRetry();
                 styles.retain([panel]);
@@ -77,13 +73,13 @@
                     ctx.events.off("engine:scoreboard_toggle", onEvent);
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     styles.clear();
-                    resolver.reset();
                     model = null;
                 }
             }, update);
         },
         test() {
-            const panel = QOL.core.panel.findTraverse($.GetContextPanel(), "gold_and_ap_container");
+            const P = QOL.core.panel;
+            const panel = QOL.core.hud.findGold(P.findChildByClass(P.findHud(), "HudCore"));
             return panel ? { passed: true, name: "Souls panel exists", message: "" } : null;
         }
     });

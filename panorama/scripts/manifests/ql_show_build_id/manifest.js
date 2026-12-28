@@ -24,14 +24,6 @@
         ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils;
-            const lowerResolver = QOL.panelCache.createIdResolver("LowerLeft", {
-                refreshMs: 0,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "StatsAndModsContainer"]
-            });
-            const sourceResolver = QOL.panelCache.createIdResolver("SelectedBuildInfoTitle", {
-                refreshMs: 0,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "CitadelHudHeroBuilds", "SelectedBuildInfo"]
-            });
             const tree = P.createOwnedTree();
             let active = false, model = null, retry = null, rootOwner = null, parent = null, panel = null;
             let lastLabel = null, lastContent = "";
@@ -49,8 +41,7 @@
                 parent = panel = lastLabel = null;
                 lastContent = "";
             }
-            function readShopBuildName(root) {
-                const core = P.findChildByClass(root, "HudCore");
+            function readShopBuildName(core) {
                 let cur = core;
                 for (const id of ["CitadelHudHeroShop", "Shop", "MainPanel", "ShopModsContainer", "ShopModListsContainer", "ShopModsSelectedBuild"]) {
                     cur = P.findChild(cur, id);
@@ -69,12 +60,14 @@
                 if (root !== rootOwner) { releaseTree(); rootOwner = root; }
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud")) { releaseTree(); return; }
 
-                const nextParent = lowerResolver.resolve(root);
+                const core = P.findChildByClass(root, "HudCore");
+                const nextParent = QOL.core.hud.findLowerLeft(core);
                 if (parent !== nextParent) {
                     releaseTree();
                     parent = nextParent;
                 }
-                const source = sourceResolver.resolve(root);
+                const builds = P.findChild(core, "CitadelHudHeroBuilds");
+                const source = P.findChild(P.findChild(builds, "SelectedBuildInfo"), "SelectedBuildInfoTitle");
                 const selected = parse(P.readText(source));
                 if (!P.isAlive(parent) || !selected) {
                     if (!tree.sweep()) lastLabel = null;
@@ -87,7 +80,7 @@
                 const label = tree.child(panel, "Label", "build_info");
                 if (!label) return;
 
-                const name = model.title ? (selected.name || readShopBuildName(root)) : "";
+                const name = model.title ? (selected.name || readShopBuildName(core)) : "";
                 const content = selected.visibility + " Build: " + selected.id + (name ? " - " + name : "");
                 if (label !== lastLabel || content !== lastContent) {
                     label.html = false;
@@ -116,13 +109,13 @@
                     ctx.events.off("engine:shop_closed", onEvent);
                     ctx.events.off("engine:shop_opened", onEvent);
                     releaseTree(); tree.dispose();
-                    lowerResolver.reset(); sourceResolver.reset();
                     model = rootOwner = null;
                 }
             };
         },
         test() {
-            const lower = QOL.core.panel.findTraverse(QOL.core.panel.findHud($.GetContextPanel()), "LowerLeft");
+            const P = QOL.core.panel;
+            const lower = QOL.core.hud.findLowerLeft(P.findChildByClass(P.findHud(), "HudCore"));
             return lower ? { passed: true, name: "LowerLeft panel exists", message: "" } : null;
         }
     });

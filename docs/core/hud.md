@@ -18,6 +18,10 @@ geometry, timers and created UI with the [feature](../features/README.md).
 - `readHudLifeState` requires a HUD and exactly one of `alive` or `dead`.
   Spectating, replay, hideout and ambiguous evidence yield `unknown`.
   This cannot identify the local entity or replace respawn timer logic.
+- Use `getTopBar(hud)` for the native bar. Clock discovery and explicit
+  refreshes replace the shared binding and expire stale roster membership.
+  A clockless HUD uses the same bounded refresh as other HudCore children.
+  `findLowerLeft(core)` and `findGold(core)` share direct reads for one HUD dispatch.
 - Reuse `getTopBarRosters` for team structure. A stable roster alone does
   not establish current account, hero or net worth. Check participant
   identity before applying delayed or cached data. For current membership

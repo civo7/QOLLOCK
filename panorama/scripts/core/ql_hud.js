@@ -128,7 +128,7 @@
     const ensureTopBarGated = (featureId) => {
         const hud = findHud();
         if (!isAlive(hud)) return null;
-        const topBar = _panelHelpers.findChild(_panelHelpers.findChildByClass(hud, "HudCore"), "TopBar");
+        const topBar = getTopBar(hud);
         if (!isAlive(topBar)) return null;
         topBar.SetHasClass(`ql_${featureId}_enabled_active`, true);
         return topBar;
@@ -265,13 +265,20 @@
         try { return isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; }
     };
 
+    function findLowerLeft(core) {
+        return _panelHelpers.findChild(_panelHelpers.findChild(core, "StatsAndModsContainer"), "LowerLeft");
+    }
+
+    function findGold(core) {
+        return _panelHelpers.findChild(findLowerLeft(core), PANEL_ID_GOLD_AP_CONTAINER);
+    }
+
     // Children declared on the HUD instance are appended after Valve's layout.
     let arrangedTop = null, arrangedGold = null;
     function arrangeHud(hud) {
         const P = _panelHelpers;
         const core = P.findChildByClass(hud, "HudCore");
-        const lower = P.findChild(P.findChild(core, "StatsAndModsContainer"), "LowerLeft");
-        const gold = P.findChild(lower, "gold_and_ap_container");
+        const gold = findGold(core);
         if (gold && gold !== arrangedGold) {
             const level = P.findChild(gold, "PlayerLevelContainer");
             const wallet = P.findChild(gold, "hudGoldContainer");
@@ -325,6 +332,13 @@
         ownerPath, validateOwnerPath: true, refreshMs: 5000
     });
 
+    // Clock discovery refreshes the same entry. Keep the bounded fallback for HUDs without a clock subscriber.
+    function getTopBar(hud, force = false) {
+        const top = Q.panelCache.resolve(hud, "hudTopBar", PANEL_ID_TOP_BAR, coreLookup, force);
+        if (hud === rosterHud && top !== rosterSnapshot.topBar) rosterCheckAt = 0;
+        return top;
+    }
+
     function getTopBarRosters(hud, force = false) {
         const owner = isAlive(hud) && (hud.id === "Hud" || hud.paneltype === "CitadelHud") ? hud : null;
         if (owner !== rosterHud) {
@@ -342,12 +356,11 @@
 
         if (!rosterSources) {
             rosterSources = {
-                topBar: rosterResolver("TopBar", [{ className: "HudCore" }]),
                 teams: rosterResolver("TeamsContainer", []),
                 rosters: ["TeamFriendly", "TeamEnemy"].map(id => rosterResolver("PlayersContainer", [id, "PlayerContents"]))
             };
         }
-        const topBar = rosterSources.topBar.resolve(owner, refresh);
+        const topBar = getTopBar(owner, refresh);
         const teamsPanel = rosterSources.teams.resolve(topBar, refresh);
         const teams = [];
         for (const resolver of rosterSources.rosters) {
@@ -1036,6 +1049,9 @@
         setPanelClassCached,
         setPanelClassIfChanged,
         isCombatSignalActive,
+        findLowerLeft,
+        findGold,
+        getTopBar,
         getTopBarRosters,
         getLiveTopBarRosters,
         createTopBarPlayerFeature,

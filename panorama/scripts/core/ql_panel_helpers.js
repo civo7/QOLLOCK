@@ -40,8 +40,11 @@
     // Path resolvers must distinguish a missing optional step from a native read error.
     function lookupStep(parent, id, className) {
         if (id) {
-            if (reads && parent === reads.core &&
-                (id === "gameplay_hud" || id === "TopBar" || id === "StatsAndModsContainer" || id === "AbilitiesContainer")) {
+            if (reads && (
+                (parent === reads.core && (id === "gameplay_hud" || id === "TopBar" || id === "StatsAndModsContainer" || id === "AbilitiesContainer")) ||
+                (id === "LowerLeft" && parent === reads.children.get("StatsAndModsContainer")) ||
+                (id === "gold_and_ap_container" && parent === reads.children.get("LowerLeft"))
+            )) {
                 if (!reads.children.has(id)) reads.children.set(id, parent.FindChild(id));
                 return reads.children.get(id);
             }

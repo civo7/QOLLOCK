@@ -353,7 +353,7 @@
                 showingSample = model.teamAverage && isPreview(root);
                 if (showingSample) {
                     if (probe || deferred) abortProbe();
-                    updateAverages(QOL.core.hud.getLiveTopBarRosters(root).topBar, [], true);
+                    updateAverages(QOL.core.hud.getTopBar(root), [], true);
                     return;
                 }
                 if (!model.showRanks) { updateAverages(null); return; }

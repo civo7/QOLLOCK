@@ -38,7 +38,7 @@
             return QOL.core.hud.createTopBarPlayerFeature(ctx, update, clear, CLASS_NAME);
         },
         test() {
-            const top = QOL.core.hud.getTopBarRosters(QOL.core.panel.findHud(), true).topBar;
+            const top = QOL.core.hud.getTopBar(QOL.core.panel.findHud(), true);
             if (!top) return null;
             return { passed: true, name: "Ult cooldown top bar check", message: "", assertions: [{ passed: true, name: "TopBar exists" }] };
         }

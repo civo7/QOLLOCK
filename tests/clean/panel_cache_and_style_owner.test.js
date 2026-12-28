@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { bootHud } = require("./_harness.js");
-const { hudCore } = require("../native_hud_fixture.js");
+const { gameClock, hudCore } = require("../native_hud_fixture.js");
 
 test("createIdResolver caches live handles (0 extra lookups) and backs off on misses", () => {
     const hud = bootHud();
@@ -373,6 +373,55 @@ test("clearing the HUD cache retires both positive and negative named results", 
     assert.ok(lookup() === null);
     QOL.clearPanelCache();
     assert.ok(lookup() === late);
+});
+
+test("clock discovery replaces the shared TopBar and expires the old roster before the next second", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { hud, time } = QOL.core;
+    const core = hudCore($, root);
+    const old = $.CreatePanel("Panel", core, "TopBar");
+    const find = core.FindChild.bind(core);
+    let lookups = 0;
+    core.FindChild = id => { if (id === "TopBar") lookups++; return find(id); };
+    assert.ok(hud.getTopBarRosters(root, true).topBar === old);
+    assert.ok(hud.getTopBar(root) === old);
+    assert.equal(lookups, 1);
+
+    const promoted = $.CreatePanel("Panel", core, "TopBar");
+    core.MoveChildBefore(promoted, old);
+    gameClock($, promoted).text = "0:34";
+    assert.equal(time.readGameTime(root), 34);
+    assert.ok(hud.getTopBarRosters(root).topBar === promoted);
+    assert.ok(hud.getTopBar(root) === promoted);
+    assert.equal(lookups, 2);
+    assert.ok(old.IsValid());
+});
+
+test("HUD wallet and build reads share the lower branch only for the current dispatch", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { panel, hud } = QOL.core;
+    const core = hudCore($, root);
+    const stats = $.CreatePanel("Panel", core, "StatsAndModsContainer");
+    const lower = $.CreatePanel("Panel", stats, "LowerLeft");
+    const gold = $.CreatePanel("Panel", lower, "gold_and_ap_container");
+    let reads = 0;
+    for (const owner of [stats, lower]) {
+        const find = owner.FindChild.bind(owner);
+        owner.FindChild = id => { reads++; return find(id); };
+    }
+    panel.withHudReads(root, () => {
+        const current = panel.findChildByClass(root, "HudCore");
+        assert.ok(hud.findGold(current) === gold);
+        assert.ok(hud.findLowerLeft(current) === lower);
+        assert.ok(hud.findGold(current) === gold);
+        assert.equal(reads, 2);
+    });
+    const next = $.CreatePanel("Panel", stats, "LowerLeft");
+    stats.MoveChildBefore(next, lower);
+    assert.ok(hud.findLowerLeft(core) === next);
+    assert.equal(hud.findGold(core), null);
 });
 
 test("Street Brawl reselects the round counter after the mode check expires", () => {

@@ -2,7 +2,6 @@
 // Overlay parent: native hud.xml HudCore > gameplay_hud.
 (() => {
     "use strict";
-    const SEARCH_MS = 1500;
     const READY_FLASH_MS = 2000;
     QOL.core.FeatureRegistry.register({
         id: "ql_zipboost",
@@ -19,10 +18,6 @@
         create(ctx) {
             const P = QOL.core.panel;
             const H = QOL.core.hud;
-            const gameplayResolver = QOL.panelCache.createIdResolver("gameplay_hud", {
-                retryMs: SEARCH_MS, validateOwnerPath: true,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
             // Retry before the next 400 ms poll. Only the two native containers persist.
             const branch = { validateOwnerPath: true, retryMs: 350, refreshMs: 5000 };
             const hintsOwner = QOL.panelCache.createIdResolver("button_hints_container", {
@@ -87,7 +82,6 @@
                 nextVisCheckMs = 0;
                 if (resetTracking) {
                     rootOwner = null;
-                    gameplayResolver.reset();
                     hintsOwner.reset();
                     effects.reset();
                     activeEndMs = 0; cooldownEndMs = 0; wasInUse = false; lastState = null; readyFlashUntilMs = 0;
@@ -122,7 +116,7 @@
                 const root = P.findHud($.GetContextPanel());
                 if (!P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") || !model.enabled) { release(); return; }
                 if (rootOwner !== root) { release(); rootOwner = root; }
-                const gameplay = gameplayResolver.resolve(root);
+                const gameplay = H.resolveCachedPanel(root, "gameplayHud", H.PANEL_ID_GAMEPLAY_HUD);
                 if (!ensureOverlay(gameplay)) return;
                 const inHideout = H.isInHideout(root);
                 P.setClass(overlay, "qol-hidden", inHideout);

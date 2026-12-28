@@ -114,10 +114,11 @@
             function resolve(searchRoot, force) {
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
-                const now = Date.now();
-                if (!force && !panel && now < nextSearchMs) return null;
                 try {
-                    if (!force && now < nextSearchMs && valid(panel) && current()) return panel;
+                    if (!force && (nextSearchMs === Infinity || Date.now() < nextSearchMs)) {
+                        if (!panel) return null;
+                        if (valid(panel) && current()) return panel;
+                    }
                     if (owners) owners.length = 0;
                     const found = ownerPath
                         ? walkPath(root, ownerPath, id, owners)
@@ -127,7 +128,8 @@
                     panel = null;
                 }
                 if (!panel && owners) owners.length = 0;
-                nextSearchMs = now + (panel ? refreshMs : retryMs);
+                const delay = panel ? refreshMs : retryMs;
+                nextSearchMs = delay === Infinity ? Infinity : Date.now() + delay;
                 return panel;
             }
 

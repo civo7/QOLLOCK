@@ -9,10 +9,6 @@
         settings: [{ key: "ENABLE_URN_DIFF", type: "toggle" }],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, model = QOL.features.urnDifferenceModel;
-            const topResolver = QOL.panelCache.createIdResolver("TopBar", {
-                retryMs: 1000, refreshMs: 2000, validateOwnerPath: true,
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
-            });
             const tree = P.createOwnedTree();
             let running = false, enabled = false, unsubscribe = null, root = null;
             let parent = null, overlay = null, label = null, icon = null, overlayVisible = null;
@@ -24,7 +20,7 @@
                 overlayVisible = null;
                 lastDisplay = null;
             }
-            function release() { clearOverlay(); topResolver.reset(); root = null; }
+            function release() { clearOverlay(); root = null; }
             function hideOverlay() {
                 if (P.isAlive(overlay) && overlayVisible !== false) {
                     P.setVisible(overlay, false);
@@ -85,7 +81,7 @@
                 if (root !== nextRoot) { release(); root = nextRoot; }
                 if (!enabled || !P.isAlive(root) || (root.id !== "Hud" && root.paneltype !== "CitadelHud") ||
                     QOL.core.hud.isInHideout(root)) { clearOverlay(); return; }
-                const top = topResolver.resolve(root);
+                const top = QOL.core.hud.getTopBar(root);
                 if (!P.isAlive(top)) { clearOverlay(); return; }
                 const networth = P.hasClassToken(parent, "TeamNetworth") && parent.GetParent() === top
                     ? parent : P.findChildByClass(top, "TeamNetworth");

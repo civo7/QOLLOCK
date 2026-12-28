@@ -67,8 +67,8 @@
         }
 
         const fromBar = isTopBar(source);
-        const core = fromBar ? null : P.findChildByClass(source, "HudCore");
-        const bar = fromBar ? source : P.findChild(core, "TopBar");
+        const bar = fromBar ? source : Q.core.hud.getTopBar(source, true);
+        const core = fromBar ? null : bar?.GetParent();
         const clock = P.findChildByClass(bar, "GameClock");
         const found = P.findChild(clock, "GameTime");
         const label = P.isAlive(found) ? found : null;

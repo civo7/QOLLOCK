@@ -24,9 +24,6 @@
             const P = QOL.core.panel;
             const time = QOL.core.time;
             const State = QOL.state;
-            const topResolver = QOL.panelCache.createIdResolver("TopBar", {
-                ownerPath: [{ className: "HudCore" }], validateOwnerPath: true, refreshMs: 2000
-            });
             const charges = new Map(), outputs = new Map();
             let active = false, settings = null, root = null, unsubscribe = null;
             let top = null;
@@ -79,10 +76,9 @@
                 return panel;
             }
 
-            function readSources(now, gameSec) {
+            function readSources(now) {
                 const hud = P.findHud(root);
-                // A new clock owner can notify at the same second while the old TopBar is still attached.
-                top = topResolver.resolve(hud, gameSec === tracker.lastGameSec);
+                top = QOL.core.hud.getTopBar(hud);
                 const owner = child(charges, top, "RejuvenatorCharges", now);
                 const friendly = child(charges, owner, "RejuvenatorFriendly", now);
                 const enemy = child(charges, owner, "RejuvenatorEnemy", now);
@@ -175,7 +171,6 @@
             function release() {
                 releaseOutputs();
                 charges.clear();
-                topResolver.reset();
                 top = mapOwner = midBoss = null; nextMidBossSearch = 0;
             }
 
@@ -236,7 +231,7 @@
                     return;
                 }
                 const now = QOL.utils.PerfNowMs();
-                const sources = readSources(now, gameSec);
+                const sources = readSources(now);
                 const presentation = updateTracker(gameSec, now, sources);
                 publish();
                 render(presentation, now);
