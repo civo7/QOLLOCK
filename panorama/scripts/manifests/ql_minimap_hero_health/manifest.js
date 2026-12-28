@@ -23,8 +23,8 @@
     // Coarse steps keep style writes rare while health ticks during fights.
     const STEP_PERCENT = 5;
     const POLL_SECONDS = 0.5;
-    // Every poll already catches replaced or reused panels, so a fully paired
-    // roster is rescanned rarely; missing heroes are looked for sooner.
+    // Validate cached native ownership each poll. Only rescan the roster and
+    // markers periodically or when a cached binding is no longer current.
     const RESCAN_MS = 1200, PAIRED_RESCAN_MS = 5000;
     const TEAM_IDS = ["TeamFriendly", "TeamEnemy"];
 
@@ -65,10 +65,16 @@
             if (!P.isAlive(roster)) continue;
             for (const slot of roster.Children()) {
                 if (!P.isAlive(slot) || slot.paneltype !== "CitadelHudTopBarPlayer" || slot.BHasClass("LocalPlayer")) continue;
-                const hero = P.findChild(P.findChild(slot, "PlayerDetailsContainer"), "HeroContents");
+                const details = P.findChild(slot, "PlayerDetailsContainer");
+                const hero = P.findChild(details, "HeroContents");
                 const entity = entityOf(hero);
                 const fill = H.resolveFill(slot, hero);
-                if (fill) cards.push({ slot, roster, hero, fill, entity, clip: undefined, percent: NaN });
+                const fillParent = fill ? fill.GetParent() : null;
+                const healthBar = fillParent ? fillParent.GetParent() : null;
+                const inner = healthBar ? healthBar.GetParent() : null;
+                // A card without a fill is incomplete, not a fully paired roster.
+                cards.push({ slot, roster, details, hero, inner, healthBar, fillParent, fill, entity,
+                    clip: undefined, percent: NaN });
             }
         }
         return cards;
@@ -94,8 +100,22 @@
         return card.percent;
     }
 
+    // Cached parent checks avoid native searches while rejecting still-live panels
+    // moved out of the verified owner chain.
+    const isChildOf = (panel, parent) => P.isAlive(panel) && panel.GetParent() === parent;
+
+    function pairIsCurrent({ card, marker, hover }, renderer) {
+        return isChildOf(card.slot, card.roster) && !card.slot.BHasClass("LocalPlayer") &&
+            isChildOf(card.details, card.slot) && isChildOf(card.hero, card.details) &&
+            isChildOf(card.inner, card.hero) && isChildOf(card.healthBar, card.inner) &&
+            isChildOf(card.fillParent, card.healthBar) && isChildOf(card.fill, card.fillParent) &&
+            isChildOf(marker, renderer) && marker.BHasClass("player") && marker.BHasClass("map_button") &&
+            !marker.BHasClass("localplayer") && isChildOf(hover, marker) &&
+            entityOf(card.hero) === card.entity && entityOf(hover) === card.entity;
+    }
+
     // Remaining health in 5% steps, or 0 when the native bar is hidden, stale or dead.
-    // Callers check the pair with bound() first, so the panels are alive here.
+    // The caller verifies the native binding before reading it.
     function remainingPercent(card, marker) {
         if (!card.slot.BHasClass("HealthVisible") || card.slot.BHasClass("Dead") || marker.BHasClass("PlayerDead")) return 0;
         const percent = cardPercent(card);
@@ -129,7 +149,7 @@
         ],
         create(ctx) {
             const tree = P.createOwnedTree();
-            // marker panel -> { panel, fill (bars only), remaining, banded, band }
+            // marker panel -> { panel, track, fill (bars only), remaining, banded, band }
             const indicators = new Map();
             let loop = null, renderer = null, topBar = null, nextScan = 0;
             let pairs = [], style = STYLE_BAR;
@@ -149,11 +169,8 @@
                 nextScan = 0;
             }
 
-            // Runs every tick, so it only catches replaced or reused panels. A live
-            // HoverPanel or HeroContents implies its marker or card is alive too;
-            // roster, parent and local-player changes wait for the next rescan.
             function bound() {
-                return pairs.every(({ card, hover }) => entityOf(hover) === card.entity && entityOf(card.hero) === card.entity);
+                return pairs.every(pair => pairIsCurrent(pair, renderer));
             }
 
             function rescan() {
@@ -163,7 +180,7 @@
                 pairs = [];
                 for (const [entity, card] of cards) {
                     const entry = markers.get(entity);
-                    if (card && entry) pairs.push({ card, marker: entry.marker, hover: entry.hover });
+                    if (card && entry && P.isAlive(card.fill)) pairs.push({ card, marker: entry.marker, hover: entry.hover });
                 }
                 const current = new Set(pairs.map(pair => pair.marker));
                 for (const [marker, record] of indicators) {
@@ -173,12 +190,13 @@
                 nextScan = U.PerfNowMs() + (complete ? PAIRED_RESCAN_MS : RESCAN_MS);
             }
 
-            function indicatorFor(marker) {
+            function indicatorIsCurrent(record, marker) {
+                return isChildOf(record.panel, marker) && (style === STYLE_RING ||
+                    (isChildOf(record.track, record.panel) && isChildOf(record.fill, record.track)));
+            }
+
+            function createIndicator(marker) {
                 const ringStyle = style === STYLE_RING;
-                const record = indicators.get(marker);
-                if (record && P.isAlive(record.panel) && record.panel.GetParent() === marker &&
-                    (ringStyle || P.isAlive(record.fill))) return record;
-                if (record) dropIndicator(marker);
                 const panel = tree.create("Panel", marker, ringStyle ? RING_ID : BAR_ID, { hittest: "false" });
                 if (!P.isAlive(panel)) return null;
                 const track = ringStyle ? null : tree.create("Panel", panel, TRACK_ID, { hittest: "false" });
@@ -186,7 +204,7 @@
                 if (!ringStyle && !P.isAlive(fill)) { tree.remove(panel); return null; }
                 P.setClass(marker, HOST_CLASS, true);
                 P.setClass(panel, COLORED_CLASS, style === STYLE_COLORED_BAR);
-                const created = { panel, fill, remaining: -1, banded: style !== STYLE_BAR, band: "" };
+                const created = { panel, track, fill, remaining: -1, banded: style !== STYLE_BAR, band: "" };
                 indicators.set(marker, created);
                 return created;
             }
@@ -209,7 +227,16 @@
                 record.remaining = remaining;
             }
 
-            // Finds the native roots, applies the style and pairs heroes again.
+            // Settings-only state changes through the owning lifecycle hook.
+            function applyStyle() {
+                const nextStyle = Number(ctx.config.view()[STYLE_KEY]) || STYLE_BAR;
+                if (nextStyle === style) return false;
+                for (const marker of indicators.keys()) dropIndicator(marker);
+                style = nextStyle;
+                return true;
+            }
+
+            // Finds the native roots and pairs heroes again.
             function refresh() {
                 const hud = P.findHud($.GetContextPanel());
                 const core = P.isAlive(hud) ? P.findChildByClass(hud, "HudCore") : null;
@@ -218,11 +245,6 @@
                 if (nextRenderer !== renderer || nextTop !== topBar) {
                     release();
                     renderer = nextRenderer; topBar = nextTop;
-                }
-                const nextStyle = Number(ctx.config.view()[STYLE_KEY]) || STYLE_BAR;
-                if (nextStyle !== style) {
-                    for (const marker of indicators.keys()) dropIndicator(marker);
-                    style = nextStyle;
                 }
                 if (!P.isAlive(renderer) || !P.isAlive(topBar)) return false;
                 rescan();
@@ -234,19 +256,24 @@
                 if (!current && !refresh()) return;
                 for (const { card, marker } of pairs) {
                     const remaining = remainingPercent(card, marker);
-                    const existing = indicators.get(marker);
-                    if (remaining === (existing ? existing.remaining : 0)) continue;
-                    const record = remaining > 0 ? indicatorFor(marker) : existing;
+                    let record = indicators.get(marker);
+                    if (record && !indicatorIsCurrent(record, marker)) {
+                        dropIndicator(marker);
+                        record = null;
+                    }
+                    if (remaining === (record ? record.remaining : 0)) continue;
+                    if (!record && remaining > 0) record = createIndicator(marker);
                     if (record) paint(record, remaining);
                 }
             }
 
             return {
                 onEnable() {
+                    applyStyle();
                     update(true);
                     loop = Q.core.Scheduler.createPollLoop(() => update(false), POLL_SECONDS, ctx.id);
                 },
-                onSettingsChanged() { if (loop) update(true); },
+                onSettingsChanged() { if (loop && applyStyle()) update(false); },
                 onDisable() {
                     if (loop) loop.stop();
                     loop = null;
@@ -267,7 +294,7 @@
             if (minimap && topBar) {
                 const cards = readCards(topBar), markers = readMarkers(minimap);
                 const markerIndex = indexByEntity(markers);
-                const paired = [...indexByEntity(cards)].filter(([entity, card]) => card && markerIndex.get(entity)).length;
+                const paired = [...indexByEntity(cards)].filter(([entity, card]) => card && P.isAlive(card.fill) && markerIndex.get(entity)).length;
                 assertions.push({ passed: null, name: "Pairing",
                     message: `cards=${cards.length} (entity ${cards.filter(card => card.entity >= 0).length}) ` +
                         `markers=${markers.length} (entity ${markers.filter(marker => marker.entity >= 0).length}) paired=${paired}` },

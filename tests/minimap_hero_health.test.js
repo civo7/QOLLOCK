@@ -227,3 +227,78 @@ test("steady health polls without style writes or HUD lookups", () => {
     env.feature.onDisable();
     assert.deepEqual(env.clock.errors, []);
 });
+
+test("live reparented or newly local native pairs retire immediately", () => {
+    const env = setup(0);
+    const source = card(env, { entity: 4, percent: 60 });
+    const target = marker(env, { entity: 4 });
+    env.feature.onEnable();
+    assertBar(target, "60%");
+    target.AddClass("localplayer");
+    env.clock.advance(600);
+    assert.ok(!target.FindChild(BAR_ID), "stale indicator is retired");
+    assert.equal(target.BHasClass(HOST_CLASS), false);
+    target.RemoveClass("localplayer");
+    env.clock.advance(1400);
+    assertBar(target, "60%");
+    const elsewhere = child(env.$, env.root, "OtherMarkerOwner");
+    target.SetParent(elsewhere);
+    env.clock.advance(600);
+    assert.ok(!target.FindChild(BAR_ID), "stale indicator is retired");
+    assert.equal(target.BHasClass(HOST_CLASS), false);
+    const replacement = marker(env, { entity: 4 });
+    env.clock.advance(1400);
+    assertBar(replacement, "60%");
+    source.slot.AddClass("LocalPlayer");
+    env.clock.advance(600);
+    assert.ok(!replacement.FindChild(BAR_ID), "newly local card is retired");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("a replacement native health fill remaps before its old live handle can be read", () => {
+    const env = setup(0);
+    const source = card(env, { entity: 4, percent: 60 });
+    const target = marker(env, { entity: 4 });
+    env.feature.onEnable();
+    assertBar(target, "60%");
+    source.fill.SetParent(child(env.$, env.root, "DetachedHealthFill"));
+    const replacement = child(env.$, source.parent, "HealthBar_Fill");
+    replacement.style.clip = "rect(80%, 100%, 100%, 0%)";
+    env.clock.advance(600);
+    assertBar(target, "20%");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+test("a deleted owned fill is recreated even when live health stays unchanged", () => {
+    const env = setup(0);
+    card(env, { entity: 4, percent: 60 });
+    const target = marker(env, { entity: 4 });
+    env.feature.onEnable();
+    const previous = target.FindChild(BAR_ID).FindChild("QOLMinimapHeroHealthBarTrack").FindChild("QOLMinimapHeroHealthBarFill");
+    previous.DeleteAsync(0);
+    env.clock.advance(600);
+    assertBar(target, "60%");
+    assert.ok(target.FindChild(BAR_ID).FindChild("QOLMinimapHeroHealthBarTrack").FindChild("QOLMinimapHeroHealthBarFill") !== previous);
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
+
+
+test("a late health fill is retried on the incomplete-roster cadence", () => {
+    const env = setup(0);
+    card(env, { entity: 4, percent: 60 });
+    const late = card(env, { entity: 9, percent: 40 });
+    const first = marker(env, { entity: 4 }), second = marker(env, { entity: 9 });
+    late.fill.SetParent(child(env.$, env.root, "DetachedLateFill"));
+    env.feature.onEnable();
+    assertBar(first, "60%");
+    assert.ok(!second.FindChild(BAR_ID));
+    const replacement = child(env.$, late.parent, "HealthBar_Fill");
+    replacement.style.clip = "rect(60%, 100%, 100%, 0%)";
+    env.clock.advance(1600);
+    assertBar(second, "40%");
+    env.feature.onDisable();
+    assert.deepEqual(env.clock.errors, []);
+});
