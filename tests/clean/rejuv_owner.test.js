@@ -40,7 +40,7 @@ function rejuv() {
         clock.advance(1000);
         assert.equal(clock.errors.length, 0);
     };
-    return { add, retired, root, top, gameClock, charges, readout, enable, refresh, tick, core, clock };
+    return { $, add, retired, root, top, gameClock, charges, readout, enable, refresh, tick, core, clock };
 }
 
 test("Rejuv discovers late charges and distinguishes partial source loss from a cleared capture", () => {
@@ -207,4 +207,57 @@ test("the top-bar bridge and rejuvenator clocks only render when their own setti
     tick("12:02");
     assert.equal(bridge.text, "2:58");
     assert.equal(rejuvTime.text, "inactive");
+});
+
+test("Rejuv follows Valve's visible cooldown, then counts through a missing label and ignores a frozen buff label", () => {
+    const { add, retired, top, charges, readout, enable, tick } = rejuv();
+    const { text, remaining } = readout(top);
+    const timer = add(charges, "RejuvenatorTimer", "midboss_cooldown");
+    const label = add(timer, "MidbossTimerLabel");
+    label.text = "3:24";
+    enable();
+    assert.equal(text.text, "3:24");
+    assert.equal(text.GetParent().BHasClass("red"), false);
+    label.SetParent(retired);
+    tick("12:01");
+    assert.equal(text.text, "3:23");
+    const next = add(timer, "MidbossTimerLabel");
+    next.text = "3:20";
+    tick("12:02");
+    assert.equal(text.text, "3:20");
+    timer.AddClass("has_rejuv");
+    next.text = "6:54";
+    tick("12:03");
+    assert.equal(text.text, "3:19");
+    assert.equal(remaining.text, "3:00");
+    timer.RemoveClass("has_rejuv");
+    timer.RemoveClass("midboss_cooldown");
+    tick("12:04");
+    assert.equal(text.text, "3:18");
+});
+
+test("Rejuv uses one boss kill for delayed charges and counts the next phase only after respawn", () => {
+    const { $, add, root, top, charges, readout, enable, tick } = rejuv();
+    const { text, remaining } = readout(top);
+    const friendly = add(charges, "RejuvenatorFriendly");
+    add(friendly, "UnrelatedChild", "RejuvCount_4");
+    const enemy = add(charges, "RejuvenatorEnemy");
+    const marker = add(add(add(add(minimapHost($, root), "minimap_container"), "HudMinimapContainer"), "hud_minimap"),
+        "Boss", "mid_boss", "map_button", "midboss_spawned");
+    enable();
+    assert.equal(text.text, "Spawn");
+    marker.RemoveClass("midboss_spawned");
+    tick("12:01");
+    assert.equal(text.text, "7:00");
+    enemy.AddClass("RejuvCount_3");
+    tick("12:02");
+    assert.equal(text.text, "6:59");
+    assert.equal(remaining.text, "3:00");
+    enemy.RemoveClass("RejuvCount_3");
+    marker.AddClass("midboss_spawned");
+    tick("18:59");
+    assert.equal(text.text, "Spawn");
+    marker.RemoveClass("midboss_spawned");
+    tick("19:00");
+    assert.equal(text.text, "6:00");
 });

@@ -692,26 +692,11 @@
 
     const getHighestRejuvChargeTokenOnPanel = (panel) => {
         if (!isAlive(panel)) return 0;
-        let max = 0;
-        const scanNode = (node) => {
-            if (!isAlive(node)) return;
-            // Class enumeration is not reliable on every live Panorama panel.
-            // The current native stylesheet defines counts 1-4, so probe those
-            // verified tokens directly through BHasClass instead.
-            for (let num = 4; num >= 1; num--) {
-                if (panelHasClassToken(node, `RejuvCount_${num}`) ||
-                    panelHasClassToken(node, `rejuv_charges_${num}`)) {
-                    if (num > max) max = num;
-                    break;
-                }
-            }
-        };
-        scanNode(panel);
-        const count = panel.GetChildCount ? panel.GetChildCount() : 0;
-        for (let k = 0; k < count; k++) {
-            scanNode(panel.GetChild(k));
+        // Valve styles the side with RejuvCount_N and its child .rejuvIcon.
+        for (let count = 4; count > 0; count--) {
+            if (panel.BHasClass(`RejuvCount_${count}`)) return count;
         }
-        return max;
+        return 0;
     };
 
     // Runtime release values for centrally projected feature presentation.

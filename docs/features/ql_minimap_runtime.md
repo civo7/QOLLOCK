@@ -49,7 +49,11 @@ Unmeasured or ambiguous markers cannot suppress a countdown.
 
 [Rejuv](../../panorama/scripts/manifests/ql_rejuv_hud/manifest.js) publishes
 `QOL.state.rejuvState` (running, spawnWaiting, counter). Keep the producer
-active for the map even with top-bar readouts off. A temporarily missing
+active for the map even with top-bar readouts off. Read `RejuvCount_1` through
+`RejuvCount_4` on the two team panels. Sync the boss deadline to
+`RejuvenatorTimer > MidbossTimerLabel` during `midboss_cooldown` only.
+During a buff that label can freeze. Keep counting from the last deadline
+until the native cooldown returns. A temporarily missing
 renderer or charge source differs from an explicit clear. Reset on a new
 match, hideout, Street Brawl or disable. Timer chat checks the actual channel
 class, allowing Party in Hero Testing. An expired countdown alone cannot
