@@ -11,8 +11,8 @@ before suppressing native UI. Audio belongs to `ql_legacy_audio_passive`.
   to a list. Use panel identity, tier, category, image and exceptions.
   Keep acquisition order and per-source history across presentation filters.
 - `renderer.js` owns slots and estimates. Prefer numeric native text, then
-  infer remaining time from radial movement. Empty label probes may be cached
-  but must recover on a late label or new source. When a slot changes occupant,
+  infer remaining time from radial movement. Only the renderer delays retries.
+  Re-scan empty labels even if the outer child count is unchanged. When a slot changes occupant,
   invalidate image, mask, class and flash state. Retire ready feedback when
   suppressed or disabled.
 - `controller.js` coordinates visibility and lifetime. Distinguish the initial

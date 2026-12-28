@@ -218,3 +218,16 @@ test("Advanced mirror reevaluates shop state when a still-live Ability container
     assert.equal(overlay.FindChildrenWithClassTraverse("QOLItemMirrorCooldownText")[0]?.text, "5");
     assert.deepEqual(clock.errors, []);
 });
+
+test("an empty cached cooldown cannot hide a late value under an unchanged wrapper", () => {
+    const { doc, item, add, gameplay, enable, clock } = mirrorFixture();
+    item.addChild(doc.create("Label", { classes: ["Countdown"] }));
+    const wrapper = add(item, "Timer");
+    enable();
+    const label = wrapper.addChild(doc.create("Label", { id: "CooldownText" }));
+    label.text = "17s";
+    clock.advance(1100);
+    const [text] = gameplay.FindChildrenWithClassTraverse("QOLItemMirrorCooldownText");
+    assert.equal(text.text, "17");
+    assert.equal(clock.errors.length, 0);
+});

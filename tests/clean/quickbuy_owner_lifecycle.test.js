@@ -492,3 +492,12 @@ test("the QOL Hud shop listener alone detects a close without a host marker", t 
     refresh();
     assert.equal(first.reorder.BHasClass("Dragging"), false);
 });
+
+test("queue discovery stops at each item while preserving wrapped sibling order", t => {
+    const { item, first, refresh, total, next, clock } = quickbuy(t);
+    item(first.icon, "999", "Decorative");
+    refresh();
+    clock.advance(450);
+    assert.equal(total.text, "800");
+    assert.equal(next.text, "400");
+});

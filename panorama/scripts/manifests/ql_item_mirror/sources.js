@@ -44,9 +44,7 @@
             ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"],
             refreshMs: 250, retryMs: 1000
         });
-        const cooldownLabelCache = new WeakMap();
-        const cooldownMissCache = new WeakMap();
-        const COOLDOWN_MISS_TTL_MS = 250;
+        const cooldownLabelsByIcon = new WeakMap();
         function parentOf(panel) {
             try { return _isAlive(panel) ? panel.GetParent() : null; }
             catch (_) { return null; }
@@ -58,13 +56,8 @@
             const mask = QOL.core.panel.findChild(container, "CooldownMask");
             return _isAlive(mask) ? mask : null;
         }
-        function nativeChild(owner, id, previous) {
-            if (_isAlive(previous)) return previous;
-            const panel = _isAlive(owner) ? owner.FindChildTraverse(id) : null;
-            return _isAlive(panel) ? panel : null;
-        }
         function refreshNativeChildren(source) {
-            if (!_isAlive(source.sourceImage)) source.sourceImage = nativeChild(source.ownerIcon, "ModIconImage", null);
+            if (!_isAlive(source.sourceImage)) source.sourceImage = QOL.core.panel.findTraverse(source.ownerIcon, "ModIconImage");
             if (parentOf(source.cooldownMask) === source.iconContainer) return;
             const now = Date.now();
             if (now < source.nextMaskProbeMs) return;
@@ -158,63 +151,31 @@
 
         function readCooldownText(sourceIcon) {
             if (!sourceIcon) return "";
-            const childCount = sourceIcon.GetChildCount ? sourceIcon.GetChildCount() : -1;
-            const cachedEntry = cooldownLabelCache.get(sourceIcon);
-            if (cachedEntry) {
-                if (QOL.core.panel.isWithin(cachedEntry.label, sourceIcon)) {
-                    const text = _normalizeCooldownNumberText(cachedEntry.label.text);
+            // The renderer already times retries. Only keep a label that supplied a value.
+            const cached = cooldownLabelsByIcon.get(sourceIcon);
+            if (cached) {
+                if (QOL.core.panel.isWithin(cached, sourceIcon)) {
+                    const text = _normalizeCooldownNumberText(cached.text);
                     if (text) return text;
-                    // Known cooldown label is alive and empty; skip tree walk unless structure changed.
-                    if (cachedEntry.known && cachedEntry.childCount === childCount) return "";
-                } else {
-                    cooldownLabelCache.delete(sourceIcon);
-                    cooldownMissCache.delete(sourceIcon);
                 }
-            } else {
-                const miss = cooldownMissCache.get(sourceIcon);
-                if (miss && childCount === miss.childCount && Date.now() < miss.untilMs) return "";
+                cooldownLabelsByIcon.delete(sourceIcon);
             }
-
-            let emptyKnownLabel = null;
+            function read(label) {
+                const text = _normalizeCooldownNumberText(label?.text);
+                if (text) cooldownLabelsByIcon.set(sourceIcon, label);
+                return text;
+            }
             for (const cls of cooldownLabels) {
-                const labels = sourceIcon.FindChildrenWithClassTraverse?.(cls);
-                if (!labels) continue;
-                for (let i = 0; i < labels.length; i++) {
-                    const candidate = labels[i];
-                    if (!candidate) continue;
-                    if (!emptyKnownLabel) emptyKnownLabel = candidate;
-                    const text = _normalizeCooldownNumberText(candidate.text);
-                    if (text) {
-                        cooldownLabelCache.set(sourceIcon, { label: candidate, known: true, childCount });
-                        cooldownMissCache.delete(sourceIcon);
-                        return text;
-                    }
+                for (const label of sourceIcon.FindChildrenWithClassTraverse(cls)) {
+                    const text = read(label);
+                    if (text) return text;
                 }
             }
-
             for (const id of cooldownLabels) {
-                const label = sourceIcon.FindChildTraverse?.(id);
-                if (!label) continue;
-                if (!emptyKnownLabel) emptyKnownLabel = label;
-                const text = _normalizeCooldownNumberText(label.text);
-                if (text) {
-                    cooldownLabelCache.set(sourceIcon, { label, known: true, childCount });
-                    cooldownMissCache.delete(sourceIcon);
-                    return text;
-                }
+                const text = read(sourceIcon.FindChildTraverse(id));
+                if (text) return text;
             }
-            const fallback = _findNumericLabelTextInTree(sourceIcon);
-            if (!fallback) {
-                if (emptyKnownLabel) {
-                    cooldownLabelCache.set(sourceIcon, { label: emptyKnownLabel, known: true, childCount });
-                    cooldownMissCache.delete(sourceIcon);
-                } else {
-                    cooldownMissCache.set(sourceIcon, { childCount, untilMs: Date.now() + COOLDOWN_MISS_TTL_MS });
-                }
-            } else {
-                cooldownMissCache.delete(sourceIcon);
-            }
-            return fallback;
+            return _findNumericLabelTextInTree(sourceIcon);
         }
 
         function _findFirstImageSrcInTree(panel) {

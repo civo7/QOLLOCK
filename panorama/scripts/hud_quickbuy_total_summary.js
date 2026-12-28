@@ -470,7 +470,11 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const items = [];
         function visit(panel, depth) {
             if (!isAlive(panel) || depth > 64) return;
-            if (panel.BHasClass('QuickbuyItem')) items.push(panel);
+            // A row owns its controls and icons. Only wrappers can contain more rows.
+            if (panel.BHasClass('QuickbuyItem')) {
+                items.push(panel);
+                return;
+            }
             const count = panel.GetChildCount();
             for (let i = 0; i < count; i++) visit(panel.GetChild(i), depth + 1);
         }
