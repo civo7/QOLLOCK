@@ -400,7 +400,11 @@
 					</Panel>
 				</Panel>
 			</Panel>
-			<CitadelHudHeroBuilds id="CitadelHudHeroBuilds" hittest="false" />
+			<CitadelHudHeroBuilds id="CitadelHudHeroBuilds" hittest="false">
+				<Panel id="SelectedBuildInfo" class="BuildInfo Hidden" hittest="false" hittestchildren="false">
+					<Label id="SelectedBuildInfoTitle" text="{d:selected_hero_build_id} - {s:selected_hero_build_name} - {d:selected_hero_build_version}" />
+				</Panel>
+			</CitadelHudHeroBuilds>
 			<Panel id="party_ctn">
 				<CitadelPartyInviteList id="partyinvites" />
 			</Panel>
@@ -439,7 +443,11 @@
 				<Panel id="LowerLeft" hittest="false">
 					<CitadelHudPlayerStats id="hudPlayerStats" hittest="false" />
 					<CitadelStatusEffect id="StatusEffects" display_location="bottom_left" />
-					<CitadelHudSoulAPContainer id="gold_and_ap_container" />
+					<CitadelHudSoulAPContainer id="gold_and_ap_container" hittest="false">
+						<Panel id="LevelAmount" class="ScalingStatImage" hittest="false" hittestchildren="false">
+							<CitadelHeroImage id="HeroImage" />
+						</Panel>
+					</CitadelHudSoulAPContainer>
 					<Panel id="ModsContainer" class="ModsContainer" hittest="false">
 						<Panel class="ModSection FlexMods" hittest="false">
 							<CitadelModsPurchasedPanel id="ModPurchasedPanelUniversal" class="mod_universal modsButton" mod_category="Universal" show_cooldowns="true" show_spectating_player_items="true" />

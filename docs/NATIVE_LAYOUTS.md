@@ -21,7 +21,7 @@ on the native `PausedLabel`. Preserve its `{s:paused_text}` binding and hide
 the icon on `PausedTextMoved` during the countdown.
 
 The rank and timer panels live inside the TopBar instance in `hud.xml`.
-Panorama appends them after Valve's own children. `arrangeTopBar` restores
+Panorama appends them after Valve's own children. `arrangeHud` restores
 their original drawing order and disables pointer input on GradientBacker.
 Preserve the native TopBar layout and its own style context.
 
@@ -30,6 +30,11 @@ rank images under `.HeroInnerContent` and the visible timer under `StatusRow`.
 The source label for `{i:ult_cooldown}` updates under `UltimateStatusBG`.
 The same binding directly under `StatusRow` stayed at zero during active
 cooldowns in replay 141230379. Keep the two labels separate.
+
+Keep the selected-build binding and the level portrait on their instances
+in `hud.xml`. Let the native gold tooltip receive input. Escape owns the
+search controls inside its FriendsList instance. Move them before
+`FriendsCategories` when binding the menu.
 
 ## Override map
 
@@ -40,21 +45,18 @@ cooldowns in replay 141230379. Keep the two labels separate.
 | `hud_event_indicator.xml` | Inner Fountain scale canvas. Native event root positioning and all bound indicator children are preserved. |
 | `hud_escape_menu.xml` | Independent settings script/style context and settings controls. |
 | `hud_health_container.xml` | Shared healthbar scaling canvas, Minecraft containers, native number bindings and regen/damage presentation. |
-| `hud_gold_and_ap_container.xml` | Native `CitadelHeroImage` child inside the level amount. FG uses other hero evidence. |
 | `citadel_hud_hero_shop.xml` | Recent-purchaser hero-name binding and permanent native shop stat children. |
-| `citadel_hud_hero_builds.xml` | Hidden selected-build ID/name/version binding consumed by the build readout. |
 | `popups/citadel_popup_build_browser.xml` | Better Builds scripts and snippets for the native build browser. The extracted popup markup and stylesheet baseline still own the stock browser. |
 | `players_list_entry.xml` | Scoreboard name, hero, account and rank display. |
 | `hud_quickbuy.xml`, `hud_quickbuy_entry.xml` | Independent quickbuy companion, summary/preview/queue children and native pointer-input changes. |
 | `citadel_db_page_profile.xml`, `profile_card.xml` | Independent profile/card callbacks, bound account evidence, rank and Statlocker children. |
-| `friends_list.xml` | Search input/clear button children and their local stylesheet. |
 | `ability_hud_elements/element_progress_bar_text.xml` | Legacy cast-bar children with native progress context and bound ability name. |
 | `citadel_db_page_learn.xml` | Changed native sandbox-card activation. |
 | `citadel_db_page_training.xml` | Additional dashboard cards/actions in the menu context. |
 
 ## After retiring an override
 
-Recheck sandbox and bot drills with Testing Tools off/on, party count, invites
+Remove the corresponding XML entry from `upstream.json`. Recheck sandbox and bot drills with Testing Tools off/on, party count, invites
 and code menu, both target hint branches, normal/simplified shop stat tooltips,
 and shield, pending health and reset for each bar variant as applicable.
 Use a fresh [capture](CAPTURE_TESTING.md) when hierarchy changes. Removing

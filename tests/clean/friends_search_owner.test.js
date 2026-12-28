@@ -20,15 +20,18 @@ function bootFriendsHarness({ withFriendsList = true, showEscapeMenu = true } = 
     let input = null, clearBtn = null, clearHost = null, categories = null, entries = null;
     if (withFriendsList) {
         const friendsList = doc.create("CitadelFriendsList", { id: "FriendsList" });
-        escapeMenu.addChild(friendsList);
+        const side = escapeMenu.addChild(doc.create("Panel", { id: "RightSide" }));
+        const tabs = side.addChild(doc.create("Panel", { classes: ["FriendsOrPlayersContents"] }));
+        const tab = tabs.addChild(doc.create("TabContents", { id: "FriendsTabContents" }));
+        tab.addChild(friendsList);
         clearHost = doc.create("Panel", { classes: ["friendSearchContainer"] });
-        friendsList.addChild(clearHost);
         input = doc.create("TextEntry", { id: "FriendSearchInput", text: "" });
         clearBtn = doc.create("Button", { id: "FriendSearchClear" });
         clearHost.addChild(input);
         clearHost.addChild(clearBtn);
         categories = doc.create("Panel", { id: "FriendsCategories" });
         friendsList.addChild(categories);
+        friendsList.addChild(clearHost);
         const category = doc.create("Panel", { classes: ["FriendsCategory"] });
         categories.addChild(category);
         entries = doc.create("Panel", { id: "FriendEntries" });
@@ -67,6 +70,7 @@ test("friends search filters entries, clears cleanly, and stops polling when idl
     assert.equal(QOL.ui.friends.ensureFriendsSearchHandlers(), true);
     assert.equal(h.clock.pendingCount(), 0, "idle bound friends search must leave 0 active timers");
 
+    assert.equal(h.clearHost.GetParent().GetChild(0), h.clearHost);
     const callsAfterBind = traverseCalls;
     h.clock.advance(5000);
     assert.equal(traverseCalls, callsAfterBind);
@@ -117,4 +121,21 @@ test("friends search stays 0Hz when Escape Menu is closed and wakes on CitadelTo
     assert.equal(h.clock.pendingCount(), 0);
 
     QOL.ui.friends.dispose();
+});
+
+test("friends search ignores a retired tab even when its old input is still alive", () => {
+    const h = bootFriendsHarness();
+    const tools = h.sandbox.global.QOL.ui.friends;
+    const bob = h.addFriend("Bob");
+    tools.ensureFriendsSearchHandlers();
+    h.input.text = "alice";
+    h.input._fire("ontextentrychange");
+    assert.equal(bob.BHasClass("QOLFriendSearchHidden"), true);
+    h.clearHost.GetParent().SetParent(h.root);
+    h.sandbox.dispatch("CitadelToggleEscapeMenu");
+    assert.equal(bob.BHasClass("QOLFriendSearchHidden"), false);
+    h.input._fire("ontextentrychange");
+    assert.equal(bob.BHasClass("QOLFriendSearchHidden"), false);
+    tools.dispose();
+    assert.equal(h.clock.pendingCount(), 0);
 });

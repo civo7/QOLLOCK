@@ -6,6 +6,7 @@
 		<include src="s2r://panorama/styles/xmas_2026_snow.vcss" />
 		<include src="s2r://panorama/styles/citadel_ui_color_picker.vcss_c" />
 		<include src="s2r://panorama/styles/ql_settings.vcss_c" />
+		<include src="s2r://panorama/styles/friends_list_search.vcss_c" />
 	</styles>
 	<scripts>
 		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
@@ -283,7 +284,12 @@
 			</Panel>
 			<Panel class="FriendsOrPlayersContents" hittest="false">
 				<TabContents id="FriendsTabContents" tabid="FriendsTab" group="people_list_tabs" hittest="false" selected="true">
-					<CitadelFriendsList id="FriendsList" />
+					<CitadelFriendsList id="FriendsList">
+						<Panel class="friendSearchContainer">
+							<TextEntry id="FriendSearchInput" acceptsfocus="true" acceptsinput="true" placeholder="Search friends..." />
+							<Button id="FriendSearchClear" />
+						</Panel>
+					</CitadelFriendsList>
 				</TabContents>
 				<TabContents id="PlayersTabContents" tabid="PlayersTab" group="people_list_tabs" hittest="false">
 					<CitadelPlayersList id="PlayersList" />

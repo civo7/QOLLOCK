@@ -31,13 +31,6 @@
       "auto_sync": false,
       "local_sha256": "a6e61ac43598788cd54d1610f93e9c456cd2cd628ccca8890019eb9488e20bfb"
     },
-    "layout/citadel_hud_hero_builds.xml": {
-      "blob": "664bd4779098caaffdb9838a31013af6e573957c",
-      "destination": "panorama/layout/citadel_hud_hero_builds.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "09cd3bd1a94dd3c43f654a0937724cd9b5ca25b53c3cfb8f4c72ddd8fdf71238"
-    },
     "layout/citadel_hud_hero_shop.xml": {
       "blob": "f129082dae5177b42ca1f9c6a7d9df2fbf11af2c",
       "destination": "panorama/layout/citadel_hud_hero_shop.xml",
@@ -45,21 +38,6 @@
       "auto_sync": false,
       "local_sha256": "1567f5816ca6d54a0f22019e87dd059b53079ff52f73190a7354e45b2508fd57",
       "base_commit": "7710b45d095368535a94595755d14ae212893aba"
-    },
-    "layout/citadel_hud_top_bar_player.xml": {
-      "blob": "8d5ce1c9ad3316011a8cd081b254a82e2c04fc60",
-      "destination": "panorama/layout/citadel_hud_top_bar_player.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "0f624e776be26754ba51b22b6a8721fbfdd507979b0e21e2bfe143bae86b49ed",
-      "base_commit": "37c2518b18fb51058f81f08dbe153e1a8cfa2e63"
-    },
-    "layout/friends_list.xml": {
-      "blob": "e17c9365bff2610ec4ff47277c2542ab7fb70d75",
-      "destination": "panorama/layout/friends_list.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "40b3812628bc821d3bcc89c6768def06501c7d22e30c1a55dcbc43a480c6e24d"
     },
     "layout/hud.xml": {
       "blob": "62a303d7447e0ef78087576d16819d56afd8fe05",
@@ -83,14 +61,6 @@
       "kind": "xml",
       "auto_sync": false,
       "local_sha256": "aed2b04c4e28e27193f52be898732eecc0a0998231824ae526ca6bdff20e5e0a",
-      "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b"
-    },
-    "layout/hud_gold_and_ap_container.xml": {
-      "blob": "f946071df6aab9a40cb5b72ba942c38f7a832438",
-      "destination": "panorama/layout/hud_gold_and_ap_container.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "af88acdf0ff2a566fd06fc5aa28f587a8761af4eda3dbceb762ab8250d7093a2",
       "base_commit": "d251cf9d9a796061c90f58724230b7e17b97121b"
     },
     "layout/hud_health_container.xml": {

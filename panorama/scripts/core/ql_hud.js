@@ -266,9 +266,25 @@
     };
 
     // Children declared on the HUD instance are appended after Valve's layout.
-    let arrangedTop = null;
-    function arrangeTopBar(hud) {
-        const top = _panelHelpers.findChild(_panelHelpers.findChildByClass(hud, "HudCore"), "TopBar");
+    let arrangedTop = null, arrangedGold = null;
+    function arrangeHud(hud) {
+        const P = _panelHelpers;
+        const core = P.findChildByClass(hud, "HudCore");
+        const lower = P.findChild(P.findChild(core, "StatsAndModsContainer"), "LowerLeft");
+        const gold = P.findChild(lower, "gold_and_ap_container");
+        if (gold && gold !== arrangedGold) {
+            const level = P.findChild(gold, "PlayerLevelContainer");
+            const wallet = P.findChild(gold, "hudGoldContainer");
+            // Keep CurrentGoldAmount interactive for the native currency tooltip.
+            const passive = [P.findChild(level, "ToNextPanel"), P.findChildByClass(wallet, "hudItemGoldContainer"),
+                P.findChildByClass(wallet, "hudDeathGoldContainer")];
+            if (level && wallet && passive.every(isAlive)) {
+                level.hittest = wallet.hittest = false;
+                for (const panel of passive) panel.hittest = panel.hittestchildren = false;
+                arrangedGold = gold;
+            }
+        }
+        const top = P.findChild(core, "TopBar");
         if (!top || top === arrangedTop) return;
         const gradient = top.FindChild("GradientBacker");
         if (gradient) {
@@ -985,7 +1001,7 @@
             state.coreRootStaticSig = rc.pending.size ? "" : staticSig;
         }
 
-        arrangeTopBar(root);
+        arrangeHud(root);
         projectNativeBridges(root, cfg, enhancedQuickbuyEnabled, quickbuyClickToNotifyEnabled, colorWarningEnabled, shouldApplyStaticClasses);
 
         if (Number(cfg?.ENABLE_HIDE_RELOAD_CIRCLE) === 1 || shouldApplyStaticClasses || state.rootClassCache.values.hide_reload_circle_exception_active) {

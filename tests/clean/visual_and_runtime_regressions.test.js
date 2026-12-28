@@ -34,6 +34,38 @@ describe("Visual and runtime regressions", () => {
         assert.match(css, /#PausedLabel\.PausedTextMoved\s*\{[^}]*visibility:\s*collapse/);
     });
 
+    it("tracks exactly the native layouts that the mod overrides", () => {
+        const layout = path.join(REPO_ROOT, "panorama/layout");
+        const tracked = Object.values(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "upstream.json"), "utf8")).files)
+            .filter(entry => entry.kind === "xml").map(entry => entry.destination);
+        const installed = fs.readdirSync(layout, { recursive: true }).filter(file => file.endsWith(".xml"))
+            .map(file => "panorama/layout/" + file.split(path.sep).join("/"));
+        assert.deepEqual(tracked.sort(), installed.sort());
+    });
+
+    it("keeps the native gold tooltip interactive on late or replaced containers", () => {
+        const { root, doc, sandbox } = bootHud();
+        const apply = () => sandbox.global.QOL.core.hud.refreshRootClasses(root);
+        const core = addPanel(doc, root, "", ["HudCore"]);
+        const lower = addPanel(doc, addPanel(doc, core, "StatsAndModsContainer"), "LowerLeft");
+        for (let i = 0; i < 2; i++) {
+            const gold = addPanel(doc, lower, "gold_and_ap_container");
+            const level = addPanel(doc, gold, "PlayerLevelContainer");
+            const next = addPanel(doc, level, "ToNextPanel");
+            const wallet = addPanel(doc, gold, "hudGoldContainer");
+            const current = addPanel(doc, wallet, "CurrentGoldAmount");
+            current.hittest = true;
+            apply();
+            const item = addPanel(doc, wallet, "", ["hudItemGoldContainer"]);
+            const death = addPanel(doc, wallet, "", ["hudDeathGoldContainer"]);
+            apply();
+            assert.equal(current.hittest, true);
+            for (const panel of [item, death, next]) assert.equal(panel.hittestchildren, false);
+            assert.equal(wallet.hittest, false);
+            gold.SetParent(root);
+        }
+    });
+
     it("orders HUD additions around native TopBar anchors on mount and replacement", () => {
         const { root, doc, sandbox, clock } = bootHud();
         const apply = () => sandbox.global.QOL.core.hud.applyRootClasses(root, {}, clock.now, false);

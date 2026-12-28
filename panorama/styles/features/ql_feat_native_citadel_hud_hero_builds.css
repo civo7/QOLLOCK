@@ -9,3 +9,10 @@ CitadelHudHeroBuilds.gEditingBuilds
 {
 	width: 220px;
 }
+
+/* Keep the compact editor while retaining the native title and binding. */
+CitadelHudHeroBuilds > .EditSectionTitle.page_title,
+CitadelHudHeroBuilds > #SelectedBuildInfo
+{
+	visibility: collapse;
+}

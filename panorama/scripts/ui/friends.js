@@ -43,17 +43,6 @@
             if (setClass(panel, "showSearchClearButton", false)) retiredClearHosts.delete(panel);
         }
     }
-    function isOwnerAlive(record) {
-        if (!record) return false;
-        try {
-            if (!P.isAlive(record.input) || !P.isAlive(record.clear) ||
-                !P.isAlive(record.clearHost) || !P.isAlive(record.list) || !P.isAlive(record.categories)) return false;
-            return record.input.GetParent() === record.clearHost &&
-                record.clearHost.GetParent() === record.list &&
-                record.clear.GetParent() === record.clearHost &&
-                record.categories.GetParent() === record.list;
-        } catch (_) { return false; }
-    }
     function isEscapeMenuVisible() {
         try {
             if (!P.isAlive(context)) return false;
@@ -71,21 +60,15 @@
         const currentRoot = P.findRoot(context);
         if (!currentRoot || (root && currentRoot !== root)) return null;
         root = currentRoot;
-        if (isOwnerAlive(owner)) return owner;
-        // Prefer local lookup inside EscapeMenu before falling back to document root.
-        const friendsList = P.findTraverse(context, "FriendsList");
-        const input = (P.isAlive(friendsList) ? P.findTraverse(friendsList, "FriendSearchInput") : null) ||
-            P.findTraverse(context, "FriendSearchInput") ||
-            (root !== context ? P.findTraverse(root, "FriendSearchInput") : null);
-        if (!P.isAlive(input)) return null;
-        try {
-            const clearHost = input.GetParent();
-            const list = clearHost && clearHost.GetParent();
-            if (!P.isAlive(list) || list.paneltype !== "CitadelFriendsList") return null;
-            const clear = P.findChild(clearHost, "FriendSearchClear");
-            const categories = P.findChild(list, "FriendsCategories");
-            return clear && categories ? { input, clear, clearHost, list, categories } : null;
-        } catch (_) { return null; }
+        const side = P.findChild(context, "RightSide");
+        const tabs = P.findChildByClass(side, "FriendsOrPlayersContents");
+        const list = P.findChild(P.findChild(tabs, "FriendsTabContents"), "FriendsList");
+        if (list?.paneltype !== "CitadelFriendsList") return null;
+        const clearHost = P.findChildByClass(list, "friendSearchContainer");
+        const input = P.findChild(clearHost, "FriendSearchInput");
+        const clear = P.findChild(clearHost, "FriendSearchClear");
+        const categories = P.findChild(list, "FriendsCategories");
+        return input && clear && categories ? { input, clear, clearHost, list, categories } : null;
     }
     function matches(a, b) {
         return !!a && !!b && a === b || (!!a && !!b && ["input", "clear", "clearHost", "list", "categories"].every(key => a[key] === b[key]));
@@ -156,6 +139,7 @@
             if (!next) return false;
             const token = generation;
             try {
+                next.list.MoveChildBefore(next.clearHost, next.categories);
                 next.input.SetPanelEvent("ontextentrychange", () => {
                     if (isCurrent(next, token)) {
                         render(next);
