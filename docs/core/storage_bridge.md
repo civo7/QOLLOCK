@@ -48,7 +48,9 @@ Wait for `QOL_BRIDGE_READY:frag1` via `HTMLTitle`. A stale page triggers bounded
 navigation retries. The HTTPS fragment carries URI-encoded JSON. `q` identifies
 each fragment, `f` selects save/saveChunk/load/next/remove and `a` contains
 arguments including the **request** ID. The page ignores initial fragments.
-Match `QOL_RES:` by request and sequence. Retire old connections on replacement.
+Match `QOL_RES:` by request and sequence. In a live multipart round trip,
+44 response titles carried 23 distinct replies. Repeated acknowledgments
+must neither advance the transfer nor renew its deadline.
 
 - Use UTF-8 Base64 for keys and outbound values. Split at most 1500 UTF-16
   units without breaking surrogate pairs. Validate order, totals and part

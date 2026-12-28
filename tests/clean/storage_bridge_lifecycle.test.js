@@ -65,3 +65,38 @@ test("Escape Menu disposes its lazy CEF panel once idle after saveSettings", asy
     settings.clock.advance(5100);
     assert.equal(bridge.getPanel(), null, "Escape Menu must dispose CEF panel after idle grace period");
 });
+
+test("CEF arms once on dispatch and ignores duplicate titles during a multipart save", async () => {
+    const { sandbox, clock } = bootSettings();
+    const { QOL, $ } = sandbox.global;
+    const transport = QOL.core.storageTransport;
+    const panel = transport.init();
+    transport._onHtmlTitle(panel, "QOL_BRIDGE_READY:frag1");
+    const sent = [];
+    panel.SetURL = url => sent.push(JSON.parse(decodeURIComponent(url.split("#")[1])));
+    const schedule = $.Schedule;
+    let timers = 0;
+    $.Schedule = (delay, callback) => {
+        if (delay === 5) timers++;
+        return schedule(delay, callback);
+    };
+    const saved = transport.save("test", "x".repeat(2200));
+    assert.equal(timers, 1);
+    assert.equal(sent[0].f, "saveChunk");
+    const id = sent[0].a[4];
+    const queued = assert.rejects(transport.load("queued"), /timed out/);
+    assert.equal(timers, 2);
+    clock.advance(3000);
+    const ack = "QOL_RES:" + JSON.stringify({ id, ok: true, savePartAck: 0, _seq: 1 });
+    transport._onHtmlTitle(panel, ack);
+    transport._onHtmlTitle(panel, ack);
+    assert.equal(timers, 3);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].a[1], 1);
+    clock.advance(2100);
+    await queued;
+    transport._onHtmlTitle(panel, "QOL_RES:" + JSON.stringify({ id, ok: true, data: "ok", _seq: 2 }));
+    await saved;
+    assert.equal(sent.length, 2);
+    assert.ok(transport.isIdle());
+});

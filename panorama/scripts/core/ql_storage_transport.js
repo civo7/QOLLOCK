@@ -90,11 +90,7 @@
         const timer = request.timer;
         request.timer = null;
         if (timer === null || timer === undefined) return;
-        if (typeof $.CancelScheduled === "function") {
-            try { $.CancelScheduled(timer); } catch (_) {}
-        } else if (typeof clearTimeout === "function") {
-            try { clearTimeout(timer); } catch (_) {}
-        }
+        try { $.CancelScheduled(timer); } catch (_) {}
     };
 
     const _resetRequestTimer = (request) => {
@@ -105,11 +101,7 @@
             _finishRequest(request, new Error(`Bridge request timed out (${request.id})`), null);
         };
 
-        if (typeof $.Schedule === "function") {
-            request.timer = $.Schedule(REQUEST_TIMEOUT_MS / 1000, timeoutHandler);
-        } else if (typeof setTimeout === "function") {
-            request.timer = setTimeout(timeoutHandler, REQUEST_TIMEOUT_MS);
-        }
+        request.timer = $.Schedule(REQUEST_TIMEOUT_MS / 1000, timeoutHandler);
     };
 
     const _processQueue = () => {
@@ -158,8 +150,8 @@
             let resp = null;
             try {
                 resp = JSON.parse(payloadStr);
-            } catch (e) {
-                _logWarn(`_handleResponse JSON parse failed: ${e?.message || e} (raw: ${payloadStr})`);
+            } catch (_) {
+                _logWarn("Invalid JSON in CEF response");
                 return;
             }
 
@@ -365,7 +357,7 @@
     const _sendRequest = (startFn, callback, meta) => {
         if (!_isPanelAlive(_bridgePanel)) init();
         const requestPromise = new Promise((resolve, reject) => {
-            const reqId = `qol_${++_reqCounter}_${Date.now ? Date.now() : (new Date()).getTime()}`;
+            const reqId = `qol_${++_reqCounter}_${Date.now()}`;
 
             const req = {
                 id: reqId,
@@ -396,8 +388,8 @@
             _requestQueue.push(req);
 
             try {
-                // Always arm immediately so unstarted requests cannot hang indefinitely.
-                _resetRequestTimer(req);
+                // start() arms the active request. Only waiting requests need an earlier deadline.
+                if (!_bridgeReady || _activeRequest) _resetRequestTimer(req);
                 if (_bridgeReady) {
                     _processQueue();
                 } else {
