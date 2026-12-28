@@ -34,6 +34,34 @@ describe("Visual and runtime regressions", () => {
         assert.match(css, /#PausedLabel\.PausedTextMoved\s*\{[^}]*visibility:\s*collapse/);
     });
 
+    it("orders HUD additions around native TopBar anchors on mount and replacement", () => {
+        const { root, doc, sandbox, clock } = bootHud();
+        const apply = () => sandbox.global.QOL.core.hud.applyRootClasses(root, {}, clock.now, false);
+        const core = addPanel(doc, root, "", ["HudCore"]);
+        const retired = addPanel(doc, root, "Retired");
+        const native = ["GradientBacker", "TeamsContainer", "ObjectivesMap", "RejuvenatorCharges", "KothCashInMeter"];
+        const extras = ["QOLRankTeamAverages", "BuffHUD", "RejuvHUD", "RejuvBuff"];
+        for (let i = 0; i < 2; i++) {
+            const top = addPanel(doc, core, "TopBar");
+            for (const id of native) addPanel(doc, top, id);
+            apply();
+            addPanel(doc, top, extras[0]);
+            apply();
+            for (const id of extras.slice(1)) addPanel(doc, top, id);
+            apply();
+            assert.deepEqual(top.Children().map(c => c.id), [
+                "GradientBacker", "TeamsContainer", "QOLRankTeamAverages", "ObjectivesMap",
+                "BuffHUD", "RejuvHUD", "RejuvBuff", "RejuvenatorCharges", "KothCashInMeter"
+            ]);
+            const back = top.FindChild("GradientBacker");
+            assert.equal(back.hittest, false);
+            assert.equal(back.hittestchildren, false);
+            top.MoveChildBefore = () => assert.fail("Repeated reordering on a stable TopBar");
+            apply();
+            top.SetParent(retired);
+        }
+    });
+
     it("keeps ObjectivesMap, TopBar timers, Urn/Rift masks, and Quickbuy blur intact", () => {
         const objCss = readStyle("objectives_map.css");
         assert.match(objCss, /\.LiveGame\s+\.ObjectiveCtn\s*\{[^}]*background-color:\s*#00000030;[^}]*world-blur:\s*ingameHudBlur;/s);

@@ -359,7 +359,23 @@
 			<CitadelHudPlayerIntents id="hud_playerintents" />
 			<CitadelItemDraftPanel id="ItemDraft" />
 			<CitadelDamageImpact id="damage_impact" />
-			<CitadelHudTopBar id="TopBar" hittest="false" />
+			<CitadelHudTopBar id="TopBar" hittest="false">
+				<Panel id="QOLRankTeamAverages" hittest="false" hittestchildren="false">
+					<Image id="QOLRankAverageTeamFriendly" scaling="stretch-to-fit-preserve-aspect" />
+					<Image id="QOLRankAverageTeamEnemy" scaling="stretch-to-fit-preserve-aspect" />
+				</Panel>
+				<Panel id="BuffHUD" class="BuffP" hittest="false" hittestchildren="false">
+					<Label id="BuffTimeHUD" text="0:00" />
+					<Image id="BuffImgHUD" src="s2r://panorama/images/hud/modifiers/icon_powerup.svg" />
+				</Panel>
+				<Panel id="RejuvHUD" hittest="false" hittestchildren="false">
+					<Label id="RejuvTimeHUD" text="0:00" />
+					<Image id="RejuvImgHUD" src="s2r://panorama/images/hud/modifiers/icon_rejuvenator.svg" />
+				</Panel>
+				<Panel id="RejuvBuff" hittest="false" hittestchildren="false">
+					<Label id="RejuvTimeBuff" text="0:00" />
+				</Panel>
+			</CitadelHudTopBar>
 			<CitadelPregameCountdown id="PregameCountdown" />
 			<CitadelHudHeroShop id="CitadelHudHeroShop" />
 			<CitadelHudActivePlayerStats id="hudActivePlayerStats" class="clamp_width" />

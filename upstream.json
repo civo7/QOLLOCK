@@ -46,14 +46,6 @@
       "local_sha256": "1567f5816ca6d54a0f22019e87dd059b53079ff52f73190a7354e45b2508fd57",
       "base_commit": "7710b45d095368535a94595755d14ae212893aba"
     },
-    "layout/citadel_hud_top_bar.xml": {
-      "blob": "1636200f6216dc6259d44f11b8842f873664dffa",
-      "destination": "panorama/layout/citadel_hud_top_bar.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "84bb126d5cf0ff00e7acb0af63b10903ae2bf834459d2092f7d62f9262d8a89b",
-      "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
-    },
     "layout/citadel_hud_top_bar_player.xml": {
       "blob": "8d5ce1c9ad3316011a8cd081b254a82e2c04fc60",
       "destination": "panorama/layout/citadel_hud_top_bar_player.xml",
@@ -74,7 +66,7 @@
       "destination": "panorama/layout/hud.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "e179acccd481b4a5a5fb94c1d23201a002ef298ad3c39b80a392ab88607b9563",
+      "local_sha256": "fb62b17d283be03d3f3f025d7592d82f970a18ee4e3d901099e6cd8d2cfdb6ae",
       "base_commit": "7710b45d095368535a94595755d14ae212893aba"
     },
     "layout/hud_escape_menu.xml": {
@@ -692,5 +684,5 @@
       "base_commit": "77b862290ad3050cafd2e9c3f47e0532e9d6dcfd"
     }
   },
-  "fingerprint": "a232dff77d7a172a6966295996b9c46e65d042f5da600f02cbcbe1aa3c75087d"
+  "fingerprint": "f730a247d6795df4751b6488811690dcc49781f1b3186010b7feaaa12e919f4b"
 }

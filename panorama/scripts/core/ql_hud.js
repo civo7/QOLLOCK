@@ -265,6 +265,26 @@
         try { return isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; }
     };
 
+    // Children declared on the HUD instance are appended after Valve's layout.
+    let arrangedTop = null;
+    function arrangeTopBar(hud) {
+        const top = _panelHelpers.findChild(_panelHelpers.findChildByClass(hud, "HudCore"), "TopBar");
+        if (!top || top === arrangedTop) return;
+        const gradient = top.FindChild("GradientBacker");
+        if (gradient) {
+            gradient.hittest = false;
+            gradient.hittestchildren = false;
+        }
+        const rank = top.FindChild("QOLRankTeamAverages");
+        const objectives = top.FindChild("ObjectivesMap");
+        const charges = top.FindChild("RejuvenatorCharges");
+        const timers = ["BuffHUD", "RejuvHUD", "RejuvBuff"].map(id => top.FindChild(id));
+        if (!gradient || !rank || !objectives || !charges || !timers.every(isAlive)) return;
+        top.MoveChildBefore(rank, objectives);
+        for (const timer of timers) top.MoveChildBefore(timer, charges);
+        arrangedTop = top;
+    }
+
     const corePath = [{ className: "HudCore" }];
     const coreLookup = { ownerPath: corePath, validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
     const reloadLookup = { ...coreLookup, retryMs: 1000, refreshMs: 500, ownerPath: [
@@ -908,6 +928,7 @@
             state.coreRootStaticSig = rc.pending.size ? "" : staticSig;
         }
 
+        arrangeTopBar(root);
         projectNativeBridges(root, cfg, enhancedQuickbuyEnabled, quickbuyClickToNotifyEnabled, colorWarningEnabled, shouldApplyStaticClasses);
 
         if (Number(cfg?.ENABLE_HIDE_RELOAD_CIRCLE) === 1 || shouldApplyStaticClasses || state.rootClassCache.values.hide_reload_circle_exception_active) {

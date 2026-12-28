@@ -20,6 +20,11 @@ Compact pause uses [scoped styles](../panorama/styles/features/ql_feat_native_hu
 on the native `PausedLabel`. Preserve its `{s:paused_text}` binding and hide
 the icon on `PausedTextMoved` during the countdown.
 
+The rank and timer panels live inside the TopBar instance in `hud.xml`.
+Panorama appends them after Valve's own children. `arrangeTopBar` restores
+their original drawing order and disables pointer input on GradientBacker.
+Preserve the native TopBar layout and its own style context.
+
 ## Override map
 
 | Layout(s) under `panorama/layout` | QOLLOCK addition / owning boundary |
@@ -33,7 +38,6 @@ the icon on `PausedTextMoved` during the countdown.
 | `citadel_hud_hero_shop.xml` | Recent-purchaser hero-name binding and permanent native shop stat children. |
 | `citadel_hud_hero_builds.xml` | Hidden selected-build ID/name/version binding consumed by the build readout. |
 | `popups/citadel_popup_build_browser.xml` | Better Builds scripts and snippets for the native build browser. The extracted popup markup and stylesheet baseline still own the stock browser. |
-| `citadel_hud_top_bar.xml` | Buff/rejuvenator display surfaces and retained compatibility score wrappers. |
 | `citadel_hud_top_bar_player.xml`, `players_list_entry.xml` | Native player/hero evidence, rank badges and topbar nickname/objective/ultimate displays. Restricted SPM/unspent markup remains compatibility content. |
 | `hud_quickbuy.xml`, `hud_quickbuy_entry.xml` | Independent quickbuy companion, summary/preview/queue children and native pointer-input changes. |
 | `citadel_db_page_profile.xml`, `profile_card.xml` | Independent profile/card callbacks, bound account evidence, rank and Statlocker children. |
