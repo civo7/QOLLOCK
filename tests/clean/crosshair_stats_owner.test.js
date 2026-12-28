@@ -236,3 +236,38 @@ test("a moved overlay label is repaired even when the native modifier value is u
     assert.equal(value("fireRate"), "+12%");
     assert.equal(previous.IsValid(), false);
 });
+
+test("crosshair stats reuse applied styles and keep native polarity precedence", () => {
+    const { core, add, label, overlay, row, advance, ConfigStore, FeatureRegistry, QOL } = fixture();
+    const column = add(add(add(core, "hudActivePlayerStats"), "StatList"), "WeaponColumn");
+    const fire = add(column, "fireRateContainer", "shouldShow");
+    const body = add(fire, "", "miniModifierCore");
+    const number = label(body, "statNumber", "+12");
+    label(body, "statPostfix", "%");
+    const sync = QOL.core.panel.syncStyles;
+    let attempts = 0;
+    QOL.core.panel.syncStyles = (panel, ...args) => {
+        if (panel.id === "QOLCrosshairStatsOverlay" && ++attempts === 1) return { changed: true, sig: null };
+        return sync(panel, ...args);
+    };
+    FeatureRegistry.enable(feature);
+    advance(1800);
+    assert.equal(attempts, 2, "retry a failed style application only");
+    number.text = "-3";
+    fire.AddClass("IsPositive");
+    advance();
+    assert.ok(row("fireRate").BHasClass("isBuff"));
+    fire.AddClass("isNegative");
+    advance();
+    assert.ok(row("fireRate").BHasClass("isDebuff"));
+    assert.equal(attempts, 2);
+    ConfigStore.set(feature, "CROSSHAIR_STATS_X_OFFSET", 22);
+    advance();
+    assert.equal(overlay().style.x, "22px");
+    assert.equal(attempts, 3);
+    overlay().DeleteAsync(0);
+    advance(450);
+    assert.equal(overlay().style.x, "22px");
+    assert.equal(attempts, 4);
+    FeatureRegistry.disable(feature);
+});

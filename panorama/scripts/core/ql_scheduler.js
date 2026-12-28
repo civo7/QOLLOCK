@@ -42,11 +42,17 @@
     const choosePhaseSlot = (featureId, rateMs) => {
         const base = hashPhaseSlot(featureId);
         if (rateMs < GRID_MS * 2) return base;
+        // In the USER_FULL replay both 5 Hz scans landed together on every tick.
+        // Separate their parity so they stay apart on the 100 ms fallback grid too.
+        const separateFrom = featureId === "ql_crosshair_stats" ? "ql_recent_purchases"
+            : featureId === "ql_recent_purchases" ? "ql_crosshair_stats" : null;
+        let avoidParity = -1;
         const counts = [0, 0, 0, 0];
         const parity = [0, 0];
         for (const entry of activePolls) {
             if (entry.stopped || entry.rateMs < GRID_MS * 2) continue;
             const s = entry.phaseSlot % SLOW_STAGGER_SLOTS;
+            if (separateFrom && entry.featureId === separateFrom) avoidParity = s & 1;
             counts[s]++;
             parity[s & 1]++;
         }
@@ -54,6 +60,7 @@
         let bestScore = Infinity;
         for (let i = 0; i < SLOW_STAGGER_SLOTS; i++) {
             const candidate = (base + i) % SLOW_STAGGER_SLOTS;
+            if ((candidate & 1) === avoidParity) continue;
             // Balance both the 4-slot 50ms grid and the 2-slot 100ms fallback grid.
             const score = counts[candidate] * 4 + parity[candidate & 1];
             if (score < bestScore) {

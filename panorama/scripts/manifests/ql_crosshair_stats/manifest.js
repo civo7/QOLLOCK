@@ -63,12 +63,11 @@
         return 0;
     }
 
-    function classifyByGameClass(container) {
+    function isDebuff(container, text) {
         try {
-            if (container.BHasClass("isNegative") || container.BHasClass("IsNegative")) return -1;
-            if (container.BHasClass("isPositive") || container.BHasClass("IsPositive")) return 1;
-        } catch (_) {}
-        return 0;
+            if (container.BHasClass("isNegative") || container.BHasClass("IsNegative")) return true;
+            return classifyBySign(text) < 0 && !container.BHasClass("isPositive") && !container.BHasClass("IsPositive");
+        } catch (_) { return classifyBySign(text) < 0; }
     }
 
     QOL.core.FeatureRegistry.register({
@@ -90,7 +89,7 @@
             const P = QOL.core.panel;
             const tree = P.createOwnedTree();
             let active = false, rootOwner = null, model = null, loop = null;
-            let overlay = null, layoutSig = null, overlayHidden = null;
+            let overlay = null, layoutSig = null, appliedStyles = null, overlayHidden = null;
             const rows = new Map();
             const content = new Map();
             let sourceRoot = null;
@@ -102,7 +101,7 @@
                     QOL.utils.SetStyleIfChanged(overlay, "visibility", "collapse");
                 }
                 tree.clear();
-                overlay = layoutSig = overlayHidden = lastRenderSig = null;
+                overlay = layoutSig = appliedStyles = overlayHidden = lastRenderSig = null;
                 rows.clear();
             }
 
@@ -180,7 +179,7 @@
                         if (!container?.panel.BHasClass("shouldShow")) continue;
                         const text = readModifierValue(container, def, now);
                         if (!text) continue;
-                        const negative = (classifyByGameClass(container.panel) || classifyBySign(text)) < 0;
+                        const negative = isDebuff(container.panel, text);
                         if (negative ? model.showDebuffs : model.showBuffs) content.set(def.key, { text, negative });
                     }
                 }
@@ -221,15 +220,18 @@
                 const current = tree.child(parent, "Panel", "QOLCrosshairStatsOverlay");
                 if (current !== overlay) {
                     overlay = current;
-                    layoutSig = null;
+                    layoutSig = appliedStyles = null;
                     overlayHidden = null;
                     lastRenderSig = null;
                     rows.clear();
                 }
                 if (!overlay) return;
-                const synced = P.syncStyles(overlay, model.styles, layoutSig);
-                if (synced.changed) lastRenderSig = null;
-                layoutSig = synced.sig;
+                if (appliedStyles !== model.styles) {
+                    const synced = P.syncStyles(overlay, model.styles, layoutSig);
+                    if (synced.changed) lastRenderSig = null;
+                    layoutSig = synced.sig;
+                    if (layoutSig) appliedStyles = model.styles;
+                }
                 let renderSig = "";
                 for (const [k, entry] of content) {
                     renderSig += k + ":" + entry.text + ":" + (entry.negative ? 1 : 0) + (entry.neutral ? 1 : 0) + "|";

@@ -5,6 +5,7 @@
     const Q = QOL;
     const P = Q.core.panel;
     const S = Q.core.Scheduler;
+    const SHORT_HISTORY_LIMIT = 16;
     const FADE_SEC = 0.4;
     const QUICK_ROW_SCALE = 0.75;
     // CSS baselines, not persistent setting defaults.
@@ -263,16 +264,16 @@
                 const allBound = P.isAlive(shop) && P.isAlive(container) && (!model.mode || P.isAlive(topBar));
                 nextOwnerCheck = now + (allBound ? 2000 : ownerCheckMs);
             }
-            function readRowPurchase(row) {
+            function readRowPurchase(row, previous) {
                 if (!P.isAlive(row) || !row.BHasClass("recentPurchase")) return null;
                 const parts = purchaseParts(row, model.shop, model.mode, purchaseSlots);
-                return {
-                    row,
-                    name: P.readText(parts.recentModPurchaseName).trim(),
-                    time: model.mode ? P.readText(parts.recentTimePurchased).trim() : "",
-                    hero: model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "",
-                    icon: parts.mod_icon
-                };
+                const name = P.readText(parts.recentModPurchaseName).trim();
+                const time = model.mode ? P.readText(parts.recentTimePurchased).trim() : "";
+                const hero = model.mode ? P.readText(parts.recentModPurchaserHero).trim() : "";
+                const icon = parts.mod_icon;
+                if (previous?.row === row && previous.name === name && previous.time === time &&
+                    previous.hero === hero && previous.icon === icon) return previous;
+                return { row, name, time, hero, icon };
             }
             function isPurchaseIncomplete(entry) {
                 if (!entry.name || (model.mode && (!entry.time || !entry.hero))) return true;
@@ -302,7 +303,7 @@
                 const lastRow = count > 1 ? container.GetChild(count - 1) : firstRow;
                 // In late matches with 50-150+ historical rows, only the newest edges and
                 // incomplete rows can change between periodic full verification sweeps.
-                if (count > 16 && historyReady && pendingPurchases.length === 0 &&
+                if (count > SHORT_HISTORY_LIMIT && historyReady && pendingPurchases.length === 0 &&
                     container === lastPurchasesContainer && count === lastPurchasesCount &&
                     firstRow === lastFirstRow && lastRow === lastLastRow &&
                     now < nextFullPurchaseScanMs && !shopOpen) {
@@ -312,10 +313,9 @@
                     let anyChanged = false;
                     const checkIndex = (i) => {
                         const prev = out[i];
-                        const fresh = readRowPurchase(prev.row);
+                        const fresh = readRowPurchase(prev.row, prev);
                         if (!fresh) return false;
-                        if (fresh.name !== prev.name || fresh.time !== prev.time ||
-                            fresh.hero !== prev.hero || fresh.icon !== prev.icon) {
+                        if (fresh !== prev) {
                             out[i] = fresh;
                             anyChanged = true;
                         }
@@ -339,20 +339,24 @@
                 }
                 const out = [];
                 const nextIncomplete = [];
+                // A full sweep of a long history also refreshes native filter classes.
+                let changed = count > SHORT_HISTORY_LIMIT || container !== lastPurchasesContainer;
                 for (let i = 0; i < count; i++) {
-                    const entry = readRowPurchase(container.GetChild(i));
+                    const previous = lastPurchases[out.length];
+                    const entry = readRowPurchase(container.GetChild(i), previous);
                     if (entry) {
-                        if (isPurchaseIncomplete(entry)) nextIncomplete.push(out.length);
+                        if (entry !== previous) changed = true;
+                        if (count > SHORT_HISTORY_LIMIT && isPurchaseIncomplete(entry)) nextIncomplete.push(out.length);
                         out.push(entry);
                     }
                 }
+                if (changed || out.length !== lastPurchases.length) purchasesVersion++;
                 lastPurchases = out;
                 lastPurchasesContainer = container;
                 lastPurchasesCount = count;
                 lastFirstRow = firstRow;
                 lastLastRow = lastRow;
                 incompletePurchaseIndices = nextIncomplete;
-                purchasesVersion++;
                 nextFullPurchaseScanMs = now + (shopOpen ? 2000 : 6000);
                 return out;
             }
@@ -487,7 +491,9 @@
                     const shopKey = `${filterKey}|${preview ? 1 : 0}|${purchases.length}`;
                     const now = Q.utils.PerfNowMs();
                     const matchesFilter = row => hiddenClasses?.some(cls => row.BHasClass(cls)) || false;
-                    const versionUnchanged = purchasesVersion === lastShopRenderVersion && purchases.length === shopRows.size;
+                    // Native filter classes can change independently of the row payload.
+                    const versionUnchanged = purchasesVersion === lastShopRenderVersion &&
+                        (lastPurchasesCount > SHORT_HISTORY_LIMIT || !hiddenClasses?.length);
                     const rowsStable = shopKey === lastShopRenderKey && now < nextShopRowsRefresh &&
                         purchases.length === shopRows.size && (versionUnchanged || purchases.every(({ row, name, icon }) => {
                             const previous = shopRows.get(row);
@@ -740,13 +746,16 @@
                 const source = Q.core.hud.getTopBarRosters(P.findHud(rootPanel), refreshRoster);
                 refreshRoster = false;
                 const recheck = source !== rosterSource;
-                const needsScan = recheck || pendingPurchases.length > 0 || heroPanels.size > 0 || now >= nextCardNameScanMs;
-                if (needsScan) {
-                    nextCardNameScanMs = now + 1000;
+                // Resolve every possible buyer on delivery. Between deliveries only a
+                // card with an existing popup needs to detect a swap on this tick.
+                const fullScan = recheck || pendingPurchases.length > 0 || now >= nextCardNameScanMs;
+                if (fullScan || heroPanels.size) {
+                    if (fullScan) nextCardNameScanMs = now + 1000;
                     if (recheck) cardMap.clear();
                     for (const { roster, players } of source.teams) {
                         for (const row of players) {
                             let card = cards.get(row.player);
+                            if (!fullScan && card && !heroPanels.has(card.mapped)) continue;
                             if (recheck || !card || card.badgeSource.resolve(row.details) !== card.badge ||
                                 (card.label && (!P.isAlive(card.label) || card.label.GetParent() !== row.player)) ||
                                 now >= card.nextLabelCheck) {

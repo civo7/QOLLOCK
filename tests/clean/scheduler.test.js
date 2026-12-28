@@ -81,3 +81,28 @@ test("profiling keeps virtual time but dispatches on the client grid", () => {
     assert.equal(clock.now(), sandbox.eval("Date.now()"));
     assert.deepEqual(clock.errors, []);
 });
+
+test("purchase and crosshair scans stay on separate ticks on both client grids", () => {
+    const { createProfiledHud } = require("../../scripts/simulator/perf/profile.js");
+    const { sandbox, clock } = createProfiledHud({ enableAll: false, warmupMs: 0 });
+    const scheduler = sandbox.global.QOL.core.Scheduler;
+    const ids = ["ql_recent_purchases", "ql_crosshair_stats"];
+    for (const fast of [false, true]) {
+        for (const order of [ids, ids.slice().reverse()]) {
+            scheduler.cancelAll();
+            if (fast) scheduler.createPollLoop(() => {}, 0.05, "ql_compass");
+            const calls = [[], []];
+            scheduler.createPollLoop(() => calls[0].push(clock.now()), 0.2, order[0]);
+            for (let i = 0; i < 3; i++) scheduler.createPollLoop(() => {}, 0.2, "filler_" + i);
+            scheduler.createPollLoop(() => calls[1].push(clock.now()), 0.2, order[1]);
+            clock.advance(2200);
+            for (const ticks of calls) {
+                assert.ok(ticks.length >= 10);
+                assert.ok(ticks.slice(1).every((time, i) => time - ticks[i] === 200));
+            }
+            assert.ok(calls[0].every(t => !calls[1].includes(t)));
+        }
+    }
+    scheduler.cancelAll();
+    assert.deepEqual(clock.errors, []);
+});

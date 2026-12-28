@@ -450,3 +450,20 @@ test("shop-only rows skip settled styling and repaint a reused row for its new i
     assert.ok(validChecks > settledChecks);
     assert.match(image.style.backgroundImage, /active_reload/);
 });
+
+test("a popup watches its own buyer and rechecks the full roster on the next delivery", () => {
+    const { bebop, abrams, purchase, names, tick } = notifications(1);
+    purchase("Active Reload", "01:40", "Bebop");
+    tick();
+    assert.deepEqual(names(bebop.panel), ["Active Reload"]);
+    let reads = 0;
+    Object.defineProperty(abrams.badge, "heroid", { get() { reads++; return 3; } });
+    bebop.panel.AddClass("Empty");
+    tick();
+    assert.deepEqual(names(bebop.panel), []);
+    assert.equal(reads, 0);
+    purchase("Mystic Burst", "01:41", "Abrams");
+    tick();
+    assert.ok(reads > 0);
+    assert.deepEqual(names(abrams.panel), ["Mystic Burst"]);
+});
