@@ -76,6 +76,13 @@ exercises its isolated CEF save with N. M probes style changes. Check
 A missing target can mean the probe path is wrong. Remove the diagnostic
 copy after the client exits.
 
+For a loaded HUD, replace the preparation command above with
+`python scripts/prepare_user_full.py --bench $bench --lab $lab --out $stage`.
+This variant uses the current working tree. It runs one isolated multipart
+CEF check at startup. Verify `[QLActive]`, `[QLCef] check [true,...]` and
+`[QLCef] removed true` in console.log. Group reply lines by request and
+sequence to detect duplicate titles. No player settings are needed.
+
 ## Replay timing
 
 Use the rewrite's `tools/bench/replay_bench.py` and its local config.
@@ -86,14 +93,19 @@ file or label the run VProfLite only. Compare FPS, P1, Javascript and
 PanoramaUI avg/p99 with identical settings and active sources.
 
 ```powershell
-python "$bench/replay_bench.py" list
-python "$bench/replay_bench.py" --manifest $manifest capture BASE_GAME
+python scripts/prepare_user_full.py --bench $bench --ref HEAD --out $stage
+# Compile and mount this diagnostic copy only. Use a new manifest per build.
+python "$bench/replay_bench.py" --manifest $manifest capture USER_FULL --runs 2 --build "$stage/build.json"
 ```
 
-BASE_GAME requires an unmodified installation. The rewrite's modded
-profiles require a matching QLBench marker and profile confirmation.
-A regular QOLLOCK VPK has neither. Never report that build as BASE_GAME.
-Keep separate manifests per build and keep timing separate from Lab.
+Use the same checkout to decode both profiles. The staging script reads
+the committed runtime at `--ref`, isolates browser keys and seeds the
+HUD with USER_FULL from the runner's budget. L selects it. M checks seven
+settings, HUD owners, active count (at least 40) and registry errors.
+Compare `[QLProfile]` counts and inspect both error lists in console.log.
+Remove the diagnostic VPK after exit. A normal build has no QLBench
+markers. BASE_GAME requires an unmodified installation.
+
 Historical PresentMon traces use [the collector](../scripts/capture_game_frames.ps1)
 and [frame analysis](../scripts/analyze_game_frames.js). The current
 client scripts do not emit its NativeFPS markers.
