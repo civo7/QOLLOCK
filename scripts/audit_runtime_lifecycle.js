@@ -43,24 +43,31 @@ function quickbuyEnvironment(active, source) {
     const sandbox = new Sandbox({ name: "quickbuy-audit", clientCadence: true });
     const $ = sandbox.global.$;
     const probe = installScheduleProbe(sandbox);
-    const host = $.CreatePanel("Panel", sandbox.doc.root, "CitadelHudQuickbuy");
-    const context = $.CreatePanel("Panel", host, "");
+    const panel = (parent, id, type = "Panel") => $.CreatePanel(type, parent, id);
+    const group = (parent, name) => $.CreatePanel("Panel", parent, "", { classes: [name] });
+    const core = group(sandbox.doc.root, "HudCore");
+    const lower = panel(panel(core, "StatsAndModsContainer"), "LowerLeft");
+    const context = panel(lower, "CitadelHudQuickbuy", "CitadelHudQuickbuy");
     $.GetContextPanel = () => context;
-    if (active) host.AddClass("enhanced_quickbuy_active");
-    $.CreatePanel("Label", context, "QuickbuyShopTotalCostLabel");
-    $.CreatePanel("Label", context, "QuickbuyNextSoulsNeededLabel");
-    const queue = $.CreatePanel("Panel", context, "QuickbuyQueue");
-    let images = { calls: 0, changed: 0 };
-    // Reduced fixture using shipped quickbuy layout IDs. Native composition and
-    // asset loading are deliberately not simulated. Two queue items fill one preview.
-    for (let i = 0; i < 2; i++) {
-        const item = $.CreatePanel("Panel", queue, "");
-        item.AddClass("QuickbuyItem");
-        $.CreatePanel("Label", item, "ModCost").text = "500";
-        $.CreatePanel("Label", item, "ModName").text = `Audit item ${i}`;
-        const icon = $.CreatePanel("Panel", item, "ModIcon");
+    if (active) context.AddClass("enhanced_quickbuy_active");
+    const summary = panel(group(context, "QuickbuyShopSummaryContainer"), "QuickbuyShopTotalSummary");
+    const total = panel(group(group(summary, "Labels"), "QuickbuyShopTotalCostRow"), "QuickbuyShopTotalCostLabel", "Label");
+    const next = panel(panel(context, "QuickbuyNextSoulsNeeded"), "QuickbuyNextSoulsNeededLabel", "Label");
+    const queue = panel(group(panel(context, "QuickBuyQueueContainer"), "QuickbuyQueueOuter"), "QuickbuyQueue");
+    function iconImage(content) {
+        const icon = panel(content, "ModIcon");
         icon.AddClass("isWeapon");
-        $.CreatePanel("Image", icon, "ModIconImage").SetAttributeString("src", `audit_${i}`);
+        const container = panel(icon, "modIconContainer");
+        return panel(panel(container, "mod_icon_background"), "ModIconImage", "Image");
+    }
+    let images = { calls: 0, changed: 0 };
+    for (let i = 0; i < 2; i++) {
+        const row = group(queue, "QuickbuyItem");
+        const content = panel(row, "ItemContentPanel");
+        const names = group(content, "NamePanel");
+        panel(group(names, "CostPanel"), "ModCost", "Label").text = "500";
+        panel(names, "ModName", "Label").text = `Audit item ${i}`;
+        iconImage(content).SetAttributeString("src", `audit_${i}`);
     }
     const previews = $.CreatePanel("Panel", context, "QuickbuyUpcomingPreviewContainer");
     for (let i = 2; i <= 5; i++) {
@@ -71,8 +78,7 @@ function quickbuyEnvironment(active, source) {
         const mini = $.CreatePanel("Panel", preview, "");
         mini.AddClass("QuickbuyUpcomingMini");
         const entry = $.CreatePanel("Panel", mini, `QuickbuyPreview${i}Entry`);
-        const icon = $.CreatePanel("Panel", entry, "ModIcon");
-        const image = $.CreatePanel("Image", icon, "ModIconImage");
+        const image = iconImage(panel(entry, "ItemContentPanel"));
         let previous = "";
         image.SetImage = value => {
             images.calls++;
@@ -88,7 +94,7 @@ function quickbuyEnvironment(active, source) {
         } else sandbox.load(script.absPath);
     }
     sandbox.clock.advance(1000);
-    return { sandbox, probe, context, clock: sandbox.clock,
+    return { sandbox, probe, context, total, next, clock: sandbox.clock,
         resetImages: () => { images = { calls: 0, changed: 0 }; }, readImages: () => ({ ...images }) };
 }
 

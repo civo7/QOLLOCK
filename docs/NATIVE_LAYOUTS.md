@@ -48,7 +48,7 @@ search controls inside its FriendsList instance. Move them before
 | `citadel_hud_hero_shop.xml` | Recent-purchaser hero-name binding and permanent native shop stat children. |
 | `popups/citadel_popup_build_browser.xml` | Better Builds scripts and snippets for the native build browser. The extracted popup markup and stylesheet baseline still own the stock browser. |
 | `players_list_entry.xml` | Scoreboard name, hero, account and rank display. |
-| `hud_quickbuy.xml`, `hud_quickbuy_entry.xml` | Independent quickbuy companion, summary/preview/queue children and native pointer-input changes. |
+| `hud_quickbuy.xml` | Independent companion, summary and previews. Only purchase rows mount cost labels and the optional notify control. Keep the entry layout native. |
 | `citadel_db_page_profile.xml`, `profile_card.xml` | Independent profile/card callbacks, bound account evidence, rank and Statlocker children. |
 | `ability_hud_elements/element_progress_bar_text.xml` | Legacy cast-bar children with native progress context and bound ability name. |
 | `citadel_db_page_learn.xml` | Changed native sandbox-card activation. |

@@ -1,4 +1,4 @@
-.QuickbuyItem .CostPanel .QueueRemainingSoulsDivider
+.QuickbuyItem .CostPanel #QueueRemainingSoulsDivider
 {
 	visibility: collapse;
 	color: #d8d0c088;
@@ -108,7 +108,7 @@
 	width: 90px;
 }
 
-.HasRemainingSoulsNeeded .CostPanel .QueueRemainingSoulsDivider,
+.HasRemainingSoulsNeeded .CostPanel #QueueRemainingSoulsDivider,
 .HasRemainingSoulsNeeded .CostPanel #QueueRemainingSoulsLabel
 {
 	visibility: visible;
@@ -122,22 +122,6 @@
 	wash-color: #d64259;
 	font-size: 16px;
 	font-weight: bold;
-}
-
-.shop_click_to_notify_active .HasRemainingSoulsNeeded .CostPanel #QueueRemainingSoulsLabel:hover,
-#CitadelHudQuickbuy.shop_click_to_notify_active .HasRemainingSoulsNeeded .CostPanel #QueueRemainingSoulsLabel:hover
-{
-	brightness: 1.8;
-}
-
-.shop_click_to_notify_active .HasRemainingSoulsNeeded .CostPanel .QueueRemainingSoulsDivider,
-#CitadelHudQuickbuy.shop_click_to_notify_active .HasRemainingSoulsNeeded .CostPanel .QueueRemainingSoulsDivider
-{
-	color: #d8d0c088;
-	wash-color: #d8d0c088;
-	font-size: 16px;
-	font-weight: bold;
-	vertical-align: center;
 }
 
 .support_4_3_active #QuickbuyQueue .QuickbuyItem,.support_4_3_active #QuickbuySellQueue .QuickbuyItem

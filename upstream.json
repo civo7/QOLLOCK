@@ -86,13 +86,6 @@
       "local_sha256": "91258095ae9a89c0c769bc92b07690867da2a261a0ad1d2d208ea18b46e9d12c",
       "base_commit": "0ba033e3eea00d658d63e03719295cf5039e8057"
     },
-    "layout/hud_quickbuy_entry.xml": {
-      "blob": "bbfffcc76ec9eba663b617312415b780c4f69735",
-      "destination": "panorama/layout/hud_quickbuy_entry.xml",
-      "kind": "xml",
-      "auto_sync": false,
-      "local_sha256": "713969ee78a3a4f5ea37c618ca7147bd54dc4c68054f2290d04247dcaa37f2cc"
-    },
     "layout/players_list_entry.xml": {
       "blob": "488ec7b2efe608ed9a44adf3de1668b5b1b71ec7",
       "destination": "panorama/layout/players_list_entry.xml",

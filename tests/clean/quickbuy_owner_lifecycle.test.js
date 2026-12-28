@@ -37,10 +37,12 @@ function quickbuy(t, options = {}) {
         label(names, "ModName", name);
         const costs = group(names, "CostPanel");
         const cost = label(costs, "ModCost", price);
-        const remaining = label(costs, "QueueRemainingSoulsLabel");
+        const remaining = options.native ? null : label(costs, "QueueRemainingSoulsLabel");
+        if (options.native) label(costs, "ExceedItemSlotLabel");
         const controls = add(panel, "ControlIcons");
-        const notify = add(controls, "NotifyButton");
+        const notify = options.native ? null : add(controls, "NotifyButton");
         const reorder = add(controls, "ReorderButton");
+        if (options.native) add(controls, "DeleteButton");
         return { panel, costs, cost, remaining, controls, notify, reorder, icon, ...iconParts(icon, name) };
     };
 
@@ -338,6 +340,7 @@ test("retired controls cannot submit pending team chat and an orphaned host stop
     host.SetParent(retired);
     refresh();
     assert.equal(first.remaining.text, "0");
+    clock.advance(0); // Flush DeleteAsync(0) for the controls owned by this row.
     assert.equal(clock.pendingCount(), 0);
 });
 
@@ -408,7 +411,7 @@ for (const transition of ["before a poll", "after rebind", "after moving to sell
     });
 }
 
-test("a detached LowerLeft cannot be treated as the reduced HUD context", t => {
+test("a detached LowerLeft stops its Quickbuy companion", t => {
     const { $, host, add, first, clock, refresh } = quickbuy(t);
     const context = add(host, "NativeContext");
     for (const child of host.Children()) {
@@ -423,14 +426,15 @@ test("a detached LowerLeft cannot be treated as the reduced HUD context", t => {
     lower._parent = null;
     refresh();
     assert.equal(first.remaining.text, "0");
+    clock.advance(0); // Flush DeleteAsync(0) for the controls owned by this row.
     assert.equal(clock.pendingCount(), 0);
 });
 
 
-test("the lifecycle audit's reduced context still renders its direct rows and preview", () => {
-    const { context, readImages } = quickbuyEnvironment(true);
-    assert.equal(context.FindChild("QuickbuyShopTotalCostLabel").text, "1000");
-    assert.equal(context.FindChild("QuickbuyNextSoulsNeededLabel").text, "500");
+test("the lifecycle audit uses the native queue, summary and preview paths", () => {
+    const { total, next, readImages } = quickbuyEnvironment(true);
+    assert.equal(total.text, "1000");
+    assert.equal(next.text, "500");
     assert.equal(readImages().changed, 1);
 });
 
@@ -500,4 +504,40 @@ test("queue discovery stops at each item while preserving wrapped sibling order"
     clock.advance(450);
     assert.equal(total.text, "800");
     assert.equal(next.text, "400");
+});
+
+test("native purchase rows own just one set of controls across events, disable and re-enable", t => {
+    const { host, first, item, sales, clock, refresh } = quickbuy(t, { native: true });
+    const { costs, controls } = first;
+    const sale = item(sales, "300", "Sold");
+    const notify = controls.FindChild("NotifyButton");
+    const remaining = costs.FindChild("QueueRemainingSoulsLabel");
+    assert.equal(remaining.text, "400");
+    assert.equal(remaining.hittest, false);
+    assert.equal(notify.BHasClass("CanClickToNotify"), true);
+    for (let i = 0; i < 5; i++) refresh();
+    assert.equal(controls.FindChild("NotifyButton"), notify);
+    assert.equal(sale.controls.FindChild("NotifyButton"), null);
+    assert.equal(sale.costs.FindChild("QueueRemainingSoulsLabel"), null);
+    assert.deepEqual(costs.Children().map(c => c.id), [
+        "ModCost", "QueueRemainingSoulsDivider", "QueueRemainingSoulsLabel", "ExceedItemSlotLabel"
+    ]);
+    assert.deepEqual(controls.Children().map(c => c.id), ["ReorderButton", "NotifyButton", "DeleteButton"]);
+    host.RemoveClass("shop_click_to_notify_active");
+    refresh();
+    clock.advance(0);
+    assert.equal(notify.IsValid(), false);
+    assert.equal(remaining.IsValid(), true);
+    host.RemoveClass("enhanced_quickbuy_active");
+    refresh();
+    host.AddClass("enhanced_quickbuy_active");
+    refresh();
+    clock.advance(0);
+    assert.equal(remaining.IsValid(), false);
+    assert.equal(costs.FindChild("QueueRemainingSoulsLabel").text, "250");
+    assert.equal(controls.FindChild("NotifyButton"), null);
+    assert.equal(costs.GetChildCount(), 4);
+    host.AddClass("shop_click_to_notify_active");
+    refresh();
+    assert.equal(controls.FindChild("NotifyButton").BHasClass("CanClickToNotify"), true);
 });
