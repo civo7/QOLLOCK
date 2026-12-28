@@ -125,3 +125,21 @@ markers. BASE_GAME requires an unmodified installation.
 Historical PresentMon traces use [the collector](../scripts/capture_game_frames.ps1)
 and [frame analysis](../scripts/analyze_game_frames.js). The current
 client scripts do not emit its NativeFPS markers.
+
+### Attribute scheduler work
+
+Use a separate diagnostic capture with the same replay and M checks.
+Replace the staging command above with
+`python scripts/prepare_scheduler_trace.py --bench $bench --ref HEAD --out $stage --detail`.
+After exit, save console.log and run
+`python scripts/summarize_scheduler_trace.py $log --skip-warmup`.
+Each M records scheduler batches from seconds 1 through 17. Skip the first
+window only when it was the shader pass. Omit `--detail` for owner timing alone.
+
+Offsets are milliseconds. Durations are microseconds, quantized to 1000 µs
+when `highRes` is false. Compare aggregates over equal windows. `slow` counts
+batches at least 2 ms long and reports each owner's time in those batches.
+`over2ms` counts callbacks reaching that threshold. The game clock excludes
+its timed second subscribers. Nested `part/` samples overlap their callers.
+This probe adds overhead and excludes work outside the scheduler. Use clean
+VProf captures for frame percentiles and the JS share of frame time.
