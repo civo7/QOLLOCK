@@ -51,23 +51,49 @@ modeled HUD and quickbuy lifetimes. Separate steady background callbacks from
 growth across cycles. Keep callback errors, attribution gaps and pending work
 in the report. Offline counts and synthetic weights cannot establish FPS.
 
-## Native frame evidence
+## Live automation
 
-The current [Dev tab](../panorama/scripts/ui/dev_tab.js) offers a HUD walkthrough
-and diagnostics. It has no configuration, minimap or exclusion investigation
-launcher. The shipped scripts do not emit the `[QOLLOCK:NativeFPS]` windows
-expected by the separate collector. Do not promise those scans on this build.
+Start with the existing Windows scripts. Use a separate diagnostic build
+with explicit permission to compile and install. Keep the game closed
+until the runner starts it through Steam. Set `-condebug` and configure
+the console key in the rewrite's ignored `tools/bench/local.json`.
+The runner uses the foreground game and replaces the clipboard during
+export. It expects a 1920 × 1080 client for the two Midtown clicks.
 
-For compatible historical captures, `node scripts/analyze_game_frames.js
-captures/<run>/frames.csv captures/<run>/capture.json` replays analysis.
-Keep the raw CSV, metadata, source revision, condition IDs, settings, marker
-coverage and restoration results. [Collector](../scripts/capture_game_frames.ps1)
-requirements include Windows, PowerShell 7 and the pinned PresentMon executable.
-A standalone probe can establish capture availability only.
+```powershell
+$bench = Join-Path $rewrite 'tools/bench'
+python "$lab/prepare.py" $env:DEADLOCK_GAMETRACKING_DIR --qollock . --output $stage
+# Compile and mount only the diagnostic copy for this session.
+python scripts/run_panorama_lab.py --bench $bench --lab $lab --out captures/midtown-01 L K N
+```
 
-Require a stable foreground process and swap chain, valid QPC/UTC alignment,
-complete paired windows, comparable scene and repeated A/B/B/A blocks with
-sham controls. Distinguish frame presentation intervals from displayed frames,
-JS callback timing and UI cadence. Report noise, missing windows and uncertainty.
-A setting exclusion can change several owners. Verify actual state, teardown
-and restoration before assigning cost to one feature.
+Supply checkout paths for `$rewrite` and `$lab` (Panorama-Lab next to
+HUD-Dumper), plus a new staging directory. The script starts the receiver
+before each hotkey. L compares slot identity and includes controls. K times
+operations. N checks attribute delivery. Only the rewrite Lab build also
+exercises its isolated CEF save with N. M probes style changes. Check
+`controls.passed`, presence, per-target errors and actual resolver samples.
+A missing target can mean the probe path is wrong. Remove the diagnostic
+copy after the client exits.
+
+## Replay timing
+
+Use the rewrite's `tools/bench/replay_bench.py` and its local config.
+The reference is `replays/141230379`, tick 146600, slot 10. Run 20 s
+of shader warmup and at least two fresh 18 s passes per revision. F11
+resumes a measured pass and can trigger CapFrameX. Verify the capture
+file or label the run VProfLite only. Compare FPS, P1, Javascript and
+PanoramaUI avg/p99 with identical settings and active sources.
+
+```powershell
+python "$bench/replay_bench.py" list
+python "$bench/replay_bench.py" --manifest $manifest capture BASE_GAME
+```
+
+BASE_GAME requires an unmodified installation. The rewrite's modded
+profiles require a matching QLBench marker and profile confirmation.
+A regular QOLLOCK VPK has neither. Never report that build as BASE_GAME.
+Keep separate manifests per build and keep timing separate from Lab.
+Historical PresentMon traces use [the collector](../scripts/capture_game_frames.ps1)
+and [frame analysis](../scripts/analyze_game_frames.js). The current
+client scripts do not emit its NativeFPS markers.

@@ -1,7 +1,8 @@
 # QOLLOCK
 
 Deadlock HUD mod for Panorama. Use [architecture](ARCHITECTURE.md) and
-[task guides](docs/README.md) as needed. Verify the active XML/CSS chain,
+[task guides](docs/README.md) as needed. For a live run use the
+[Steam, Midtown Lab and replay scripts](docs/PROFILING.md#live-automation). Verify the active XML/CSS chain,
 exports, callers, comparable code and tests. HUD and menu globals are separate.
 
 ## Code quality
