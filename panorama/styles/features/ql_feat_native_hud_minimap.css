@@ -172,6 +172,11 @@
 {
 	transform: scaleX(1) scaleY(1);
 	pre-transform-scale2d: 1.3;
+}
+
+/* Health indicators extend past the icon, so their markers stay unclipped. */
+.gScoreboardOpen .map_button.player:not(.QOLMinimapHeroHealthHost)
+{
 	border-radius: 50%;
 	overflow: clip clip;
 	clip: radial(50% 50%, 0deg, 360deg);
@@ -192,10 +197,14 @@
 
 .map_button.player.enemy,.map_button.player.enemy.active,.map_button.player.enemy.arrowUp,.map_button.player.enemy.arrowDown
 {
+	transition-property: opacity;
+}
+
+.map_button.player.enemy:not(.QOLMinimapHeroHealthHost)
+{
 	border-radius: 50%;
 	overflow: clip clip;
 	clip: radial(50% 50%, 0deg, 360deg);
-	transition-property: opacity;
 }
 
 .map_button.player.enemy #BackgroundImage,.map_button.player.enemy #MainImage,.map_button.player.enemy .button_image,.map_button.player.enemy .hero_button_image,.map_button.player.enemy .dead_button_image,.map_button.player.enemy .speaking_button_image,.map_button.player.enemy #ArrowImage,.map_button.player.enemy.active #BackgroundImage,.map_button.player.enemy.active #MainImage,.map_button.player.enemy.active .button_image,.map_button.player.enemy.active .hero_button_image,.map_button.player.enemy.active .dead_button_image,.map_button.player.enemy.active .speaking_button_image,.map_button.player.enemy.active #ArrowImage
@@ -256,6 +265,10 @@
 .qol_minimap_flip_active .map_button.player
 {
 	transform: scaleY(1) scaleX(1);
+}
+
+.qol_minimap_flip_active .map_button.player:not(.QOLMinimapHeroHealthHost)
+{
 	border-radius: 50%;
 	overflow: clip clip;
 	clip: radial(50% 50%, 0deg, 360deg);
@@ -352,8 +365,71 @@
     visibility: collapse;
 }
 
-/* Minimap Hero Health: ql_minimap_hero_health owns one ring per paired hero marker
- * and shrinks it with a radial clip as health drops. Band classes pick the color. */
+/* Minimap Hero Health: ql_minimap_hero_health owns one bar or ring per paired hero marker
+ * and shrinks its fill or radial clip as health drops. Rings and colored bars follow the
+ * health band classes; plain bars are white, or red on enemies. The bar root is centered
+ * on the icon and its track lies across the icon's top edge. */
+#hud_minimap .map_button.player #QOLMinimapHeroHealthBar
+{
+	width: 84%;
+	height: 100%;
+	horizontal-align: center;
+	vertical-align: center;
+	z-index: 101;
+}
+
+/* Native player markers do not turn back with a half-turned map. */
+.invert_map .map_button.player #QOLMinimapHeroHealthBar,
+.qol_minimap_flip_active .map_button.player #QOLMinimapHeroHealthBar
+{
+	transform: rotateZ(180deg);
+}
+
+.invert_map.qol_minimap_flip_active .map_button.player #QOLMinimapHeroHealthBar
+{
+	transform: rotateZ(0deg);
+}
+
+#hud_minimap .map_button.player #QOLMinimapHeroHealthBarTrack
+{
+	width: 100%;
+	height: 16%;
+	horizontal-align: center;
+	vertical-align: top;
+	background-color: #000000;
+}
+
+/* The inset leaves a thin black outline. A 1px border rounds up on larger screens and
+ * swallows most of the bar. Missing health is clipped from the right. */
+#hud_minimap .map_button.player #QOLMinimapHeroHealthBarFill
+{
+	width: 95%;
+	height: 68%;
+	horizontal-align: center;
+	vertical-align: center;
+	background-color: #FFFFFF;
+}
+
+#hud_minimap .map_button.player.enemy #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FF0000;
+}
+
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthHigh #QOLMinimapHeroHealthBarFill
+{
+	background-color: #39FF70;
+}
+
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthMid #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FFE600;
+}
+
+#hud_minimap .map_button.player .QOLHealthColored.QOLHealthLow #QOLMinimapHeroHealthBarFill
+{
+	background-color: #FF4545;
+}
+
 #hud_minimap .map_button.player #QOLMinimapHeroHealthRing
 {
 	width: 125%;

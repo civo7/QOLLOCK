@@ -523,7 +523,13 @@
         createTitle(list, "Addons");
         if (createRow) {
             createRow(list, "Elevation Markers", "ENABLE_MINIMAP_ELEVATION_MARKERS", "toggle", null, null, null, null, "Shows relative elevation difference between you and players.");
-            createRow(list, "Minimap Hero Health", "ENABLE_MINIMAP_HERO_HEALTH", "toggle", null, null, null, null, "Shows a ring around each hero's minimap icon that shrinks as their health drops: green, then yellow below half, red below a quarter.");
+        }
+        if (createAnimatedToggle) {
+            createAnimatedToggle(list, "Minimap Hero Health", "ENABLE_MINIMAP_HERO_HEALTH", "Shows each hero's health on their minimap icon.", (sectionParent) => {
+                if (createRow) {
+                    createRow(sectionParent, "Hero Health Style", "MINIMAP_HERO_HEALTH_STYLE", "dropdown", null, null, null, Q.settings.get("MINIMAP_HERO_HEALTH_STYLE").options.map(([value, label]) => ({ value, label })), "Choose a plain bar, or a ring or bar that turns from green to yellow to red as health drops.");
+                }
+            });
         }
         if (createSecondaryCheckboxRow) {
             createTitle(list, "Bridge Buff Timer", null, "buffTimer");

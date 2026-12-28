@@ -216,3 +216,14 @@ test("ui/gameplay_tabs: renderShopTab builds Shop controls", () => {
     assert.ok(list.Children().length > 0, "Shop list should have rendered controls");
     assert.ok(list.Children().some(row => row.GetAttributeString("setting", "") === "ENABLE_BETTER_BUILDS"));
 });
+
+test("ui/gameplay_tabs: hero health style sits inside the hero health toggle section", () => {
+    const env = createTestEnvironment();
+    const list = env.sandbox.$.CreatePanel("Panel", env.rootPanel, "MinimapList");
+    env.sandbox.QOL.ui.gameplayTabs.renderMinimapTab(list);
+    const labels = panel => panel.Children().flatMap(row => row.Children()).map(label => label.text);
+    const section = list.Children().find(panel => panel.GetAttributeString("setting", "") === "ENABLE_MINIMAP_HERO_HEALTH");
+    assert.ok(section, "the feature toggle owns a collapsible section");
+    assert.deepEqual(Array.from(labels(section)), ["Hero Health Style"]);
+    assert.equal(labels(list).includes("Hero Health Style"), false, "the style is not a standalone addon row");
+});
