@@ -83,6 +83,22 @@ CEF check at startup. Verify `[QLActive]`, `[QLCef] check [true,...]` and
 `[QLCef] removed true` in console.log. Group reply lines by request and
 sequence to detect duplicate titles. No player settings are needed.
 
+## Player bindings after a game update
+
+```powershell
+python scripts/topbar_replay.py --bench $bench --stage $stage --prepare HEAD
+# Compile and mount the diagnostic copy in $stage, then close the game.
+python scripts/topbar_replay.py --bench $bench --stage $stage --capture captures/players.json
+```
+
+Use a new report path. Replay 141230379 starts with slot 3 at tick 5100,
+then seeks forward to 146600 for slots 10, 3 (Escape) and 10. Check
+`complete` before using a report. A failed pass can leave partial results.
+Compare reference IDs, name matches, timer input/output and rank image
+presence. Slot selection is a request. Check the actual spectator flags.
+Each pass samples at 0, 1, 3 and 6 seconds. Remove the diagnostic VPK
+after exit. Keep these probes out of FPS captures.
+
 ## Replay timing
 
 Use the rewrite's `tools/bench/replay_bench.py` and its local config.

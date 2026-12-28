@@ -7,7 +7,7 @@ const { hudCore, topbarHealthSlot } = require("../native_hud_fixture.js");
 
 const feature = "ql_showrank";
 
-function fixture() {
+function fixture(native = false) {
     const { sandbox, root, doc, clock } = bootHud();
     const { $, QOL } = sandbox.global;
     const { ConfigStore, FeatureRegistry } = QOL.core;
@@ -51,8 +51,9 @@ function fixture() {
         const { slot, owner } = topbarHealthSlot($, top, "friendly", "none");
         $.CreatePanel("Label", slot, "", { classes: ["AlwaysPlayerName"], text: "Alice" });
         $.CreatePanel("Label", slot, "", { classes: ["HeroNameHidden"], text: "Ivy" });
-        const main = $.CreatePanel("Panel", slot, "PlayerNameNWContainer");
-        return { top, main, checkBadge: badge(owner.GetParent(), "TopBar") };
+        $.CreatePanel("Panel", slot, "PlayerNameNWContainer");
+        if (native) return { top, owner: owner.GetParent() };
+        return { top, checkBadge: badge(owner.GetParent(), "TopBar") };
     }
     const row = mountRow("Alice", "Ivy");
     const bar = mountTop();
@@ -114,4 +115,21 @@ test("ShowRank keeps a resolved account on a stable roster and moves its badge t
     disable();
     next.checkBadge("");
     row.checkBadge("");
+});
+
+test("ShowRank mounts only one badge pair on a native player and retires it on disable", () => {
+    const { clock, reply, bar, token, disable } = fixture(true);
+    reply(token, "12345");
+    clock.advance(1800);
+    const id = "RankPredictionBadgeTopBar";
+    const base = bar.owner.FindChild(id);
+    const overlay = bar.owner.FindChild(id + "Overlay");
+    assert.ok(base.BHasClass("ShowRankVisible") && overlay.BHasClass("ShowRankVisible"));
+    clock.advance(3500);
+    assert.equal(bar.owner.FindChild(id), base);
+    assert.equal(bar.owner.FindChild(id + "Overlay"), overlay);
+    assert.equal(bar.owner.Children().filter(p => p.id.startsWith(id)).length, 2);
+    disable();
+    clock.advance(1);
+    assert.ok(!base.IsValid() && !overlay.IsValid());
 });

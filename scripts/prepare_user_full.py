@@ -95,7 +95,7 @@ def prepare_lab(lab, out, config):
     app.write_text(seed(app.read_text(encoding="utf-8-sig"), config, CEF), encoding="utf-8")
 
 
-def prepare(bench, ref, out, lab):
+def prepare(bench, ref, out, lab, probe=""):
     budget = json.loads((bench / "budget.json").read_text(encoding="utf-8-sig"))
     profile = budget["profiles"]["USER_FULL"]
     config = subprocess.check_output(["node", "-e", DECODE], cwd=ROOT, input=profile.encode())
@@ -108,13 +108,13 @@ def prepare(bench, ref, out, lab):
     archive = subprocess.check_output(
         ["git", "archive", "--format=zip", revision, "panorama", "sounds", "soundevents"], cwd=ROOT
     )
-    stamp = hashlib.sha256(revision.encode() + config + Path(__file__).read_bytes()).hexdigest()[:16]
+    stamp = hashlib.sha256(revision.encode() + config + probe.encode() + Path(__file__).read_bytes()).hexdigest()[:16]
     with zipfile.ZipFile(io.BytesIO(archive)) as files:
         app = files.read((CORE / "ql_app.js").as_posix()).decode("utf-8-sig").replace("\r\n", "\n")
         transport = files.read((CORE / "ql_storage_transport.js").as_posix()).decode("utf-8-sig").replace("\r\n", "\n")
         key = "_utf8ToBase64(String(key))"
         transport = replace(transport, key, '_utf8ToBase64("PanoramaLab/Perf/" + String(key))', 3)
-        app = seed(app, config, MARKERS.replace("@BUILD@", stamp))
+        app = seed(app, config, (MARKERS + probe).replace("@BUILD@", stamp))
         out.mkdir(parents=True)
         files.extractall(out)
     (out / CORE / "ql_app.js").write_text(app, encoding="utf-8")
