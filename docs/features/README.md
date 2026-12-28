@@ -32,7 +32,7 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | [ql_minimap_loot](../../panorama/scripts/manifests/ql_minimap_loot/manifest.js) | Static Midtown loot and localized district labels from the supplied MapHunter table. No live loot tracking. |
 | [ql_minimap_runtime](../../panorama/scripts/manifests/ql_minimap_runtime/manifest.js) | Base/Alt/Tab geometry, opacity, crates, tunnels and minimap presentation. |
 | [ql_minimap_timers](../../panorama/scripts/manifests/ql_minimap_timers/manifest.js) | Minimap objective overlays. Consume `State.rejuvState` instead of running another phase engine. |
-| [ql_nicknames](../../panorama/scripts/manifests/ql_nicknames/manifest.js) | Persistent top-bar nickname visibility through native binding/CSS gates. |
+| [ql_nicknames](../../panorama/scripts/manifests/ql_nicknames/manifest.js) | Mount a bound nickname per current player and release it on disable. |
 | [ql_on_death_arcade](../../panorama/scripts/manifests/ql_on_death_arcade/manifest.js) | Read the right-column respawn timer in HUD. Launch games in settings. |
 | [ql_passive_cooldown](../../panorama/scripts/manifests/ql_passive_cooldown/manifest.js) | Passive cooldown mode classes and Basic native-panel layout. |
 | [ql_perf](../../panorama/scripts/manifests/ql_perf/manifest.js) | Scheduler owns State.perfStats. `model.js` ranks rolling totals. Console ranks averages. `overlay.js` waits for a real HUD. Hiding it preserves console sampling. Counts cover synchronous callbacks only. |

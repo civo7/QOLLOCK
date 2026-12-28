@@ -52,8 +52,7 @@ function fixture() {
         $.CreatePanel("Label", slot, "", { classes: ["AlwaysPlayerName"], text: "Alice" });
         $.CreatePanel("Label", slot, "", { classes: ["HeroNameHidden"], text: "Ivy" });
         const main = $.CreatePanel("Panel", slot, "PlayerNameNWContainer");
-        const label = $.CreatePanel("Label", main, "", { classes: ["PlayerAccountHiddenTopBar"] });
-        return { top, label, checkBadge: badge(owner.GetParent(), "TopBar") };
+        return { top, main, checkBadge: badge(owner.GetParent(), "TopBar") };
     }
     const row = mountRow("Alice", "Ivy");
     const bar = mountTop();
@@ -110,9 +109,7 @@ test("ShowRank keeps a resolved account on a stable roster and moves its badge t
     clock.advance(500);
     assert.ok(bar.top.IsValid());
     bar.checkBadge("");
-    assert.equal(bar.label.text, "");
     next.checkBadge("12345");
-    assert.equal(next.label.text, "12345");
     assert.equal(activations.length, 1);
     disable();
     next.checkBadge("");

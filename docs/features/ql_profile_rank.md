@@ -3,7 +3,8 @@
 [HUD rank](../../panorama/scripts/manifests/ql_showrank/manifest.js) tracks
 team cards and Escape Menu player entries. Revalidate membership, name and
 hero even on a living handle. Clear owned images, classes and hidden account
-values on retirement. The XML owns the panels.
+values on retirement. Escape uses XML children. The top bar owns two
+images per active player and keeps account IDs in memory.
 
 Scoreboard probes dispatch `Activated` serially. The [card companion](../../panorama/scripts/features/ql_feat_showrank_card.js)
 must correlate `qol_sr_probe_token` with `qol_sr_probe_result_token`,

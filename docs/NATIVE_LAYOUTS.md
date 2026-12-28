@@ -25,7 +25,9 @@ Panorama appends them after Valve's own children. `arrangeTopBar` restores
 their original drawing order and disables pointer input on GradientBacker.
 Preserve the native TopBar layout and its own style context.
 
-In the player layout, `{i:ult_cooldown}` updates under `UltimateStatusBG`.
+Leave `citadel_hud_top_bar_player.xml` native. Mount the nickname on the player,
+rank images under `.HeroInnerContent` and the visible timer under `StatusRow`.
+The source label for `{i:ult_cooldown}` updates under `UltimateStatusBG`.
 The same binding directly under `StatusRow` stayed at zero during active
 cooldowns in replay 141230379. Keep the two labels separate.
 
@@ -42,7 +44,7 @@ cooldowns in replay 141230379. Keep the two labels separate.
 | `citadel_hud_hero_shop.xml` | Recent-purchaser hero-name binding and permanent native shop stat children. |
 | `citadel_hud_hero_builds.xml` | Hidden selected-build ID/name/version binding consumed by the build readout. |
 | `popups/citadel_popup_build_browser.xml` | Better Builds scripts and snippets for the native build browser. The extracted popup markup and stylesheet baseline still own the stock browser. |
-| `citadel_hud_top_bar_player.xml`, `players_list_entry.xml` | Native player/hero evidence, rank badges and topbar nickname/objective/ultimate displays. Restricted SPM/unspent markup remains compatibility content. |
+| `players_list_entry.xml` | Scoreboard name, hero, account and rank display. |
 | `hud_quickbuy.xml`, `hud_quickbuy_entry.xml` | Independent quickbuy companion, summary/preview/queue children and native pointer-input changes. |
 | `citadel_db_page_profile.xml`, `profile_card.xml` | Independent profile/card callbacks, bound account evidence, rank and Statlocker children. |
 | `friends_list.xml` | Search input/clear button children and their local stylesheet. |

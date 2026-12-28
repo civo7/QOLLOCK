@@ -91,7 +91,10 @@ test("direct roster decoration cannot hide players or defeat a partially built l
     assert.equal(partial.shown.text, "");
     assert.equal(partial.fill.style.backgroundColor, undefined);
 
-    partial.hidden.SetParent(partial.bg);
+    const replacement = partial.bg.FindChild("UltimateCooldownTextHidden");
+    assert.ok(replacement && replacement !== partial.hidden);
+    replacement.text = "7";
+    partial.hidden.text = "99";
     partial.fill.SetParent(partial.parent);
     clock.advance(2200);
     change();

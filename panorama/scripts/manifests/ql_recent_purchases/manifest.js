@@ -1,5 +1,5 @@
 // Sources: hud.xml > .HudCore > CitadelHudHeroShop > Shop > NavPanel;
-// citadel_hud_top_bar.xml and citadel_hud_top_bar_player.xml (HeroNameHidden/HeroBadge).
+// the native player badge and the hero label bound on that player.
 (() => {
     "use strict";
     const Q = QOL;
@@ -142,7 +142,8 @@
             const history = new Map();
             let quickPanel = null, quickEntries = [], historyReady = false, historyScan = 0, pendingPurchases = [];
             let sampleHost = null, sampleRows = [];
-            let cards = new WeakMap(), rosterSource = null, refreshRoster = false;
+            const cards = new Map();
+            let rosterSource = null, refreshRoster = false;
             let filterControlsReady = false, filtersVisible = true;
             let shopSample = null;
             let forceSearch = false, overlapPending = false;
@@ -218,7 +219,7 @@
                 lastFirstRow = null; lastLastRow = null; nextFullPurchaseScanMs = 0;
                 purchasesVersion++; lastShopRenderVersion = -1; lastCollectVersion = -1;
                 incompletePurchaseIndices = []; lastShopOpen = false;
-                cards = new WeakMap(); rosterSource = null; cardMap.clear(); overlapPending = false;
+                cards.clear(); rosterSource = null; cardMap.clear(); overlapPending = false;
             }
             function removeControls() {
                 controlsGeneration++;
@@ -690,7 +691,13 @@
                 card.badge = card.badgeSource.resolve(details);
                 if (now >= card.nextLabelCheck || (card.label &&
                     (!P.hasClassToken(card.label, "HeroNameHidden") || card.label.GetParent() !== player))) {
-                    card.label = P.findChildByClass(player, "HeroNameHidden");
+                    if (card.label && (!P.isAlive(card.label) || card.label.GetParent() !== player)) {
+                        notificationTree.remove(card.label);
+                    }
+                    card.label = P.findChildByClass(player, "HeroNameHidden") ||
+                        notificationTree.create("Label", player, "", {
+                            class: "HeroNameHidden", text: "{g:citadel_hero_name:hero_id}", hittest: "false"
+                        });
                     card.nextLabelCheck = now + (card.label ? 5000 : 1000);
                 }
                 return card;
@@ -741,16 +748,22 @@
                         for (const row of players) {
                             let card = cards.get(row.player);
                             if (recheck || !card || card.badgeSource.resolve(row.details) !== card.badge ||
-                                (card.label && card.label.GetParent() !== row.player) ||
+                                (card.label && (!P.isAlive(card.label) || card.label.GetParent() !== row.player)) ||
                                 now >= card.nextLabelCheck) {
                                 card = bindCard(row, roster, now);
                             }
+                            card.source = source;
                             const name = cardName(card, now);
                             if (!recheck && name === card.mapped) continue;
                             if (cardMap.get(card.mapped) === card) cardMap.delete(card.mapped);
                             card.mapped = name;
                             if (name) cardMap.set(name, card);
                         }
+                    }
+                    if (recheck) for (const [player, card] of cards) {
+                        if (card.source === source) continue;
+                        notificationTree.remove(card.label);
+                        cards.delete(player);
                     }
                     rosterSource = source;
                 }

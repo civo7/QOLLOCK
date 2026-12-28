@@ -25,9 +25,6 @@
         ],
         create(ctx) {
             const P = QOL.core.panel, U = QOL.utils, S = QOL.core.Scheduler;
-            const topResolver = QOL.panelCache.createIdResolver("TopBar", {
-                retryMs: 500, validateOwnerPath: true, ownerPath: [{ className: "HudCore" }]
-            });
             const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", {
                 retryMs: 500, validateOwnerPath: true, ownerPath: []
             });
@@ -77,6 +74,7 @@
                 if (P.isAlive(record.accountLabel) && text(record.accountLabel)) record.accountLabel.text = "";
             }
             function releaseRecord(record) {
+                record.tree?.clear();
                 try { clearPresentation(record); } catch (_) { /* native generation retiring */ }
             }
             function resolveTopRefs(record) {
@@ -86,18 +84,22 @@
                 if (c && now < record.refsCheckAt &&
                     (!c.main || parent(c.main) === source) &&
                     (!c.base || parent(c.base) === c.owner) &&
-                    (!c.overlay || parent(c.overlay) === c.owner) &&
-                    (!c.accountLabel || parent(c.accountLabel) === c.main)) {
+                    (!c.overlay || parent(c.overlay) === c.owner)) {
                     return c;
                 }
                 const main = P.findChild(source, "PlayerNameNWContainer");
                 const owner = P.findChildByClass(P.findChild(P.findChild(source, "PlayerDetailsContainer"), "HeroContents"), "HeroInnerContent");
-                const base = P.findChild(owner, "RankPredictionBadgeTopBar");
-                const overlay = P.findChild(owner, "RankPredictionBadgeTopBarOverlay");
-                const accountLabel = P.findChildByClass(main, "PlayerAccountHiddenTopBar");
+                const tree = record.tree ??= P.createOwnedTree();
+                if (c?.owner !== owner) tree.clear();
+                const base = P.findChild(owner, "RankPredictionBadgeTopBar") ||
+                    tree.child(owner, "Image", "RankPredictionBadgeTopBar", {
+                        src: "s2r://panorama/images/ranked/badges/rank0/badge_sm_psd.vtex"
+                    });
+                const overlay = P.findChild(owner, "RankPredictionBadgeTopBarOverlay") ||
+                    tree.child(owner, "Image", "RankPredictionBadgeTopBarOverlay");
                 const info = P.findChildByClass(main, "PlayerInfoContainer");
                 const refs = {
-                    main, owner, base, overlay, accountLabel,
+                    main, owner, base, overlay,
                     infoName: P.findChildByClass(info, "PlayerName"),
                     alwaysName: P.findChildByClass(source, "AlwaysPlayerName"),
                     heroHidden: P.findChildByClass(source, "HeroNameHidden"),
@@ -121,7 +123,7 @@
                     const refs = resolveTopRefs(record);
                     base = refs.base;
                     overlay = refs.overlay;
-                    accountLabel = refs.accountLabel;
+                    accountLabel = null;
                     identity = {
                         name: text(refs.infoName) || text(refs.alwaysName),
                         hero: text(refs.heroHidden) || text(refs.infoHero)
@@ -156,13 +158,6 @@
                 P.setClass(record.overlay, "ShowRankVisible", visible && !!record.account);
             }
 
-            // The roster is read from verified direct children each pass; a cached
-            // player count cannot establish membership after native replacement.
-            function teamPlayers(container, teamId) {
-                const contents = P.findChild(P.findChild(container, teamId), "PlayerContents");
-                const roster = P.findChild(contents, "PlayersContainer");
-                return P.isAlive(roster) ? roster.Children().filter(P.isAlive) : [];
-            }
             function escapeRows() {
                 const escape = escapeResolver.resolve(root);
                 const list = listResolver.resolve(escape);
@@ -358,7 +353,7 @@
                 showingSample = model.teamAverage && isPreview(root);
                 if (showingSample) {
                     if (probe || deferred) abortProbe();
-                    updateAverages(topResolver.resolve(root), [], true);
+                    updateAverages(QOL.core.hud.getLiveTopBarRosters(root).topBar, [], true);
                     return;
                 }
                 if (!model.showRanks) { updateAverages(null); return; }
@@ -385,9 +380,10 @@
                     if (loop) loop.reschedule(1.5);
                     return;
                 }
-                const top = model.topbar || model.teamAverage ? topResolver.resolve(root) : null;
-                const container = P.findChild(top, "TeamsContainer");
-                const rosters = container ? teams.map(id => teamPlayers(container, id)) : [];
+                const snapshot = model.topbar || model.teamAverage ? QOL.core.hud.getLiveTopBarRosters(root) : null;
+                const top = snapshot?.topBar;
+                const rosters = teams.map(id =>
+                    snapshot?.teams.find(side => side.team.id === id)?.players.map(row => row.player) || []);
                 reconcile(players, model.topbar ? rosters.flat() : [], false);
                 let resolvedTop = 0;
                 for (const record of players.values()) {
@@ -438,7 +434,7 @@
                     for (const record of [...rows.values(), ...players.values()]) releaseRecord(record);
                     rows.clear(); players.clear();
                     P.setClass(root, "HideShowRankTopBar", true);
-                    topResolver.reset(); escapeResolver.reset(); listResolver.reset();
+                    escapeResolver.reset(); listResolver.reset();
                     root = null; doc = null; model = null;
                 }
             };

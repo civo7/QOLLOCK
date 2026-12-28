@@ -14,7 +14,7 @@ function cooldownSlot($, top, name, heroId) {
     return { panel, bg, shown };
 }
 
-test("ultimate cooldown probes a late source once per retry and mirrors it on game seconds", () => {
+test("ultimate cooldown creates a late source under its native background and mirrors game seconds", () => {
     const { sandbox, root, clock } = bootHud();
     const { $, QOL } = sandbox.global;
     const { ConfigStore, FeatureRegistry, EventBus } = QOL.core;
@@ -27,28 +27,15 @@ test("ultimate cooldown probes a late source once per retry and mirrors it on ga
 
     const { panel, bg, shown } = cooldownSlot($, top, "Late", 67);
     shown.text = "stale";
-    let probes = 0;
-    const find = bg.FindChild.bind(bg);
-    bg.FindChild = id => {
-        if (id === "UltimateCooldownTextHidden") probes++;
-        return find(id);
-    };
-
     EventBus.emit("engine:game_state_changed");
     assert.ok(top.BHasClass("ult_cooldowns_active"));
     assert.ok(panel.BHasClass("ult_cooldowns_active"));
     assert.equal(shown.text, "");
-    assert.equal(probes, 1);
-
-    const hidden = $.CreatePanel("Label", bg, "UltimateCooldownTextHidden");
+    const hidden = bg.FindChild("UltimateCooldownTextHidden");
+    assert.equal(hidden.text, "{i:ult_cooldown}");
     hidden.text = " 9 ";
-    clock.advance(1999);
     EventBus.emit("engine:game_state_changed");
-    assert.equal(probes, 1);
-    assert.equal(shown.text, "");
-    clock.advance(1);
-    EventBus.emit("engine:game_state_changed");
-    assert.equal(probes, 2);
+    assert.equal(bg.FindChild("UltimateCooldownTextHidden"), hidden);
     assert.equal(shown.text, "9");
 
     hidden.text = "0";
@@ -59,7 +46,6 @@ test("ultimate cooldown probes a late source once per retry and mirrors it on ga
     time.text = "1:02";
     clock.advance(1000);
     assert.equal(shown.text, "7");
-    assert.equal(probes, 2);
     assert.equal(clock.errors.length, 0);
 
     FeatureRegistry.disable("ql_ult_cooldowns");
@@ -106,3 +92,43 @@ for (const removal of ["reparented", "destroyed"]) {
         assert.equal(clock.errors.length, 0);
     });
 }
+
+test("native player rows acquire independent nickname and ultimate children and retire them on disable", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const { ConfigStore, FeatureRegistry, EventBus } = QOL.core;
+    const top = matchClock($, root).GetParent().GetParent();
+    const { panel } = rosterPlayer($, top, "Late", 15);
+    const details = panel.FindChild("PlayerDetailsContainer");
+    const status = $.CreatePanel("Panel", details, "StatusRow");
+    const ult = $.CreatePanel("Panel", status, "UltimateStatus");
+    ConfigStore.loadFromFlat({ ENABLE_NICKNAMES: 1, ENABLE_ULT_COOLDOWNS: 1 });
+    FeatureRegistry.enable("ql_nicknames");
+    FeatureRegistry.enable("ql_ult_cooldowns");
+    const shown = status.FindChild("UltimateCooldownTextShown");
+    const name = panel.FindChild("QOLPlayerName");
+    assert.ok(name.BHasClass("AlwaysPlayerName"));
+    assert.equal(name.text, "{s:player_name}");
+    assert.equal(shown.text, "");
+    const bg = $.CreatePanel("Panel", ult, "UltimateStatusBG");
+    const signal = () => EventBus.emit("engine:game_state_changed");
+    signal();
+    const input = bg.FindChild("UltimateCooldownTextHidden");
+    assert.equal(input.text, "{i:ult_cooldown}");
+    input.text = "41";
+    signal();
+    assert.equal(shown.text, "41");
+    FeatureRegistry.disable("ql_nicknames");
+    clock.advance(10);
+    assert.ok(!name.IsValid());
+    assert.ok(input.IsValid() && shown.IsValid());
+    FeatureRegistry.enable("ql_nicknames");
+    signal();
+    assert.equal(panel.FindChildrenWithClassTraverse("AlwaysPlayerName").length, 1);
+    panel.SetParent($.CreatePanel("Panel", root, "Retired"));
+    signal();
+    clock.advance(10);
+    assert.ok(!input.IsValid() && !shown.IsValid());
+    assert.equal(panel.FindChild("QOLPlayerName"), null);
+    assert.deepEqual(clock.errors, []);
+});

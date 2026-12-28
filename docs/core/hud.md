@@ -23,6 +23,8 @@ geometry, timers and created UI with the [feature](../features/README.md).
   identity before applying delayed or cached data. For current membership
   use `getLiveTopBarRosters`. Read native `SoulsValue` with `readTopBarSouls(row)`.
   The unsecured timer and the urn's team-score fallback share this path.
+  Nicknames and ultimates use `createTopBarPlayerFeature` to attach owned
+  panels on a roster change and retire them when their player leaves.
 
 ## Time and hero identity
 

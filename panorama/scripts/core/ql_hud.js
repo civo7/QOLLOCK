@@ -367,6 +367,71 @@
         return rosterSnapshot;
     }
 
+    // Only the row membership is shared. Each feature owns and releases its own children.
+    function createTopBarPlayerFeature(ctx, updateRow, releaseRow, gate) {
+        const P = Q.core.panel;
+        const entries = new Map();
+        let top = null, unsubscribe;
+
+        function sync(next) {
+            const bar = next?.teamsPanel ? next.topBar : null;
+            if (top !== bar) {
+                if (gate) P.setClass(top, gate, false);
+                top = bar;
+                if (gate) P.setClass(top, gate, true);
+            }
+            // Retire old bindings before writing. A surviving panel can move to another team.
+            for (const { players } of next?.teams || []) {
+                for (const row of players) {
+                    const entry = entries.get(row.player);
+                    if (entry?.row === row) entry.current = next;
+                }
+            }
+            for (const [player, entry] of entries) {
+                if (entry.current === next) continue;
+                if (gate) P.setClass(player, gate, false);
+                releaseRow?.(entry);
+                entry.tree.clear();
+                entries.delete(player);
+            }
+            for (const { players } of next?.teams || []) {
+                for (const row of players) {
+                    let entry = entries.get(row.player);
+                    if (!entry) {
+                        entry = { row, current: next, tree: P.createOwnedTree() };
+                        entries.set(row.player, entry);
+                        if (gate) P.setClass(row.player, gate, true);
+                    }
+                    updateRow(entry);
+                }
+            }
+        }
+
+        function update() {
+            const root = P.findHud($.GetContextPanel());
+            sync(!P.isAlive(root) || isInHideout(root) ? null : getTopBarRosters(root));
+        }
+
+        function refresh() {
+            Q.core.hud.refreshRootClasses($.GetContextPanel());
+            update();
+        }
+
+        return {
+            onEnable() {
+                ctx.events.on("engine:game_state_changed", update);
+                refresh();
+                unsubscribe = Q.core.time.subscribeGameSecond(update, 1);
+            },
+            onSettingsChanged: refresh,
+            onDisable() {
+                ctx.events.off("engine:game_state_changed", update);
+                unsubscribe?.();
+                sync(null);
+            }
+        };
+    }
+
     function readTopBarSouls(row) {
         const P = Q.core.panel;
         const hero = P.findChild(row.details, "HeroContents");
@@ -972,6 +1037,7 @@
         isCombatSignalActive,
         getTopBarRosters,
         getLiveTopBarRosters,
+        createTopBarPlayerFeature,
         readTopBarSouls,
         getMinimapPanels,
         applyRootClasses,

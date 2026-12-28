@@ -114,6 +114,9 @@ class Sandbox {
 
             CreatePanel: (type, parent, id, props = {}) => {
                 const panel = doc.create(type, { id: id || "", ...props });
+                if (typeof props.class === "string") {
+                    for (const token of props.class.split(/\s+/)) if (token) panel.AddClass(token);
+                }
                 if (props.draggable !== undefined) panel.SetDraggable(props.draggable === "true" || props.draggable === true);
                 if (parent && typeof parent.addChild === "function") parent.addChild(panel);
                 return panel;

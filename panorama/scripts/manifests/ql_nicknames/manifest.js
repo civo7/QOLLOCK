@@ -1,4 +1,3 @@
-// The Hud root class reaches existing and replacement player labels through CSS.
 (() => {
     "use strict";
     QOL.core.FeatureRegistry.register({
@@ -6,9 +5,12 @@
         enableKey: "ENABLE_NICKNAMES",
         enabledByDefault: false,
         settings: [{ key: "ENABLE_NICKNAMES", type: "toggle" }],
-        create() {
-            const update = () => QOL.core.hud.refreshRootClasses($.GetContextPanel());
-            return { onEnable: update, onSettingsChanged: update, onDisable: update };
+        create(ctx) {
+            return QOL.core.hud.createTopBarPlayerFeature(ctx, ({ row, tree }) => {
+                tree.child(row.player, "Label", "QOLPlayerName", {
+                    class: "AlwaysPlayerName", text: "{s:player_name}"
+                });
+            });
         },
         test() {
             try {

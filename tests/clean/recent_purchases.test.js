@@ -356,7 +356,9 @@ test("empty slots and moved live bindings cannot claim purchases, including afte
     purchase("Mystic Burst", "01:42", "Bebop");
     tick(1200);
     assert.deepEqual(names(panel), []);
-    label.SetParent(panel);
+    const replacement = panel.FindChildrenWithClassTraverse("HeroNameHidden")[0];
+    assert.ok(replacement && replacement !== label);
+    replacement.text = "Bebop";
     tick(1200);
     assert.deepEqual(names(panel), ["Mystic Burst"]);
     const icon = badge.GetParent();
@@ -367,11 +369,11 @@ test("empty slots and moved live bindings cannot claim purchases, including afte
     tick(1000);
     assert.deepEqual(names(panel), []);
     badge.SetParent(icon);
-    label.text = "";
+    replacement.text = "";
     tick(1200);
     stop();
-    label.text = "Bebop";
     tick(1600);
+    assert.ok(!replacement.IsValid());
     assert.deepEqual(names(panel), []);
 });
 
