@@ -367,6 +367,13 @@
         return rosterSnapshot;
     }
 
+    function readTopBarSouls(row) {
+        const P = Q.core.panel;
+        const hero = P.findChild(row.details, "HeroContents");
+        const box = P.findChildByClass(hero, "SoulsValueContainer");
+        return P.readText(P.findChild(box, "SoulsValue"));
+    }
+
     function getLiveTopBarRosters(hud) {
         // Refresh membership without forcing native resolver discovery.
         rosterCheckAt = 0;
@@ -965,6 +972,7 @@
         isCombatSignalActive,
         getTopBarRosters,
         getLiveTopBarRosters,
+        readTopBarSouls,
         getMinimapPanels,
         applyRootClasses,
         refreshRootClasses: (root) => {

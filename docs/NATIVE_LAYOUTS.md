@@ -25,6 +25,10 @@ Panorama appends them after Valve's own children. `arrangeTopBar` restores
 their original drawing order and disables pointer input on GradientBacker.
 Preserve the native TopBar layout and its own style context.
 
+In the player layout, `{i:ult_cooldown}` updates under `UltimateStatusBG`.
+The same binding directly under `StatusRow` stayed at zero during active
+cooldowns in replay 141230379. Keep the two labels separate.
+
 ## Override map
 
 | Layout(s) under `panorama/layout` | QOLLOCK addition / owning boundary |

@@ -20,7 +20,9 @@ geometry, timers and created UI with the [feature](../features/README.md).
   This cannot identify the local entity or replace respawn timer logic.
 - Reuse `getTopBarRosters` for team structure. A stable roster alone does
   not establish current account, hero or net worth. Check participant
-  identity before applying delayed or cached data.
+  identity before applying delayed or cached data. For current membership
+  use `getLiveTopBarRosters`. Read native `SoulsValue` with `readTopBarSouls(row)`.
+  The unsecured timer and the urn's team-score fallback share this path.
 
 ## Time and hero identity
 

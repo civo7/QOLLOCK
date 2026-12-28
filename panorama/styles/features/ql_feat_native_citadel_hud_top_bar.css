@@ -163,21 +163,6 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 	margin-top: 2px;
 }
 
-.QOLAlwaysPlayerNameFallback
-{
-	ignore-parent-flow: true;
-	horizontal-align: center;
-	vertical-align: top;
-	width: 100%;
-	height: 20px;
-	margin-top: -17px;
-}
-
-.spec_mode .QOLAlwaysPlayerNameFallback
-{
-	margin-top: -15px;
-}
-
 .objDamageLabel
 {
 	text-overflow: shrink;
@@ -191,11 +176,6 @@ CitadelHudTopBarPlayer.ult_cooldowns_active.UltimateCooldownReady #UltimateCoold
 .objDamageContainer
 {
 	visibility: visible;
-}
-
-.hiddenGoldValue
-{
-	visibility: collapse;
 }
 
 .StatLabel

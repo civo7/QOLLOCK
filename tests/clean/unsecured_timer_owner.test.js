@@ -75,30 +75,33 @@ test("Unsecured timer follows late, moved and promoted gold labels and the curre
     assert.equal(replacement.FindChild("QOLUnsecuredSoulsOverlay").BHasClass("danger_4"), true);
 });
 
-test("Unsecured timer reads live hidden and native text between economy discovery passes", () => {
-    const { add, label, retired, amount, enemy, local, player, roster, enable, expect } = timer();
+test("Unsecured timer reads live native gold and follows a promoted sibling", () => {
+    const { label, amount, enemy, local, player, roster, enable, expect } = timer();
     label(amount, "hudDeathGoldLabel", "1000");
-    const own = label(add(local.row, "PlayerNameNWContainer"), "HiddenGoldValue", "1000");
     const foe = player(roster(enemy), "1000");
-    label(add(foe.row, "PlayerNameNWContainer"), "HiddenGoldValue", "--");
     enable();
     expect("254s", 250);
+    foe.native.text = "2000";
+    expect("149s");
+    local.native.text = "2000";
+    expect("254s");
+    local.native.text = "1000";
+    expect("149s");
+    const box = foe.native.GetParent();
+    box.MoveChildBefore(label(box, "SoulsValue", "1000"), foe.native);
+    expect("254s");
+});
 
-    // Both sources and their owners stay live while higher-priority siblings appear.
+test("Unsecured timer follows a promoted team while the old roster remains live", () => {
+    const { add, label, retired, amount, enemy, player, roster, enable, expect } = timer();
+    label(amount, "hudDeathGoldLabel", "1000");
+    player(roster(enemy), "1000");
+    enable();
+    expect("254s", 250);
     const teams = enemy.GetParent();
     const incoming = add(teams, "TeamEnemy", "team2");
     teams.MoveChildBefore(incoming, enemy);
-    const names = own.GetParent();
-    names.MoveChildBefore(label(names, "HiddenGoldValue", "2000"), own);
-    const box = foe.native.GetParent();
-    box.MoveChildBefore(label(box, "SoulsValue", "1000"), foe.native);
-    foe.native.text = "2000";
-    expect("149s");
-    own.text = "2000";
-    expect("254s");
-    own.text = "1000";
-    expect("149s");
-    expect(uncertain, 2500);
+    expect(uncertain, 5500);
     incoming.SetParent(retired);
     expect("254s");
 });
@@ -126,16 +129,18 @@ test("Unsecured timer samples current players after live row replacements and eq
 test("Unsecured timer rechecks local, spectator and empty roles on unchanged player panels", () => {
     const { add, label, amount, enemy, local, player, roster, enable, expect } = timer();
     label(amount, "hudDeathGoldLabel", "1000");
-    label(add(local.row, "PlayerNameNWContainer"), "HiddenGoldValue", "2000");
+    local.native.text = "2000";
     const foe = player(roster(enemy), "2000");
     local.row.AddClass("SpectatorTarget");
     enable();
     expect("254s");
     local.row.AddClass("Empty");
+    local.native.text = "1000";
     expect("149s");
     local.native.text = "0";
     expect(uncertain);
     local.row.RemoveClass("Empty");
+    local.native.text = "2000";
     expect("254s");
     foe.row.AddClass("LocalPlayer");
     expect(uncertain);
@@ -145,16 +150,11 @@ test("Unsecured timer rechecks local, spectator and empty roles on unchanged pla
     expect(uncertain);
 });
 
-test("Unsecured timer prefers late hidden worth and recovers after both labels move", () => {
+test("Unsecured timer recovers when the native value moves and is replaced", () => {
     const { add, label, retired, amount, enemy, player, roster, enable, expect } = timer();
     label(amount, "hudDeathGoldLabel", "1000");
     const foe = player(roster(enemy), "2000");
     enable();
-    expect("149s");
-    const names = add(foe.row, "PlayerNameNWContainer");
-    const hidden = label(names, "HiddenGoldValue", "1000");
-    expect("254s");
-    hidden.SetParent(retired);
     expect("149s");
     const value = foe.native.GetParent();
     foe.native.SetParent(retired);

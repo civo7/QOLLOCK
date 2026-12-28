@@ -62,48 +62,6 @@
         return souls >= 1000 ? 3 : souls >= 400 ? 2 : souls > 0 ? 1 : 0;
     }
 
-    function currentChild(owner, id, cached) {
-        if (!owner) return null;
-        if (P.isAlive(cached) && cached.id === id && cached.GetParent() === owner) return cached;
-        return P.findChild(owner, id);
-    }
-
-    function syncRoster(teams, side) {
-        side.team = currentChild(teams, side.id, side.team);
-        side.contents = currentChild(side.team, "PlayerContents", side.contents);
-        const roster = currentChild(side.contents, "PlayersContainer", side.roster);
-        if (side.roster !== roster) {
-            side.roster = roster;
-            side.players.length = 0;
-        }
-        // A fixed roster size doesn't guarantee the same players or the same team.
-        const count = P.isAlive(roster) ? roster.GetChildCount() : 0;
-        let slot = 0;
-        for (let i = 0; i < count; i++) {
-            const player = roster.GetChild(i);
-            if (!P.isAlive(player) || player.paneltype !== "CitadelHudTopBarPlayer") continue;
-            if (side.players[slot]?.player !== player) side.players[slot] = { player };
-            slot++;
-        }
-        side.players.length = slot;
-    }
-
-    function readPlayerWorth(row, nativeOnly) {
-        if (!nativeOnly) {
-            row.names = currentChild(row.player, "PlayerNameNWContainer", row.names);
-            row.hidden = currentChild(row.names, "HiddenGoldValue", row.hidden);
-            const worth = P.isAlive(row.hidden) ? parseSouls(row.hidden.text) : null;
-            if (worth) return worth;
-        }
-        row.details = currentChild(row.player, "PlayerDetailsContainer", row.details);
-        row.hero = currentChild(row.details, "HeroContents", row.hero);
-        if (!row.hero || !P.hasClassToken(row.container, "SoulsValueContainer") || row.container.GetParent() !== row.hero) {
-            row.container = P.findChildByClass(row.hero, "SoulsValueContainer");
-        }
-        row.native = currentChild(row.container, "SoulsValue", row.native);
-        return P.isAlive(row.native) ? parseSouls(row.native.text) : null;
-    }
-
     QOL.core.FeatureRegistry.register({
         id: "ql_unsecured_souls_timer",
         enableKey: "ENABLE_UNSECURED_SOUL_TIMER",
@@ -123,7 +81,6 @@
             let overlay = null, title = null, stateLabel = null, gameplayCache = null;
             let goldOwner = null, goldLabel = null, topBarCache = null, nextScanMs = 0;
             let scoreLabel = null, nextScoreCheck = 0;
-            let economy = null;
             let lastAmountText, lastGameSeconds = null;
             let souls = null, status = "--", multipliers = null, nextEconomySample = 0;
 
@@ -163,7 +120,7 @@
             function release() {
                 releaseOverlay();
                 coreCache = gameplayCache = goldOwner = goldDeathContainer = goldLabel = rootOwner = null;
-                topBarCache = scoreLabel = economy = null;
+                topBarCache = scoreLabel = null;
                 nextScanMs = nextScoreCheck = 0;
                 lastAmountText = undefined; lastGameSeconds = null;
                 souls = multipliers = null; status = "--"; nextEconomySample = 0;
@@ -202,7 +159,7 @@
                 const top = P.findChild(core, "TopBar");
                 if (top !== topBarCache) {
                     topBarCache = top;
-                    scoreLabel = economy = null;
+                    scoreLabel = null;
                     nextScoreCheck = nextEconomySample = 0;
                 }
                 const allBound = P.isAlive(gameplayCache) && P.isAlive(goldOwner) && P.isAlive(goldLabel) && P.isAlive(topBarCache);
@@ -236,35 +193,32 @@
             }
 
             function readSecureMultipliers(topBar, now) {
-                // Recheck first-sibling priority separately from live text and roster membership.
-                if (!economy || now >= economy.refreshAt) {
-                    economy = {
-                        refreshAt: now + BINDING_REFRESH_MS,
-                        sides: [{ id: "TeamFriendly", players: [] }, { id: "TeamEnemy", players: [] }]
-                    };
-                }
-                economy.teams = currentChild(topBar, "TeamsContainer", economy.teams);
-                const { sides } = economy;
-                for (const side of sides) syncRoster(economy.teams, side);
-                let local = null, opponents = null;
-                for (const side of sides) {
+                const snapshot = QOL.core.hud.getLiveTopBarRosters(rootOwner);
+                if (snapshot.topBar !== topBar) return null;
+                let local = null, localSide = null;
+                for (const side of snapshot.teams) {
                     for (const row of side.players) {
                         if (row.player.BHasClass("LocalPlayer")) {
                             if (local) return null;
                             local = row;
-                            opponents = side === sides[0] ? sides[1] : sides[0];
+                            localSide = side;
                         } else if (row.player.BHasClass("SpectatorTarget")) return null;
                     }
                 }
                 if (!local) return null;
-                const emptyLocal = local.player.BHasClass("Empty");
-                const own = readPlayerWorth(local, emptyLocal);
-                if (!own || (emptyLocal && own.min <= 0)) return null;
+                const own = parseSouls(QOL.core.hud.readTopBarSouls(local));
+                if (!own || (local.player.BHasClass("Empty") && own.min <= 0)) return null;
+                const opponents = snapshot.teams.find(side => side !== localSide);
+                // Team scores can arrive before PlayersContainer exists.
+                if (!opponents) {
+                    const id = localSide.team.id === "TeamFriendly" ? "TeamEnemy" : "TeamFriendly";
+                    return readBaselineFromTeamScore(topBar, { team: P.findChild(snapshot.teamsPanel, id), players: [] }, own, now);
+                }
                 const count = opponents.players.length;
                 if (!count) return readBaselineFromTeamScore(topBar, opponents, own, now);
                 let enemyMin = 0, enemyMax = 0;
                 for (const row of opponents.players) {
-                    const worth = row.player.BHasClass("Empty") ? null : readPlayerWorth(row, false);
+                    const worth = row.player.BHasClass("Empty") ? null : parseSouls(QOL.core.hud.readTopBarSouls(row));
                     if (!worth) return readBaselineFromTeamScore(topBar, opponents, own, now);
                     enemyMin += worth.min;
                     enemyMax += worth.max;

@@ -281,3 +281,34 @@ test("self health warnings follow the live progress bar when health labels are u
     assert.equal(fill.style.washColor, healthy);
     stop();
 });
+
+test("Urn fallback follows live native gold when a player leaves a full roster", () => {
+    const { panel, core, retired, instance, signal, stop } = harness("ql_urn_tracker", { ENABLE_URN_DIFF: 1 });
+    const top = panel(core, "TopBar");
+    const networth = panel(top, "", "TeamNetworth");
+    const teams = panel(top, "TeamsContainer");
+    const roster = id => panel(panel(panel(teams, id), "PlayerContents"), "PlayersContainer");
+    const player = (container, text) => {
+        const row = panel(container, "", "", "CitadelHudTopBarPlayer");
+        const hero = panel(panel(row, "PlayerDetailsContainer"), "HeroContents");
+        const gold = panel(panel(hero, "", "SoulsValueContainer"), "SoulsValue", "", "Label");
+        gold.text = text;
+        return { row, gold };
+    };
+    player(roster("TeamFriendly"), "2k");
+    const enemy = roster("TeamEnemy");
+    const old = player(enemy, "1000");
+    instance.onEnable();
+    signal();
+    const tracker = networth.FindChild("UrnTracker");
+    const value = tracker.FindChild("UrnTrackerLabel");
+    assert.equal(value.text, "+50.0%");
+    old.row.SetParent(retired);
+    const next = player(enemy, "4k");
+    signal();
+    assert.equal(value.text, "-50.0%");
+    next.gold.SetParent(retired);
+    signal();
+    assert.equal(tracker.visible, false);
+    stop();
+});

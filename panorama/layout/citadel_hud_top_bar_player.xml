@@ -6,8 +6,6 @@
 		<include src="s2r://panorama/styles/citadel_hud_top_bar.vcss_c" />
 		<include src="s2r://panorama/styles/showrank.vcss_c" />
 	</styles>
-	<scripts>
-	</scripts>
 	<CitadelHudTopBarPlayer hittest="false">
 		<GlobalClassListener classes="gDetailView" />
 		<Label class="AlwaysPlayerName" text="{s:player_name}" hittest="false" />
@@ -119,7 +117,6 @@
 				<CitadelAbilityIcon id="AbilityButton3" class="abilityButton3" read_only="true" ability_slot="3" show_upgrade_pips="true" />
 				<CitadelAbilityIcon id="AbilityButton4" class="abilityButton4" read_only="true" ability_slot="4" show_upgrade_pips="true" />
 			</Panel>
-			<Label id="HiddenGoldValue" class="hiddenGoldValue" html="true" text="{s:gold}" hittest="false" />
 			<Panel id="PlayerModsContainer" class="TopBottomFlow">
 				<CitadelModsPurchasedPanel id="mod_universal" class="mod_universal" mod_category="Universal" read_only="true" is_top_bar="true" />
 				<CitadelModsPurchasedPanel id="mod_universal_locked" class="mod_universal_locked" mod_category="Locked Universal" read_only="true" is_top_bar="true" />
