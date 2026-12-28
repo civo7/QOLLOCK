@@ -122,7 +122,6 @@
             const featureId = ctx.id || "ql_recent_purchases";
             const ownerCheckMs = 500;
             const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000, refreshMs: 2000 });
-            const shopSource = resolver("RecentPurchasesPanel", []);
             const rejuvSource = resolver("RejuvenatorTimer", ["RejuvenatorCharges"]);
             const objectiveSource = resolver("ObjectivesMap", []);
             const urnSource = resolver("UrnTracker", []);
@@ -231,7 +230,7 @@
             function resetSources() {
                 nextOwnerCheck = 0;
                 coreCache = navCache = null;
-                for (const source of [shopSource, rejuvSource, objectiveSource, urnSource]) source.reset();
+                for (const source of [rejuvSource, objectiveSource, urnSource]) source.reset();
             }
             function resolveSources(root) {
                 const now = Q.utils.PerfNowMs();
@@ -246,8 +245,7 @@
                 const heroShop = P.findChild(core, "CitadelHudHeroShop");
                 const nav = P.findChild(P.findChild(heroShop, "Shop"), "NavPanel");
                 navCache = nav;
-                const movedShop = P.isAlive(shop) && (shop.GetParent() !== nav || shop.id !== "RecentPurchasesPanel");
-                const nextShop = shopSource.resolve(nav, forceSearch || movedShop);
+                const nextShop = P.findChild(nav, "RecentPurchasesPanel");
                 forceSearch = false;
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
                 const nextTop = model.mode ? P.findChild(core, "TopBar") : null;

@@ -26,9 +26,45 @@
         try { panel.DeleteAsync(0); } catch (_) {}
     };
 
+    // Only the native HUD spine is immutable during one settings or engine dispatch.
+    // Never share feature-created children or player slots across callbacks.
+    let reads = null;
+    const withHudReads = (hud, work) => {
+        if (!hud || reads?.hud === hud) return work();
+        const previous = reads;
+        reads = { hud, children: new Map() };
+        try { return work(); }
+        finally { reads = previous; }
+    };
+
+    // Path resolvers must distinguish a missing optional step from a native read error.
+    function lookupStep(parent, id, className) {
+        if (id) {
+            if (reads && parent === reads.core &&
+                (id === "gameplay_hud" || id === "TopBar" || id === "StatsAndModsContainer" || id === "AbilitiesContainer")) {
+                if (!reads.children.has(id)) reads.children.set(id, parent.FindChild(id));
+                return reads.children.get(id);
+            }
+            return parent.FindChild ? parent.FindChild(id) : null;
+        }
+        if (!className || !parent.GetChildCount) return null;
+        const shared = reads && parent === reads.hud && className === "HudCore";
+        if (shared && reads.core !== undefined) return reads.core;
+        let result = null;
+        for (let i = 0, count = parent.GetChildCount(); i < count; i++) {
+            const child = parent.GetChild(i);
+            if (isPanelAlive(child) && child.BHasClass?.(className)) {
+                result = child;
+                break;
+            }
+        }
+        if (shared) reads.core = result;
+        return result;
+    }
+
     const findChild = (parent, id) => {
         if (!isPanelAlive(parent) || !id) return null;
-        try { return parent.FindChild ? parent.FindChild(id) : null; } catch (_) { return null; }
+        try { return lookupStep(parent, id); } catch (_) { return null; }
     };
 
     const hasClassToken = (panel, token) => {
@@ -38,14 +74,7 @@
 
     const findChildByClass = (parent, className) => {
         if (!isPanelAlive(parent) || typeof className !== "string" || !className) return null;
-        try {
-            const count = parent.GetChildCount();
-            for (let i = 0; i < count; i++) {
-                const child = parent.GetChild(i);
-                if (hasClassToken(child, className)) return child;
-            }
-        } catch (_) {}
-        return null;
+        try { return lookupStep(parent, null, className); } catch (_) { return null; }
     };
 
     const findTraverse = (root, id) => {
@@ -458,6 +487,8 @@
         createOwnedTree,
         createNativeStyleOwner,
         findRoot,
+        withHudReads,
+        lookupStep,
         findHud,
         findChild,
         findChildByClass,

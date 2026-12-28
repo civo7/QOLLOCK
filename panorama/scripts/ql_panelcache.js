@@ -9,17 +9,7 @@
     const lists = new Map();
     const data = new Map();
 
-    function findStep(owner, stepId, className) {
-        // A failed native lookup must not look like an absent optional step.
-        if (stepId) return owner.FindChild ? owner.FindChild(stepId) : null;
-        if (!className || !owner.GetChildCount) return null;
-        const count = owner.GetChildCount();
-        for (let i = 0; i < count; i++) {
-            const child = owner.GetChild(i);
-            if (valid(child) && child.BHasClass && child.BHasClass(className)) return child;
-        }
-        return null;
-    }
+    const findStep = QOL.core.panel.lookupStep;
 
     function walkPath(searchRoot, ownerPath, id, owners) {
         let owner = searchRoot;
@@ -35,7 +25,7 @@
             if (owners) owners[s] = child;
             owner = child;
         }
-        return owner.FindChild ? owner.FindChild(id) : null;
+        return findStep(owner, id);
     }
 
     function pathIsCurrent(root, ownerPath, owners, panel, id) {

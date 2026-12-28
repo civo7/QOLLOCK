@@ -275,7 +275,7 @@
         const best = _readBestConfig(hud);
         const { raw, rev } = best;
         if (raw && (rev > _lastRevision || raw !== _lastConfigRaw)) {
-            _applyConfigUpdate(raw, rev, hud, best.sourcePanel);
+            PanelHelpers.withHudReads(hud, () => _applyConfigUpdate(raw, rev, hud, best.sourcePanel));
         }
         _syncPreview(hud);
     };
@@ -352,8 +352,11 @@
                 const hud = _hudPanel;
                 if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
                 try { QOL.panelCache?.clear?.(); } catch (_) {}
-                if (hud) { _syncPublishedConfig(hud); _syncRootClasses(hud); }
-                _emitGameStateChanged();
+                PanelHelpers.withHudReads(hud, () => {
+                    _syncPublishedConfig(hud);
+                    _syncRootClasses(hud);
+                    _emitGameStateChanged();
+                });
             })));
         } catch (_) {}
         try { track("CitadelOpenUpgradeShop", $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", wrap(() => { try { QOL.core.EventBus?.emit("engine:shop_opened"); } catch (_) {} }))); } catch (_) {}
@@ -458,8 +461,10 @@
                 (ConfigAdapter ? ConfigAdapter.exportToFlat() : {});
         }
 
-        FeatureRegistry.boot(ConfigStore.exportAll());
-        _syncRootClasses(hud, flatConfig);
+        PanelHelpers.withHudReads(hud, () => {
+            FeatureRegistry.boot(ConfigStore.exportAll());
+            _syncRootClasses(hud, flatConfig);
+        });
         _writeDiagSnapshot(hud, "");
         _booted = true;
         _startPresentationRefresh(hud);

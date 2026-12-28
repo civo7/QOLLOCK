@@ -11,7 +11,12 @@ A live handle can outlast the slot it once occupied.
 | Did we already draw this value? | The last successful write and its target | When the target or value changes |
 
 Prefer a direct child read when it is done once per update. Share a result
-within that update. For example, Street Brawl keeps the mode for five seconds
+within that update. `withHudReads(hud, work)` shares HudCore and its fixed
+native branches during boot, settings publication and game-state delivery.
+Its synchronous scope ends even when a listener throws. It never retains
+player slots, queue rows or feature-created children.
+
+Street Brawl keeps the mode for five seconds
 and reads the current counter when it expires. It needs no stored panel chain.
 
 [PanelCache](../../panorama/scripts/ql_panelcache.js) has one resolver for both

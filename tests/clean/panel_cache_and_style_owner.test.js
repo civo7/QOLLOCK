@@ -387,3 +387,30 @@ test("Street Brawl reselects the round counter after the mode check expires", ()
     clock.advance(5000);
     assert.equal(QOL.isStreetBrawlModeActive(root), true);
 });
+
+test("one HUD dispatch shares native branches across direct and resolver reads, never slots or later work", () => {
+    const { sandbox, root } = bootHud();
+    const { $, QOL } = sandbox.global;
+    const P = QOL.core.panel;
+    const core = hudCore($, root);
+    const top = $.CreatePanel("Panel", core, "TopBar");
+    const lookup = QOL.panelCache.createIdResolver("TopBar", { ownerPath: [{ className: "HudCore" }] });
+    const direct = () => P.findChild(P.findChildByClass(root, "HudCore"), "TopBar");
+    let cores = 0, tops = 0;
+    const count = root.GetChildCount.bind(root), find = core.FindChild.bind(core);
+    root.GetChildCount = () => { cores++; return count(); };
+    core.FindChild = id => { if (id === "TopBar") tops++; return find(id); };
+    assert.throws(() => P.withHudReads(root, () => {
+        assert.ok(lookup.resolve(root) === top);
+        P.withHudReads(root, () => assert.ok(direct() === top));
+        assert.deepEqual([cores, tops], [1, 1]);
+        assert.equal(P.findChild(top, "Row"), null);
+        const row = $.CreatePanel("Panel", top, "Row");
+        assert.ok(P.findChild(top, "Row") === row);
+        throw new Error("end dispatch");
+    }), /end dispatch/);
+    const replacement = $.CreatePanel("Panel", core, "TopBar");
+    core.MoveChildBefore(replacement, top);
+    assert.ok(direct() === replacement);
+    assert.deepEqual([cores, tops], [2, 2]);
+});

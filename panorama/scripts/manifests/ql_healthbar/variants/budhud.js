@@ -5,9 +5,6 @@
     const U = QOL.utils;
 
     H.registerVariant("budhud", function() {
-        const resolver = QOL.panelCache.createIdResolver("health_and_abilities_container", {
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
-        });
         let activeRoot = null, group = null, current = null, total = null, percent = null;
         let created = false, nextUpdateMs = 0, nextRefreshMs = 0;
         let textSignature = null, styleSignature = null;
@@ -36,7 +33,6 @@
             releaseLabels();
             activeRoot = null;
             nextUpdateMs = nextRefreshMs = 0;
-            resolver.reset();
         }
 
         function resolve(root, now) {
@@ -44,7 +40,8 @@
                 return true;
             }
             // A retired health container and its labels can all stay alive.
-            const health = resolver.resolve(root, true);
+            const core = P.findChildByClass(P.findHud(root), "HudCore");
+            const health = P.findChild(P.findChild(core, "gameplay_hud"), "health_and_abilities_container");
             const owner = H.getPlayerScalePanel(health) || P.findChild(health, "HealthBarContent");
             const numbers = P.findChild(owner, "HealthRegenAndTotal");
             const nextGroup = P.findChildByClass(numbers, "healthContainer");
