@@ -5,6 +5,7 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | Manifest | Responsibility and limits |
 | --- | --- |
 | [ql_ability_icons](../../panorama/scripts/manifests/ql_ability_icons/manifest.js) | Ability simplification, cosmetic borders, suggestions and stack classes. |
+| [ql_active_item_slots](../../panorama/scripts/manifests/ql_active_item_slots/manifest.js) | Moves owned active items to configured slots (`ACTIVE_ITEM_SLOTS`, `ACTIVE_ITEM_SLOTS_REPLACE`) via `swapactiveability`. Caches `abilitiesContainer` and slot panels until invalidation; skips attribute reads on empty slots and pauses swaps while dead/paused. |
 | [ql_ammo](../../panorama/scripts/manifests/ql_ammo/manifest.js) | Separate digit and magazine geometry. Flat Bar follows digit labels. Preserve native ring transforms. Customized values can activate independently. |
 | [ql_better_builds](../../panorama/scripts/manifests/ql_better_builds/manifest.js) | Add the High Elo tab, native author badges and curated builds to the build browser. |
 | [ql_better_unsecured_hud](../../panorama/scripts/manifests/ql_better_unsecured_hud/manifest.js) | Mirror amount and caption from the same current hudGoldContainer > .hudDeathGoldContainer. Samples stay private. |
@@ -22,12 +23,14 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | [ql_disabled_abilities](../../panorama/scripts/manifests/ql_disabled_abilities/manifest.js) | Native active_toggle classes drive crosses on signature abilities and active items. Preserve borders and masks. |
 | [ql_healthbar](../../panorama/scripts/manifests/ql_healthbar/manifest.js) | Numeric healthbar-type dispatcher plus shared/variant modules. Check HEALTHBAR_TYPE and variant-specific fields. |
 | [ql_heroshop](../../panorama/scripts/manifests/ql_heroshop/manifest.js) | Shop layout, simplification and quickbuy behavior. Quickbuy has a special-context companion. |
-| [ql_hit_marker](../../panorama/scripts/manifests/ql_hit_marker/manifest.js) | Separate critical and normal markers inside the gun host. Native timing, temporary Customize sample, restore on replacement. |
+| [ql_hit_kill_sounds](../../panorama/scripts/manifests/ql_hit_kill_sounds/manifest.js) | Optional hitsound and killsound playback (`ENABLE_HITSOUND`, `ENABLE_KILLSOUND`) reading cached `QOL.core.hitState` chains and `damageImpactInfo` popups without steady `GetParent()` walks. |
+| [ql_hit_marker](../../panorama/scripts/manifests/ql_hit_marker/manifest.js) | Separate critical and normal markers inside the gun host with optional sway (`ENABLE_CUSTOM_HITMARKER_SWAY`). Runs at 0 Hz with sway off; when sway is on, watches cached `QOL.core.hitState` at 20 Hz and ramps to 60 Hz only during active motion. |
 | [ql_item_mirror](../../panorama/scripts/manifests/ql_item_mirror/manifest.js) | Advanced item cooldown matching/mirroring. Basic styling belongs to `ql_passive_cooldown`. |
 | [ql_items](../../panorama/scripts/manifests/ql_items/manifest.js) | Native inventory layout, opacity and wash color. Late/replaced icons need reapplication. |
 | [ql_keyboard](../../panorama/scripts/manifests/ql_keyboard/manifest.js) | Overlay on the gameplay HUD. Keep native CitadelBinding glyphs and press state, primary vs secondary bindings and scaled geometry. Retry missing bindings through Scheduler. Keep typography scoped in binding and glyph CSS. |
 | [ql_lane_with_party](../../panorama/scripts/manifests/ql_lane_with_party/manifest.js) | Automatic party lane preference selection inside the native HUD PopupManager. Missing popups never trigger gameplay-tree discovery. Key is ENABLE_LANE_WITH_PARTY. |
 | [ql_legacy_audio_passive](../../panorama/scripts/manifests/ql_legacy_audio_passive/manifest.js) | Use subscribeGameSecond. BRIDGE_BUFF_START shifts repeating bridge reminders only. Keep the 11 DL4D cues and minimap schedule independent. Check clock deduplication, hideout, Street Brawl, caption expiry and soundevents/world_ambient_emitters.vsndevts. |
+| [ql_minimap_hero_health](../../panorama/scripts/manifests/ql_minimap_hero_health/manifest.js) | Per-hero minimap health bar, colored bar or ring (`ENABLE_MINIMAP_HERO_HEALTH`, `MINIMAP_HERO_HEALTH_STYLE`) paired by `PingableEntity` via shared `getTopBarRosters` and `getMinimapPanels` caches without steady `GetParent()` walks. |
 | [ql_minimap_location](../../panorama/scripts/manifests/ql_minimap_location/manifest.js) | Independent offsets, scale and visibility for the native minimap district/building label. Native content and rotation remain unchanged. |
 | [ql_minimap_loot](../../panorama/scripts/manifests/ql_minimap_loot/manifest.js) | Static Midtown loot and localized district labels from the supplied MapHunter table. No live loot tracking. |
 | [ql_minimap_runtime](../../panorama/scripts/manifests/ql_minimap_runtime/manifest.js) | Base/Alt/Tab geometry, opacity, crates, tunnels and minimap presentation. |
@@ -41,7 +44,7 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | [ql_rejuv_hud](../../panorama/scripts/manifests/ql_rejuv_hud/manifest.js) | Rejuvenator/bridge-buff state and HUD. Publishes `State.rejuvState` consumed by minimap timers. |
 | [ql_reload_cooldown](../../panorama/scripts/manifests/ql_reload_cooldown/manifest.js) | Estimate either radial direction under crosshair > gun > gun_data. Reset history on replacement. Keep icon and circle hiding independent. |
 | [ql_show_build_id](../../panorama/scripts/manifests/ql_show_build_id/manifest.js) | Read current native shop build metadata through a private created-tree owner. |
-| [ql_showrank](../../panorama/scripts/manifests/ql_showrank/manifest.js) | Rank badges and a separate profile-card context. Reject late callbacks and stale player identity. |
+| [ql_showrank](../../panorama/scripts/manifests/ql_showrank/manifest.js) | Native match rank badges (`match_ranks.js`, dynamic `CitadelRankedBadgeMini` on TopBar, team averages, scoreboard and profile card) with fallback scoreboard probes and remote rank images. |
 | [ql_sigflash](../../panorama/scripts/manifests/ql_sigflash/manifest.js) | Flash on pressing an unavailable signature ability. Shares `ENABLE_PASSIVE_COOLDOWN` and has no public Sigflash toggle. |
 | [ql_souls](../../panorama/scripts/manifests/ql_souls/manifest.js) | Native gold/AP container geometry and visibility, not a second economy model. |
 | [ql_stamina](../../panorama/scripts/manifests/ql_stamina/manifest.js) | Stamina charge rotation/wash. Distinguish stamina ring from colliding ability IDs. |
