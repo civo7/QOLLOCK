@@ -1,19 +1,22 @@
-// OWNS: Optional HUD block refresh-rate caching (30/60 Hz) and on-demand CitadelHudActivePlayerStats.
+// OWNS: Optional HUD block refresh-rate caching (15/30/60 Hz) and on-demand CitadelHudActivePlayerStats.
 // DOES NOT OWN: Native HUD child presentation (handled by individual feature manifests).
-// Sources: hud.xml (#QOLRateNull, #QOLRateSrc_*, #QOLRateMir_*, #hudActivePlayerStats holder).
+// Sources: hud.xml (#QOLRateNull, #QOLRateSrc_*, #QOLRateMir_*, native #hudActivePlayerStats).
 (() => {
     "use strict";
 
     const ID = "ql_optimization";
-    const RATE_HZ_BY_OPTION = [0, 30, 60];
+    const RATE_HZ_BY_OPTION = [0, 15, 30, 60];
     const PAINT_OPACITY = "0.01";
     const HOLD_MASK = 'url("panel://QOLRateNull")';
     const OPEN_MASK = 'url("panel://QOLRateNone")';
     const PASS_CLASSES = [
         "gShopOpen", "gScoreboardOpen", "gDetailView", "gEditingBuilds",
         "gBrowsingBuilds", "gMinimapTargeting", "gItemDraftOpen",
-        "gRosterScreenshotMode", "ShowEscapeMenu",
-        "QOLCustomizeActive", "QOLCustomizeLiveHud", "QOLVisualCheckActive"
+        "gRosterScreenshotMode", "ShowEscapeMenu", "InHideout",
+        "HideoutViewing", "HudTakeoverEnabled", "wants_scoreboard",
+        "GameStatePreGame", "GameStatePreGameWait", "GameStatePostGame",
+        "StreetBrawlInterstitial", "QOLCustomizeActive",
+        "QOLCustomizeLiveHud", "QOLVisualCheckActive"
     ];
     const STATS_SHOW_CLASSES = ["gShopOpen", "gScoreboardOpen", "gDetailView", "QOLCustomizeActive", "QOLVisualCheckActive"];
     const STATS_TRACKED_CLASSES = [
@@ -25,22 +28,7 @@
         "weapon_stat_max", "spirit_stat_max", "vitality_stat_max"
     ];
     const LAZY_UNLOAD_DELAY_SEC = 20;
-
-    let globalClassListenerBound = false;
-    const globalClasses = Object.create(null);
-    let activeGlobalHandler = null;
-
-    function ensureGlobalClassListener() {
-        if (globalClassListenerBound) return;
-        globalClassListenerBound = true;
-        try {
-            $.RegisterForUnhandledEvent("GlobalClassChanged", (name, state) => {
-                if (!name) return;
-                globalClasses[name] = !!state;
-                if (activeGlobalHandler) activeGlobalHandler(name, !!state);
-            });
-        } catch (_) { /* test harness may not register all unhandled events */ }
-    }
+    const BLUR_RESCAN_INTERVAL_MS = 1000;
 
     function optionToHz(raw) {
         const idx = Math.round(Number(raw));
@@ -55,7 +43,8 @@
             { key: "HUD_RATE_TOP_BAR", type: "dropdown" },
             { key: "HUD_RATE_LOWER_HUD", type: "dropdown" },
             { key: "HUD_RATE_MINIMAP", type: "dropdown" },
-            { key: "ENABLE_LAZY_STATS_PANEL", type: "toggle" }
+            { key: "ENABLE_LAZY_STATS_PANEL", type: "toggle" },
+            { key: "ENABLE_CROSSHAIR_STATS", type: "toggle" }
         ],
         create(ctx) {
             const P = QOL.core.panel;
@@ -67,14 +56,83 @@
             let model = null;
             let parts = [];
             let tickHandle = null;
-            let afterHandle = null;
             let serial = 0;
             let occlusionDisabled = false;
+            let nextBlurRefreshMs = 0;
 
-            let statsHolder = null;
-            let statsReal = null;
+            const globalClasses = Object.create(null);
+            let globalListenerHandle = null;
+            let globalListenerRegistered = false;
+
             let statsDropTask = null;
-            let statsFxCreated = false;
+            let statsFxPanel = null;
+            let statsUnloadedByUs = false;
+            let blurTopOwner = null;
+            let blurLowOwner = null;
+            let blurObjCtn = null;
+
+            function registerGlobalClassListener() {
+                if (globalListenerRegistered || typeof $.RegisterForUnhandledEvent !== "function") return;
+                globalListenerRegistered = true;
+                try {
+                    globalListenerHandle = $.RegisterForUnhandledEvent("GlobalClassChanged", (name, state) => {
+                        if (!running || !name) return;
+                        globalClasses[name] = !!state;
+                        onGlobalClassChanged(name);
+                    });
+                } catch (_) {
+                    globalListenerHandle = null;
+                }
+            }
+
+            function unregisterGlobalClassListener() {
+                if (globalListenerRegistered && globalListenerHandle !== null && globalListenerHandle !== undefined &&
+                    typeof $.UnregisterForUnhandledEvent === "function") {
+                    try { $.UnregisterForUnhandledEvent("GlobalClassChanged", globalListenerHandle); } catch (_) {}
+                }
+                globalListenerHandle = null;
+                globalListenerRegistered = false;
+                for (const key of Object.keys(globalClasses)) delete globalClasses[key];
+            }
+
+            function syncBlurSuppression(topOn, lowOn, mapOn) {
+                if (alive(root)) P.setClass(root, "qol_rate_limit_map", !!mapOn);
+
+                const topBar = alive(root) ? QOL.core.hud.getTopBar(root) : null;
+                if (blurTopOwner && blurTopOwner !== topBar) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
+                blurTopOwner = topBar;
+                if (alive(blurTopOwner)) P.setClass(blurTopOwner, "qol_rate_limit_top", !!topOn);
+
+                const objMap = alive(topBar) ? P.findChild(topBar, "ObjectivesMap") : null;
+                const objCtn = alive(objMap) ? P.findChildByClass(objMap, "ObjectiveCtn") : null;
+                if (blurObjCtn && blurObjCtn !== objCtn) {
+                    if (alive(blurObjCtn)) blurObjCtn.style.worldBlur = null;
+                }
+                blurObjCtn = objCtn;
+                if (alive(blurObjCtn)) {
+                    const desiredBlur = topOn ? "none" : null;
+                    if (blurObjCtn.style.worldBlur !== desiredBlur) blurObjCtn.style.worldBlur = desiredBlur;
+                }
+
+                const lowPart = parts.find(p => p.key === "low");
+                let quickbuy = lowPart?.own && alive(lowPart.own) ? lowPart.own : null;
+                if (!quickbuy && lowPart && alive(lowPart.src)) {
+                    quickbuy = P.findTraverse(lowPart.src, "CitadelHudQuickbuy");
+                    lowPart.own = quickbuy;
+                }
+                if (blurLowOwner && blurLowOwner !== quickbuy) P.setClass(blurLowOwner, "qol_rate_limit_low", false);
+                blurLowOwner = quickbuy;
+                if (alive(blurLowOwner)) P.setClass(blurLowOwner, "qol_rate_limit_low", !!lowOn);
+            }
+
+            function releaseBlurSuppression() {
+                if (alive(root)) P.setClass(root, "qol_rate_limit_map", false);
+                if (alive(blurTopOwner)) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
+                if (alive(blurLowOwner)) P.setClass(blurLowOwner, "qol_rate_limit_low", false);
+                if (alive(blurObjCtn)) blurObjCtn.style.worldBlur = null;
+                blurTopOwner = blurLowOwner = blurObjCtn = null;
+                nextBlurRefreshMs = 0;
+            }
 
             function readModel() {
                 const cfg = ctx.config.view();
@@ -86,8 +144,16 @@
                         low: rateEnabled ? optionToHz(cfg.HUD_RATE_LOWER_HUD) : 0,
                         map: rateEnabled ? optionToHz(cfg.HUD_RATE_MINIMAP) : 0
                     },
-                    lazyStats: Number(cfg.ENABLE_LAZY_STATS_PANEL) === 1
+                    lazyStats: Number(cfg.ENABLE_LAZY_STATS_PANEL) === 1,
+                    crosshairStatsActive: Number(cfg.ENABLE_CROSSHAIR_STATS) === 1
                 };
+            }
+
+            function cancelPartAfter(part) {
+                if (part && part.afterHandle !== null) {
+                    try { $.CancelScheduled(part.afterHandle); } catch (_) {}
+                    part.afterHandle = null;
+                }
             }
 
             function cancelRateSchedules() {
@@ -95,10 +161,7 @@
                     try { $.CancelScheduled(tickHandle); } catch (_) {}
                     tickHandle = null;
                 }
-                if (afterHandle !== null) {
-                    try { $.CancelScheduled(afterHandle); } catch (_) {}
-                    afterHandle = null;
-                }
+                for (let i = 0; i < parts.length; i++) cancelPartAfter(parts[i]);
             }
 
             function cancelStatsDrop() {
@@ -123,12 +186,25 @@
             function holdPart(part, want, now, index, activeCount) {
                 if (!alive(part.src) || !alive(part.mir)) return;
                 if (want === part.on) return;
+                cancelPartAfter(part);
                 part.on = want;
                 part.src.style.opacity = want ? PAINT_OPACITY : "1.0";
                 part.src.style.opacityMask = want ? HOLD_MASK : OPEN_MASK;
                 part.mir.style.visibility = want ? "visible" : "collapse";
                 part.shown = -1;
                 part.next = now + (activeCount > 0 ? (index * part.period / activeCount) : 0);
+            }
+
+            function disableOcclusionOnce() {
+                if (occlusionDisabled) return;
+                occlusionDisabled = true;
+                try { $.DispatchEvent("CitadelConCommand", "panorama_panel_occlusion 0"); } catch (_) {}
+            }
+
+            function restoreOcclusionIfDisabled() {
+                if (!occlusionDisabled) return;
+                occlusionDisabled = false;
+                try { $.DispatchEvent("CitadelConCommand", "panorama_panel_occlusion 1"); } catch (_) {}
             }
 
             function releaseRateParts() {
@@ -141,12 +217,8 @@
                         part.mir.style.visibility = "collapse";
                     }
                 }
-            }
-
-            function disableOcclusionOnce() {
-                if (occlusionDisabled) return;
-                occlusionDisabled = true;
-                try { $.DispatchEvent("CitadelConCommand", "panorama_panel_occlusion 0"); } catch (_) {}
+                releaseBlurSuppression();
+                restoreOcclusionIfDisabled();
             }
 
             function resolveParts() {
@@ -184,6 +256,7 @@
                             period: hz > 0 ? 1000 / hz : 0,
                             on: false,
                             shown: -1,
+                            afterHandle: null,
                             next: 0
                         });
                     }
@@ -191,16 +264,11 @@
                 parts = next;
             }
 
-            function afterTick(expectedSerial) {
-                afterHandle = null;
-                if (!running) return;
-                for (let i = 0; i < parts.length; i++) {
-                    const part = parts[i];
-                    if (part.on && part.shown === expectedSerial) {
-                        setMask(part, false);
-                        part.shown = -1;
-                    }
-                }
+            function afterPartTick(part, expectedSerial) {
+                part.afterHandle = null;
+                if (!running || !part.on || part.shown !== expectedSerial) return;
+                setMask(part, false);
+                part.shown = -1;
             }
 
             function rateTick() {
@@ -214,10 +282,16 @@
                 const currentSerial = ++serial;
                 const pass = passNow();
                 let due = now + 50;
-                let shownAny = false;
                 let activeCount = 0;
                 for (let i = 0; i < parts.length; i++) {
                     if (parts[i].hz > 0) activeCount++;
+                }
+                if (now >= nextBlurRefreshMs && (
+                    (model.rates.top > 0 && !alive(blurObjCtn)) ||
+                    (model.rates.low > 0 && !alive(blurLowOwner))
+                )) {
+                    syncBlurSuppression(model.rates.top > 0, model.rates.low > 0, model.rates.map > 0);
+                    nextBlurRefreshMs = now + BLUR_RESCAN_INTERVAL_MS;
                 }
                 let activeIdx = 0;
                 for (let i = 0; i < parts.length; i++) {
@@ -228,45 +302,43 @@
                     if (part.hz > 0) activeIdx++;
                     if (!part.on) continue;
                     disableOcclusionOnce();
-                    if (now >= part.next) {
+                    if (now + 0.5 >= part.next) {
                         part.next += part.period;
-                        if (part.next < now) part.next = now + part.period;
+                        if (part.next <= now + 0.5) part.next = now + part.period;
                         setMask(part, true);
                         part.shown = currentSerial;
-                        shownAny = true;
+                        cancelPartAfter(part);
+                        try {
+                            part.afterHandle = $.Schedule(0, () => afterPartTick(part, currentSerial));
+                        } catch (_) {
+                            part.afterHandle = null;
+                        }
                     }
                     if (part.next < due) due = part.next;
                 }
-                const delaySec = Math.max(0, due - now) / 1000;
+                const delaySec = Math.max(0.001, (due - now) / 1000);
                 try { tickHandle = $.Schedule(delaySec, rateTick); } catch (_) { tickHandle = null; }
-                if (shownAny) {
-                    try { afterHandle = $.Schedule(0, () => afterTick(currentSerial)); } catch (_) { afterHandle = null; }
-                }
             }
 
-            // Lazy CitadelHudActivePlayerStats controller
-            function resolveStatsHolder() {
-                const core = alive(root) ? P.findChildByClass(root, "HudCore") : null;
-                const holder = alive(core) ? P.findChild(core, "hudActivePlayerStats") : null;
-                if (holder !== statsHolder) {
-                    statsHolder = holder;
-                    statsReal = null;
-                    statsFxCreated = false;
-                }
-                return statsHolder;
+            // Lazy CitadelHudActivePlayerStats controller operating directly on native HudCore > #hudActivePlayerStats.
+            function getCore() {
+                return alive(root) ? P.findChildByClass(root, "HudCore") : null;
             }
 
-            function isStatsHolderPanel(holder) {
-                return alive(holder) && holder.paneltype !== "CitadelHudActivePlayerStats";
+            function findNativeStats(core) {
+                if (!alive(core)) return null;
+                const panel = P.findChild(core, "hudActivePlayerStats");
+                return alive(panel) ? panel : null;
             }
 
-            function ensureStatsFx(holder) {
-                if (statsFxCreated || !isStatsHolderPanel(holder)) return;
-                if (P.findChild(holder, "QOLStatsFxKeep")) {
-                    statsFxCreated = true;
+            function ensureStatsFx(core) {
+                if (alive(statsFxPanel) && statsFxPanel.GetParent() === core) return;
+                const existing = P.findChild(core, "QOLStatsFxKeep");
+                if (alive(existing)) {
+                    statsFxPanel = existing;
                     return;
                 }
-                const box = P.createPanel("Panel", holder, "QOLStatsFxKeep", { hittest: "false", hittestchildren: "false" });
+                const box = P.createPanel("Panel", core, "QOLStatsFxKeep", { hittest: "false", hittestchildren: "false" });
                 if (!alive(box)) return;
                 box.style.visibility = "collapse";
                 for (let i = 0; i < STATS_FX.length; i++) {
@@ -275,29 +347,31 @@
                         hittest: "false"
                     });
                 }
-                statsFxCreated = true;
+                statsFxPanel = box;
             }
 
-            function findRealStats(holder) {
-                if (alive(statsReal) && statsReal.GetParent() === holder) return statsReal;
-                const count = holder.GetChildCount ? holder.GetChildCount() : 0;
-                for (let i = 0; i < count; i++) {
-                    const child = holder.GetChild(i);
-                    if (alive(child) && child.paneltype === "CitadelHudActivePlayerStats") {
-                        statsReal = child;
-                        return child;
-                    }
+            function cleanupStatsFx() {
+                if (alive(statsFxPanel)) P.deletePanel(statsFxPanel);
+                statsFxPanel = null;
+            }
+
+            function mountNativeStats(core) {
+                if (!alive(core)) return;
+                if (findNativeStats(core)) {
+                    statsUnloadedByUs = false;
+                    return;
                 }
-                statsReal = null;
-                return null;
-            }
-
-            function mountRealStats(holder) {
-                if (!isStatsHolderPanel(holder)) return;
-                if (findRealStats(holder)) return;
-                const created = P.createPanel("CitadelHudActivePlayerStats", holder, "hudActivePlayerStats");
+                const created = P.createPanel("CitadelHudActivePlayerStats", core, "hudActivePlayerStats");
                 if (!alive(created)) return;
-                statsReal = created;
+                statsUnloadedByUs = false;
+                // Restore original sibling order between CitadelHudHeroShop and CitadelHudDamageReport.
+                const dmgReport = P.findChild(core, "CitadelHudDamageReport");
+                const shop = P.findChild(core, "CitadelHudHeroShop");
+                if (alive(dmgReport) && typeof core.MoveChildBefore === "function") {
+                    try { core.MoveChildBefore(created, dmgReport); } catch (_) {}
+                } else if (alive(shop) && typeof core.MoveChildAfter === "function") {
+                    try { core.MoveChildAfter(created, shop); } catch (_) {}
+                }
                 for (let i = 0; i < STATS_TRACKED_CLASSES.length; i++) {
                     const cls = STATS_TRACKED_CLASSES[i];
                     if (globalClasses[cls] || (alive(root) && root.BHasClass(cls))) {
@@ -306,13 +380,17 @@
                 }
             }
 
-            function unmountRealStats() {
+            function unmountNativeStats(core) {
                 cancelStatsDrop();
-                if (alive(statsReal)) P.deletePanel(statsReal);
-                statsReal = null;
+                const current = findNativeStats(core);
+                if (alive(current)) {
+                    P.deletePanel(current);
+                    statsUnloadedByUs = true;
+                }
             }
 
             function wantStatsShownNow() {
+                if (Number(ctx.config.view().ENABLE_CROSSHAIR_STATS) === 1) return true;
                 for (let i = 0; i < STATS_SHOW_CLASSES.length; i++) {
                     const cls = STATS_SHOW_CLASSES[i];
                     if (globalClasses[cls] || (alive(root) && root.BHasClass(cls))) return true;
@@ -321,21 +399,24 @@
             }
 
             function syncStatsPanel() {
-                const holder = resolveStatsHolder();
-                if (!isStatsHolderPanel(holder)) return;
+                const core = getCore();
+                if (!alive(core)) return;
                 if (!model?.lazyStats) {
                     cancelStatsDrop();
-                    mountRealStats(holder);
+                    if (statsUnloadedByUs) mountNativeStats(core);
+                    cleanupStatsFx();
                     return;
                 }
-                ensureStatsFx(holder);
+                ensureStatsFx(core);
                 if (wantStatsShownNow()) {
                     cancelStatsDrop();
-                    mountRealStats(holder);
-                } else if (findRealStats(holder) && !statsDropTask) {
+                    if (statsUnloadedByUs) mountNativeStats(core);
+                } else if (findNativeStats(core) && !statsDropTask) {
                     statsDropTask = S.scheduleOnce(() => {
                         statsDropTask = null;
-                        if (running && model?.lazyStats && !wantStatsShownNow()) unmountRealStats();
+                        if (running && model?.lazyStats && !wantStatsShownNow()) {
+                            unmountNativeStats(getCore());
+                        }
                     }, LAZY_UNLOAD_DELAY_SEC, ctx.id);
                 }
             }
@@ -347,9 +428,8 @@
                     releaseRateParts();
                     cancelStatsDrop();
                     parts = [];
-                    statsHolder = null;
-                    statsReal = null;
-                    statsFxCreated = false;
+                    statsFxPanel = null;
+                    statsUnloadedByUs = false;
                     root = nextRoot;
                 }
                 if (!alive(root)) return;
@@ -357,7 +437,9 @@
                 syncStatsPanel();
                 const anyRate = model.rateEnabled && parts.some(p => p.hz > 0);
                 if (anyRate) {
-                    if (tickHandle === null) rateTick();
+                    syncBlurSuppression(model.rates.top > 0, model.rates.low > 0, model.rates.map > 0);
+                    cancelRateSchedules();
+                    rateTick();
                 } else {
                     releaseRateParts();
                 }
@@ -384,8 +466,7 @@
             return {
                 onEnable() {
                     running = true;
-                    ensureGlobalClassListener();
-                    activeGlobalHandler = onGlobalClassChanged;
+                    registerGlobalClassListener();
                     ctx.events.on("engine:game_state_changed", syncAll);
                     ctx.events.on("engine:escape_menu_toggled", syncAll);
                     ctx.events.on("engine:scoreboard_toggle", syncAll);
@@ -395,26 +476,38 @@
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    if (activeGlobalHandler === onGlobalClassChanged) activeGlobalHandler = null;
+                    unregisterGlobalClassListener();
                     ctx.events.off("engine:game_state_changed", syncAll);
                     ctx.events.off("engine:escape_menu_toggled", syncAll);
                     ctx.events.off("engine:scoreboard_toggle", syncAll);
                     ctx.events.off("presentation:preview_changed", syncAll);
                     releaseRateParts();
                     cancelStatsDrop();
-                    // Restore native active stats panel if holder is empty.
-                    if (isStatsHolderPanel(statsHolder)) mountRealStats(statsHolder);
+                    const core = getCore();
+                    if (alive(core) && statsUnloadedByUs) mountNativeStats(core);
+                    cleanupStatsFx();
                     S.cancelAllForFeature(ctx.id);
                     parts = [];
-                    root = model = statsHolder = statsReal = null;
-                    statsFxCreated = false;
+                    root = model = null;
+                    statsUnloadedByUs = false;
                 }
             };
         },
         test() {
-            const root = QOL.core.panel.findHud($.GetContextPanel());
-            const core = QOL.core.panel.findChildByClass(root, "HudCore");
-            return core ? { passed: true, name: "Optimization HUD core exists", message: "" } : null;
+            const P = QOL.core.panel;
+            const root = P.findHud($.GetContextPanel());
+            const core = P.findChildByClass(root, "HudCore");
+            if (!P.isAlive(core)) return { passed: false, name: "Optimization HUD wiring", message: "HudCore not found" };
+            const missing = [];
+            if (!P.isAlive(P.findChild(root, "QOLRateNull"))) missing.push("QOLRateNull");
+            if (!P.isAlive(P.findChild(core, "TopBar"))) missing.push("TopBar");
+            if (!P.isAlive(P.findChild(core, "StatsAndModsContainer"))) missing.push("StatsAndModsContainer");
+            if (!P.isAlive(P.findChild(core, "AbilitiesContainer"))) missing.push("AbilitiesContainer");
+            return {
+                passed: missing.length === 0,
+                name: "Optimization HUD wiring",
+                message: missing.length ? "Missing panels: " + missing.join(", ") : ""
+            };
         }
     });
 })();

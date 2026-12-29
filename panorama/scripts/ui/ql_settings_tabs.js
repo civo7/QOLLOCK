@@ -30,6 +30,7 @@
             if (found && found.name) return found.name;
         }
         if (raw === "Config") return "Settings";
+        if (raw === "Optimization") return "Optimize";
         return raw;
     }
 

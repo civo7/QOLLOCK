@@ -89,9 +89,19 @@
 	text-transform: none;
 }
 
-.QOLCustomRowTooltip.PerfBoost .QOLCustomRowTooltipPerfValue
+.QOLCustomRowTooltip.PerfGainLow .QOLCustomRowTooltipPerfValue
+{
+	color: #7de8a8;
+}
+
+.QOLCustomRowTooltip.PerfGainMedium .QOLCustomRowTooltipPerfValue
 {
 	color: #4dff9e;
+}
+
+.QOLCustomRowTooltip.PerfGainHigh .QOLCustomRowTooltipPerfValue
+{
+	color: #2effc8;
 }
 
 .QOLCustomRowTooltip.PerfNone .QOLCustomRowTooltipPerfValue

@@ -956,9 +956,9 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"STATS_LIST_OPACITY","kind":"number","role":"opacity","unit":"%","displayFactor":100,"min":0,"max":1,"step":0.01,"owners":["ql_presentation_scale"]},
     {"key":"ENABLE_UPDATE_CHECKER","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_ui_controls"]},
     {"key":"ENABLE_HUD_RATE_LIMIT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_optimization"]},
-    {"key":"HUD_RATE_TOP_BAR","min":0,"max":2,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"30 Hz"],[2,"60 Hz"]],"owners":["ql_optimization"]},
-    {"key":"HUD_RATE_LOWER_HUD","min":0,"max":2,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"30 Hz"],[2,"60 Hz"]],"owners":["ql_optimization"]},
-    {"key":"HUD_RATE_MINIMAP","min":0,"max":2,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"30 Hz"],[2,"60 Hz"]],"owners":["ql_optimization"]},
+    {"key":"HUD_RATE_TOP_BAR","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
+    {"key":"HUD_RATE_LOWER_HUD","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
+    {"key":"HUD_RATE_MINIMAP","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
     {"key":"ENABLE_LAZY_STATS_PANEL","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_optimization"]}
 ];
 
@@ -1523,9 +1523,9 @@ var QOL_DEFAULT_CONFIG = {
         ACTIVE_PRESET_NAME: "",
         ENABLE_UPDATE_CHECKER: 1,
         ENABLE_HUD_RATE_LIMIT: 0,
-        HUD_RATE_TOP_BAR: 1,
-        HUD_RATE_LOWER_HUD: 1,
-        HUD_RATE_MINIMAP: 2,
+        HUD_RATE_TOP_BAR: 2,
+        HUD_RATE_LOWER_HUD: 2,
+        HUD_RATE_MINIMAP: 3,
         ENABLE_LAZY_STATS_PANEL: 0
 };
 

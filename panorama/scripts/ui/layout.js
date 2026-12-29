@@ -49,7 +49,7 @@
         },
         {
             id: "Optimization",
-            name: "Optimization",
+            name: "Optimize",
             icon: "s2r://panorama/images/icons/icon_speed_graph.vsvg",
             sections: [
                 {

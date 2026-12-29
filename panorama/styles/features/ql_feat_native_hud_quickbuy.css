@@ -312,3 +312,15 @@
 {
 	margin-left: 580px;
 }
+
+/* Disable world-blur inside Quickbuy while HUD Refresh Rate Cap holds QOLRateSrc_low:
+   Panorama renders panel:// mirrors blank if any visible descendant has world-blur. */
+#CitadelHudQuickbuy.qol_rate_limit_low .QuickbuyShopSummary,
+#CitadelHudQuickbuy.qol_rate_limit_low #QuickbuyShopSummary,
+#CitadelHudQuickbuy.qol_rate_limit_low .QuickbuyQueueOuter,
+#CitadelHudQuickbuy.qol_rate_limit_low #QuickbuyNextSoulsNeeded,
+#CitadelHudQuickbuy.qol_rate_limit_low .QuickbuyUpcomingPreviewSoulsNeeded,
+#CitadelHudQuickbuy.qol_rate_limit_low #QuickbuyShopTotalSummary
+{
+	world-blur: none !important;
+}

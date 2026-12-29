@@ -8,14 +8,25 @@
     const tree = P.createOwnedTree();
     const ID = "QOLSettingsRowFloatingTooltip";
     const THEME_CLASS = "QOLSettingsTooltipThemeActive";
-    const TIER_BOOST = "boost";
+    const TIER_GAIN_HIGH = "gain_high";
+    const TIER_GAIN_MEDIUM = "gain_medium";
+    const TIER_GAIN_LOW = "gain_low";
     const TIER_NONE = "none";
     const TIER_LOW = "low";
     const TIER_MEDIUM = "medium";
     const TIER_HIGH = "high";
-    const TIER_ORDER = { boost: -1, none: 0, low: 1, medium: 2, high: 3 };
-    const TIER_LABELS = { boost: "+FPS", none: "None", low: "Low", medium: "Medium", high: "High" };
-    const TIER_CLASS_SUFFIX = { boost: "Boost", none: "None", low: "Low", medium: "Medium", high: "High" };
+    const TIER_ORDER = { gain_high: -3, gain_medium: -2, gain_low: -1, none: 0, low: 1, medium: 2, high: 3 };
+    const TIER_LABELS = { gain_high: "High", gain_medium: "Medium", gain_low: "Low", none: "None", low: "Low", medium: "Medium", high: "High" };
+    const TIER_CLASS_SUFFIX = { gain_high: "GainHigh", gain_medium: "GainMedium", gain_low: "GainLow", none: "None", low: "Low", medium: "Medium", high: "High" };
+    const isGainTier = tier => tier === TIER_GAIN_LOW || tier === TIER_GAIN_MEDIUM || tier === TIER_GAIN_HIGH;
+    const HUD_RATE_KEYS = ["HUD_RATE_TOP_BAR", "HUD_RATE_LOWER_HUD", "HUD_RATE_MINIMAP"];
+    const rateOptionToGainTier = (val) => {
+        const idx = Math.round(Number(val));
+        if (idx === 1) return TIER_GAIN_HIGH;
+        if (idx === 2) return TIER_GAIN_MEDIUM;
+        if (idx === 3) return TIER_GAIN_LOW;
+        return TIER_NONE;
+    };
 
     const SHOW_DELAY = 80;
     const HIDE_DELAY = 60;
@@ -194,7 +205,7 @@
         const creator = String(createdBy || "").trim();
         const voice = !!(author || actor);
         const rows = [
-            ["Perf", "Perf", "FPS Impact:", getPerfDisplayLabel(tier)],
+            ["Perf", "Perf", isGainTier(tier) ? "FPS Gain:" : "FPS Impact:", getPerfDisplayLabel(tier)],
             ["Creator", "Creator", "Created By:", creator],
             ["VoiceMetaAuthor", "VoiceMeta", "Author:", author],
             ["VoiceMetaActor", "VoiceMeta", "Voice Actor:", actor]
@@ -437,8 +448,9 @@
     const maxPerfTier = (a, b) => {
         const na = normalizePerfTier(a);
         const nb = normalizePerfTier(b);
-        if (na === TIER_NONE && nb === TIER_BOOST) return TIER_BOOST;
-        if (nb === TIER_NONE && na === TIER_BOOST) return TIER_BOOST;
+        if (na === TIER_NONE && isGainTier(nb)) return nb;
+        if (nb === TIER_NONE && isGainTier(na)) return na;
+        if (isGainTier(na) && isGainTier(nb)) return (TIER_ORDER[nb] < TIER_ORDER[na]) ? nb : na;
         return (TIER_ORDER[nb] > TIER_ORDER[na]) ? nb : na;
     };
 
@@ -448,7 +460,9 @@
     };
 
     const buildPerfLineForTier = (tier) => {
-        return `FPS Impact: ${getPerfDisplayLabel(tier)}`;
+        const t = normalizePerfTier(tier);
+        const caption = isGainTier(t) ? "FPS Gain:" : "FPS Impact:";
+        return `${caption} ${getPerfDisplayLabel(t)}`;
     };
 
     const getPerfWeightForTier = (tier) => Math.max(0, TIER_ORDER[normalizePerfTier(tier)] || 0);
@@ -493,14 +507,44 @@
         return maxPerfTier(maxTier, sumTier);
     };
 
+    const getDynamicPerfTier = (key) => {
+        const cfg = (typeof Q.getSettingsConfig === "function" ? Q.getSettingsConfig() : null) ||
+            (typeof MOD_CONFIG !== "undefined" ? MOD_CONFIG : null);
+        if (!cfg) return null;
+        if (HUD_RATE_KEYS.includes(key)) {
+            return rateOptionToGainTier(cfg[key]);
+        }
+        if (key === "ENABLE_HUD_RATE_LIMIT") {
+            let score = 0;
+            let best = TIER_NONE;
+            for (const rk of HUD_RATE_KEYS) {
+                const idx = Math.round(Number(cfg[rk]));
+                if (idx === 1) score += 3;
+                else if (idx === 2) score += 2;
+                else if (idx === 3) score += 1;
+                best = maxPerfTier(best, rateOptionToGainTier(idx));
+            }
+            if (score >= 6) return TIER_GAIN_HIGH;
+            if (score >= 3) return TIER_GAIN_MEDIUM;
+            if (score >= 1) return TIER_GAIN_LOW;
+            return best;
+        }
+        return null;
+    };
+
     const getEstimatedPerfTier = (configId, _type, options) => {
         let tier = TIER_NONE;
         const tiers = globalThis.SETTING_PERF_IMPACT_TIERS || {};
         const key = String(configId || "");
-        if (key && tiers[key]) tier = maxPerfTier(tier, tiers[key]);
+        const dynamicTier = key ? getDynamicPerfTier(key) : null;
+        if (dynamicTier) tier = maxPerfTier(tier, dynamicTier);
+        else if (key && tiers[key]) tier = maxPerfTier(tier, tiers[key]);
         if (Array.isArray(options)) {
             for (const opt of options) {
-                if (opt?.key && tiers[opt.key]) tier = maxPerfTier(tier, tiers[opt.key]);
+                if (!opt?.key) continue;
+                const optDyn = getDynamicPerfTier(opt.key);
+                if (optDyn) tier = maxPerfTier(tier, optDyn);
+                else if (tiers[opt.key]) tier = maxPerfTier(tier, tiers[opt.key]);
             }
         }
         return tier;
@@ -630,7 +674,9 @@
         getPerfWeightForTier,
         suppressForMs,
         isSuppressed,
-        TIER_BOOST,
+        TIER_GAIN_HIGH,
+        TIER_GAIN_MEDIUM,
+        TIER_GAIN_LOW,
         TIER_NONE,
         TIER_LOW,
         TIER_MEDIUM,

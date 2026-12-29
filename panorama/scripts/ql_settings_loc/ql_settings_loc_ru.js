@@ -5,9 +5,12 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["ru"] = {
+    "Optimize": "Оптимизация",
+    "FPS Gain:": "Прирост FPS:",
+    "15 Hz": "15 Гц",
+    "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Перерисовывает фиксированные блоки HUD на 15, 30 или 60 Гц вместо каждого кадра, снижая нагрузку Panorama на CPU.",
     "Optimization": "Оптимизация",
     "HUD Optimization": "Оптимизация HUD",
-    "+FPS": "+FPS",
     "HUD Refresh Rate Cap": "Лимит частоты перерисовки HUD",
     "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Перерисовывает фиксированные блоки HUD на 30 или 60 Гц вместо каждого кадра, снижая нагрузку Panorama на CPU.",
     "Top Bar Rate": "Частота топ-бара",

@@ -5,9 +5,12 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["en"] = {
+    "Optimize": "Optimize",
+    "FPS Gain:": "FPS Gain:",
+    "15 Hz": "15 Hz",
+    "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
     "Optimization": "Optimization",
     "HUD Optimization": "HUD Optimization",
-    "+FPS": "+FPS",
     "HUD Refresh Rate Cap": "HUD Refresh Rate Cap",
     "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
     "Top Bar Rate": "Top Bar Rate",

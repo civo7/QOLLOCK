@@ -6,20 +6,26 @@
         : (typeof QOL !== "undefined" ? QOL : (globalThis.QOL = {}));
     Q.ui = Q.ui || {};
 
-    const PERF_IMPACT_TIER_BOOST = "boost";
+    const PERF_IMPACT_TIER_GAIN_HIGH = "gain_high";
+    const PERF_IMPACT_TIER_GAIN_MEDIUM = "gain_medium";
+    const PERF_IMPACT_TIER_GAIN_LOW = "gain_low";
     const PERF_IMPACT_TIER_NONE = "none";
 const PERF_IMPACT_TIER_LOW = "low";
 const PERF_IMPACT_TIER_MEDIUM = "medium";
 const PERF_IMPACT_TIER_HIGH = "high";
 const PERF_IMPACT_TIER_ORDER = {
-    boost: -1,
+    gain_high: -3,
+    gain_medium: -2,
+    gain_low: -1,
     none: 0,
     low: 1,
     medium: 2,
     high: 3
 };
 const PERF_IMPACT_LABEL_BY_TIER = {
-    boost: "+FPS",
+    gain_high: "High",
+    gain_medium: "Medium",
+    gain_low: "Low",
     none: "None",
     low: "Low",
     medium: "Medium",
@@ -758,11 +764,11 @@ const SETTING_PERF_IMPACT_TIERS = {
     TEAM_AVERAGE_RANK_X_OFFSET: "none",
     TEAM_AVERAGE_RANK_Y_OFFSET: "none",
     TEAM_AVERAGE_RANK_SCALE: "none",
-    ENABLE_HUD_RATE_LIMIT: "boost",
-    HUD_RATE_TOP_BAR: "boost",
-    HUD_RATE_LOWER_HUD: "boost",
-    HUD_RATE_MINIMAP: "boost",
-    ENABLE_LAZY_STATS_PANEL: "boost",
+    ENABLE_HUD_RATE_LIMIT: "gain_medium",
+    HUD_RATE_TOP_BAR: "gain_medium",
+    HUD_RATE_LOWER_HUD: "gain_medium",
+    HUD_RATE_MINIMAP: "gain_low",
+    ENABLE_LAZY_STATS_PANEL: "gain_low",
 };
 
 const DEFAULT_HERO_OPTIONS = [
@@ -861,7 +867,9 @@ const DEFAULT_HERO_OPTIONS = [
     const HERO_HINT_PUBLISH_INTERVAL_SEC = 1.0;
 
     const MetadataApi = {
-        PERF_IMPACT_TIER_BOOST,
+        PERF_IMPACT_TIER_GAIN_HIGH,
+        PERF_IMPACT_TIER_GAIN_MEDIUM,
+        PERF_IMPACT_TIER_GAIN_LOW,
         PERF_IMPACT_TIER_NONE,
         PERF_IMPACT_TIER_LOW,
         PERF_IMPACT_TIER_MEDIUM,

@@ -344,7 +344,7 @@
             list,
             "HUD Refresh Rate Cap",
             "ENABLE_HUD_RATE_LIMIT",
-            "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
+            "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
             (sectionParent) => {
                 createRow(sectionParent, "Top Bar Rate", "HUD_RATE_TOP_BAR", "dropdown", null, null, null,
                     dropdownOptions("HUD_RATE_TOP_BAR"), "Refresh rate for the top bar in combat.");

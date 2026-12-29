@@ -536,9 +536,9 @@
         ["ACTIVE_ITEM_SLOTS_REPLACE",0],
         ["MINIMAP_HERO_HEALTH_STYLE",0],
         ["ENABLE_HUD_RATE_LIMIT",0],
-        ["HUD_RATE_TOP_BAR",1],
-        ["HUD_RATE_LOWER_HUD",1],
-        ["HUD_RATE_MINIMAP",2],
+        ["HUD_RATE_TOP_BAR",2],
+        ["HUD_RATE_LOWER_HUD",2],
+        ["HUD_RATE_MINIMAP",3],
         ["ENABLE_LAZY_STATS_PANEL",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
