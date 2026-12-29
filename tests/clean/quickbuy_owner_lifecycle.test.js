@@ -167,7 +167,7 @@ test("destroyed price labels rebind on the next active poll without a transient 
     assert.equal(next.text, "650");
 });
 
-test("silent earlier siblings take over sale credits, wallet and queue even with all old parents intact", t => {
+test("promoted siblings take over sale credits, wallet and queue on Quickbuy refresh", t => {
     const { sales, item, refresh, total, gold, label, first, add, outer, queue, clock } = quickbuy(t);
     const sale = item(sales, "300", "Sold");
     refresh();
@@ -176,13 +176,15 @@ test("silent earlier siblings take over sale credits, wallet and queue even with
     sale.costs.MoveChildBefore(label(sale.costs, "ModCost", "600"), sale.cost);
     const amount = gold.GetParent();
     amount.MoveChildBefore(label(amount, gold.id, "50"), gold);
-    clock.advance(1250);
+    refresh();
+    clock.advance(50);
     assert.equal(total.text, "500");
     assert.equal(first.remaining.text, "150");
     const replacement = add(outer, "QuickbuyQueue");
     outer.MoveChildBefore(replacement, queue);
     const row = item(replacement, "1200", "Other");
-    clock.advance(1250);
+    refresh();
+    clock.advance(50);
     assert.equal(total.text, "900");
     assert.equal(row.remaining.text, "850");
     assert.equal(first.remaining.text, "0");
@@ -200,7 +202,8 @@ test("previews follow source and destination icon containers and retire replaced
     clock.advance(50);
     previewIcon.container.SetParent(retired);
     const current = iconParts(target, "");
-    clock.advance(1250);
+    refresh();
+    clock.advance(50);
     assert.equal(current.image.rendered, "new");
     assert.equal(current.tier.BHasClass("ModTierLevel4"), true);
     assert.equal(previewIcon.image.rendered, "");

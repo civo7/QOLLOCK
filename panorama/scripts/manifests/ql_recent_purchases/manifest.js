@@ -122,7 +122,7 @@
         create(ctx) {
             const featureId = ctx.id || "ql_recent_purchases";
             const ownerCheckMs = 500;
-            const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000, refreshMs: 2000 });
+            const resolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, { ownerPath, retryMs: 2000 });
             const rejuvSource = resolver("RejuvenatorTimer", ["RejuvenatorCharges"]);
             const objectiveSource = resolver("ObjectivesMap", []);
             const urnSource = resolver("UrnTracker", []);
@@ -138,7 +138,6 @@
             const purchaseSlots = {};
             let running = false, loop = null, model = null, generation = 0, controlsGeneration = 0;
             let shop = null, container = null, topBar = null, rootPanel = null, hideout = null, mode = 0;
-            let coreCache = null, navCache = null;
             let nextOwnerCheck = 0;
             const history = new Map();
             let quickPanel = null, quickEntries = [], historyReady = false, historyScan = 0, pendingPurchases = [];
@@ -231,26 +230,21 @@
             function releaseShop() { removeControls(); releaseNative(); resetShopRows(); }
             function resetSources() {
                 nextOwnerCheck = 0;
-                coreCache = navCache = null;
                 for (const source of [rejuvSource, objectiveSource, urnSource]) source.reset();
             }
             function resolveSources(root) {
                 const now = Q.utils.PerfNowMs();
+                const allAlive = P.isAlive(shop) && P.isAlive(container) && (!model.mode || P.isAlive(topBar));
+                const anyDead = (shop && !P.isAlive(shop)) || (container && !P.isAlive(container)) || (topBar && !P.isAlive(topBar));
+                if (!forceSearch && (allAlive || (!anyDead && now < nextOwnerCheck))) return;
                 const hud = P.findHud(root);
-                const detached = (shop && (!P.isAlive(navCache) || shop.GetParent() !== navCache || shop.id !== "RecentPurchasesPanel")) ||
-                    (container && (!P.isAlive(shop) || container.GetParent() !== shop)) ||
-                    (topBar && (!P.isAlive(coreCache) || topBar.GetParent() !== coreCache || coreCache.GetParent() !== hud)) ||
-                    (navCache && (!P.isAlive(coreCache) || !P.isWithin(navCache, coreCache)));
-                if (!forceSearch && !detached && now < nextOwnerCheck) return;
                 const core = P.findChildByClass(hud, "HudCore");
-                coreCache = core;
                 const heroShop = P.findChild(core, "CitadelHudHeroShop");
                 const nav = P.findChild(P.findChild(heroShop, "Shop"), "NavPanel");
-                navCache = nav;
                 const nextShop = P.findChild(nav, "RecentPurchasesPanel");
                 forceSearch = false;
                 const nextContainer = P.findChild(nextShop, "RecentPurchasesContainer");
-                const nextTop = model.mode ? P.findChild(core, "TopBar") : null;
+                const nextTop = model.mode ? Q.core.hud.getTopBar(hud) : null;
                 if (nextShop !== shop || nextContainer !== container) {
                     releaseShop(); resetNotifications();
                     shop = nextShop; container = nextContainer;
@@ -262,7 +256,7 @@
                     rejuvSource.reset(); objectiveSource.reset(); urnSource.reset();
                 }
                 const allBound = P.isAlive(shop) && P.isAlive(container) && (!model.mode || P.isAlive(topBar));
-                nextOwnerCheck = now + (allBound ? 2000 : ownerCheckMs);
+                nextOwnerCheck = allBound ? Infinity : now + ownerCheckMs;
             }
             function readRowPurchase(row, previous) {
                 if (!P.isAlive(row) || !row.BHasClass("recentPurchase")) return null;
@@ -680,21 +674,21 @@
                     pendingPurchases.shift();
                 }
             }
+            function findHeroBadge(details) {
+                const hero = P.findChild(details, "HeroContents");
+                const area = P.findChild(hero, "HeroImageArea");
+                const icon = P.findChildByClass(area, "HeroIconContainer");
+                return P.findChild(icon, "HeroBadge");
+            }
             function bindCard({ player, details }, roster, now) {
                 let card = cards.get(player);
                 if (!card) {
-                    card = {
-                        player, badgeSource: Q.panelCache.createIdResolver("HeroBadge", {
-                            ownerPath: ["HeroContents", "HeroImageArea", { className: "HeroIconContainer" }],
-                            validateOwnerPath: true, refreshMs: 5000
-                        }),
-                        nextLabelCheck: 0
-                    };
+                    card = { player, badge: null, nextLabelCheck: 0 };
                     cards.set(player, card);
                 }
                 card.details = details;
                 card.roster = roster;
-                card.badge = card.badgeSource.resolve(details);
+                card.badge = findHeroBadge(details);
                 if (now >= card.nextLabelCheck || (card.label &&
                     (!P.hasClassToken(card.label, "HeroNameHidden") || card.label.GetParent() !== player))) {
                     if (card.label && (!P.isAlive(card.label) || card.label.GetParent() !== player)) {
@@ -756,7 +750,8 @@
                         for (const row of players) {
                             let card = cards.get(row.player);
                             if (!fullScan && card && !heroPanels.has(card.mapped)) continue;
-                            if (recheck || !card || card.badgeSource.resolve(row.details) !== card.badge ||
+                            if (recheck || !card || card.details !== row.details || !P.isAlive(card.badge) ||
+                                (fullScan && findHeroBadge(row.details) !== card.badge) ||
                                 (card.label && (!P.isAlive(card.label) || card.label.GetParent() !== row.player)) ||
                                 now >= card.nextLabelCheck) {
                                 card = bindCard(row, roster, now);
@@ -789,7 +784,7 @@
                 if (!card || card.player.GetParent() !== card.roster || !belongsTo(card.roster, topBar) ||
                     !P.isAlive(card.details) || card.details.GetParent() !== card.player ||
                     !P.hasClassToken(card.label, "HeroNameHidden") || card.label.GetParent() !== card.player ||
-                    card.badgeSource.resolve(card.details) !== card.badge) return null;
+                    !P.isAlive(card.badge) || findHeroBadge(card.details) !== card.badge) return null;
                 let item = heroPanels.get(name);
                 if (!item) {
                     const panel = notificationTree.create("Panel", card.player);
@@ -895,6 +890,12 @@
                 renderSample(root);
             }
             function shopOpened() { forceSearch = true; nextFullPurchaseScanMs = 0; nextShopRowsRefresh = 0; lastSpectatorCheckMs = 0; }
+            function onGameStateChanged() {
+                forceSearch = true;
+                refreshRoster = mode === 2;
+                resetSources();
+                update();
+            }
             function refreshSettings() {
                 if (!running) return;
                 model = readModel(); forceSearch = true; nextFullPurchaseScanMs = 0; nextShopRowsRefresh = 0; lastSpectatorCheckMs = 0;
@@ -904,7 +905,10 @@
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     running = true;
-                    if (ctx.events && ctx.events.on) ctx.events.on("engine:shop_opened", shopOpened);
+                    if (ctx.events && ctx.events.on) {
+                        ctx.events.on("engine:shop_opened", shopOpened);
+                        ctx.events.on("engine:game_state_changed", onGameStateChanged);
+                    }
                     refreshSettings();
                     lastLoopRate = 0.2;
                     loop = S.createPollLoop(update, 0.2, featureId);
@@ -912,7 +916,10 @@
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    if (ctx.events && ctx.events.off) ctx.events.off("engine:shop_opened", shopOpened);
+                    if (ctx.events && ctx.events.off) {
+                        ctx.events.off("engine:shop_opened", shopOpened);
+                        ctx.events.off("engine:game_state_changed", onGameStateChanged);
+                    }
                     if (loop) loop.stop();
                     loop = null; lastLoopRate = 0; resetNotifications(); releaseShop(); resetSources();
                     notificationTree.dispose(); controlTree.dispose();

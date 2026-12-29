@@ -1151,7 +1151,10 @@
     Q.panelIdTopBar = PANEL_ID_TOP_BAR;
     Q.panelIdGoldApContainer = PANEL_ID_GOLD_AP_CONTAINER;
 
-    Q.core.EventBus?.on("feature:presentation_changed", () => Q.core.hud.refreshRootClasses());
+    Q.core.EventBus?.on("feature:presentation_changed", () => {
+        if (!_minimapCache) _minimapNextCheckMs = 0;
+        Q.core.hud.refreshRootClasses();
+    });
 
     $.Msg("[QOLLock] core/ql_hud: attached to QOL.core.hud");
 })();

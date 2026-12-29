@@ -44,7 +44,7 @@ function fixture() {
     ConfigStore.loadFromFlat({ ENABLE_IMAGES_IN_CHAT: 1 });
     FeatureRegistry.enable(feature);
     advance(1600);
-    return { retired, bottom, first, second, lane, advance, FeatureRegistry };
+    return { retired, bottom, first, second, lane, advance, FeatureRegistry, EventBus: QOL.core.EventBus };
 }
 
 function preview(message, shown) {
@@ -55,14 +55,15 @@ function preview(message, shown) {
     return images[0];
 }
 
-test("chat previews transfer to an identical replacement without disturbing either team", () => {
-    const { retired, bottom, first, second, lane, advance } = fixture();
+test("chat previews transfer to an identical replacement on game-state change without disturbing either team", () => {
+    const { retired, bottom, first, second, lane, advance, EventBus } = fixture();
     const one = preview(first.link, true), two = preview(second.link, true);
     preview(bottom.link, true);
     preview(bottom.plain, false);
     bottom.container.SetParent(retired);
     const next = lane();
-    advance(5000);
+    EventBus.emit("engine:game_state_changed");
+    advance(600);
     preview(bottom.link, false);
     preview(next.link, true);
     preview(next.plain, false);
@@ -70,12 +71,13 @@ test("chat previews transfer to an identical replacement without disturbing eith
     assert.equal(preview(second.link, true), two);
 });
 
-test("a missing team releases its live rows, recovers late and cleans up on disable", () => {
-    const { retired, bottom, first, second, lane, advance, FeatureRegistry } = fixture();
+test("a missing team releases its live rows on game-state change, recovers late and cleans up on disable", () => {
+    const { retired, bottom, first, second, lane, advance, FeatureRegistry, EventBus } = fixture();
     const other = preview(second.link, true);
     preview(first.link, true);
     first.container.GetParent().SetParent(retired);
-    advance(3000);
+    EventBus.emit("engine:game_state_changed");
+    advance(600);
     preview(first.link, false);
     const next = lane("Team1Chat");
     advance(2500);

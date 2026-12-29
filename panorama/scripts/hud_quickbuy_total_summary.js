@@ -209,7 +209,6 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
     const HUD_GRID_MS = 50;
     const HUD_GRID_TOLERANCE_MS = 8;
     const EVENT_REFRESH_SECONDS = 0.05;
-    const RECHECK_MS = 1000;
     const CHAT_COOLDOWN_MS = 1000;
     const CHAT_RETRY_DELAYS = [0, 0.008, 0.012, 0.016, 0.032];
     const QUICKBUY_RECIPE_COMPONENTS = Object.create(null);
@@ -452,9 +451,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         let context;
         try { context = $.GetContextPanel(); } catch (_) { shutdown(); return false; }
         if (!isAlive(context)) { shutdown(); return false; }
-        const now = Date.now();
-        if (!force && owner?.context === context && now < owner.refreshAt &&
-            owner.chain.every((panel, i) => isAlive(panel) && (i === owner.chain.length - 1 || panel.GetParent() === owner.chain[i + 1]))) return true;
+        if (!force && owner?.context === context && isAlive(owner.host) && isAlive(owner.hud)) return true;
 
         const current = nativeHost(context);
         if (!current) {
@@ -466,7 +463,6 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
             generation++; cancelTasks(); sweep(true);
             lastShopOpen = false; notifyEnabled = false;
         }
-        current.refreshAt = now + RECHECK_MS;
         owner = current;
         return true;
     }
@@ -583,7 +579,8 @@ function readIconItemKey(img){
     }
 
     function needsLayout(layout, count) {
-        return layout?.count !== count || layout.notifyEnabled !== notifyEnabled || (layout.gold && !isAlive(layout.gold)) ||
+        return layout?.count !== count || layout.notifyEnabled !== notifyEnabled ||
+            !isAlive(layout.queue) || !isAlive(layout.gold) ||
             layout.entries.some(lostRowInput) || layout.sales.some(lostRowInput);
     }
 

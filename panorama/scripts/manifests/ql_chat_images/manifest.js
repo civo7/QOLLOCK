@@ -40,7 +40,7 @@
             const channels = paths.map(path => ({
                 path, refs: [], nextHostCheck: 0, container: null, lastCount: -1, records: new Map(), activeImages: 0, nextScan: 0, idle: 0
             }));
-            let running = false, model = null, root = null, loop = null, imageSerial = 0;
+            let running = false, model = null, root = null, loop = null, imageSerial = 0, forceHosts = false;
             function parent(panel) { return P.isAlive(panel) ? panel.GetParent() : null; }
             function retireImage(record) {
                 if (P.isAlive(record.image)) { P.setVisible(record.image, false); P.delete(record.image); }
@@ -58,12 +58,18 @@
                     releaseChannel(source);
                 }
                 root = null;
+                forceHosts = false;
             }
             function refreshHosts(now) {
+                const forced = forceHosts;
+                forceHosts = false;
                 for (const source of channels) {
-                    if (now < source.nextHostCheck && (!source.container || P.isAlive(source.container))) continue;
+                    if (!forced) {
+                        if (source.container && P.isAlive(source.container)) continue;
+                        if (!source.container && now < source.nextHostCheck) continue;
+                    }
                     const current = messageHost(root, source.path, source.refs);
-                    source.nextHostCheck = now + 2000;
+                    source.nextHostCheck = current ? Infinity : now + 2000;
                     if (current === source.container) continue;
                     releaseChannel(source);
                     source.container = current;
@@ -160,11 +166,25 @@
                 for (const source of channels) { source.nextScan = 0; source.lastCount = -1; }
                 if (running) update();
             }
+            function onGameStateChanged() {
+                forceHosts = true;
+                for (const source of channels) { source.nextHostCheck = 0; source.nextScan = 0; }
+                if (running) update();
+            }
             return {
                 // Native message/text replacement has no verified delivery event.
-                onEnable() { running = true; refresh(); loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id); },
+                onEnable() {
+                    running = true;
+                    ctx.events.on("engine:game_state_changed", onGameStateChanged);
+                    refresh();
+                    loop = QOL.core.Scheduler.createPollLoop(update, 0.5, ctx.id);
+                },
                 onSettingsChanged: refresh,
-                onDisable() { running = false; if (loop) loop.stop(); loop = null; release(); model = null; }
+                onDisable() {
+                    running = false;
+                    ctx.events.off("engine:game_state_changed", onGameStateChanged);
+                    if (loop) loop.stop(); loop = null; release(); model = null;
+                }
             };
         },
         test() {

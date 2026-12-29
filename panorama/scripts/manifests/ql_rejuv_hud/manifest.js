@@ -250,6 +250,7 @@
                 onEnable() {
                     active = true; settings = readSettings();
                     ctx.events.on("engine:game_state_changed", update);
+                    QOL.core.hud.getMinimapPanels($.GetContextPanel(), true);
                     // Priority 0 so State.rejuvState is published before ql_minimap_timers (priority 1).
                     unsubscribe = time.subscribeGameSecond(update, 0);
                     update();

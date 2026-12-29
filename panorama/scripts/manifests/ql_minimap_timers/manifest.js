@@ -453,6 +453,7 @@
                     ctx.events.on("engine:scoreboard_toggle", scoreboardRefresh);
                     ctx.events.on("engine:detail_view_changed", detailViewRefresh);
                     ctx.events.on("engine:game_state_changed", update);
+                    Q.core.hud.getMinimapPanels($.GetContextPanel(), true);
                     refresh();
                     unsubscribeSecond = Q.core.time.subscribeGameSecond(update, 1);
                 },

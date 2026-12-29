@@ -36,7 +36,7 @@ function fixture() {
     };
     const stop = () => FeatureRegistry.disable(feature);
     const set = (key, value) => ConfigStore.set(feature, key, value);
-    return { $: sandbox.global.$, core, retired, add, shop, row, label, icon, start, stop, set, tick };
+    return { $: sandbox.global.$, EventBus: sandbox.global.QOL.core.EventBus, core, retired, add, shop, row, label, icon, start, stop, set, tick };
 }
 
 test("recent purchase rows discard moved live parts and retry a late nested icon without row count changes", () => {
@@ -66,8 +66,8 @@ test("recent purchase rows discard moved live parts and retry a late nested icon
     assert.equal(lateIcon.BHasClass("iconSet"), true);
 });
 
-test("recent purchases retire a still-live shop and seed the new native owner", () => {
-    const { core, retired, add, shop, row, label, icon, start, tick } = fixture();
+test("recent purchases retire a still-live shop on game-state change and seed the new native owner", () => {
+    const { EventBus, core, retired, add, shop, row, label, icon, start, tick } = fixture();
     const oldRoot = add(core, "CitadelHudHeroShop");
     const oldShop = shop(oldRoot);
     const p = row(oldShop.container);
@@ -81,14 +81,15 @@ test("recent purchases retire a still-live shop and seed the new native owner", 
     const next = row(newShop.container);
     label(next, "Mystic Burst");
     const newIcon = icon(next);
-    tick(750);
+    EventBus.emit("engine:game_state_changed");
+    tick(250);
     assert.equal(oldIcon.BHasClass("iconSet"), false);
     assert.equal(Boolean(oldShop.panel.FindChild("PurchaseFiltersContainer")), false);
     assert.equal(newIcon.BHasClass("iconSet"), true);
 });
 
-test("recent purchase notifications move to the replacement top bar without replaying prior rows", () => {
-    const { core, retired, add, shop, row, label, icon, start, tick } = fixture();
+test("recent purchase notifications move to the replacement top bar on game-state change without replaying prior rows", () => {
+    const { EventBus, core, retired, add, shop, row, label, icon, start, tick } = fixture();
     const topBar = add(core, "TopBar");
     const { container } = shop(add(core, "CitadelHudHeroShop"));
     start(1); tick();
@@ -104,7 +105,8 @@ test("recent purchase notifications move to the replacement top bar without repl
 
     topBar.SetParent(retired);
     const nextTopBar = add(core, "TopBar");
-    tick(750);
+    EventBus.emit("engine:game_state_changed");
+    tick(250);
     assert.equal(Boolean(topBar.FindChild("QuickPurchasesPanel")), false);
     assert.equal(nextTopBar.FindChild("QuickPurchasesPanel")
         .FindChildrenWithClassTraverse("quickPurchaseName").length, 0);

@@ -54,7 +54,7 @@
             let loop = null, viewRefresh = null;
             let active = false, model = null, rootOwner = null;
             let anchor = null, renderer = null, canvas = null, mapRender = null;
-            let backgroundImages = [], backgrounds = null, layerCount = 0, nextLayerScan = 0;
+            let backgroundImages = [], backgrounds = null, layerCount = 0;
             let tunnel = null, crates = null, markers = null;
             let crateReady = false;
             let crateImage = null;
@@ -149,14 +149,14 @@
                 return found.host;
             }
 
-            function needsRender(force, now) {
+            function needsRender(force) {
                 const owner = model.minimalist || model.iconColor ? P.findChild(renderer, "MinimapBackgroundTest") : null;
                 const count = owner ? owner.GetChildCount() : 0;
-                // map_render is optional. Recheck equal-size swaps without enumerating every poll.
-                if (!force && owner === backgrounds && count === layerCount && now < nextLayerScan) return false;
+                const liveLayers = (!mapRender || P.isAlive(mapRender)) && (!canvas || P.isAlive(canvas)) &&
+                    backgroundImages.every(P.isAlive);
+                if (!force && owner === backgrounds && count === layerCount && liveLayers) return false;
                 backgrounds = owner;
                 layerCount = count;
-                nextLayerScan = now + 2000;
                 const nextRender = model.minimalist ? P.findChild(owner, "map_render") : null;
                 const nextCanvas = model.iconColor ? P.findChild(owner, "canvas") : null;
                 const images = model.minimalist && owner ? owner.Children().filter(panel =>

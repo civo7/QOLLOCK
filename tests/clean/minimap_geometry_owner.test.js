@@ -66,42 +66,41 @@ test("a single game-state event moves minimap geometry off a still-live retired 
     assert.equal(clock.errors.length, 0);
 });
 
-test("minimalist polls follow a late frame, promoted renderer and moved host at the next update", () => {
-    const { first, mount, add, addRenderer, retired, clock } = fixture(true);
+test("minimalist polls follow a late frame, promoted renderer and moved host on game-state change", () => {
+    const { first, mount, add, addRenderer, retired, clock, EventBus } = fixture(true);
     first.host.SetParent(retired);
     const next = mount();
-    clock.advance(550);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(first.renderer.BHasClass(fixed), false);
     assert.equal(next.frame.style.width, "550px");
 
-    next.frame.SetParent(retired);
+    next.frame.DeleteAsync(0);
     clock.advance(550);
-    assert.equal(next.frame.style.width, undefined);
     const frame = add(next.viewport, "minimap_frame");
-    clock.advance(550);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(frame.style.width, "550px");
 
     const native = next.renderer.GetParent();
     const renderer = addRenderer(native);
     native.MoveChildBefore(renderer, next.renderer);
-    clock.advance(550);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(next.renderer.BHasClass(fixed), false);
     assert.equal(renderer.BHasClass(fixed), true);
     assert.equal(clock.errors.length, 0);
 });
 
-test("minimalist geometry follows a replaced clamp even with the whole old map still attached to it", () => {
-    const { first, mount, retired, clock } = fixture(true);
+test("minimalist geometry follows a replaced clamp on game-state change even with the whole old map still attached", () => {
+    const { first, mount, retired, clock, EventBus } = fixture(true);
     first.host.GetParent().SetParent(retired);
     const next = mount();
-    clock.advance(2550);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(first.renderer.BHasClass(fixed), false);
     assert.equal(next.frame.style.width, "550px");
     assert.equal(clock.errors.length, 0);
 });
 
-test("replacing the live minimap background transfers opacity even when the map and layer count are unchanged", () => {
-    const { first, add, retired, clock, FeatureRegistry } = fixture(true);
+test("replacing the live minimap background transfers opacity on game-state change even when layer count is unchanged", () => {
+    const { first, add, retired, clock, EventBus, FeatureRegistry } = fixture(true);
     const bg = first.renderer.FindChild("MinimapBackgroundTest");
     const old = bg.FindChildrenWithClassTraverse("backgroundImage1")[0];
     const opacity = old.style.opacity;
@@ -109,7 +108,7 @@ test("replacing the live minimap background transfers opacity even when the map 
     old.SetParent(retired);
     const surface = add(bg, "");
     surface.AddClass("backgroundImage1");
-    clock.advance(2600);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(old.style.opacity, undefined);
     assert.equal(surface.style.opacity, opacity);
 

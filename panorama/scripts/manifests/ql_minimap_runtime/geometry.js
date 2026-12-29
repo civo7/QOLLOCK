@@ -7,11 +7,7 @@
     const fixedClass = "QOLFixedMinimapIcons";
     const hostBottomPadding = 15; // #minimap_persp in native hud.css
     function create() {
-        const resolver = Q.panelCache.createIdResolver("minimap_persp", {
-            ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", { className: "clamp_width" }],
-            refreshMs: 2000
-        });
-        let host = null, clamp = null, location = null;
+        let host = null, location = null;
         let panels = [];
         const owned = P.createNativeStyleOwner();
         const roles = { minimap_persp: "host", minimap_container: "viewport", minimap_frame: "frame", HudMinimapContainer: "nativeContainer", hud_minimap: "renderer" };
@@ -19,16 +15,13 @@
         let plans = {};
 
         function resolve(root, force) {
-            // A view event may be the only update. Polls must also see promoted native children immediately.
-            const moved = !force && host && P.findChild(clamp, "minimap_persp") !== host;
-            const nextHost = resolver.resolve(root, force || moved);
-            if (force || moved || nextHost !== host) clamp = nextHost?.GetParent() || null;
-            host = nextHost;
-            const nextLocation = P.findChild(host, "minimap_location");
-            const container = P.findChild(host, "minimap_container");
-            const frame = P.findChild(container, "minimap_frame");
-            const nativeContainer = P.findChild(container, "HudMinimapContainer");
-            const renderer = P.findChild(nativeContainer, "hud_minimap");
+            const found = Q.core.hud.getMinimapPanels(root, force);
+            host = found.host;
+            const nextLocation = found.location;
+            const container = found.container;
+            const frame = found.frame;
+            const nativeContainer = found.nativeContainer;
+            const renderer = found.renderer;
             const locChanged = location !== nextLocation;
             if (!locChanged && panels.length === 5 &&
                 panels[0] === host && panels[1] === container && panels[2] === frame &&
@@ -109,8 +102,7 @@
         function release() {
             const complete = owned.clear();
             panels = [];
-            host = clamp = location = null;
-            resolver.reset();
+            host = location = null;
             return complete;
         }
         return { resolve, apply, release, isReleased: owned.isReleased };
