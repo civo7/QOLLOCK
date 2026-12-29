@@ -222,6 +222,7 @@ test("HUD bridge projects unchanged Quickbuy and health flags only to current na
     oldHealth.SetParent(retired);
     const currentShop = add(lower, "CitadelHudQuickbuy");
     const currentHealth = add(gameplay, "health_and_abilities_container");
+    QOL.core.EventBus.emit("engine:game_state_changed");
     sync();
     assert.equal(oldShop.IsValid(), true);
     assert.equal(oldHealth.IsValid(), true);

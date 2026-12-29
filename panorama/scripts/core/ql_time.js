@@ -49,33 +49,33 @@
         return P.findHud(preferred || $.GetContextPanel());
     }
 
-    function stillOwned({ core, bar, clock, label }, source) {
-        try {
-            return P.isAlive(label) && label.GetParent() === clock && clock.GetParent() === bar &&
-                (source === bar || (bar.GetParent() === core && core.GetParent() === source));
-        } catch (_) { return false; }
-    }
-
-    function resolveClock(source) {
+    function resolveClock(source, force = false) {
         if (!P.isAlive(source)) {
             binding = null;
             return null;
         }
         const now = Date.now();
-        if (binding && (source === binding.source || source === binding.bar) && now < binding.checkAt) {
-            if (!binding.label || stillOwned(binding, source)) return binding;
+        const fresh = force || !binding;
+        if (!fresh && (source === binding.source || source === binding.bar)) {
+            if (binding.label) {
+                if (P.isAlive(binding.label) && P.isAlive(binding.bar)) return binding;
+            } else if (now < binding.checkAt) {
+                return binding;
+            }
         }
 
         const fromBar = isTopBar(source);
-        const bar = fromBar ? source : Q.core.hud.getTopBar(source, true);
-        const core = fromBar ? null : bar?.GetParent();
+        const bar = fromBar ? source : Q.core.hud.getTopBar(source, fresh);
         const clock = P.findChildByClass(bar, "GameClock");
         const found = P.findChild(clock, "GameTime");
         const label = P.isAlive(found) ? found : null;
-        // A newly promoted sibling can leave the entire old path alive and attached.
-        binding = { source, core, bar, clock, label, checkAt: now + (label ? 2000 : 500) };
+        binding = { source, bar, label, checkAt: label ? Infinity : now + 500 };
         return binding;
     }
+
+    Q.core.EventBus?.on("engine:game_state_changed", () => {
+        binding = null;
+    });
 
     function readSeconds(label) {
         if (!label) return null;

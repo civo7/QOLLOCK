@@ -65,8 +65,8 @@ test("resetting one ammo offset and scale keeps the selected Y and font", () => 
     assert.deepEqual(clock.errors, []);
 });
 
-test("stable ammo refreshes reuse the native gun data", () => {
-    const { clock, gun, ring, refresh, set } = fixture();
+test("stable ammo ticks reuse the native gun data without periodic lookups", () => {
+    const { clock, gun, ring, set } = fixture();
     set("AMMO_VISUAL_COLOR", 1);
     const find = gun.FindChild.bind(gun);
     let lookups = 0;
@@ -74,7 +74,6 @@ test("stable ammo refreshes reuse the native gun data", () => {
         if (id === "gun_data") lookups++;
         return find(id);
     };
-    refresh();
     clock.advance(4000);
     assert.equal(ring.style.borderColor, "#f7f4e8");
     assert.equal(lookups, 0);

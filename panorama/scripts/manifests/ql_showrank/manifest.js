@@ -380,7 +380,7 @@
                     if (loop) loop.reschedule(1.5);
                     return;
                 }
-                const snapshot = model.topbar || model.teamAverage ? QOL.core.hud.getLiveTopBarRosters(root) : null;
+                const snapshot = model.topbar || model.teamAverage ? QOL.core.hud.getTopBarRosters(root) : null;
                 const top = snapshot?.topBar;
                 const rosters = teams.map(id =>
                     snapshot?.teams.find(side => side.team.id === id)?.players.map(row => row.player) || []);

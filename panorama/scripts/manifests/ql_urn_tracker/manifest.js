@@ -59,7 +59,7 @@
                 const total = labels => labels.reduce((sum, label) => sum + model.parse(label.text), 0);
                 const seconds = QOL.core.time.readObservedGameTime(root);
                 if (scores) return model.derive(total(scores.friendly), total(scores.enemy), seconds);
-                const snapshot = QOL.core.hud.getLiveTopBarRosters(root);
+                const snapshot = QOL.core.hud.getTopBarRosters(root);
                 if (snapshot.topBar !== top) return null;
                 const sum = id => {
                     const side = snapshot.teams.find(s => s.team.id === id);

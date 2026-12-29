@@ -28,21 +28,26 @@
         if (!hud) return "";
 
         let target = null, local = null, localCount = 0;
-        for (const { players } of QOL.core.hud.getLiveTopBarRosters(hud).teams) {
-            for (const row of players) {
-                if (row.player.BHasClass("SpectatorTarget")) {
+        const snapshot = QOL.core.hud.getTopBarRosters(hud);
+        for (const { roster } of snapshot.teams) {
+            if (!P.isAlive(roster)) continue;
+            const count = roster.GetChildCount ? roster.GetChildCount() : 0;
+            for (let i = 0; i < count; i++) {
+                const player = roster.GetChild(i);
+                if (!P.isAlive(player) || player.paneltype !== "CitadelHudTopBarPlayer") continue;
+                if (player.BHasClass("SpectatorTarget")) {
                     if (target) return "";
-                    target = row;
-                } else if (!target && row.player.BHasClass("LocalPlayer")) {
-                    local = row;
+                    target = player;
+                } else if (!target && player.BHasClass("LocalPlayer")) {
+                    local = player;
                     localCount++;
                 }
             }
         }
 
         const selected = target || (localCount === 1 ? local : null);
-        if (!selected || selected.player.BHasClass("Empty")) return "";
-        const details = selected.details || P.findChild(selected.player, "PlayerDetailsContainer");
+        if (!selected || selected.BHasClass("Empty")) return "";
+        const details = P.findChild(selected, "PlayerDetailsContainer");
         const hero = P.findChild(details, "HeroContents");
         const area = P.findChild(hero, "HeroImageArea");
         const icon = P.findChildByClass(area, "HeroIconContainer");

@@ -58,6 +58,7 @@ test("Zip Boost follows late and replaced hints and buffs under the current game
     gameplay = add(core, "gameplay_hud");
     const fresh = add(add(gameplay, "gameplay_hud_alive"), "crosshair");
     hint(add(fresh, "button_hints_container"), "active");
+    sandbox.global.QOL.core.EventBus.emit("engine:game_state_changed");
     expect("READY");
     assert.equal(old.FindChild("QOLZipBoostOverlay"), null);
     gameplay.FindChildTraverse("QOLZipBoostState").SetParent(retired);
@@ -70,10 +71,10 @@ test("Zip Boost follows late and replaced hints and buffs under the current game
     expect("READY");
 });
 
-test("Zip Boost keeps an attached gameplay sibling until its ID or HudCore stops matching", () => {
+test("Zip Boost keeps an attached gameplay sibling until game-state invalidation", () => {
     const { root, clock, sandbox } = bootHud();
     const { $, QOL } = sandbox.global;
-    const { ConfigStore, FeatureRegistry } = QOL.core;
+    const { ConfigStore, FeatureRegistry, EventBus } = QOL.core;
     const first = gameplay($, root);
     const core = first.GetParent();
     ConfigStore.set("ql_zipboost", "ENABLE_ZIP_BOOST", 1);
@@ -88,12 +89,14 @@ test("Zip Boost keeps an attached gameplay sibling until its ID or HudCore stops
     assert.equal(earlier.FindChild("QOLZipBoostOverlay"), null);
 
     first.id = "RetiredGameplay";
+    EventBus.emit("engine:game_state_changed");
     clock.advance(500);
     assert.equal(first.FindChild("QOLZipBoostOverlay"), null);
     assert.ok(earlier.FindChild("QOLZipBoostOverlay"));
 
     core.RemoveClass("HudCore");
     const current = gameplay($, root);
+    EventBus.emit("engine:game_state_changed");
     clock.advance(500);
     assert.equal(earlier.FindChild("QOLZipBoostOverlay"), null);
     assert.ok(current.FindChild("QOLZipBoostOverlay"));

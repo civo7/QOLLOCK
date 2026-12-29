@@ -39,6 +39,7 @@ test("a retired live GameTime cannot freeze the top bar and minimap countdowns",
     abilities.SetParent(retired);
     const current = $.CreatePanel("Label", owner, "GameTime");
     current.text = "1:14";
+    QOL.core.EventBus.emit("engine:game_state_changed");
     expect("3:46", "400px");
     first.text = "9:59";
     current.text = "1:15";
@@ -61,6 +62,7 @@ test("the shared clock follows live owner changes, late labels and equal-second 
     const stop = time.subscribeGameSecond(() => samples.push(time.readObservedGameTimeSample()));
     clock.advance(500);
     first.GetParent().SetParent($.CreatePanel("Panel", root, "Retired"));
+    QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(500);
     assert.equal(time.readObservedGameTimeSample(top), null);
 
@@ -70,7 +72,8 @@ test("the shared clock follows live owner changes, late labels and equal-second 
     const earlier = gameClock($, top);
     earlier.text = "0:00";
     top.MoveChildBefore(earlier.GetParent(), next.GetParent());
-    clock.advance(2250);
+    QOL.core.EventBus.emit("engine:game_state_changed");
+    clock.advance(750);
     assert.deepEqual(samples, [73, null, 0, 0]);
     earlier.text = "0:01";
     clock.advance(500);
@@ -98,7 +101,8 @@ test("a promoted TopBar gets its countdown even while match time is paused", () 
     assert.equal(first.time.text, "3:47");
     const next = mount();
     core.MoveChildBefore(next.top, first.top);
-    clock.advance(2250);
+    QOL.core.EventBus.emit("engine:game_state_changed");
+    clock.advance(500);
     assert.equal(next.time.text, "3:47");
     next.label.text = "1:14";
     clock.advance(500);

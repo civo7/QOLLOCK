@@ -6,7 +6,7 @@ const { bootHud } = require("./_harness.js");
 
 test("ability classes follow late, retired and reordered direct owners across HUDs", () => {
     const { root, doc, clock, sandbox } = bootHud();
-    const hud = sandbox.global.QOL.core.hud;
+    const { hud, EventBus } = sandbox.global.QOL.core;
     const add = (parent, id, ...classes) => parent.addChild(doc.create("Panel", { id, classes }));
     const retired = add(root, "Retired");
     add(retired, "AbilitiesContainer", "gDetailView");
@@ -24,6 +24,7 @@ test("ability classes follow late, retired and reordered direct owners across HU
     const next = add(root, "", "HudCore");
     first.SetParent(next);
     const second = add(core, "AbilitiesContainer");
+    EventBus.emit("engine:game_state_changed");
     assert.equal(active(), false);
     project(root);
     assert.equal(first.BHasClass("clean_stacks_active"), false);
@@ -32,11 +33,13 @@ test("ability classes follow late, retired and reordered direct owners across HU
     first.SetParent(retired);
     const third = add(next, "AbilitiesContainer", "gDetailView");
     root.MoveChildBefore(next, core);
+    EventBus.emit("engine:game_state_changed");
     project(root);
     assert.equal(second.BHasClass("clean_stacks_active"), false);
     assert.equal(third.BHasClass("clean_stacks_active"), true);
     assert.equal(active(), true);
     next.SetParent(retired);
+    EventBus.emit("engine:game_state_changed");
     assert.equal(active(), false);
 
     const other = add(doc.root.GetParent(), "Hud");
@@ -50,9 +53,9 @@ test("ability classes follow late, retired and reordered direct owners across HU
     assert.equal(clock.errors.length, 0);
 });
 
-test("a retired gameplay owner cannot keep minimap detail view active", () => {
+test("a retired gameplay owner cannot keep minimap detail view active after game-state change", () => {
     const { root, doc, clock, sandbox } = bootHud();
-    const hud = sandbox.global.QOL.core.hud;
+    const { hud, EventBus } = sandbox.global.QOL.core;
     const add = (parent, id, ...classes) => parent.addChild(doc.create("Panel", { id, classes }));
     const core = add(root, "", "HudCore");
     const gameplay = add(core, "gameplay_hud", "gDetailView");
@@ -60,5 +63,6 @@ test("a retired gameplay owner cannot keep minimap detail view active", () => {
     assert.equal(hud.isClassActive("gDetailView"), true);
     gameplay.SetParent(add(root, "Retired"));
     add(core, "gameplay_hud");
+    EventBus.emit("engine:game_state_changed");
     assert.equal(hud.isClassActive("gDetailView"), false);
 });

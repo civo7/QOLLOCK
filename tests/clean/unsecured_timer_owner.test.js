@@ -54,22 +54,25 @@ function timer() {
 
 const uncertain = "149\u2013254s";
 
-test("Unsecured timer follows late, moved and promoted gold labels and the current gameplay owner", () => {
-    const { add, label, retired, host, gold, amount, enable, expect } = timer();
+test("Unsecured timer follows late, moved and promoted gold labels and the current gameplay owner on game-state change", () => {
+    const { add, label, retired, host, gold, amount, enable, expect, EventBus, clock } = timer();
     enable();
     expect("--");
     const first = label(amount, "hudDeathGoldLabel", "1000");
     expect(uncertain);
-    first.SetParent(retired);
+    first.DeleteAsync(0);
+    clock.advance(1);
     expect("--");
     const next = label(amount, "hudDeathGoldLabel", "0");
     expect("");
     amount.MoveChildBefore(label(amount, "hudDeathGoldLabel", "1000"), next);
     gold.AddClass("death_penalty_gold_danger_level_4");
-    expect(uncertain, 2300);
+    EventBus.emit("engine:game_state_changed");
+    expect(uncertain, 500);
     const core = host.GetParent();
     host.SetParent(retired);
     const replacement = add(core, "gameplay_hud");
+    EventBus.emit("engine:game_state_changed");
     expect(uncertain);
     assert.equal(host.FindChild("QOLUnsecuredSoulsOverlay"), null);
     assert.equal(replacement.FindChild("QOLUnsecuredSoulsOverlay").BHasClass("danger_4"), true);
@@ -92,8 +95,8 @@ test("Unsecured timer reads live native gold and follows a promoted sibling", ()
     expect("254s");
 });
 
-test("Unsecured timer follows a promoted team while the old roster remains live", () => {
-    const { add, label, retired, amount, enemy, player, roster, enable, expect } = timer();
+test("Unsecured timer follows a promoted team on game-state change while the old roster remains live", () => {
+    const { add, label, retired, amount, enemy, player, roster, enable, expect, EventBus } = timer();
     label(amount, "hudDeathGoldLabel", "1000");
     player(roster(enemy), "1000");
     enable();
@@ -101,8 +104,10 @@ test("Unsecured timer follows a promoted team while the old roster remains live"
     const teams = enemy.GetParent();
     const incoming = add(teams, "TeamEnemy", "team2");
     teams.MoveChildBefore(incoming, enemy);
-    expect(uncertain, 5500);
+    EventBus.emit("engine:game_state_changed");
+    expect(uncertain, 500);
     incoming.SetParent(retired);
+    EventBus.emit("engine:game_state_changed");
     expect("254s");
 });
 
@@ -164,7 +169,7 @@ test("Unsecured timer recovers when the native value moves and is replaced", () 
 });
 
 test("Unsecured timer resolves a late roster and score fallback through the current team", () => {
-    const { add, label, retired, amount, top, enemy, player, roster, enable, expect } = timer();
+    const { add, label, retired, amount, top, enemy, player, roster, enable, expect, EventBus, clock } = timer();
     label(amount, "hudDeathGoldLabel", "1000");
     const nw = add(top, "", "TeamNetworth");
     const score = team => add(add(nw, "", team), "", "ScoreContainer");
@@ -175,7 +180,8 @@ test("Unsecured timer resolves a late roster and score fallback through the curr
     expect("254s");
     total.text = "2000";
     expect(uncertain);
-    total.SetParent(retired);
+    total.DeleteAsync(0);
+    clock.advance(1);
     label(owner, "", "0", "ScoreLabel");
     expect("254s");
     enemy.RemoveClass("team2");
@@ -186,10 +192,11 @@ test("Unsecured timer resolves a late roster and score fallback through the curr
     expect("149s");
     players.SetParent(retired);
     player(add(enemy.FindChild("PlayerContents"), "PlayersContainer"), "1000");
+    EventBus.emit("engine:game_state_changed");
     expect("254s");
 });
 
-test("Unsecured timer releases a retired TopBar and resets on hideout and disable", () => {
+test("Unsecured timer releases a retired TopBar on game-state change and resets on hideout and disable", () => {
     const { root, clock, label, retired, host, amount, top, enemy, player, roster, enable, expect, EventBus, FeatureRegistry } = timer();
     const value = label(amount, "hudDeathGoldLabel", "1000");
     const foe = player(roster(enemy), "2000");
@@ -197,10 +204,12 @@ test("Unsecured timer releases a retired TopBar and resets on hideout and disabl
     expect("149s");
     const core = top.GetParent();
     top.SetParent(retired);
+    EventBus.emit("engine:game_state_changed");
     expect("--");
     const box = foe.native.GetParent();
     box.MoveChildBefore(label(box, "SoulsValue", "1000"), foe.native);
     top.SetParent(core);
+    EventBus.emit("engine:game_state_changed");
     expect("254s");
     root.AddClass("InHideout");
     EventBus.emit("engine:game_state_changed");

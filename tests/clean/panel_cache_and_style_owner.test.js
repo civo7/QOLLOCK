@@ -355,7 +355,7 @@ test("a named lookup follows its parent and requested ID even when the previous 
 });
 
 test("clearing the HUD cache retires both positive and negative named results", () => {
-    const { sandbox, root } = bootHud();
+    const { sandbox, root, clock } = bootHud();
     const { $, QOL } = sandbox.global;
     const core = hudCore($, root);
     const lookup = () => QOL.core.hud.resolveCachedPanel(root, "gameplayHud", "gameplay_hud");
@@ -366,8 +366,9 @@ test("clearing the HUD cache retires both positive and negative named results", 
     core.MoveChildBefore(current, old);
     QOL.panelCache.clear();
     assert.ok(lookup() === current);
-    old.id = "Previous";
-    current.id = "Removed";
+    old.DeleteAsync(0);
+    current.DeleteAsync(0);
+    clock.advance(1);
     assert.ok(lookup() === null);
     const late = $.CreatePanel("Panel", core, "gameplay_hud");
     assert.ok(lookup() === null);
@@ -375,10 +376,10 @@ test("clearing the HUD cache retires both positive and negative named results", 
     assert.ok(lookup() === late);
 });
 
-test("clock discovery replaces the shared TopBar and expires the old roster before the next second", () => {
+test("game-state invalidation replaces the shared TopBar and expires the old roster before the next second", () => {
     const { sandbox, root } = bootHud();
     const { $, QOL } = sandbox.global;
-    const { hud, time } = QOL.core;
+    const { hud, time, EventBus } = QOL.core;
     const core = hudCore($, root);
     const old = $.CreatePanel("Panel", core, "TopBar");
     const find = core.FindChild.bind(core);
@@ -391,6 +392,7 @@ test("clock discovery replaces the shared TopBar and expires the old roster befo
     const promoted = $.CreatePanel("Panel", core, "TopBar");
     core.MoveChildBefore(promoted, old);
     gameClock($, promoted).text = "0:34";
+    EventBus.emit("engine:game_state_changed");
     assert.equal(time.readGameTime(root), 34);
     assert.ok(hud.getTopBarRosters(root).topBar === promoted);
     assert.ok(hud.getTopBar(root) === promoted);

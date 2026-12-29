@@ -3,7 +3,6 @@
     const P = QOL.core.panel;
     const ECONOMY_SAMPLE_MS = 1000;
     const SOURCE_REFRESH_MS = 1000;
-    const BINDING_REFRESH_MS = 5000;
     const COMPACT_UNITS = { k: 1000, m: 1000000, b: 1000000000 };
     const MAX_SECURE_MULTIPLIER = 1.75;
     const BASE_SECURE_MULTIPLIERS = { min: 1, max: 1 };
@@ -79,8 +78,8 @@
             const presentation = P.createNativeStyleOwner();
             let running = false, loop = null, rootOwner = null, model = null;
             let overlay = null, title = null, stateLabel = null, gameplayCache = null;
-            let goldOwner = null, goldLabel = null, topBarCache = null, nextScanMs = 0;
-            let scoreLabel = null, nextScoreCheck = 0;
+            let goldOwner = null, goldLabel = null, topBarCache = null, nextScanMs = 0, forceSources = false;
+            let scoreLabel = null, scoreSide = null;
             let lastAmountText, lastGameSeconds = null;
             let souls = null, status = "--", multipliers = null, nextEconomySample = 0;
 
@@ -119,13 +118,12 @@
 
             function release() {
                 releaseOverlay();
-                coreCache = gameplayCache = goldOwner = goldDeathContainer = goldLabel = rootOwner = null;
-                topBarCache = scoreLabel = null;
-                nextScanMs = nextScoreCheck = 0;
+                gameplayCache = goldOwner = goldLabel = rootOwner = null;
+                topBarCache = scoreLabel = scoreSide = null;
+                nextScanMs = 0; forceSources = false;
                 lastAmountText = undefined; lastGameSeconds = null;
                 souls = multipliers = null; status = "--"; nextEconomySample = 0;
             }
-            let coreCache = null, goldDeathContainer = null;
 
             function ensureOverlay() {
                 if (!P.isAlive(gameplayCache)) return false;
@@ -143,57 +141,53 @@
             }
 
             function refreshSources(hudRoot, now) {
-                const detached = (goldLabel && goldDeathContainer && goldLabel.GetParent() !== goldDeathContainer) ||
-                    (gameplayCache && (!P.isAlive(coreCache) || gameplayCache.GetParent() !== coreCache || coreCache.GetParent() !== hudRoot));
-                if (!detached && now < nextScanMs) return;
+                const allAlive = P.isAlive(gameplayCache) && P.isAlive(goldOwner) && P.isAlive(goldLabel) && P.isAlive(topBarCache);
+                const anyDead = (gameplayCache && !P.isAlive(gameplayCache)) ||
+                    (goldOwner && !P.isAlive(goldOwner)) ||
+                    (goldLabel && !P.isAlive(goldLabel)) ||
+                    (topBarCache && !P.isAlive(topBarCache));
+                if (!forceSources && (allAlive || (!anyDead && now < nextScanMs))) return;
+                forceSources = false;
                 const core = P.findChildByClass(hudRoot, "HudCore");
-                coreCache = core;
-                const gameplay = P.findChild(core, "gameplay_hud");
+                const gameplay = QOL.core.hud.resolveCachedPanel(hudRoot, "gameplayHud", "gameplay_hud");
                 if (gameplayCache !== gameplay || !tree.sweep()) releaseOverlay();
                 gameplayCache = gameplay;
-                const stats = P.findChild(core, "StatsAndModsContainer");
-                goldOwner = P.findChild(P.findChild(stats, "LowerLeft"), "gold_and_ap_container");
+                goldOwner = QOL.core.hud.findGold(core);
                 const body = P.findChild(goldOwner, "hudGoldContainer");
-                goldDeathContainer = P.findChildByClass(body, "hudDeathGoldContainer");
-                goldLabel = P.findChild(goldDeathContainer, "hudDeathGoldLabel");
-                const top = P.findChild(core, "TopBar");
+                const deathContainer = P.findChildByClass(body, "hudDeathGoldContainer");
+                goldLabel = P.findChild(deathContainer, "hudDeathGoldLabel");
+                const top = QOL.core.hud.getTopBar(hudRoot);
                 if (top !== topBarCache) {
                     topBarCache = top;
-                    scoreLabel = null;
-                    nextScoreCheck = nextEconomySample = 0;
+                    scoreLabel = scoreSide = null;
+                    nextEconomySample = 0;
                 }
                 const allBound = P.isAlive(gameplayCache) && P.isAlive(goldOwner) && P.isAlive(goldLabel) && P.isAlive(topBarCache);
-                nextScanMs = now + (allBound ? 2000 : SOURCE_REFRESH_MS);
+                nextScanMs = allBound ? Infinity : now + SOURCE_REFRESH_MS;
             }
 
-            function resolveScoreLabel(top, side, now) {
-                if (now < nextScoreCheck && P.hasClassToken(scoreLabel, "ScoreLabel")) {
-                    const container = scoreLabel.GetParent();
-                    const score = container?.GetParent();
-                    const networth = score?.GetParent();
-                    if (P.hasClassToken(container, "ScoreContainer") && P.hasClassToken(score, side) &&
-                        P.hasClassToken(networth, "TeamNetworth") && networth.GetParent() === top) return scoreLabel;
-                }
+            function resolveScoreLabel(top, side) {
+                if (scoreSide === side && P.isAlive(scoreLabel)) return scoreLabel;
                 const nw = P.findChildByClass(top, "TeamNetworth");
                 const score = P.findChildByClass(nw, side);
                 scoreLabel = P.findChildByClass(P.findChildByClass(score, "ScoreContainer"), "ScoreLabel");
-                nextScoreCheck = now + BINDING_REFRESH_MS;
+                scoreSide = P.isAlive(scoreLabel) ? side : null;
                 return scoreLabel;
             }
 
-            function readBaselineFromTeamScore(topBar, opponents, own, now) {
+            function readBaselineFromTeamScore(topBar, opponents, own) {
                 const team = opponents.team;
                 if (!P.isAlive(team)) return null;
                 const t1 = team.BHasClass("team1"), t2 = team.BHasClass("team2");
                 if (t1 === t2) return null;
-                const label = resolveScoreLabel(topBar, t1 ? "team1" : "team2", now);
+                const label = resolveScoreLabel(topBar, t1 ? "team1" : "team2");
                 const total = parseSouls(label?.text);
                 if (!total || (total.max === 0 && opponents.players.length)) return null;
                 return total.max <= own.min ? BASE_SECURE_MULTIPLIERS : null;
             }
 
-            function readSecureMultipliers(topBar, now) {
-                const snapshot = QOL.core.hud.getLiveTopBarRosters(rootOwner);
+            function readSecureMultipliers(topBar) {
+                const snapshot = QOL.core.hud.getTopBarRosters(rootOwner);
                 if (snapshot.topBar !== topBar) return null;
                 let local = null, localSide = null;
                 for (const side of snapshot.teams) {
@@ -212,14 +206,14 @@
                 // Team scores can arrive before PlayersContainer exists.
                 if (!opponents) {
                     const id = localSide.team.id === "TeamFriendly" ? "TeamEnemy" : "TeamFriendly";
-                    return readBaselineFromTeamScore(topBar, { team: P.findChild(snapshot.teamsPanel, id), players: [] }, own, now);
+                    return readBaselineFromTeamScore(topBar, { team: P.findChild(snapshot.teamsPanel, id), players: [] }, own);
                 }
                 const count = opponents.players.length;
-                if (!count) return readBaselineFromTeamScore(topBar, opponents, own, now);
+                if (!count) return readBaselineFromTeamScore(topBar, opponents, own);
                 let enemyMin = 0, enemyMax = 0;
                 for (const row of opponents.players) {
                     const worth = row.player.BHasClass("Empty") ? null : parseSouls(QOL.core.hud.readTopBarSouls(row));
-                    if (!worth) return readBaselineFromTeamScore(topBar, opponents, own, now);
+                    if (!worth) return readBaselineFromTeamScore(topBar, opponents, own);
                     enemyMin += worth.min;
                     enemyMax += worth.max;
                 }
@@ -285,7 +279,7 @@
                     multipliers = null; nextEconomySample = 0;
                 } else if (now >= nextEconomySample || gameSeconds < lastGameSeconds) {
                     nextEconomySample = now + ECONOMY_SAMPLE_MS;
-                    const cur = readSecureMultipliers(topBarCache, now);
+                    const cur = readSecureMultipliers(topBarCache);
                     if (cur?.min !== multipliers?.min || cur?.max !== multipliers?.max) multipliers = cur;
                 }
                 if (amountChanged || gameSeconds !== lastGameSeconds || multipliers !== prevMult) {
@@ -311,18 +305,19 @@
 
             function refreshSettings() { model = readModel(); nextVisCheckMs = 0; update(); }
             function onVisibilityEvent() { nextVisCheckMs = 0; update(); }
+            function onGameStateChanged() { forceSources = true; nextVisCheckMs = 0; scoreLabel = scoreSide = null; nextEconomySample = 0; update(); }
 
             return QOL.presentation.bindVisibility(ctx, {
                 onEnable() {
                     running = true;
                     model = readModel();
-                    ctx.events.on("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.on("engine:game_state_changed", onGameStateChanged);
                     update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     running = false;
-                    ctx.events.off("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.off("engine:game_state_changed", onGameStateChanged);
                     syncLoop(false);
                     release(); model = null; tree.dispose();
                 }

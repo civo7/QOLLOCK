@@ -6,7 +6,7 @@ const { bootHud } = require("./_harness.js");
 
 test("combat HUD presentation follows the current direct HudCore, including late gameplay", () => {
     const { root, doc, clock, sandbox } = bootHud();
-    const hud = sandbox.global.QOL.core.hud;
+    const { hud, EventBus } = sandbox.global.QOL.core;
     const add = (parent, id, ...classes) => parent.addChild(doc.create("Panel", { id, classes }));
     const first = add(root, "", "HudCore");
     const old = add(first, "gameplay_hud");
@@ -19,6 +19,7 @@ test("combat HUD presentation follows the current direct HudCore, including late
     first.SetParent(add(root, "Retired"));
     const core = add(root, "", "HudCore");
     const current = add(core, "gameplay_hud", "gShopOpen");
+    EventBus.emit("engine:game_state_changed");
     assert.equal(hud.isGameplayHudShown(root), false);
     current.RemoveClass("gShopOpen");
     assert.ok(shown() === current);
@@ -36,9 +37,9 @@ test("combat HUD presentation follows the current direct HudCore, including late
     assert.equal(clock.errors.length, 0);
 });
 
-test("crosshair stats leave a live gameplay panel when it moves out of HudCore", () => {
+test("crosshair stats leave a retired gameplay panel on game-state change", () => {
     const { root, doc, clock, sandbox } = bootHud();
-    const { ConfigStore, FeatureRegistry } = sandbox.global.QOL.core;
+    const { ConfigStore, FeatureRegistry, EventBus } = sandbox.global.QOL.core;
     const add = (parent, id, ...classes) => parent.addChild(doc.create("Panel", { id, classes }));
     root.AddClass("joined_team");
     const core = add(root, "", "HudCore");
@@ -57,6 +58,7 @@ test("crosshair stats leave a live gameplay panel when it moves out of HudCore",
     assert.equal(rate(old), "14%");
     old.SetParent(add(root, "Retired"));
     const current = add(core, "gameplay_hud");
+    EventBus.emit("engine:game_state_changed");
     clock.advance(150);
     assert.ok(old.IsValid());
     assert.ok(!overlay(old));

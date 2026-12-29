@@ -70,7 +70,7 @@ function fixture(native = false) {
         assert.equal(doc.eventErrors.length, 0);
         assert.equal(FeatureRegistry.getErrorTotals()[feature] || 0, 0);
     }
-    return { clock, retired, activations, read, reply, mountRow, mountTop, row, bar, token, disable };
+    return { clock, retired, activations, read, reply, mountRow, mountTop, row, bar, token, disable, EventBus: QOL.core.EventBus };
 }
 
 for (const branch of ["RightSide", "EscapeMenu"]) {
@@ -99,14 +99,15 @@ for (const branch of ["RightSide", "EscapeMenu"]) {
     });
 }
 
-test("ShowRank keeps a resolved account on a stable roster and moves its badge to the new TopBar", () => {
-    const { clock, retired, activations, reply, mountTop, row, bar, token, disable } = fixture();
+test("ShowRank keeps a resolved account on a stable roster and moves its badge to the new TopBar on game-state change", () => {
+    const { clock, retired, activations, reply, mountTop, row, bar, token, disable, EventBus } = fixture();
     reply(token, "12345");
     clock.advance(1600);
     row.checkBadge("12345");
     bar.checkBadge("12345");
     bar.top.SetParent(retired);
     const next = mountTop();
+    EventBus.emit("engine:game_state_changed");
     clock.advance(500);
     assert.ok(bar.top.IsValid());
     bar.checkBadge("");

@@ -91,6 +91,7 @@ test("FG never paints a retired TopBar from another feature's fresh roster snaps
     clock.advance(300);
     previous.SetParent(add(root, "Retired"));
     topBar($, root, "haze", 13);
+    QOL.core.EventBus.emit("engine:game_state_changed");
 
     enableFG();
     assert.ok(previous.IsValid());
@@ -133,6 +134,7 @@ test("top-bar evidence refreshes a living team that left the teams container", (
     assert.equal(reader.readHeroFromTopBar(root), "hero_bebop");
     previous.SetParent($.CreatePanel("Panel", root, "Retired"));
     topBar($, root, "haze", 13);
+    QOL.core.EventBus.emit("engine:game_state_changed");
     assert.ok(previous.IsValid());
     assert.equal(reader.readHeroFromTopBar(root), "hero_haze");
 });

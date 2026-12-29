@@ -19,18 +19,19 @@ function fixture() {
     };
     const retired = add(root, "Retired");
     add(retired, "hud_minimap");
-    const read = (target = root) => hud.getMinimapPanels(target);
-    return { root, clock, add, mount, retired, read };
+    const read = (target = root, force = false) => hud.getMinimapPanels(target, force);
+    return { root, clock, add, mount, retired, read, EventBus: sandbox.global.QOL.core.EventBus };
 }
 
-test("minimap readers drop a moved renderer and retry a partial native map under its own HUD", () => {
-    const { root, clock, add, mount, retired, read } = fixture();
+test("minimap readers drop a destroyed or game-state-retired renderer and retry a partial native map under its own HUD", () => {
+    const { root, clock, add, mount, retired, read, EventBus } = fixture();
     const { host, container, native } = mount(root);
     const first = add(native, "hud_minimap");
     clock.advance(600);
     assert.ok(read().minimap === first);
 
-    first.SetParent(retired);
+    first.DeleteAsync(0);
+    clock.advance(1);
     assert.ok(read().minimap === null);
     assert.ok(read().container === container);
     const other = add(root.GetParent(), "Hud");
@@ -46,12 +47,13 @@ test("minimap readers drop a moved renderer and retry a partial native map under
     assert.ok(read().location === location);
     location.SetParent(retired);
     const freshLocation = add(host, "minimap_location");
+    EventBus.emit("engine:game_state_changed");
     assert.ok(read().location === freshLocation);
     assert.equal(clock.errors.length, 0);
 });
 
-test("minimap readers follow a promoted HUD branch while all old handles remain live", () => {
-    const { root, clock, add, mount, read } = fixture();
+test("minimap readers follow a promoted HUD branch on game-state change without periodic polling", () => {
+    const { root, clock, add, mount, read, EventBus } = fixture();
     const first = mount(root);
     const old = add(first.native, "hud_minimap");
     add(first.host, "minimap_location");
@@ -61,7 +63,7 @@ test("minimap readers follow a promoted HUD branch while all old handles remain 
     const next = mount(root);
     const renderer = add(next.native, "hud_minimap");
     root.MoveChildBefore(next.core, first.core);
-    clock.advance(2100);
+    EventBus.emit("engine:game_state_changed");
     const map = read();
     assert.ok(map.minimap === renderer);
     assert.ok(map.container === next.container);

@@ -26,7 +26,7 @@ function mirrorFixture(classes = ["isWeapon", "isTier1", "headshotBooster"]) {
         FeatureRegistry.enable("ql_item_mirror");
         clock.advance(250);
     }
-    return { doc, root, clock, add, core, gameplay, addInventory, ...inventory, enable, FeatureRegistry };
+    return { sandbox, doc, root, clock, add, core, gameplay, addInventory, ...inventory, enable, FeatureRegistry };
 }
 
 test("Advanced mirror reads native cooldowns and hides them when the item is ready", () => {
@@ -175,14 +175,15 @@ test("Advanced mirror follows replacement icon containers after a miss or a hit"
     assert.equal(clock.errors.length, 0);
 });
 
-test("Advanced mirror moves its live display from a retired gameplay branch", () => {
-    const { root, clock, add, core, gameplay, item, enable } = mirrorFixture();
+test("Advanced mirror moves its live display from a retired gameplay branch on game-state change", () => {
+    const { sandbox, root, clock, add, core, gameplay, item, enable } = mirrorFixture();
     add(item, "CooldownText", "Countdown").text = "8s";
     enable();
     const previous = gameplay.FindChild("QOLItemMirrorRoot");
     assert.ok(previous);
     gameplay.SetParent(add(root, "RetiredGameplay"));
     const current = add(core, "gameplay_hud");
+    sandbox.global.QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(600);
     assert.equal(gameplay.IsValid(), true);
     assert.equal(previous.IsValid(), false);
@@ -203,14 +204,15 @@ test("Advanced mirror repairs its own live row after it is moved from the overla
     assert.deepEqual(clock.errors, []);
 });
 
-test("Advanced mirror reevaluates shop state when a still-live Ability container is retired", () => {
-    const { root, clock, add, core, gameplay, item, enable } = mirrorFixture();
+test("Advanced mirror reevaluates shop state when a still-live Ability container is retired on game-state change", () => {
+    const { sandbox, root, clock, add, core, gameplay, item, enable } = mirrorFixture();
     add(item, "CooldownText", "Countdown").text = "5s";
     const previous = add(core, "AbilitiesContainer", "gShopOpen");
     enable();
     assert.ok(!gameplay.FindChild("QOLItemMirrorRoot") || gameplay.FindChild("QOLItemMirrorRoot").style.visibility !== "visible");
     previous.SetParent(add(root, "RetiredAbilities"));
     add(core, "AbilitiesContainer");
+    sandbox.global.QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(600);
     assert.equal(previous.IsValid(), true);
     const overlay = gameplay.FindChild("QOLItemMirrorRoot");

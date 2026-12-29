@@ -309,15 +309,13 @@
     }
 
     const corePath = [{ className: "HudCore" }];
-    const coreLookup = { ownerPath: corePath, validateOwnerPath: true, retryMs: 500, refreshMs: 5000 };
+    const coreLookup = { ownerPath: corePath, retryMs: 500 };
     const gunLookup = {
         ownerPath: [...corePath, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun"],
-        validateOwnerPath: true, retryMs: 0, refreshMs: 3000
+        retryMs: 0
     };
-    const reloadLookup = { ownerPath: [], validateOwnerPath: true, retryMs: 1000, refreshMs: 500 };
-    const directLookup = { ownerPath: [], validateOwnerPath: true };
+    const directLookup = { ownerPath: [] };
 
-    // Ammo can receive a game-state event with the same gun. Validate the existing path first.
     let gunSource;
     function getGunData(hud, force = false) {
         if (!gunSource) gunSource = Q.panelCache.createIdResolver("gun_data", gunLookup);
@@ -332,24 +330,24 @@
         if (childId === "active_reload_progress_bar") {
             const gun = getGunData(findHud(root), force);
             const reticle = _panelHelpers.findChild(gun, "reticle_status");
-            return Q.panelCache.resolve(reticle, cacheKey, childId, reloadLookup, force);
+            return _panelHelpers.findChild(reticle, childId);
         }
         const underCore = childId === "gameplay_hud" || childId === "AbilitiesContainer";
         return Q.panelCache.resolve(underCore ? findHud(root) : root || findHud(),
             cacheKey, childId, underCore ? coreLookup : directLookup, force);
     };
 
-    // Share one discovery pass across consumers; native events are hints, so
-    // also recheck boundedly while any feature is reading the roster.
+    // Share one discovery pass across consumers; stable TopBar/roster containers
+    // live until HUD replacement, invalidation, or game-state transitions, while
+    // player slot membership is refreshed once per second across all readers.
     const emptyRosters = Object.freeze({ topBar: null, teamsPanel: null, teams: Object.freeze([]) });
     let rosterSources = null, rosterHud = null, rosterSnapshot = emptyRosters;
     let rosterRows = new WeakMap(), rosterCheckAt = 0, rosterDirty = false;
 
     const rosterResolver = (id, ownerPath) => Q.panelCache.createIdResolver(id, {
-        ownerPath, validateOwnerPath: true, refreshMs: 5000
+        ownerPath, retryMs: 500
     });
 
-    // Clock discovery refreshes the same entry. Keep the bounded fallback for HUDs without a clock subscriber.
     function getTopBar(hud, force = false) {
         const top = Q.panelCache.resolve(hud, "hudTopBar", PANEL_ID_TOP_BAR, coreLookup, force);
         if (hud === rosterHud && top !== rosterSnapshot.topBar) rosterCheckAt = 0;
@@ -377,7 +375,7 @@
                 rosters: ["TeamFriendly", "TeamEnemy"].map(id => rosterResolver("PlayersContainer", [id, "PlayerContents"]))
             };
         }
-        const topBar = getTopBar(owner, refresh);
+        const topBar = getTopBar(owner, force);
         const teamsPanel = rosterSources.teams.resolve(topBar, refresh);
         const teams = [];
         for (const resolver of rosterSources.rosters) {
@@ -390,11 +388,14 @@
                 const player = roster.GetChild(i);
                 if (!isAlive(player) || player.paneltype !== "CitadelHudTopBarPlayer") continue;
                 let slot = rosterRows.get(player);
-                if (slot?.roster !== roster) {
-                    slot = { roster, resolver: rosterResolver("PlayerDetailsContainer", []) };
+                if (!slot || slot.roster !== roster) {
+                    slot = { roster, details: null, refs: null };
                     rosterRows.set(player, slot);
                 }
-                const details = slot.resolver.resolve(player, refresh);
+                const details = (!refresh && isAlive(slot.details))
+                    ? slot.details
+                    : _panelHelpers.findChild(player, "PlayerDetailsContainer");
+                slot.details = details;
                 if (!slot.refs || slot.refs.details !== details) slot.refs = { player, details };
                 players.push(slot.refs);
             }
@@ -485,16 +486,22 @@
         return P.readText(P.findChild(box, "SoulsValue"));
     }
 
-    function getLiveTopBarRosters(hud) {
-        // Refresh membership without forcing native resolver discovery.
+    function invalidateStableHudCache() {
+        rosterDirty = true;
         rosterCheckAt = 0;
-        return getTopBarRosters(hud);
+        gunSource?.reset();
+        if (rosterSources) {
+            rosterSources.teams.reset();
+            for (const resolver of rosterSources.rosters) resolver.reset();
+        }
+        _minimapHud = null;
+        _minimapCache = null;
+        _minimapNextCheckMs = 0;
+        _lastStreetBrawlHud = null;
+        Q.panelCache?.clear?.();
     }
 
-    Q.core.EventBus?.on("engine:game_state_changed", () => {
-        rosterDirty = true;
-        _lastStreetBrawlHud = null;
-    });
+    Q.core.EventBus?.on("engine:game_state_changed", invalidateStableHudCache);
 
     let _minimapHud = null;
     let _minimapCache = null;
@@ -513,14 +520,19 @@
             return EMPTY_MINIMAP;
         }
         const now = Date.now();
-        if (!force && hud === _minimapHud && now < _minimapNextCheckMs) {
+        if (!force && hud === _minimapHud) {
             const map = _minimapCache;
-            if (!map) return EMPTY_MINIMAP;
-            if (isAlive(map.host) &&
-                (!map.renderer || directParent(map.renderer) === map.nativeContainer) &&
-                (!map.location || directParent(map.location) === map.host) &&
-                (!map.container || directParent(map.container) === map.host) &&
-                (!map.nativeContainer || directParent(map.nativeContainer) === map.container)) return map;
+            if (!map) {
+                if (now < _minimapNextCheckMs) return EMPTY_MINIMAP;
+            } else if (isAlive(map.host) &&
+                (!map.location || isAlive(map.location)) &&
+                (!map.container || isAlive(map.container)) &&
+                (!map.frame || isAlive(map.frame)) &&
+                (!map.nativeContainer || isAlive(map.nativeContainer)) &&
+                (!map.renderer || isAlive(map.renderer)) &&
+                ((map.renderer && map.location) || now < _minimapNextCheckMs)) {
+                return map;
+            }
         }
         _minimapHud = hud;
         const core = _panelHelpers.findChildByClass(hud, "HudCore");
@@ -538,8 +550,7 @@
         const nativeContainer = _panelHelpers.findChild(container, "HudMinimapContainer");
         const renderer = _panelHelpers.findChild(nativeContainer, "hud_minimap");
         _minimapCache = { host, persp: host, location, container, frame, nativeContainer, renderer, minimap: renderer };
-        // Late siblings and same-parent replacements have no reliable native event.
-        _minimapNextCheckMs = now + (renderer && location ? 2000 : 500);
+        _minimapNextCheckMs = renderer && location ? Infinity : now + 500;
         return _minimapCache;
     };
 
@@ -705,7 +716,6 @@
         const state = coreClassState;
         if (!hideReloadCircleEnabled) {
             setPanelClassCached(root, state.rootClassCache, "hide_reload_circle_exception_active", false);
-            Q.panelCache.setPanel("activeReloadProgressBar", null);
             return;
         }
 
@@ -1072,7 +1082,6 @@
         getAbilitiesContainer,
         getTopBar,
         getTopBarRosters,
-        getLiveTopBarRosters,
         createTopBarPlayerFeature,
         readTopBarSouls,
         getMinimapPanels,

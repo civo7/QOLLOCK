@@ -69,7 +69,7 @@ test("Rejuv discovers late charges and distinguishes partial source loss from a 
 });
 
 test("a late native buff starts one capture across a live TopBar swap and a timer gap", () => {
-    const { add, retired, top, gameClock, charges, readout, enable, tick } = rejuv();
+    const { add, retired, top, gameClock, charges, readout, enable, tick, core } = rejuv();
     const old = readout(top);
     enable();
     add(charges, "RejuvenatorTimer", "has_rejuv");
@@ -79,6 +79,7 @@ test("a late native buff starts one capture across a live TopBar swap and a time
     const next = add(top.GetParent(), "TopBar");
     top.SetParent(retired);
     gameClock.SetParent(next);
+    core.EventBus.emit("engine:game_state_changed");
     const current = readout(next);
     tick("12:02");
     assert.equal(old.hud.BHasClass("red"), false);
@@ -114,12 +115,14 @@ test("Rejuv transfers the rotation window to the current image and survives a mi
 
     const hudCore = top.GetParent();
     top.SetParent(retired);
+    core.EventBus.emit("engine:game_state_changed");
     clock.advance(500);
     assert.equal(replacement.BHasClass("reverse"), false);
     assert.equal(old.capture.BHasClass("pop-out"), false);
     assert.equal(old.capture.style.opacity, "0.00");
     const next = add(hudCore, "TopBar");
     gameClock.SetParent(next);
+    core.EventBus.emit("engine:game_state_changed");
     const current = readout(next);
     tick("12:01");
     assert.equal(old.text.text, "7:00");
@@ -170,8 +173,8 @@ test("Rejuv ignores retired charges and updates only the minimap until the HUD i
     assert.equal(fresh.text, "6:58");
 });
 
-test("Rejuv follows a same-second promotion and releases a live renamed TopBar before refresh", () => {
-    const { add, top, gameClock, readout, enable, tick, clock } = rejuv();
+test("Rejuv follows a same-second promotion and releases a retired TopBar on game-state change", () => {
+    const { add, top, gameClock, readout, enable, tick, clock, core } = rejuv();
     const owner = top.GetParent();
     const first = readout(top);
     enable();
@@ -181,12 +184,14 @@ test("Rejuv follows a same-second promotion and releases a live renamed TopBar b
     const promoted = readout(earlier);
     owner.MoveChildBefore(earlier, top);
     gameClock.SetParent(earlier);
+    core.EventBus.emit("engine:game_state_changed");
     clock.advance(250);
     assert.equal(first.img.BHasClass("white"), false);
     assert.equal(promoted.text.text, "Spawn");
 
     earlier.id = "RetiredTopBar";
     gameClock.SetParent(top);
+    core.EventBus.emit("engine:game_state_changed");
     tick("12:01");
     assert.equal(promoted.img.BHasClass("white"), false);
     assert.equal(first.img.BHasClass("white"), true);

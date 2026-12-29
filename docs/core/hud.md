@@ -19,22 +19,24 @@ geometry, timers and created UI with the [feature](../features/README.md).
   Spectating, replay, hideout and ambiguous evidence yield `unknown`.
   This cannot identify the local entity or replace respawn timer logic.
 - Ammo, hit markers and reload share `getGunData(hud)`. During a reload
-  the radial and reticle are selected directly at 20 Hz. Recheck the gun
-  path at 500 ms intervals, on game-state and settings events, on HUD
-  replacement or when the gun becomes invalid.
+  the radial and reticle are selected directly at 20 Hz. The stable gun
+  owner is kept while valid and refreshed on `engine:game_state_changed`,
+  HUD replacement or an explicit `force` lookup.
 - Use `getAbilitiesContainer(hud)` for the bottom bar, passive items, item
   mirror and signature flash. Read each native child directly under it.
-- Use `getTopBar(hud)` for the native bar. Clock discovery and explicit
-  refreshes replace the shared binding and expire stale roster membership.
-  A clockless HUD uses the same bounded refresh as other HudCore children.
+- Use `getTopBar(hud)` for the native bar. Stable `HudCore` branches
+  (`TopBar`, `gameplay_hud`, `AbilitiesContainer`, `minimap_persp`) are
+  retained while valid and invalidated on `engine:game_state_changed` or
+  HUD replacement instead of re-walking parent chains on a timer.
   `findLowerLeft(core)` and `findGold(core)` share direct reads for one HUD dispatch.
-- Reuse `getTopBarRosters` for team structure. A stable roster alone does
-  not establish current account, hero or net worth. Check participant
-  identity before applying delayed or cached data. For current membership
-  use `getLiveTopBarRosters`. Read native `SoulsValue` with `readTopBarSouls(row)`.
-  The unsecured timer and the urn's team-score fallback share this path.
-  Nicknames and ultimates use `createTopBarPlayerFeature` to attach owned
-  panels on a roster change and retire them when their player leaves.
+- Reuse `getTopBarRosters(hud)` across all top-bar consumers (`ql_showrank`,
+  `ql_unsecured_souls_timer`, `ql_urn_tracker`, `ql_hero_probe`,
+  `ql_recent_purchases`). Team containers are cached while valid; player
+  slot membership is refreshed at most once per second (or immediately on
+  `engine:game_state_changed` / `force`). Read native `SoulsValue` with
+  `readTopBarSouls(row)`. Nicknames and ultimates use
+  `createTopBarPlayerFeature` to attach owned panels on a roster change
+  and retire them when their player leaves.
 
 ## Time and hero identity
 

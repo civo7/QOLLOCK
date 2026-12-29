@@ -103,37 +103,33 @@ test("direct roster decoration cannot hide players or defeat a partially built l
     assert.equal(clock.errors.length, 0);
 });
 
-for (const withEvent of [true, false]) {
-    const mode = withEvent ? "on game-state change" : "without a game-state event";
-    test("a promoted team takes over from a living sibling " + mode, () => {
-        const { $, player, enable, change, retired, time, clock } = fixture();
-        const first = player("9");
-        const teams = first.team.GetParent();
-        const other = $.CreatePanel("Panel", teams, "Other");
-        const decoy = player("8");
-        const contents = $.CreatePanel("Panel", other, "PlayerContents");
-        const roster = $.CreatePanel("Panel", contents, "PlayersContainer");
-        decoy.slot.SetParent(roster);
-        enable();
-        check(first, "9");
-        check(decoy, "");
+test("a promoted team takes over from a living sibling on game-state change", () => {
+    const { $, player, enable, change, retired, clock } = fixture();
+    const first = player("9");
+    const teams = first.team.GetParent();
+    const other = $.CreatePanel("Panel", teams, "Other");
+    const decoy = player("8");
+    const contents = $.CreatePanel("Panel", other, "PlayerContents");
+    const roster = $.CreatePanel("Panel", contents, "PlayersContainer");
+    decoy.slot.SetParent(roster);
+    enable();
+    check(first, "9");
+    check(decoy, "");
 
-        first.team.SetParent(retired);
-        const next = player("7");
-        first.team.SetParent(teams);
-        teams.MoveChildBefore(first.team, next.team);
-        change();
-        check(first, "9");
-        check(next, "");
-        teams.MoveChildBefore(next.team, first.team);
-        if (withEvent) change();
-        else advanceGameSeconds(time, clock, 7);
-        check(first, "");
-        check(next, "7");
-        check(decoy, "");
-        assert.equal(clock.errors.length, 0);
-    });
-}
+    first.team.SetParent(retired);
+    const next = player("7");
+    first.team.SetParent(teams);
+    teams.MoveChildBefore(first.team, next.team);
+    change();
+    check(first, "9");
+    check(next, "");
+    teams.MoveChildBefore(next.team, first.team);
+    change();
+    check(first, "");
+    check(next, "7");
+    check(decoy, "");
+    assert.equal(clock.errors.length, 0);
+});
 
 function advanceGameSeconds(time, clock, seconds) {
     for (let i = 1; i <= seconds; i++) {
