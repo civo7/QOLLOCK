@@ -504,7 +504,9 @@
         ["AMMO_VISUAL_X_OFFSET",0],
         ["AMMO_VISUAL_Y_OFFSET",0],
         ["AMMO_VISUAL_COLOR",0],
-        ["AMMO_VISUAL_SCALE",100]
+        ["AMMO_VISUAL_SCALE",100],
+        ["ENABLE_MINIMAP_HERO_HEALTH",0],
+        ["MINIMAP_HERO_HEALTH_STYLE",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both

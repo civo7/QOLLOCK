@@ -347,6 +347,9 @@
         createSep(list);
         createTitle(list, "Addons");
         createRow(list, "Elevation Markers", "ENABLE_MINIMAP_ELEVATION_MARKERS", "toggle", null, null, null, null, "Shows relative elevation difference between you and players.");
+        createAnimatedToggle(list, "Minimap Hero Health", "ENABLE_MINIMAP_HERO_HEALTH", "Shows each hero's health on their minimap icon.", (sectionParent) => {
+            createRow(sectionParent, "Hero Health Style", "MINIMAP_HERO_HEALTH_STYLE", "dropdown", null, null, null, Q.settings.get("MINIMAP_HERO_HEALTH_STYLE").options.map(([value, label]) => ({ value, label })), "Choose a plain bar, or a ring or bar that turns from green to yellow to red as health drops.");
+        });
         createTitle(list, "Bridge Buff Timer", null, "buffTimer");
         createSecondaryCheckboxRow(
             list,
