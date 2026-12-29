@@ -20,6 +20,8 @@
 		<include src="s2r://panorama/scripts/ql_settings_code.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_bridge.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_config.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_active_items_data.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_active_item_slots_shared.vjs_c" />
 		<include src="s2r://panorama/scripts/ql_customize_data.vjs_c" />
 		<include src="s2r://panorama/scripts/customize/overlays.vjs_c" />
 		<include src="s2r://panorama/scripts/customize/map_shop.vjs_c" />
@@ -79,6 +81,7 @@
 		<include src="s2r://panorama/scripts/ui/customize/editor.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/customize/tab.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/dev_tab.vjs_c" />
+		<include src="s2r://panorama/scripts/ui/active_item_slots.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/gameplay_tabs.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/theme.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/controls.vjs_c" />

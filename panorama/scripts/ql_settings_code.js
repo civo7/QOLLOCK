@@ -506,6 +506,9 @@
         ["AMMO_VISUAL_COLOR",0],
         ["AMMO_VISUAL_SCALE",100],
         ["ENABLE_MINIMAP_HERO_HEALTH",0],
+        ["ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS",0],
+        ["ACTIVE_ITEM_SLOTS",""],
+        ["ACTIVE_ITEM_SLOTS_REPLACE",0],
         ["MINIMAP_HERO_HEALTH_STYLE",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);

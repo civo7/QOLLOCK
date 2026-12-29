@@ -5627,3 +5627,23 @@
 	border: 1px solid #ed7070;
 	box-shadow: none;
 }
+
+/* Remember Active Item Slots: item icon beside each row's name. */
+#SettingsWindow .ActiveItemSlotRow .LabelContainer
+{
+	flow-children: right;
+}
+
+#SettingsWindow .ActiveItemSlotRow .ActiveItemSlotIcon
+{
+	width: 26px;
+	height: 26px;
+	margin-right: 8px;
+	vertical-align: center;
+}
+
+#SettingsWindow .ActiveItemSlotRow .ActiveItemSlotKey
+{
+	horizontal-align: center;
+	vertical-align: center;
+}
