@@ -39,10 +39,9 @@
         }
     }
     N.createSources = readState => {
-        // A retired inventory can stay alive with all its item handles intact.
         const inventory = QOL.panelCache.createIdResolver("ModsContainer", {
             ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"],
-            refreshMs: 250, retryMs: 1000
+            retryMs: 1000
         });
         const cooldownLabelsByIcon = new WeakMap();
         function parentOf(panel) {

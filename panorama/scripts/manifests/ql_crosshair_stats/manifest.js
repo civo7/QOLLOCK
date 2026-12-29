@@ -1,7 +1,7 @@
 (() => {
     "use strict";
     const SOURCE_PANEL_ID = "hudActivePlayerStats";
-    const BASE_X = 135, BASE_Y = 0, REFRESH_MS = 2000, INNER_REFRESH_MS = 6000, MISS_BACKOFF_MS = 1000;
+    const BASE_X = 135, BASE_Y = 0, MISS_BACKOFF_MS = 1000;
     const STAT_DEFS = [
         { id: "fireRateContainer",        key: "fireRate",        icon: "FireRate",              cfg: "CROSSHAIR_STATS_SHOW_FIRERATE", expectsPostfix: true },
         { id: "speedDisplayContainer",    key: "moveSpeed",       icon: "MoveSpeed",             cfg: "CROSSHAIR_STATS_SHOW_MOVESPEED", expectsPostfix: true },
@@ -135,26 +135,24 @@
                 };
             }
 
-            function stillOwned(panel, parent) {
-                try { return P.isAlive(panel) && panel.GetParent() === parent; }
-                catch (_) { return false; }
-            }
-
-            // A replaced owner drops its whole branch, including missing-label deadlines.
-            function resolveChild(owner, name, now, find = P.findChild, refreshMs = INNER_REFRESH_MS) {
+            // Verified stable stat containers stay cached while valid until
+            // game-state change, settings refresh, or HUD replacement.
+            function resolveChild(owner, name, now, find = P.findChild) {
                 if (!owner) return null;
                 let ref = owner.children[name];
-                if (ref && now < ref.checkAt) {
-                    if (!ref.panel) return null;
-                    if (stillOwned(ref.panel, owner.panel)) return ref;
+                if (ref) {
+                    if (ref.panel) {
+                        if (P.isAlive(ref.panel)) return ref;
+                    } else if (now < ref.checkAt) {
+                        return null;
+                    }
                 }
-                // Periodic re-selection also follows a promoted sibling while both stay attached.
                 const panel = find(owner.panel, name);
                 if (!ref || ref.panel !== panel) {
                     ref = { panel, children: {} };
                     owner.children[name] = ref;
                 }
-                ref.checkAt = now + (panel ? refreshMs : MISS_BACKOFF_MS);
+                ref.checkAt = panel ? Infinity : now + MISS_BACKOFF_MS;
                 return panel ? ref : null;
             }
 
@@ -183,6 +181,11 @@
                         if (negative ? model.showDebuffs : model.showBuffs) content.set(def.key, { text, negative });
                     }
                 }
+            }
+
+            function stillOwned(panel, parent) {
+                try { return P.isAlive(panel) && panel.GetParent() === parent; }
+                catch (_) { return false; }
             }
 
             function ensureRow(def, nextRow) {
@@ -330,7 +333,7 @@
 
                 const core = gameplay ? gameplay.GetParent() : P.findChildByClass(root, "HudCore");
                 if (sourceRoot?.panel !== core) sourceRoot = { panel: core, children: {} };
-                const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild, REFRESH_MS);
+                const source = resolveChild(sourceRoot, SOURCE_PANEL_ID, now, P.findChild);
                 content.clear();
                 if (source) {
                     if (model.columns.size) readGroup(resolveChild(source, "StatList", now), model.columns, now);
@@ -358,6 +361,12 @@
                 update();
             }
 
+            function onGameStateChanged() {
+                sourceRoot = null;
+                nextVisCheckMs = 0;
+                update();
+            }
+
             function onVisibilityEvent() {
                 nextVisCheckMs = 0;
                 update();
@@ -367,14 +376,14 @@
                 onEnable() {
                     active = true;
                     model = readModel();
-                    ctx.events.on("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.on("engine:game_state_changed", onGameStateChanged);
                     ctx.events.on("presentation:preview_changed", onVisibilityEvent);
                     update();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
                     active = false;
-                    ctx.events.off("engine:game_state_changed", onVisibilityEvent);
+                    ctx.events.off("engine:game_state_changed", onGameStateChanged);
                     ctx.events.off("presentation:preview_changed", onVisibilityEvent);
                     syncLoop(false);
                     removeOverlay();

@@ -79,10 +79,24 @@
                 renderIncomplete = !complete || !applied;
             }
 
+            function syncOwnerCheck() {
+                const needsRetry = running && model?.enabled && (!P.isAlive(host) || renderIncomplete);
+                if (needsRetry) {
+                    if (!ownerCheck) ownerCheck = QOL.core.Scheduler.createPollLoop(() => {
+                        if (checkOwner() || renderIncomplete) render();
+                        syncOwnerCheck();
+                    }, OWNER_CHECK_SECONDS, ctx.id);
+                } else if (ownerCheck) {
+                    ownerCheck.stop();
+                    ownerCheck = null;
+                }
+            }
+
             function update(force = false) {
                 if (!running || !model?.enabled) return;
                 checkOwner(force);
                 render();
+                syncOwnerCheck();
             }
 
             function refresh() {
@@ -90,9 +104,6 @@
                 model = readModel();
                 if (!model.enabled) { ownerCheck?.stop(); ownerCheck = null; release(); root = null; return; }
                 update();
-                if (!ownerCheck) ownerCheck = QOL.core.Scheduler.createPollLoop(() => {
-                    if (checkOwner() || renderIncomplete) render();
-                }, OWNER_CHECK_SECONDS, ctx.id);
             }
 
             const onGameState = () => update(true);

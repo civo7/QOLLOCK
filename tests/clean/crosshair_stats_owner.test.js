@@ -83,8 +83,8 @@ test("crosshair stats read late direct labels, update live values and retire wit
     assert.equal(value("fireRate"), "+6%");
 });
 
-test("crosshair stats reject moved live sources from the stats owner down to the postfix", () => {
-    const { core, root, add, label, value, advance, FeatureRegistry } = fixture();
+test("crosshair stats rebind replaced sources on game-state change without periodic parent walks", () => {
+    const { core, root, add, label, value, advance, FeatureRegistry, QOL } = fixture();
     const retired = add(root, "Retired");
     const source = add(core, "hudActivePlayerStats");
     const list = add(source, "StatList");
@@ -100,9 +100,10 @@ test("crosshair stats reject moved live sources from the stats owner down to the
     assert.equal(value("fireRate"), "3%");
     postfix.SetParent(retired);
     label(body, "statPostfix", "x");
+    QOL.core.EventBus.emit("engine:game_state_changed");
     advance();
     assert.equal(value("fireRate"), "3x");
-    number.SetParent(add(body, "Unrelated"));
+    number.DeleteAsync(0);
     advance();
     assert.equal(value("fireRate"), null);
     label(body, "statNumber", "8");
@@ -111,17 +112,20 @@ test("crosshair stats reject moved live sources from the stats owner down to the
     for (const panel of [body, fire, column, list, source]) {
         const owner = panel.GetParent();
         panel.SetParent(retired);
+        QOL.core.EventBus.emit("engine:game_state_changed");
         advance();
         assert.equal(value("fireRate"), null, panel.id || "miniModifierCore");
         panel.SetParent(owner);
-        advance(1200);
+        QOL.core.EventBus.emit("engine:game_state_changed");
+        advance();
         assert.equal(value("fireRate"), "8x");
     }
     const other = add(core, "hudActivePlayerStats");
     const next = add(add(other, "StatList"), "WeaponColumn");
     label(add(add(next, "clipSizeContainer", "shouldShow"), "", "miniModifierCore"), "statNumber", "24");
     core.MoveChildBefore(other, source);
-    advance(2250);
+    QOL.core.EventBus.emit("engine:game_state_changed");
+    advance();
     assert.equal(value("fireRate"), null);
     assert.equal(value("clipSize"), "24");
 });
@@ -188,7 +192,7 @@ test("crosshair deltas require the native flag and the current direct delta labe
     spirit.AddClass("has_delta");
     advance();
     assert.equal(value("spirit"), "+6");
-    delta.SetParent(spirit);
+    delta.DeleteAsync(0);
     label(body, "statNumberDelta", "-4");
     advance();
     assert.equal(value("spirit"), "-4");

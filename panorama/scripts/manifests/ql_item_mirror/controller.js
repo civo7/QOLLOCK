@@ -184,14 +184,21 @@
             if (loop) loop.reschedule((time < (_mirror.fastModeUntilMs || 0)
                 ? ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE : ITEM_MIRROR_RENDER_INTERVAL_MS_IDLE) / 1000);
         }
+        function onGameStateChanged() {
+            native.reset();
+            nextScanMs = 0;
+            if (running) tick();
+        }
         return Q.presentation.bindVisibility(ctx, {
             onEnable: function() {
                 model = deriveSettings(); running = true;
+                ctx.events?.on?.("engine:game_state_changed", onGameStateChanged);
                 tick();
                 if (!loop && running) loop = Q.core.Scheduler.createPollLoop(tick, ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE / 1000, FEATURE_ID);
             },
             onDisable() {
                 running = false;
+                ctx.events?.off?.("engine:game_state_changed", onGameStateChanged);
                 if (loop) loop.stop();
                 loop = null; release(); model = null;
             },

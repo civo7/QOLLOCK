@@ -63,8 +63,8 @@ test("Advanced mirror reads native cooldowns and hides them when the item is rea
 
 const radial = degrees => `radial(50% 50%, 0deg, ${degrees}deg)`;
 
-test("Advanced mirror follows the current inventory while retired branches stay alive", () => {
-    const { root, clock, add, gameplay, stats, container, addInventory, enable, FeatureRegistry } = mirrorFixture();
+test("Advanced mirror follows the current inventory on game-state change while retired branches stay alive", () => {
+    const { sandbox, root, clock, add, gameplay, stats, container, addInventory, enable, FeatureRegistry } = mirrorFixture();
     const original = add(container, "CooldownMask");
     original.style.clip = radial(280);
     enable();
@@ -78,6 +78,7 @@ test("Advanced mirror follows the current inventory while retired branches stay 
     original.style.clip = radial(20);
     const current = addInventory();
     add(current.container, "CooldownMask").style.clip = radial(175);
+    sandbox.global.QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(450);
     assert.equal(mask.style.clip, radial(175));
 
@@ -88,6 +89,7 @@ test("Advanced mirror follows the current inventory while retired branches stay 
     assert.equal(mask.style.visibility, "collapse");
 
     current.stats.SetParent(retired);
+    sandbox.global.QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(450);
     assert.equal(overlay.style.visibility, "collapse");
     const late = add(addInventory().container, "CooldownMask");

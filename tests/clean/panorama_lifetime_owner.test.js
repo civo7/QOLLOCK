@@ -124,28 +124,27 @@ test("the clipped reload-circle exception follows the radial in the current reti
     assert.equal(root.BHasClass("hide_reload_circle_exception_active"), false);
 });
 
-for (const trigger of ["game-state", "silent"]) {
-    test("custom hit markers leave a still-live retired host: " + trigger, () => {
-        const { $, QOL, clock, doc, gun, retired, instance } = featureHud("ql_hit_marker", "ENABLE_CUSTOM_HITMARKER");
-        const old = $.CreatePanel("Panel", gun, "hit_markers");
-        instance.onEnable();
-        assert.equal(old.FindChild("QOLHitMarkerNormal")?.GetChildCount(), 4);
-        old.SetParent(retired);
-        const current = $.CreatePanel("Panel", gun, "hit_markers");
-        if (trigger === "game-state") QOL.core.EventBus.emit("engine:game_state_changed");
-        clock.advance(trigger === "game-state" ? 1 : 1200);
-        assert.equal(old.IsValid(), true);
-        assert.equal(old.BHasClass("qol-custom-hitmarker"), false);
-        assert.equal(old.FindChild("QOLHitMarkerNormal"), null);
-        assert.equal(current.BHasClass("qol-custom-hitmarker"), true);
-        assert.equal(current.FindChild("QOLHitMarkerNormal")?.GetChildCount(), 4);
-        instance.onDisable();
-        clock.advance(1200);
-        assert.equal(current.FindChild("QOLHitMarkerNormal"), null);
-        assert.deepEqual(clock.errors, []);
-        assert.deepEqual(doc.eventErrors, []);
-    });
-}
+test("custom hit markers leave a still-live retired host on game-state change and stop polling once mounted", () => {
+    const { $, QOL, clock, doc, gun, retired, instance } = featureHud("ql_hit_marker", "ENABLE_CUSTOM_HITMARKER");
+    const old = $.CreatePanel("Panel", gun, "hit_markers");
+    instance.onEnable();
+    assert.equal(old.FindChild("QOLHitMarkerNormal")?.GetChildCount(), 4);
+    assert.equal(QOL.core.Scheduler.getActiveLoopCount?.() ?? 0, 0);
+    old.SetParent(retired);
+    const current = $.CreatePanel("Panel", gun, "hit_markers");
+    QOL.core.EventBus.emit("engine:game_state_changed");
+    clock.advance(1);
+    assert.equal(old.IsValid(), true);
+    assert.equal(old.BHasClass("qol-custom-hitmarker"), false);
+    assert.equal(old.FindChild("QOLHitMarkerNormal"), null);
+    assert.equal(current.BHasClass("qol-custom-hitmarker"), true);
+    assert.equal(current.FindChild("QOLHitMarkerNormal")?.GetChildCount(), 4);
+    instance.onDisable();
+    clock.advance(1200);
+    assert.equal(current.FindChild("QOLHitMarkerNormal"), null);
+    assert.deepEqual(clock.errors, []);
+    assert.deepEqual(doc.eventErrors, []);
+});
 
 for (const trigger of ["native game-state", "watchdog", "explicit boot", "queued bridge"]) {
     test("App follows a replacement Hud under a retained CitadelHudRoot: " + trigger, () => {
