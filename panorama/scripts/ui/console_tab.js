@@ -111,16 +111,62 @@
         }
     ];
 
+    // =========================================================================
+    // Export Commands
+    // =========================================================================
+
+    const EXPORT_COMMAND_OPTION_LISTS = [
+        HITMARKERS_RUNTIME_OPTIONS,
+        SHOW_MEMORY_RUNTIME_OPTIONS,
+        SHOW_POSITION_RUNTIME_OPTIONS,
+        SHOW_TICK_RUNTIME_OPTIONS,
+        SHOW_FPS_RUNTIME_OPTIONS,
+        SHOW_FRAME_RUNTIME_OPTIONS
+    ];
+
+    const getCommandName = (commandText) => String(commandText).trim().split(/\s+/)[0];
+
+    const EXPORT_COMMAND_NAMES = [
+        getCommandName(HITMARKERS_RUNTIME_OPTIONS[0].command),
+        ...RUNTIME_SLIDER_DEFS.map((def) => def.command),
+        ...EXPORT_COMMAND_OPTION_LISTS.slice(1).map((options) => getCommandName(options[0].command))
+    ];
+
+    const latestCommandByName = {};
+    let exportTextEntry = null;
+
+    function getExportCommandsText() {
+        const lines = [];
+        for (const name of EXPORT_COMMAND_NAMES) {
+            if (latestCommandByName[name]) lines.push(`${latestCommandByName[name]};`);
+        }
+        return lines.join("\n");
+    }
+
+    function refreshExportBox() {
+        const isAlive = Q.core?.panel?.isAlive;
+        if (!exportTextEntry || (isAlive && !isAlive(exportTextEntry))) return;
+        exportTextEntry.text = getExportCommandsText();
+    }
+
+    function recordExportedCommand(commandText) {
+        const name = getCommandName(commandText);
+        if (!EXPORT_COMMAND_NAMES.includes(name)) return;
+        latestCommandByName[name] = String(commandText).trim();
+        refreshExportBox();
+    }
+
     // ConCommand Dispatch
 
     function runConsoleCommand(commandText) {
         if (!commandText || commandText.length === 0) return false;
         try {
             $.DispatchEvent("CitadelConCommand", commandText);
-            return true;
         } catch (_) {
             return false;
         }
+        recordExportedCommand(commandText);
+        return true;
     }
 
     function runConsoleCommandBestEffort(commandText) {
@@ -231,6 +277,57 @@
         return noteWrap;
     }
 
+    function createExportCommandsCard(list) {
+        const card = $.CreatePanel("Panel", list, "ConsoleExportCard");
+        card.AddClass("ConfigTabCard");
+
+        const createSectionTitle = Q.ui.controls?.createSectionTitle || globalThis.CreateSectionTitle;
+        const header = (typeof createSectionTitle === "function")
+            ? createSectionTitle(card, "Export Commands")
+            : null;
+        const createIconButton = Q.ui.configTab?.createSectionInlineIconButton;
+        const copyBtn = (typeof createIconButton === "function")
+            ? createIconButton(
+                header,
+                "ConsoleCopyBtn",
+                "s2r://panorama/images/icons/icon_copy.vsvg",
+                "Copy these console commands to clipboard."
+            )
+            : null;
+
+        const textEntry = $.CreatePanel("TextEntry", card, "ConsoleExportTextEntry");
+        textEntry.AddClass("ConfigTextEntry");
+        textEntry.multiline = true;
+        textEntry.maxchars = 1000000;
+        textEntry.text = getExportCommandsText();
+        textEntry.SetPanelEvent("onfocus", () => {
+            if (typeof textEntry.SelectAll === "function") textEntry.SelectAll();
+        });
+        exportTextEntry = textEntry;
+
+        if (copyBtn) {
+            copyBtn.SetPanelEvent("onactivate", () => {
+                const commandsText = getExportCommandsText();
+                textEntry.text = commandsText;
+                const copyToClipboard = Q.ui.configTab?.tryCopyTextToClipboard;
+                const copied = (typeof copyToClipboard === "function") && copyToClipboard(commandsText, textEntry);
+                copyBtn.SetHasClass("SuccessState", copied);
+                copyBtn.SetHasClass("FailureState", !copied);
+                $.Schedule(copied ? 0.6 : 0.5, () => {
+                    if (copyBtn.IsValid()) {
+                        copyBtn.RemoveClass("SuccessState");
+                        copyBtn.RemoveClass("FailureState");
+                    }
+                });
+            });
+        }
+
+        const divider = $.CreatePanel("Panel", list, "ConsoleDividerAfterExport");
+        divider.AddClass("ConfigTabDivider");
+        divider.AddClass("RowSeparator");
+        return card;
+    }
+
     function renderConsoleTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
@@ -238,6 +335,9 @@
 
         // 1. Console Notes Hero Card
         if (!globalThis.gSearchCollectMode) createConsoleNotesCard(list);
+
+        // 1b. Export Commands box
+        if (!globalThis.gSearchCollectMode) createExportCommandsCard(list);
 
         // 2. General Section (Hitmarkers)
         createTitle(list, "General");
@@ -284,6 +384,8 @@
         resetSectionRuntimeRows,
         render: renderConsoleTab,
         createConsoleNotesCard,
+        createExportCommandsCard,
+        getExportCommandsText,
         HITMARKERS_RUNTIME_OPTIONS,
         SHOW_MEMORY_RUNTIME_OPTIONS,
         SHOW_POSITION_RUNTIME_OPTIONS,
