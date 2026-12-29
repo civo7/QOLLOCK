@@ -24,14 +24,17 @@ named HUD entries and feature-local lookups.
 
 - Use `resolve(parent, key, id, options, force)` for shared names. Keep the
   options object stable. Changing the parent, ID or options invalidates the
-  result. `clear()` drops named hits and retry deadlines. The three-argument
-  form retries on each miss. Raw `getPanel` and `getList` only check liveness.
+  result. `clear()` drops named hits and retry deadlines (and is triggered on
+  `engine:game_state_changed`). The three-argument form retries on each miss.
 - Use `createIdResolver(id, options)` locally. Call `resolve(root, force)` and
   `reset()` on disable. A global clear cannot reset local readers.
 - Set `ownerPath` to direct ID or class steps. An empty path means a direct
-  child. Use `validateOwnerPath` to detect moved panels immediately. Without
-  a path the resolver searches descendants of the supplied owner and checks
-  membership on reuse. A missing step never widens the search.
+  child. Stable verified HUD branches omit `validateOwnerPath` and `refreshMs`
+  so hits check only liveness (`IsValid()`) until `engine:game_state_changed`,
+  HUD replacement, or `force`. Use `validateOwnerPath` or `refreshMs` only for
+  unverified or proven-dynamic branches. Without a path the resolver searches
+  descendants of the supplied owner and checks membership on reuse. A missing
+  step never widens the search.
 - `retryMs` delays another miss. `refreshMs` bounds a successful hit, which
   otherwise has no deadline. Force bypasses both. A new sibling can take
   priority while all parents still match. Re-select the slot before writes

@@ -3,11 +3,8 @@
     "use strict";
 
     const valid = QOL_UTILS.IsPanelValid;
-    const validList = QOL_UTILS.IsPanelListValid;
     const panels = new Map();
     const legacyLookup = { retryMs: 0 };
-    const lists = new Map();
-    const data = new Map();
 
     const findStep = QOL.core.panel.lookupStep;
 
@@ -48,39 +45,8 @@
     }
 
     const cache = {
-        getPanel(key) {
-            const entry = panels.get(key);
-            if (valid(entry?.panel)) return entry.panel;
-            // Keep a pending miss until its retry deadline or explicit invalidation.
-            if (entry?.panel) panels.delete(key);
-            return null;
-        },
-        setPanel(key, panel) {
-            if (valid(panel)) panels.set(key, { panel });
-            else panels.delete(key);
-        },
-        getList(key) {
-            const list = lists.get(key);
-            if (validList(list)) return list;
-            lists.delete(key);
-            return null;
-        },
-        setList(key, list) {
-            if (Array.isArray(list)) lists.set(key, list);
-            else lists.delete(key);
-        },
-        getData: key => data.get(key),
-        setData: (key, value) => { data.set(key, value); },
-        sweep() {
-            let swept = 0;
-            for (const [key, { panel }] of panels) if (panel && !valid(panel)) { panels.delete(key); swept++; }
-            for (const [key, list] of lists) if (!validList(list)) { lists.delete(key); swept++; }
-            return swept;
-        },
         clear() {
             panels.clear();
-            lists.clear();
-            data.clear();
         },
         resolve(parent, key, id, options = legacyLookup, force = false) {
             let entry = panels.get(key);
@@ -138,25 +104,4 @@
     };
 
     QOL.panelCache = cache;
-    Object.assign(QOL, {
-        getPanel: cache.getPanel,
-        setPanel: cache.setPanel,
-        getList: cache.getList,
-        setList: cache.setList,
-        getData: cache.getData,
-        setData: cache.setData,
-        panelCacheSweep: cache.sweep,
-        panelCacheClear: cache.clear,
-        panelCacheResolve: cache.resolve,
-        getCachedPanel: cache.getPanel,
-        resolveCachedPanel: cache.resolve,
-        clearPanelCache: cache.clear,
-        sweepStalePanelCache: cache.sweep
-    });
-    QOL.setCachedPanel = (key, value) => {
-        if (Array.isArray(value)) cache.setList(key, value);
-        else cache.setPanel(key, value);
-    };
-    try { if (typeof window !== "undefined") window.PanelCache = cache; } catch (_) {}
-    try { if (typeof globalThis !== "undefined") globalThis.PanelCache = cache; } catch (_) {}
 })();

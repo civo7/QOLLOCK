@@ -348,9 +348,6 @@ test("a named lookup follows its parent and requested ID even when the previous 
     assert.ok(lookup(second, "Other") === other);
     other.SetParent(first);
     assert.ok(lookup(second, "Other") === null);
-    assert.equal(QOL.getCachedPanel("listEntry"), null);
-    QOL.setCachedPanel("listEntry", a);
-    assert.ok(QOL.getCachedPanel("listEntry") === a);
     assert.ok(lookup(second, "Item") === b);
 });
 
@@ -361,7 +358,6 @@ test("clearing the HUD cache retires both positive and negative named results", 
     const lookup = () => QOL.core.hud.resolveCachedPanel(root, "gameplayHud", "gameplay_hud");
     const old = $.CreatePanel("Panel", core, "gameplay_hud");
     assert.ok(lookup() === old);
-    assert.ok(QOL.getCachedPanel("gameplayHud") === old);
     const current = $.CreatePanel("Panel", core, "gameplay_hud");
     core.MoveChildBefore(current, old);
     QOL.panelCache.clear();
@@ -372,7 +368,7 @@ test("clearing the HUD cache retires both positive and negative named results", 
     assert.ok(lookup() === null);
     const late = $.CreatePanel("Panel", core, "gameplay_hud");
     assert.ok(lookup() === null);
-    QOL.clearPanelCache();
+    QOL.panelCache.clear();
     assert.ok(lookup() === late);
 });
 
