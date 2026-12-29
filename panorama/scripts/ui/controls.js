@@ -922,6 +922,7 @@
             }
             const nextActive = !getIsActive();
             getConfig()[configId] = invertToggle ? (nextActive ? 0 : 1) : (nextActive ? 1 : 0);
+            if (toggleOptions && typeof toggleOptions.onToggle === "function") toggleOptions.onToggle(nextActive, getConfig());
             update();
             globalThis.SaveAndSync();
             if (refreshListOnChange) Q.ui.window.requestSettingsListRefresh(0, true);
@@ -1501,6 +1502,8 @@
         const checkbox = checkboxOptions ? createSectionTitleCheckboxToggle(sliderValueGroup,
             checkboxOptions.label, checkboxOptions.key, {
                 description: checkboxOptions.description,
+                refreshListOnChange: checkboxOptions.refreshListOnChange === true,
+                onToggle: checkboxOptions.onToggle,
                 onChanged: refreshRowChangedState
             }) : null;
         if (checkbox) {
@@ -2188,6 +2191,19 @@
                         Q.tooltip.hideTooltipDeferred(optionPanelRef);
                     });
                 })(optionPanel, optionValue, row);
+            }
+
+            if (opt.description || opt.createdBy) {
+                ((optionPanelRef, descriptionRef, createdByRef, rowAnchorRef) => {
+                    optionPanelRef.SetPanelEvent("onmouseover", () => {
+                        Q.tooltip.hideTextTooltip();
+                        Q.tooltip.cancelHide();
+                        Q.tooltip.showRowTooltip(rowAnchorRef, "", descriptionRef ? localize(descriptionRef) : "", PERF_IMPACT_TIER_NONE, createdByRef);
+                    });
+                    optionPanelRef.SetPanelEvent("onmouseout", () => {
+                        Q.tooltip.hideTooltipDeferred("dropdown_option_mouseout");
+                    });
+                })(optionPanel, String(opt.description || ""), String(opt.createdBy || ""), row);
             }
 
             dropdown.AddOption(optionPanel);
