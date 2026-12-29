@@ -530,7 +530,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	border-radius: 5px;
 	border-top-right-radius: 15px;
 	border-bottom-right-radius: 15px;
-	height: 31.5px;
+	height: 31px;
 	margin-top: 8px;
 	x: 65px;
 }
@@ -547,7 +547,7 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 	border-radius: 5px;
 	border-top-left-radius: 15px;
 	border-bottom-left-radius: 15px;
-	height: 31.5px;
+	height: 31px;
 	margin-top: 8px;
 	x: -65px;
 }
@@ -1289,4 +1289,52 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 .QOLGameRankBadge {
 	horizontal-align: center;
 	vertical-align: center;
+}
+
+/* Top-bar player rank badges live inside CitadelHudTopBarPlayer, whose
+   layout includes citadel_hud_top_bar.vcss (not showrank.vcss_c). */
+#RankPredictionBadgeTopBar {
+	horizontal-align: center;
+	height: 30px;
+	width: 42px;
+	margin-top: 66px;
+	ignore-parent-flow: true;
+	z-index: 5;
+	visibility: collapse;
+}
+#RankPredictionBadgeTopBar.ShowRankVisible {
+	visibility: visible;
+}
+
+#RankPredictionBadgeTopBarOverlay {
+	horizontal-align: center;
+	height: 30px;
+	width: 42px;
+	margin-top: 66px;
+	ignore-parent-flow: true;
+	z-index: 10;
+	visibility: collapse;
+}
+#RankPredictionBadgeTopBarOverlay.ShowRankVisible {
+	visibility: visible;
+}
+
+#RankPredictionBadgeTopBarGame {
+	horizontal-align: center;
+	height: 30px;
+	width: 42px;
+	margin-top: 66px;
+	ignore-parent-flow: true;
+	z-index: 10;
+	visibility: collapse;
+	overflow: noclip;
+}
+#RankPredictionBadgeTopBarGame.ShowRankVisible {
+	visibility: visible;
+}
+
+.HideShowRankTopBar #RankPredictionBadgeTopBar.ShowRankVisible,
+.HideShowRankTopBar #RankPredictionBadgeTopBarOverlay.ShowRankVisible,
+.HideShowRankTopBar #RankPredictionBadgeTopBarGame.ShowRankVisible {
+	visibility: collapse;
 }

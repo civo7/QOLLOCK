@@ -33,7 +33,7 @@ for (const sample of [
     ["ql_topbar", "TopBar", { HUD_TOP_BAR_ENABLED: 0 }, { property: "visibility", value: "collapse" }],
     ["ql_bottom_bar", "hud_signature", { HUD_BOTTOM_BAR_ENABLED: 0 }, { property: "visibility", value: "collapse" }],
     ["ql_bottom_bar", "ActiveAbilitiesMenu", { ACTIVE_ITEMS_X_OFFSET: 30 }, { property: "x", value: "30px" }],
-    ["ql_passive_cooldown", "hud_passive_items", { ENABLE_PASSIVE_COOLDOWN: 1, ENABLE_OLD_ITEM_COOLDOWNS: 1 }, { property: "x", value: "11px" }]
+    ["ql_passive_cooldown", "hud_passive_items", { ENABLE_PASSIVE_COOLDOWN: 1, ENABLE_OLD_ITEM_COOLDOWNS: 1 }, { property: "y", value: "30px" }]
 ]) {
     const [feature, id, options, { property, value }] = sample;
     test(feature + " releases style on retired " + id + " at a game-state event", () => {

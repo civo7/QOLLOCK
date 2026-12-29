@@ -2,16 +2,16 @@
     "use strict";
     const FEATURE_ID = "ql_item_mirror";
     const ITEM_MIRROR_ICON_BASE_SIZE_PX = 45;
-    const ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE = 100;
-    const ITEM_MIRROR_RENDER_INTERVAL_MS_IDLE = 200;
+    const ITEM_MIRROR_RENDER_INTERVAL_MS_ACTIVE = 50;
+    const ITEM_MIRROR_RENDER_INTERVAL_MS_IDLE = 120;
     const ITEM_MIRROR_TEXT_PROBE_INTERVAL_MS = 100;
-    const ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS = 1000;
+    const ITEM_MIRROR_EMPTY_TEXT_PROBE_INTERVAL_MS = 400;
     const INLINE_STYLE_PATTERNS = {
         clip: /(?:^|;)\s*clip\s*:\s*([^;]+)/i,
         opacity: /(?:^|;)\s*opacity\s*:\s*([^;]+)/i,
         visibility: /(?:^|;)\s*visibility\s*:\s*([^;]+)/i
     };
-    const ITEM_MIRROR_PROBE_SCAN_MS = 1630;
+    const ITEM_MIRROR_PROBE_SCAN_MS = 600;
     const ITEM_MIRROR_RAPID_RETRIGGER_WINDOW_MS = 1300;
     const ITEM_MIRROR_RAPID_RETRIGGER_SUPPRESS_MS = 900;
     const ITEM_MIRROR_READY_OVERLAY_FLASH_MS = 420;

@@ -63,7 +63,7 @@
                 overlayParent = parent;
                 try {
                     Object.assign(overlay.style, { horizontalAlign: "center", verticalAlign: "center", flowChildren: "down",
-                        overflow: "noclip", x: "0px", y: "150px", visibility: "collapse" });
+                        width: "fit-children", height: "fit-children", overflow: "noclip", x: "0px", y: "150px", visibility: "collapse" });
                 } catch (error) { releasePresentation(); throw error; }
             }
             if (!alive(row) || row.GetParent() !== overlay) {
@@ -133,7 +133,7 @@
                 rescanned = true;
             }
             ensureOverlay(parent);
-            const visible = sources.filter(source => native._ownerMatchesMirrorCategory(source.ownerIcon, ITEM_MIRROR_TARGETS[source.targetIndex], model.filters));
+            const visible = sources.filter(source => native._ownerMatchesMirrorCategory(source.ownerIcon, ITEM_MIRROR_TARGETS[source.targetIndex] || source.fallbackTarget, model.filters));
             const visibility = (preview || visible.length) && !Q.presentation.shouldHide("cooldowns", QOL.presentation.visibilityConfig(ctx), hud) ? "visible" : "collapse";
             if (overlayVis !== visibility) {
                 overlay.style.visibility = visibility;

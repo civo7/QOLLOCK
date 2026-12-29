@@ -40,7 +40,7 @@
     }
     N.createSources = readState => {
         const inventory = QOL.panelCache.createIdResolver("ModsContainer", {
-            ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"],
+            ownerPath: [{ className: "HudCore" }, { id: "QOLRateSrc_low", optional: true }, "StatsAndModsContainer", "LowerLeft"],
             retryMs: 1000
         });
         const cooldownLabelsByIcon = new WeakMap();
@@ -693,6 +693,40 @@
                 }
             }
 
+            // Pass 4: universal fallback for any cooldown-capable item not in the static list
+            // (new patch items, reworked tiers, seasonal items).
+            for (let miAny = 0; miAny < entries.length; miAny++) {
+                if (usedEntryIndices[miAny]) continue;
+                const anyEntry = entries[miAny];
+                const ownerIcon = anyEntry.ownerIcon;
+                if (!ownerIcon?.BHasClass) continue;
+                if (!ownerIcon.BHasClass("OnCooldown") && !ownerIcon.BHasClass("OffCooldown")) continue;
+                if (!anyEntry.iconSrc && !anyEntry.cooldownMask) continue;
+                const kind = ownerIcon.BHasClass("isWeapon") ? "weapon"
+                    : (ownerIcon.BHasClass("isArmor") ? "armor"
+                        : (ownerIcon.BHasClass("isTech") ? "tech" : ""));
+                const fallbackTarget = {
+                    className: "",
+                    itemKind: kind || "armor",
+                    style: (kind === "weapon" || kind === "tech") ? "offensive" : "defensive",
+                    iconSrc: anyEntry.iconSrc || ""
+                };
+                if (!_ownerMatchesMirrorCategory(ownerIcon, fallbackTarget, cfg)) continue;
+                outMatches.push({
+                    ownerIcon: anyEntry.ownerIcon,
+                    iconContainer: anyEntry.iconContainer,
+                    ownerId: anyEntry.ownerId,
+                    iconSrc: anyEntry.iconSrc,
+                    sourceImage: anyEntry.sourceImage,
+                    cooldownMask: anyEntry.cooldownMask,
+                    itemClassName: "",
+                    targetIconSrc: anyEntry.iconSrc || "",
+                    targetIndex: -1,
+                    fallbackTarget
+                });
+                usedEntryIndices[miAny] = true;
+            }
+
             return { matches: outMatches };
         }
 
@@ -790,6 +824,7 @@
                     itemClassName: match.itemClassName,
                     targetIconSrc: match.targetIconSrc,
                     targetIndex: match.targetIndex,
+                    fallbackTarget: match.fallbackTarget || null,
                     ownerId: match.ownerId,
                     iconSrc: match.iconSrc,
                     sourceImage: match.sourceImage,

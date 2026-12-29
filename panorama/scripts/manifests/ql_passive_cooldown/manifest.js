@@ -39,7 +39,7 @@
                 const y = QOL.settings.readNumber("PASSIVE_COOLDOWN_Y", cfg.PASSIVE_COOLDOWN_Y);
                 const opacity = QOL.utils.NormalizeOpacityNumber(cfg.PASSIVE_COOLDOWN_OPACITY, 0.5);
                 return { mode, styles: {
-                    uiScale: scale + "%", x: "11px", y: "30px",
+                    uiScale: scale + "%", x: "0px", y: "30px",
                     // Opposing margins retain the available canvas size and
                     // make centered horizontal placement track the full offset.
                     marginLeft: x.toFixed(2) + "%", marginRight: (-x).toFixed(2) + "%",
