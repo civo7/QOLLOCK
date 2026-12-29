@@ -26,6 +26,20 @@
 	visibility: visible;
 }
 
+#RankPredictionBadgeTopBarGame {
+	horizontal-align: center;
+	height: 30px;
+	width: 42px;
+	margin-top: 66px;
+	ignore-parent-flow: true;
+	z-index: 10;
+	visibility: collapse;
+	overflow: noclip;
+}
+#RankPredictionBadgeTopBarGame.ShowRankVisible {
+	visibility: visible;
+}
+
 #RankPredictionBadge {
 	horizontal-align: right;
 	height: 40px;
@@ -54,9 +68,30 @@
 	visibility: visible;
 }
 
+#RankPredictionBadgeGame {
+	horizontal-align: right;
+	height: 40px;
+	width: 54px;
+	margin: 0px 5px;
+	vertical-align: center;
+	ignore-parent-flow: true;
+	z-index: 10;
+	visibility: collapse;
+	overflow: noclip;
+}
+#RankPredictionBadgeGame.ShowRankVisible {
+	visibility: visible;
+}
+
+.QOLGameRankBadge {
+	horizontal-align: center;
+	vertical-align: center;
+}
+
 /* ── Top-bar-only hide (toggled via SHOW_RANK_TOPBAR config) ── */
 .HideShowRankTopBar #RankPredictionBadgeTopBar.ShowRankVisible,
-.HideShowRankTopBar #RankPredictionBadgeTopBarOverlay.ShowRankVisible {
+.HideShowRankTopBar #RankPredictionBadgeTopBarOverlay.ShowRankVisible,
+.HideShowRankTopBar #RankPredictionBadgeTopBarGame.ShowRankVisible {
 	visibility: collapse;
 }
 

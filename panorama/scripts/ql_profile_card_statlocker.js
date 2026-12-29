@@ -13,8 +13,8 @@
     const hasProbe = () => !!U.SafeGetAttribute(document, "qol_sr_probe_token", "");
     let userCard = !hasProbe();
     let binding = null, link = null, label = null, boundLink = null, displayText = null;
-    let badge = null, badgeAccount = "";
-    let retries = 0, timer = null;
+    let badge = null, badgeAccount = "", gameBox = null;
+    let retries = 0, timer = null, imageTimer = null, waitAccount = "";
     function accountOwner() {
         return alive(context) ? context.FindChild("MiniProfileContainer")?.FindChild("ContentsMain")?.FindChild("ContentsMainForeground")?.FindChild("AccountID") : null;
     }
@@ -33,19 +33,45 @@
         return U.ParseAccountId(binding.text || "") || U.ParseAccountId(binding.accountid) ||
             U.ParseAccountId(U.SafeGetAttribute(binding, "accountid", "")) || U.ParseAccountId(U.SafeGetAttribute(binding, "account_id", ""));
     }
-    function refreshBadge(next, account) {
-        if (next !== badge) {
-            if (alive(badge)) { badge.visible = false; if (badgeAccount) badge.SetImage(""); }
-            badge = next; badgeAccount = "";
-        }
+    function gameRank(account) {
+        const match = /^([1-9]|1[01])\.([1-6])$/.exec(U.SafeGetAttribute(document, "qol_sr_game_rank_" + account, ""));
+        return match ? { rank: Number(match[1]), subRank: Number(match[2]) } : null;
+    }
+    function clearImage() {
         if (!alive(badge)) return;
+        if (badge.visible) badge.visible = false;
+        if (badgeAccount) badge.SetImage("");
+        badgeAccount = "";
+    }
+    function showGameBox(shown) {
+        if (alive(gameBox) && gameBox.BHasClass("ShowRankVisible") !== shown) gameBox.SetHasClass("ShowRankVisible", shown);
+    }
+    function cancelWait() {
+        if (imageTimer !== null) $.CancelScheduled(imageTimer);
+        imageTimer = null; waitAccount = "";
+    }
+    function endWait() {
+        imageTimer = null;
+        refresh();
+    }
+    function refreshBadge(next, account) {
+        const image = next?.FindChild("QOLProfileCardRank"), box = next?.FindChild("QOLProfileCardRankGame");
+        if (image !== badge) { clearImage(); badge = image; badgeAccount = ""; }
+        if (box !== gameBox) { showGameBox(false); gameBox = box; }
         const wanted = userCard && !hasProbe() ? account : "";
-        if (wanted !== badgeAccount) {
-            badge.visible = false;
-            badge.SetImage(wanted ? "https://api.deadlock-api.com/v1/players/" + wanted + "/rank/image?format=webp" : "");
+        const rank = wanted ? gameRank(wanted) : null;
+        const painted = !!rank && alive(gameBox) && U.PaintRankBadge(gameBox.GetChild(0), rank);
+        showGameBox(painted);
+        if (painted || wanted !== badgeAccount) clearImage();
+        if (painted || wanted !== waitAccount) cancelWait();
+        if (painted || !wanted || !alive(badge)) return;
+        if (!waitAccount) { waitAccount = wanted; imageTimer = $.Schedule(0.3, endWait); }
+        if (imageTimer !== null) return;
+        if (badgeAccount !== wanted) {
+            badge.SetImage("https://api.deadlock-api.com/v1/players/" + wanted + "/rank/image?format=webp");
             badgeAccount = wanted;
         }
-        if (badge.visible !== !!wanted) badge.visible = !!wanted;
+        if (!badge.visible) badge.visible = true;
     }
     function refresh() {
         if (!alive(context)) return "";
@@ -63,7 +89,7 @@
             owner.SetPanelEvent("onmouseover", refresh);
             boundLink = owner;
         }
-        refreshBadge(owner?.FindChild("QOLProfileCardRank"), account);
+        refreshBadge(owner, account);
         return account;
     }
     function update() {

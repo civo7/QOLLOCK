@@ -61,7 +61,7 @@ function fixture(native = false) {
     ConfigStore.set(feature, "SHOW_RANK", 1);
     ConfigStore.set(feature, "SHOW_RANK_TOPBAR", 1);
     FeatureRegistry.enable(feature);
-    clock.advance(205);
+    clock.advance(2250);
     const token = read("probe_token");
     assert.ok(token && activations[0] === row.main);
     function disable() {
@@ -85,7 +85,7 @@ for (const branch of ["RightSide", "EscapeMenu"]) {
         assert.equal(read("rank_ivy"), "");
         assert.equal(row.label.text, "");
 
-        clock.advance(500);
+        clock.advance(2500);
         row.checkBadge("");
         const current = read("probe_token");
         assert.ok(current && current !== token && activations[1] === next.main);
@@ -125,12 +125,14 @@ test("ShowRank mounts only one badge pair on a native player and retires it on d
     const id = "RankPredictionBadgeTopBar";
     const base = bar.owner.FindChild(id);
     const overlay = bar.owner.FindChild(id + "Overlay");
-    assert.ok(base.BHasClass("ShowRankVisible") && overlay.BHasClass("ShowRankVisible"));
+    const game = bar.owner.FindChild(id + "Game");
+    assert.ok(base.BHasClass("ShowRankVisible") && overlay.BHasClass("ShowRankVisible") && game);
     clock.advance(3500);
     assert.equal(bar.owner.FindChild(id), base);
     assert.equal(bar.owner.FindChild(id + "Overlay"), overlay);
-    assert.equal(bar.owner.Children().filter(p => p.id.startsWith(id)).length, 2);
+    assert.equal(bar.owner.FindChild(id + "Game"), game);
+    assert.equal(bar.owner.Children().filter(p => p.id.startsWith(id)).length, 3);
     disable();
     clock.advance(1);
-    assert.ok(!base.IsValid() && !overlay.IsValid());
+    assert.ok(!base.IsValid() && !overlay.IsValid() && !game.IsValid());
 });
