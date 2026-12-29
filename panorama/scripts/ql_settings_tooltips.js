@@ -8,12 +8,14 @@
     const tree = P.createOwnedTree();
     const ID = "QOLSettingsRowFloatingTooltip";
     const THEME_CLASS = "QOLSettingsTooltipThemeActive";
+    const TIER_BOOST = "boost";
     const TIER_NONE = "none";
     const TIER_LOW = "low";
     const TIER_MEDIUM = "medium";
     const TIER_HIGH = "high";
-    const TIER_ORDER = { none: 0, low: 1, medium: 2, high: 3 };
-    const TIER_LABELS = { none: "None", low: "Low", medium: "Medium", high: "High" };
+    const TIER_ORDER = { boost: -1, none: 0, low: 1, medium: 2, high: 3 };
+    const TIER_LABELS = { boost: "+FPS", none: "None", low: "Low", medium: "Medium", high: "High" };
+    const TIER_CLASS_SUFFIX = { boost: "Boost", none: "None", low: "Low", medium: "Medium", high: "High" };
 
     const SHOW_DELAY = 80;
     const HIDE_DELAY = 60;
@@ -214,7 +216,7 @@
         panel.SetHasClass("NoVoiceMetaActor", !actor);
         panel.SetHasClass("FooterSaveWarningTooltip", !!options?.footerSaveWarning);
         for (const key of Object.keys(TIER_ORDER)) {
-            panel.SetHasClass("Perf" + TIER_LABELS[key], tier === key);
+            panel.SetHasClass("Perf" + TIER_CLASS_SUFFIX[key], tier === key);
         }
         return true;
     }
@@ -435,6 +437,8 @@
     const maxPerfTier = (a, b) => {
         const na = normalizePerfTier(a);
         const nb = normalizePerfTier(b);
+        if (na === TIER_NONE && nb === TIER_BOOST) return TIER_BOOST;
+        if (nb === TIER_NONE && na === TIER_BOOST) return TIER_BOOST;
         return (TIER_ORDER[nb] > TIER_ORDER[na]) ? nb : na;
     };
 
@@ -447,7 +451,7 @@
         return `FPS Impact: ${getPerfDisplayLabel(tier)}`;
     };
 
-    const getPerfWeightForTier = (tier) => TIER_ORDER[normalizePerfTier(tier)] || 0;
+    const getPerfWeightForTier = (tier) => Math.max(0, TIER_ORDER[normalizePerfTier(tier)] || 0);
 
     const isPerfConfigEnabled = (configKey) => {
         const key = String(configKey || "");
@@ -626,6 +630,7 @@
         getPerfWeightForTier,
         suppressForMs,
         isSuppressed,
+        TIER_BOOST,
         TIER_NONE,
         TIER_LOW,
         TIER_MEDIUM,

@@ -20,7 +20,7 @@
                 retryMs, validateOwnerPath: true, ownerPath: path
             });
             const legacyResolver = Q.panelCache.createIdResolver("hudPlayerStats", {
-                retryMs, validateOwnerPath: true, ownerPath: [...path, "StatsAndModsContainer", "LowerLeft"]
+                retryMs, validateOwnerPath: true, ownerPath: [...path, { id: "QOLRateSrc_low", optional: true }, "StatsAndModsContainer", "LowerLeft"]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let model = null, retry = null, running = false;

@@ -7,7 +7,7 @@
     Q.ui = Q.ui || {};
 
     const FALLBACK_TAB_ORDER = [
-        "Support", "Config", "Presets", "Console", "Arcade",
+        "Support", "Config", "Presets", "Console", "Optimization",
         "Crosshair", "Healthbar", "HUD", "Overlay", "Minimap", "Shop", "Audio"
     ];
 
@@ -56,7 +56,7 @@
         return [
             {
                 title: "General",
-                tabs: ["Support", "Config", "Presets", "Console", "Arcade"]
+                tabs: ["Support", "Config", "Presets", "Console", "Optimization"]
             },
             {
                 title: "Gameplay",
@@ -77,7 +77,7 @@
             case "Customize": return "s2r://panorama/images/qollock/customize_nav_icon.vsvg";
             case "Presets": return "s2r://panorama/images/icons/icon_player.vsvg";
             case "Console": return "s2r://panorama/images/icons/icon_feedback.vsvg";
-            case "Arcade": return "s2r://panorama/images/icons/properties/condition_burn.vsvg";
+            case "Optimization": return "s2r://panorama/images/icons/icon_speed_graph.vsvg";
             case "Crosshair": return "s2r://panorama/images/icons/properties/range_aoe.vsvg";
             case "Healthbar": return "s2r://panorama/images/icons/properties/health.vsvg";
             case "HUD": return "s2r://panorama/images/icons/properties/spirit.vsvg";

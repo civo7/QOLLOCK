@@ -331,6 +331,39 @@
         createAnimatedToggle(list, "Compass", "ENABLE_COMPASS", "See your view angle.", (sectionParent) => {
             createRow(sectionParent, "Minimalist", "ENABLE_SIMPLIFY_COMPASS", "toggle", null, null, null, null, "Simplifies the Compass overlay to its bare elements.");
         });
+        createSep(list);
+        if (Q.ui.arcadeTab?.renderArcadeSection) {
+            Q.ui.arcadeTab.renderArcadeSection(list);
+        }
+    }
+
+    function renderOptimizationTab(list) {
+        const { createRow, createSeparator: createSep } = Q.ui.controls;
+
+        createAnimatedToggle(
+            list,
+            "HUD Refresh Rate Cap",
+            "ENABLE_HUD_RATE_LIMIT",
+            "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
+            (sectionParent) => {
+                createRow(sectionParent, "Top Bar Rate", "HUD_RATE_TOP_BAR", "dropdown", null, null, null,
+                    dropdownOptions("HUD_RATE_TOP_BAR"), "Refresh rate for the top bar in combat.");
+                createRow(sectionParent, "Lower HUD Rate", "HUD_RATE_LOWER_HUD", "dropdown", null, null, null,
+                    dropdownOptions("HUD_RATE_LOWER_HUD"), "Refresh rate for souls, items, abilities and feed.");
+                createRow(sectionParent, "Minimap Rate", "HUD_RATE_MINIMAP", "dropdown", null, null, null,
+                    dropdownOptions("HUD_RATE_MINIMAP"), "Refresh rate for the minimap block (60 Hz recommended).");
+            }
+        );
+
+        createSep(list);
+
+        createAnimatedToggle(
+            list,
+            "Lazy Stat Panel",
+            "ENABLE_LAZY_STATS_PANEL",
+            "Creates the active player stats panel only when Shop, Scoreboard or Detail View is open, and unloads it 20s after closing.",
+            null
+        );
     }
 
     function renderMinimapTab(list) {
@@ -416,6 +449,9 @@
             case "Overlay":
                 renderOverlayTab(list);
                 return true;
+            case "Optimization":
+                renderOptimizationTab(list);
+                return true;
             default:
                 return false;
         }
@@ -428,6 +464,7 @@
         Q.ui.window.registerTabRenderer("Minimap", renderMinimapTab);
         Q.ui.window.registerTabRenderer("Shop", renderShopTab);
         Q.ui.window.registerTabRenderer("Overlay", renderOverlayTab);
+        Q.ui.window.registerTabRenderer("Optimization", renderOptimizationTab);
     }
 
     const gameplayTabsApi = {
@@ -441,6 +478,7 @@
         renderHealthbarTab,
         renderShopTab,
         renderOverlayTab,
+        renderOptimizationTab,
         renderMinimapTab,
         render: renderTabByName,
     };

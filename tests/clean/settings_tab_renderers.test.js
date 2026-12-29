@@ -13,9 +13,9 @@ test("Escape tabs render through the same controls used by search without the HU
     const keys = {
         Config: "AUTO_SAVE_CHANGES", Crosshair: "ENABLE_OLD_ITEM_COOLDOWNS",
         Healthbar: "ENABLE_COMBAT_INDICATOR", HUD: "HUD_TOP_BAR_ENABLED",
-        Overlay: "ENABLE_SHOW_BUILD_ID", Minimap: "MINIMAP_FLIP",
+        Overlay: "ENABLE_GAME_AUDIO", Minimap: "MINIMAP_FLIP",
         Shop: "DISABLE_QUICK_BUY", Audio: "VOICE_TYPE",
-        Arcade: "ENABLE_GAME_AUDIO", Console: "HITMARKERS_RUNTIME"
+        Optimization: "ENABLE_HUD_RATE_LIMIT", Console: "HITMARKERS_RUNTIME"
     };
     const index = ui.search.buildSearchSectionIndex();
     for (const [tab, key] of Object.entries(keys)) {

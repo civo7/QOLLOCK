@@ -5,6 +5,21 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["en"] = {
+    "Optimization": "Optimization",
+    "HUD Optimization": "HUD Optimization",
+    "+FPS": "+FPS",
+    "HUD Refresh Rate Cap": "HUD Refresh Rate Cap",
+    "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
+    "Top Bar Rate": "Top Bar Rate",
+    "Refresh rate for the top bar in combat.": "Refresh rate for the top bar in combat.",
+    "Lower HUD Rate": "Lower HUD Rate",
+    "Refresh rate for souls, items, abilities and feed.": "Refresh rate for souls, items, abilities and feed.",
+    "Minimap Rate": "Minimap Rate",
+    "Refresh rate for the minimap block (60 Hz recommended).": "Refresh rate for the minimap block (60 Hz recommended).",
+    "30 Hz": "30 Hz",
+    "60 Hz": "60 Hz",
+    "Lazy Stat Panel": "Lazy Stat Panel",
+    "Creates the active player stats panel only when Shop, Scoreboard or Detail View is open, and unloads it 20s after closing.": "Creates the active player stats panel only when Shop, Scoreboard or Detail View is open, and unloads it 20s after closing.",
     "All": "All",
     "Better Builds": "Better Builds",
     "Adds a High Elo tab and author badges to the build browser using a third-party live feed.": "Adds a High Elo tab and author badges to the build browser using a third-party live feed.",

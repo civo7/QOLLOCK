@@ -48,10 +48,15 @@
             custom: true
         },
         {
-            id: "Arcade",
-            name: "Arcade",
-            icon: "s2r://panorama/images/icons/properties/condition_burn.vsvg",
-            custom: true
+            id: "Optimization",
+            name: "Optimization",
+            icon: "s2r://panorama/images/icons/icon_speed_graph.vsvg",
+            sections: [
+                {
+                    title: "HUD Optimization",
+                    features: ["ql_optimization"]
+                }
+            ]
         },
 
         { heading: "Gameplay" },
@@ -165,6 +170,10 @@
                 {
                     title: "Navigation & Speed",
                     features: ["ql_zipboost", "ql_compass"]
+                },
+                {
+                    title: "Games",
+                    features: ["ql_on_death_arcade"]
                 }
             ]
         },

@@ -2,7 +2,7 @@
   "metadata": {
     "generatedAt": "2026-09-13T11:01:15.416Z",
     "concommandsCount": 702,
-    "convarsCount": 1653,
+    "convarsCount": 1655,
     "citadelFunctionsCount": 2046,
     "citadelEventsCount": 1800,
     "panelTypesCount": 384
@@ -18617,7 +18617,7 @@
     "hostname": {
       "name": "hostname",
       "isCommand": false,
-      "defaultValue": "нy и xyйня нaxyй",
+      "defaultValue": "\u043dy \u0438 xy\u0439\u043d\u044f \u043daxy\u0439",
       "flags": [
         "release"
       ],
@@ -20085,7 +20085,7 @@
     "name": {
       "name": "name",
       "isCommand": false,
-      "defaultValue": "нy и xyйня нaxyй",
+      "defaultValue": "\u043dy \u0438 xy\u0439\u043d\u044f \u043daxy\u0439",
       "flags": [
         "a",
         "per_user"
@@ -30179,6 +30179,18 @@
       "isClient": true,
       "isRelease": false,
       "help": "Additional mouse sensitivity scale factor applied when FOV is zoomed in."
+    },
+    "panorama_panel_occlusion": {
+      "name": "panorama_panel_occlusion",
+      "isCommand": false,
+      "defaultValue": "1",
+      "flags": [
+        "cl"
+      ],
+      "isCheat": false,
+      "isClient": true,
+      "isRelease": true,
+      "help": "Enable or disable Panorama panel occlusion culling (verified in panorama.dll)."
     }
   },
   "citadelFunctions": {

@@ -89,6 +89,11 @@
 	text-transform: none;
 }
 
+.QOLCustomRowTooltip.PerfBoost .QOLCustomRowTooltipPerfValue
+{
+	color: #4dff9e;
+}
+
 .QOLCustomRowTooltip.PerfNone .QOLCustomRowTooltipPerfValue
 {
 	color: #9fe8bb;

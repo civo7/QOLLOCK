@@ -61,10 +61,10 @@
                 if (hasBrawlClass(hud)) {
                     result = true;
                 } else {
-                    // hud.xml owns TopBar/gameplay_hud directly under HudCore;
+                    // hud.xml owns TopBar/gameplay_hud under HudCore (optionally via QOLRateSrc_top);
                     // citadel_hud_top_bar.xml owns the round counter directly.
                     const core = _panelHelpers.findChildByClass(hud, "HudCore");
-                    const topBar = _panelHelpers.findChild(core, "TopBar");
+                    const topBar = findWrappedChild(core, "QOLRateSrc_top", "TopBar");
                     const sb = _panelHelpers.findChild(topBar, "StretBrawlContainer");
                     const gpHud = _panelHelpers.findChild(core, "gameplay_hud");
                     if (isAlive(sb) && (sb.BHasClass("visible") || sb.style?.visibility === "visible")) {
@@ -154,6 +154,7 @@
 
     const isPanelSuppressedMaybe = (panel) => {
         if (!panel || !isAlive(panel)) return true;
+        if (typeof panel.id === "string" && panel.id.startsWith("QOLRateSrc_")) return false;
         const isVis = _panelHelpers.isVisible(panel);
         if (!isVis) return true;
         const opacity = readPanelOpacityMaybe(panel);
@@ -265,8 +266,16 @@
         try { return isAlive(panel) ? panel.GetParent() : null; } catch (_) { return null; }
     };
 
+    function findWrappedChild(parent, wrapperId, childId) {
+        if (!isAlive(parent)) return null;
+        const direct = _panelHelpers.findChild(parent, childId);
+        if (direct) return direct;
+        const wrapper = _panelHelpers.findChild(parent, wrapperId);
+        return isAlive(wrapper) ? _panelHelpers.findChild(wrapper, childId) : null;
+    }
+
     function findLowerLeft(core) {
-        return _panelHelpers.findChild(_panelHelpers.findChild(core, "StatsAndModsContainer"), "LowerLeft");
+        return _panelHelpers.findChild(findWrappedChild(core, "QOLRateSrc_low", "StatsAndModsContainer"), "LowerLeft");
     }
 
     function findGold(core) {
@@ -291,7 +300,7 @@
                 arrangedGold = gold;
             }
         }
-        const top = P.findChild(core, "TopBar");
+        const top = findWrappedChild(core, "QOLRateSrc_top", "TopBar");
         if (!top || top === arrangedTop) return;
         const gradient = top.FindChild("GradientBacker");
         if (gradient) {
@@ -310,6 +319,8 @@
 
     const corePath = [{ className: "HudCore" }];
     const coreLookup = { ownerPath: corePath, retryMs: 500 };
+    const topBarLookup = { ownerPath: [...corePath, { id: "QOLRateSrc_top", optional: true }], retryMs: 500 };
+    const lowHudLookup = { ownerPath: [...corePath, { id: "QOLRateSrc_low", optional: true }], retryMs: 500 };
     const gunLookup = {
         ownerPath: [...corePath, "gameplay_hud", "gameplay_hud_alive", "crosshair", "gun"],
         retryMs: 0
@@ -323,7 +334,7 @@
     }
 
     function getAbilitiesContainer(hud, force = false) {
-        return Q.panelCache.resolve(hud, "abilitiesContainer", "AbilitiesContainer", coreLookup, force);
+        return Q.panelCache.resolve(hud, "abilitiesContainer", "AbilitiesContainer", lowHudLookup, force);
     }
 
     const resolveCachedPanel = (root, cacheKey, childId, force = false) => {
@@ -332,7 +343,10 @@
             const reticle = _panelHelpers.findChild(gun, "reticle_status");
             return _panelHelpers.findChild(reticle, childId);
         }
-        const underCore = childId === "gameplay_hud" || childId === "AbilitiesContainer";
+        if (childId === "AbilitiesContainer") {
+            return Q.panelCache.resolve(findHud(root), cacheKey, childId, lowHudLookup, force);
+        }
+        const underCore = childId === "gameplay_hud";
         return Q.panelCache.resolve(underCore ? findHud(root) : root || findHud(),
             cacheKey, childId, underCore ? coreLookup : directLookup, force);
     };
@@ -349,7 +363,7 @@
     });
 
     function getTopBar(hud, force = false) {
-        const top = Q.panelCache.resolve(hud, "hudTopBar", PANEL_ID_TOP_BAR, coreLookup, force);
+        const top = Q.panelCache.resolve(hud, "hudTopBar", PANEL_ID_TOP_BAR, topBarLookup, force);
         if (hud === rosterHud && top !== rosterSnapshot.topBar) rosterCheckAt = 0;
         return top;
     }
@@ -538,7 +552,7 @@
         const core = _panelHelpers.findChildByClass(hud, "HudCore");
         const gameplay = _panelHelpers.findChild(core, "gameplay_hud");
         const clamp = _panelHelpers.findChildByClass(gameplay, "clamp_width");
-        const host = _panelHelpers.findChild(clamp, "minimap_persp");
+        const host = findWrappedChild(clamp, "QOLRateSrc_map", "minimap_persp");
         if (!isAlive(host)) {
             _minimapCache = null;
             _minimapNextCheckMs = now + 500;
@@ -592,7 +606,7 @@
     };
 
     const bridgePath = [{ id: "Hud", optional: true }, ...corePath];
-    const quickbuyLookup = { ...coreLookup, retryMs: 1000, ownerPath: [...bridgePath, "StatsAndModsContainer", "LowerLeft"] };
+    const quickbuyLookup = { ...coreLookup, retryMs: 1000, ownerPath: [...bridgePath, { id: "QOLRateSrc_low", optional: true }, "StatsAndModsContainer", "LowerLeft"] };
     const healthLookup = { ...coreLookup, retryMs: 1000, ownerPath: [...bridgePath, "gameplay_hud"] };
     let quickbuyHost = null, healthBridgeHost = null;
     const retiredQuickbuyHosts = new Set(), retiredHealthHosts = new Set();

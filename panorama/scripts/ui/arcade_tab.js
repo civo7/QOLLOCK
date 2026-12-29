@@ -115,7 +115,7 @@
             }
         });
 
-        // 2. On Death Checkbox
+        // 2. On Death Checkbox (automatically syncs ENABLE_ON_DEATH_GAMES)
         if (game.onDeathKey) {
             const onDeathKey = game.onDeathKey;
             const onDeathBtn = $.CreatePanel("ToggleButton", actionGroup, `OnDeath_${onDeathKey}`);
@@ -127,13 +127,13 @@
             onDeathLbl.AddClass("MultiCheckboxLabel");
             onDeathLbl.AddClass("ArcadeOnDeathCheckLabel");
             onDeathLbl.text = (typeof LocalizeSettingsText === "function")
-                ? LocalizeSettingsText("Play When On Death Enabled", true)
-                : "Play When On Death Enabled";
+                ? LocalizeSettingsText("On Death", true)
+                : "On Death";
 
             const syncVisual = () => {
                 if (!onDeathBtn || !onDeathBtn.IsValid || !onDeathBtn.IsValid()) return false;
                 const val = (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG)
-                    ? (Number(globalThis.MOD_CONFIG[onDeathKey]) === 1)
+                    ? (Number(globalThis.MOD_CONFIG[onDeathKey]) === 1 && Number(globalThis.MOD_CONFIG.ENABLE_ON_DEATH_GAMES) === 1)
                     : false;
                 try { onDeathBtn.SetSelected(val); } catch (_) {}
                 onDeathBtn.SetHasClass("selected", val);
@@ -149,8 +149,17 @@
 
             onDeathBtn.SetPanelEvent("onactivate", () => {
                 if (typeof globalThis.MOD_CONFIG === "object" && globalThis.MOD_CONFIG) {
-                    const nextVal = (Number(globalThis.MOD_CONFIG[onDeathKey]) === 1) ? 0 : 1;
+                    const wasEnabled = Number(globalThis.MOD_CONFIG[onDeathKey]) === 1 &&
+                        Number(globalThis.MOD_CONFIG.ENABLE_ON_DEATH_GAMES) === 1;
+                    const nextVal = wasEnabled ? 0 : 1;
+                    if (nextVal === 1 && Number(globalThis.MOD_CONFIG.ENABLE_ON_DEATH_GAMES) !== 1) {
+                        for (let g = 0; g < ARCADE_GAMES.length; g++) {
+                            if (ARCADE_GAMES[g].onDeathKey) globalThis.MOD_CONFIG[ARCADE_GAMES[g].onDeathKey] = 0;
+                        }
+                    }
                     globalThis.MOD_CONFIG[onDeathKey] = nextVal;
+                    const anyOnDeath = ARCADE_GAMES.some(g => g.onDeathKey && Number(globalThis.MOD_CONFIG[g.onDeathKey]) === 1);
+                    globalThis.MOD_CONFIG.ENABLE_ON_DEATH_GAMES = anyOnDeath ? 1 : 0;
                     if (typeof globalThis.SaveAndSync === "function") globalThis.SaveAndSync();
                 }
                 syncVisual();
@@ -172,35 +181,26 @@
         return row;
     }
 
-    // Arcade Tab Content Renderer
+    // Arcade Section Renderer (mounted under Overlay -> Games)
 
-    function renderArcadeTab(list) {
+    function renderArcadeSection(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
-        const { createSectionTitle: createTitle, createRow, createSeparator: createSep } = Q.ui.controls;
+        const { createSectionTitle: createTitle, createRow } = Q.ui.controls;
 
-        // 1. Game Settings Section
-        createTitle(list, "Game Settings");
-        createRow(list, "Game Audio", "ENABLE_GAME_AUDIO", "toggle", null, null, null, null, "Enable sounds in arcade games.");
-        createRow(list, "Difficulty", "GAME_DEFAULT_DIFFICULTY", "buttongroup", null, null, null, ARCADE_DEFAULT_DIFFICULTY_OPTIONS, "Default difficulty when opening games.");
-        createRow(list, "On Death", "ENABLE_ON_DEATH_GAMES", "toggle", null, null, null, null, "Randomly opens an enabled arcade game while dead.");
-
-        createSep(list);
-
-        // 2. Games List Section
         createTitle(list, "Games");
         for (let i = 0; i < ARCADE_GAMES.length; i++) {
             createArcadeGameRow(list, ARCADE_GAMES[i]);
         }
-    }
 
-    if (Q.ui?.window?.registerTabRenderer) {
-        Q.ui.window.registerTabRenderer("Arcade", renderArcadeTab);
+        createRow(list, "Game Audio", "ENABLE_GAME_AUDIO", "toggle", null, null, null, null, "Enable sounds in arcade games.");
+        createRow(list, "Difficulty", "GAME_DEFAULT_DIFFICULTY", "buttongroup", null, null, null, ARCADE_DEFAULT_DIFFICULTY_OPTIONS, "Default difficulty when opening games.");
     }
 
     const arcadeTabApi = {
-        render: renderArcadeTab,
-        renderArcadeTab,
+        render: renderArcadeSection,
+        renderArcadeTab: renderArcadeSection,
+        renderArcadeSection,
         createArcadeGameRow,
         ARCADE_DEFAULT_DIFFICULTY_OPTIONS,
         ARCADE_GAMES,
@@ -210,6 +210,6 @@
 
     if (typeof globalThis === "object" && globalThis) {
         globalThis.ARCADE_DEFAULT_DIFFICULTY_OPTIONS = ARCADE_DEFAULT_DIFFICULTY_OPTIONS;
-        globalThis.RenderArcadeTabContent = renderArcadeTab;
+        globalThis.RenderArcadeTabContent = renderArcadeSection;
     }
 })();

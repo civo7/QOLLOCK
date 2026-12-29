@@ -534,7 +534,12 @@
         ["ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS",0],
         ["ACTIVE_ITEM_SLOTS",""],
         ["ACTIVE_ITEM_SLOTS_REPLACE",0],
-        ["MINIMAP_HERO_HEALTH_STYLE",0]
+        ["MINIMAP_HERO_HEALTH_STYLE",0],
+        ["ENABLE_HUD_RATE_LIMIT",0],
+        ["HUD_RATE_TOP_BAR",1],
+        ["HUD_RATE_LOWER_HUD",1],
+        ["HUD_RATE_MINIMAP",2],
+        ["ENABLE_LAZY_STATS_PANEL",0]
     ].map(entry => Object.freeze(entry));
     Object.freeze(dictionary);
     // The installed Shop customization build and the Better Builds branch both

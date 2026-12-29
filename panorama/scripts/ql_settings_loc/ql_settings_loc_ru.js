@@ -5,6 +5,21 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["ru"] = {
+    "Optimization": "Оптимизация",
+    "HUD Optimization": "Оптимизация HUD",
+    "+FPS": "+FPS",
+    "HUD Refresh Rate Cap": "Лимит частоты перерисовки HUD",
+    "Repaints fixed HUD blocks at 30 or 60 Hz instead of every frame to reduce Panorama CPU load.": "Перерисовывает фиксированные блоки HUD на 30 или 60 Гц вместо каждого кадра, снижая нагрузку Panorama на CPU.",
+    "Top Bar Rate": "Частота топ-бара",
+    "Refresh rate for the top bar in combat.": "Частота обновления верхней панели в бою.",
+    "Lower HUD Rate": "Частота нижнего HUD",
+    "Refresh rate for souls, items, abilities and feed.": "Частота обновления душ, предметов, способностей и ленты событий.",
+    "Minimap Rate": "Частота миникарты",
+    "Refresh rate for the minimap block (60 Hz recommended).": "Частота обновления блока миникарты (рекомендуется 60 Гц).",
+    "30 Hz": "30 Гц",
+    "60 Hz": "60 Гц",
+    "Lazy Stat Panel": "Ленивая панель характеристик",
+    "Creates the active player stats panel only when Shop, Scoreboard or Detail View is open, and unloads it 20s after closing.": "Создаёт панель активных характеристик только при открытии магазина, Tab или Alt и выгружает её через 20 сек после закрытия.",
     "All": "Все",
     "Better Builds": "Улучшенные сборки",
     "Adds a High Elo tab and author badges to the build browser using a third-party live feed.": "Добавляет вкладку «Высокий рейтинг» и значки авторов в список сборок. Данные загружаются из стороннего источника.",
