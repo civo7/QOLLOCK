@@ -146,7 +146,9 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     const objCss = fs.readFileSync(path.join(__dirname, "../../panorama/styles/objectives_map.css"), "utf8");
     assert.match(objCss, /#ObjectivesMap\.qol_rate_limit_top\s+\.ObjectiveCtn\s*\{[^}]*world-blur:\s*none;/s);
     const optCss = fs.readFileSync(path.join(__dirname, "../../panorama/styles/features/ql_feat_optimization.css"), "utf8");
-    assert.doesNotMatch(optCss, /z-index\s*:/);
+    assert.match(optCss, /#QOLRateSrc_top,\s*#QOLRateMir_top\s*\{[^}]*z-index:\s*10;/s);
+    assert.match(optCss, /\.gShopOpen\s+#QOLRateSrc_low\s*\{[^}]*z-index:\s*25;/s);
+    assert.doesNotMatch(optCss, /z-index:\s*100\b/);
 
     // Quickbuy ShowQueue forces lower HUD passthrough to stock rendering.
     quickbuy.AddClass("ShowQueue");

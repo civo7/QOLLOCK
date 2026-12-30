@@ -256,7 +256,8 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const root = chain[chain.length - 1];
         const hud = root.id === 'Hud' ? root : child(root, 'Hud') || root;
         const core = childClass(hud, 'HudCore');
-        const stats = child(core, 'StatsAndModsContainer');
+        const stats = child(core, 'StatsAndModsContainer') ||
+            child(child(core, 'QOLRateSrc_low'), 'StatsAndModsContainer');
         const lower = child(stats, 'LowerLeft');
         const host = child(lower, 'CitadelHudQuickbuy');
         if (!host || (host !== context && host !== chain[1])) return null;
@@ -280,7 +281,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const { chain, hud, host, stats } = owner;
         const active = name => chain.some(panel => panel.BHasClass(name));
         let count = 3;
-        for (let i = 0; i < chain.length && i < 6; i++) {
+        for (let i = 0; i < chain.length; i++) {
             const value = chain[i].GetAttributeInt('qol_enhanced_quickbuy_count', -1);
             if (value >= 1) { count = value; break; }
         }

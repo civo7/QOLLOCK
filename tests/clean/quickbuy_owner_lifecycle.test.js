@@ -48,7 +48,9 @@ function quickbuy(t, options = {}) {
 
     const core = hudCore($, doc.root);
     label(add(core, "Shop"), "hudCurGoldLabel", "9999");
-    const lower = lowerLeft($, doc.root);
+    const lower = options.wrappedLow
+        ? add(add(add(core, "QOLRateSrc_low"), "StatsAndModsContainer"), "LowerLeft")
+        : lowerLeft($, doc.root);
     const wallet = add(add(lower, "gold_and_ap_container"), "hudGoldContainer");
     const gold = label(add(wallet, "CurrentGoldAmount"), "hudCurGoldLabel", "100");
     const host = add(lower, "CitadelHudQuickbuy", "CitadelHudQuickbuy");
@@ -543,4 +545,13 @@ test("native purchase rows own just one set of controls across events, disable a
     host.AddClass("shop_click_to_notify_active");
     refresh();
     assert.equal(controls.FindChild("NotifyButton").BHasClass("CanClickToNotify"), true);
+});
+
+test("quickbuy companion resolves StatsAndModsContainer inside QOLRateSrc_low wrapper and reads root count attribute", t => {
+    const env = quickbuy(t, { wrappedLow: true });
+    assert.equal(env.total.text, "800");
+    assert.equal(env.next.text, "400");
+    env.host.GetParent().GetParent().GetParent().GetParent().GetParent().SetAttributeInt("qol_enhanced_quickbuy_count", 4);
+    env.refresh();
+    assert.equal(env.total.text, "800");
 });
