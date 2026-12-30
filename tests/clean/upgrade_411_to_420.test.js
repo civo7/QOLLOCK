@@ -11,7 +11,7 @@ const { bootSettings } = require("./_harness");
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
 function build411SettingsCode(overrides) {
-    const readMain = rel => execSync(`git show origin/main:${rel}`, {
+    const read411 = rel => execSync(`git show 9533c054:${rel}`, {
         cwd: REPO_ROOT,
         encoding: "utf8",
         maxBuffer: 20 * 1024 * 1024
@@ -30,14 +30,14 @@ function build411SettingsCode(overrides) {
         "panorama/scripts/ql_settings_code.js",
         "panorama/scripts/ql_settings_persistence.js"
     ]) {
-        vm.runInContext(readMain(rel), ctx, { filename: `origin/main:${rel}` });
+        vm.runInContext(read411(rel), ctx, { filename: `4.1.1:${rel}` });
     }
     const cfg = Object.assign({}, ctx.QOL_DEFAULT_CONFIG, overrides);
     const payload = ctx.QOL.settingsCode.serialize(cfg);
     return `[QOL-4-1-1]:${ctx.QOL.persistence.toBase64Url(payload)}`;
 }
 
-test("4.2.0 release metadata, update marker 11, and clean 4.1.1 -> 4.2.0 upgrade path", () => {
+test("4.2.0 release metadata, update marker 12, and clean 4.1.1 -> 4.2.0 upgrade path", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
     assert.equal(pkg.version, "4.2.0");
 
@@ -45,7 +45,7 @@ test("4.2.0 release metadata, update marker 11, and clean 4.1.1 -> 4.2.0 upgrade
     const { QOL, QOL_DEFAULT_CONFIG, QOL_SCHEMA_SEMVER } = sandbox.global;
 
     assert.equal(QOL.VERSION, "4.2.0");
-    assert.equal(QOL.updateChecker.marker, 11);
+    assert.equal(QOL.updateChecker.marker, 12);
     assert.equal(QOL_SCHEMA_SEMVER, "4.0.5");
 
     // Dead unshipped key must not exist in defaults, fields, or settings code dictionary.
