@@ -1694,7 +1694,10 @@
 
         if (hasRowTooltip) {
             showCustomRowTooltip = () => {
-                Q.tooltip.showRowTooltip(row, rowTooltipPerfLine, localizedDescription, rowPerfTier, rowCreatedBy);
+                const livePerf = tooltip.buildPerfImpactLine(configId, type, options);
+                const liveTier = livePerf?.tier || rowPerfTier;
+                const liveLine = livePerf?.line || rowTooltipPerfLine;
+                Q.tooltip.showRowTooltip(row, liveLine, localizedDescription, liveTier, rowCreatedBy);
             };
             hideCustomRowTooltip = () => {
                 Q.tooltip.hideTooltipDeferred(row);

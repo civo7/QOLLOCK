@@ -627,7 +627,7 @@
 
     const bindSectionPerfTooltip = (titleRow, titleName, fallbackDesc, tabName, enableConfigId, enableType, enableOptions) => {
         if (!isAlive(titleRow) || !titleRow.SetPanelEvent) return;
-        const author = getSectionCreatedBy(titleName);
+        const author = getSectionCreatedBy(titleName) || getSettingCreatedBy(enableConfigId, titleName);
         const desc = getSectionDescriptionOverride(tabName, titleName, fallbackDesc || "");
         titleRow.SetPanelEvent("onmouseover", () => {
             const info = buildSectionPerfLine(titleRow, enableConfigId, enableType, enableOptions);

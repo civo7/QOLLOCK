@@ -251,5 +251,31 @@ test("Settings tab Optimization section renders HUD Refresh Rate Cap as a regula
     clock.advance(50);
     assert.equal(config.ENABLE_HUD_RATE_LIMIT, 0);
     assert.equal(config.HUD_RATE_TOP_BAR, 2);
+
+    // Hovering HUD Refresh Rate Cap shows Created By: jcStani, HoppCX and dynamic FPS Gain.
+    rateRow.actuallayoutwidth = 400;
+    rateRow.actuallayoutheight = 36;
+    rateRow._fire("onmouseover");
+    clock.advance(120);
+    const tipPanel = list.GetParent().FindChildTraverse("QOLSettingsRowFloatingTooltip");
+    assert.ok(tipPanel, "Tooltip panel mounted");
+    assert.equal(tipPanel.FindChildTraverse("QOLSettingsRowFloatingTooltipCreatorValue")?.text, "jcStani, HoppCX");
+    assert.equal(tipPanel.BHasClass("NoCreator"), false);
+    assert.equal(tipPanel.FindChildTraverse("QOLSettingsRowFloatingTooltipPerfPrefix")?.text, "FPS Gain:");
+    assert.deepEqual(clock.errors, []);
+});
+
+test("toggleable section headers fall back to SETTING_CREATED_BY_BY_CONFIG in tooltips", () => {
+    const { list, clock } = renderTabFixture("Crosshair");
+    const hitMarkerTitle = list.FindChildTraverse("CustomHitMarkerSectionTitleRow");
+    assert.ok(hitMarkerTitle, "Custom Hit Marker section title row exists");
+    hitMarkerTitle.actuallayoutwidth = 400;
+    hitMarkerTitle.actuallayoutheight = 36;
+    hitMarkerTitle._fire("onmouseover");
+    clock.advance(120);
+    const tipPanel = list.GetParent().FindChildTraverse("QOLSettingsRowFloatingTooltip");
+    assert.ok(tipPanel, "Tooltip panel mounted for section header");
+    assert.equal(tipPanel.FindChildTraverse("QOLSettingsRowFloatingTooltipCreatorValue")?.text, "kholker");
+    assert.equal(tipPanel.BHasClass("NoCreator"), false);
     assert.deepEqual(clock.errors, []);
 });
