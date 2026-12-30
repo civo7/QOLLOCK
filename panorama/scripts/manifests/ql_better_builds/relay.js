@@ -4,7 +4,8 @@
     const { isAlive, delete: deletePanel } = QOL.core.panel;
     const { SafeGetAttribute, SafeSetAttribute } = QOL_UTILS;
     const Scheduler = QOL.core.Scheduler;
-    const URL = "https://builds.braydendwyer.com/";
+    const { REGIONS } = QOL.features.betterBuilds;
+    const URL = "https://relay.blackmore.academy/";
     const MAX_PARTS = 2048;
     const CACHE_LIFETIME = { registry: 1800, hero: 600 };
     const OWNER = "ql_better_builds_relay";
@@ -135,7 +136,7 @@
                     // These handlers belong to the owned CEF panel and retire with it.
                     $.RegisterEventHandler("HTMLTitle", view, receive);
                 }
-                const command = { v: 1, id, cmd: kind, regions: ["NA", "EU"],
+                const command = { v: 1, id, cmd: kind, regions: REGIONS,
                     now: Math.floor(now / 1000), chunk: 3800, delay: 10 };
                 if (hero) command.hero = { id: hero.id, name: hero.name, cls: hero.cls };
                 watchdog = Scheduler.createPollLoop(check, 1, OWNER);

@@ -4,11 +4,10 @@
     const panel = QOL.core.panel;
     const feature = QOL.features.betterBuilds;
     const {
-        PREFIX, child, show, snippet, tooltip, authorOf, visibleBuilds, renderRow, nativeBadge,
+        REGIONS, PREFIX, child, show, snippet, tooltip, authorOf, visibleBuilds, renderRow, nativeBadge,
         forEachRow, rowIdentity, buildKey, createSelection, createRelay
     } = feature;
     const SORTS = ["best", "recent", "most", "newest"];
-    const REGIONS = ["NA", "EU"];
     const MEMORY = "qol_better_builds_view";
     const STOCK_HIDDEN = PREFIX + "Active";
     const MAX_HERO_SCANS = 10;
@@ -22,10 +21,13 @@
     const authors = data => record(data) && Object.entries(data).every(([id, a]) =>
         account(id) && Array.isArray(a) && a.length >= 7 && typeof a[0] === "string" &&
         Number.isInteger(a[1]) && Number.isInteger(a[2]) && Number.isInteger(a[3]) && typeof a[4] === "string" &&
-        Number.isInteger(a[5]));
+        Number.isInteger(a[5]) &&
+        (a.length < 10 || (Number.isInteger(a[7]) && Number.isInteger(a[9]))));
     const registryAnswer = data => authors(data.authors) && Array.isArray(data.heroes) &&
         data.heroes.length > 0 && data.heroes.every(h => Number.isInteger(h?.id) && h.id > 0 &&
             typeof h.name === "string" && /^hero_[a-z0-9_]+$/.test(h.cls));
+    const heroNotes = value => !value || (record(value) && (!value.h || (Array.isArray(value.h) &&
+        value.h.every(line => Array.isArray(line) && timestamp(line[0]) && typeof line[1] === "string"))));
     const changes = value => Array.isArray(value) && Number.isInteger(value[0]) && Number.isInteger(value[1]) &&
         Array.isArray(value[2]) && value[2].every(line => Array.isArray(line) && timestamp(line[0])) &&
         Array.isArray(value[3]) && value[3].every(item => Array.isArray(item) && Number.isInteger(item[1]) && timestamp(item[2])) &&
@@ -46,8 +48,8 @@
         const memory = popup.GetParent();
         const selection = createSelection(native, () => active && isCurrent());
         const relay = createRelay(popup, isCurrent);
-        const data = { groups: REGIONS, authors: {}, ranks: [], items: [], usageDays: 14, windowDays: 90,
-            circles: { top: { position: 100 }, dlns: { regularEvents: 3, events: 30 } } };
+        const data = { groups: REGIONS, authors: {}, ranks: [], items: [], heroNotes: [], usageDays: 14, windowDays: 90,
+            circles: { top: { position: 100 }, dlns: { titles: 1, regularEvents: 1, events: 69 } } };
         let tab, host, list, scope, status, freshness;
         let groupChips, tierChips, sortChips;
         let active = false;
@@ -107,12 +109,15 @@
         }
         function updateTierTips() {
             const { top, dlns } = data.circles;
+            const dlnsTip = dlns.titles > 0
+                ? text("Players with {count}+ Deadlock Night Shift titles.", { count: dlns.titles })
+                : text("Players who played at least {count} of the last {total} Night Shift editions.", {
+                    count: dlns.regularEvents, total: dlns.events
+                });
             const tips = [
                 text("Leaderboard players, Night Shift players and hand-picked accounts."),
                 text("Players in the top {count} of their leaderboard.", { count: top.position }),
-                text("Players who played at least {count} of the last {total} Night Shift editions.", {
-                    count: dlns.regularEvents, total: dlns.events
-                })
+                dlnsTip
             ];
             tierChips.forEach((chip, index) => tooltip(chip, [tips[index]]));
         }
@@ -147,7 +152,7 @@
             child(host, "FavouritesHeading").text = text("Favourites");
             child(host, "UpdatedHeading").text = text("Updated");
             freshness.SetPanelEvent("onactivate", retry);
-            tooltip(freshness, [text("Build data comes from builds.braydendwyer.com and deadlock-api.com.")]);
+            tooltip(freshness, [text("Build data comes from builds.blackmore.academy and deadlock-api.com.")]);
             mountControls();
             if (kept?.active) activate();
             startRegistry();
@@ -263,7 +268,10 @@
         }
 
         function applyFeedMetadata(answer) {
-            if (answer.circles?.top?.position > 0 && answer.circles?.dlns?.regularEvents > 0) data.circles = answer.circles;
+            if (answer.circles?.top?.position > 0 &&
+                (answer.circles?.dlns?.titles > 0 || answer.circles?.dlns?.regularEvents > 0)) {
+                data.circles = answer.circles;
+            }
             if (Array.isArray(answer.ranks)) data.ranks = answer.ranks;
             if (answer.usageDays > 0) data.usageDays = answer.usageDays;
             if (answer.windowDays > 0) data.windowDays = answer.windowDays;
@@ -310,10 +318,12 @@
             phase = "hero";
             updateFreshness();
             relay.start("hero", hero, answer => answer.hero?.id === hero.id && Array.isArray(answer.hero.builds) &&
-                answer.hero.builds.every(validBuild) && (!answer.authors || authors(answer.authors)),
+                answer.hero.builds.every(validBuild) && heroNotes(answer.hero.notes) &&
+                (!answer.authors || authors(answer.authors)),
             (answer, time) => {
                 applyFeedMetadata(answer);
                 builds = answer.hero.builds;
+                data.heroNotes = Array.isArray(answer.hero.notes?.h) ? answer.hero.notes.h : [];
                 if (Array.isArray(answer.items)) data.items = answer.items;
                 fetched = time;
                 phase = "ready";

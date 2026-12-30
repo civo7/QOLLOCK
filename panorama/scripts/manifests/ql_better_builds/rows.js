@@ -40,7 +40,16 @@
         const region = data.groups[author[2]];
         return region && author[3] > 0 ? region + " #" + author[3] : "";
     }
+    function dlnsEvents(author) {
+        return Number.isInteger(author[7]) ? author[7] : author[5];
+    }
+    function dlnsTitles(author) {
+        return Number.isInteger(author[9]) ? author[9] : 0;
+    }
     function isNightShift(data, author) {
+        if (data.circles.dlns.titles > 0 && Number.isInteger(author[9])) {
+            return author[9] >= data.circles.dlns.titles;
+        }
         return author[5] >= data.circles.dlns.regularEvents;
     }
     function badgeImage(rank) {
@@ -59,8 +68,11 @@
         const lines = [name];
         if (rank) lines.push(rank);
         if (board) lines.push(board);
-        if (author[5] > 0) lines.push(text("Played in {count} of the last {total} Night Shift editions.", {
-            count: author[5], total: data.circles.dlns.events
+        const events = dlnsEvents(author);
+        const titles = dlnsTitles(author);
+        if (titles > 0) lines.push(text("Night Shift titles won: {count}", { count: titles }));
+        if (events > 0) lines.push(text("Played in {count} of the last {total} Night Shift editions.", {
+            count: events, total: data.circles.dlns.events
         }));
         if (build && !author[6]) lines.push(text("This build is listed because trusted players run it."));
         if (build?.m) {
@@ -126,9 +138,12 @@
         setClass(target, PREFIX + "PillPatchFew", !removed.length && heroChanges <= 1 && changes <= 5);
         const itemName = index => data.items[index] || text("Unknown item");
         const lines = [text("Patches affecting this build since {date}: {count}", { date: date(build.u), count: patches })];
-        for (const [at, description] of descriptions) lines.push(date(at) + " · " + description);
-        if (heroChanges > descriptions.length) {
-            lines.push(text("Additional hero changes: {count}", { count: heroChanges - descriptions.length }));
+        const heroLines = descriptions.length
+            ? descriptions
+            : (data.heroNotes || []).filter(line => line[0] > build.u).slice(0, Math.min(heroChanges, 6));
+        for (const [at, description] of heroLines) lines.push(date(at) + " · " + description);
+        if (heroChanges > heroLines.length) {
+            lines.push(text("Additional hero changes: {count}", { count: heroChanges - heroLines.length }));
         }
         for (const [item, number, at] of items.slice(0, 8)) {
             lines.push(text("{item} · Changes: {count} · {date}", { item: itemName(item), count: number, date: date(at) }));
@@ -181,9 +196,14 @@
         rankLabel.visible = !!rank;
         setBadge(child(row, "Badge"), author[1], 11);
         const regular = isNightShift(data, author);
+        const events = dlnsEvents(author);
+        const titles = dlnsTitles(author);
+        const dlnsLabel = regular
+            ? (titles > 0 ? "DLNS " + titles + "W" : "DLNS")
+            : events > 0 ? "DLNS ×" + events : "";
         const pills = [
             ["Board", boardText(data, author)],
-            ["Dlns", regular ? "DLNS" : author[5] > 0 ? "DLNS ×" + author[5] : ""],
+            ["Dlns", dlnsLabel],
             ["HeroPill", build.m ? text("Main") : ""],
             ["TagPill", author[4] || ""],
             ["Lang", build.l || ""]
@@ -216,7 +236,13 @@
     function nativeBadge(row, data, author, active, text) {
         if (author === NO_AUTHOR || !author[6]) return null;
         const board = boardText(data, author);
-        const parts = [author[4], board || (author[1] >= 101 ? rankName(data, author[1]) : ""), isNightShift(data, author) ? "DLNS" : ""].filter(Boolean);
+        const regular = isNightShift(data, author);
+        const titles = dlnsTitles(author);
+        const parts = [
+            author[4],
+            board || (author[1] >= 101 ? rankName(data, author[1]) : ""),
+            regular ? (titles > 0 ? "DLNS " + titles + "W" : "DLNS") : ""
+        ].filter(Boolean);
         if (!parts.length) return null;
         const anchor = findChildByClass(findChild(row, "BuildNameArea"), "nameRow");
         if (!anchor) return undefined;

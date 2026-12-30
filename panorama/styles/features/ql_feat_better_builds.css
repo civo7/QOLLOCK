@@ -126,7 +126,7 @@
 {
 	width: 100%;
 	height: fit-children;
-	flow-children: right;
+	flow-children: right-wrap;
 }
 
 .QolBetterBuildsChipRow
@@ -136,14 +136,20 @@
 	flow-children: right;
 }
 
+#QolBetterBuildsGroups
+{
+	margin-right: 12px;
+	margin-bottom: 4px;
+}
+
 #QolBetterBuildsTiers
 {
-	margin-left: 12px;
+	margin-bottom: 4px;
 }
 
 .QolBetterBuildsSorts
 {
-	margin-top: 6px;
+	margin-top: 2px;
 }
 
 .QolBetterBuildsChip
