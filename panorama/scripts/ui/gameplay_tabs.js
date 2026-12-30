@@ -410,7 +410,7 @@
         if (createAnimatedToggle) {
             createSep(list);
             createAnimatedToggle(list, "Better Builds", "ENABLE_BETTER_BUILDS",
-                "Adds a High Elo tab and author badges to the build browser using a third-party live feed.", null);
+                "Adds a High MMR tab, author cards and shop build updates using a third-party live feed.", null);
             createSep(list);
             createAnimatedToggle(list, "Remember Active Item Slots", "ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS",
                 "Moves each active item you buy to the slot you choose for it below, in every match.", (slotsParent) => {

@@ -2,7 +2,7 @@
 
 (() => {
     const { panel, Scheduler } = QOL.core;
-    const { discover, readLanguage, createBrowser } = QOL.features.betterBuilds;
+    const { discover, readLanguage, mountBrowser, createLifetime } = QOL.features.betterBuilds;
     let popup = $.GetContextPanel();
     while (panel.isAlive(popup) && popup.paneltype !== "PopupBuildBrowser") popup = popup.GetParent();
     if (!panel.isAlive(popup)) return;
@@ -16,7 +16,7 @@
     function release() {
         const old = session;
         session = null;
-        old?.browser.dispose();
+        old?.life.dispose();
     }
 
     function ownsNative(native) {
@@ -25,8 +25,13 @@
             panel.isAlive(native.main) && native.main.GetParent() === native.selector &&
             panel.isAlive(native.tabBar) && native.tabBar.GetParent() === native.header &&
             panel.isAlive(native.header) && native.header.GetParent() === native.selector &&
-            panel.isAlive(native.entry) && panel.isAlive(native.selector) &&
-            native.selector.GetParent()?.GetParent() === popup;
+            panel.isAlive(native.entry) && native.entry.GetParent() === native.box &&
+            panel.isAlive(native.box) && native.box.GetParent() === native.search &&
+            panel.isAlive(native.search) && native.search.GetParent() === native.header &&
+            panel.isAlive(native.myTab) && native.myTab.GetParent() === native.tabBar &&
+            panel.isAlive(native.publicTab) && native.publicTab.GetParent() === native.tabBar &&
+            panel.isAlive(native.selector) && native.selector.GetParent() === native.content &&
+            panel.isAlive(native.content) && native.content.GetParent() === popup;
     }
 
     function sameSource(previous, current) {
@@ -59,20 +64,19 @@
             const native = discover(popup);
             if (session && !sameSource(session.native, native)) release();
             if (!session && native) {
-                const next = { root, language, native, browser: null };
-                next.browser = createBrowser(popup, native, Number(language), () =>
+                const next = { root, language, native, life: null };
+                next.life = createLifetime(() =>
                     session === next && panel.isVisible(popup) && readLanguage(root) === language &&
-                    ownsNative(native) && panel.findRoot(popup) === root);
+                    ownsNative(native) && panel.findRoot(popup) === root, "ql_better_builds_browser");
                 session = next;
                 try {
-                    next.browser.mount();
+                    mountBrowser(popup, native, root, next.life);
                 } catch (error) {
                     release();
                     throw error;
                 }
             }
         }
-        session?.browser.update();
     }
 
     loop = Scheduler.createPollLoop(update, interval, "ql_better_builds_popup");

@@ -1,0 +1,40 @@
+<root>
+	<styles>
+		<include src="s2r://panorama/styles/citadel_base_styles.vcss" />
+		<include src="s2r://panorama/styles/features/ql_feat_better_builds.vcss_c" />
+	</styles>
+	<snippets>
+		<snippet name="GemSyncPop">
+			<Panel class="GemSyncPop">
+				<Panel class="GemSyncPopDim" hittest="false" />
+				<Panel class="GemSyncPopBox Hidden">
+					<Panel class="GemSyncPopHead">
+						<Panel class="GemSyncPopMark" hittest="false" />
+						<Label id="GemSyncPopTitle" class="GemSyncPopTitle" hittest="false" text="" />
+					</Panel>
+					<Panel id="GemSyncPopLine" class="GemSyncPopLine" hittest="false" hittestchildren="false" />
+					<Label id="GemSyncPopNote" class="GemSyncPopNote" hittest="false" text="" />
+					<Panel class="GemSyncPopFoot">
+						<Panel class="GemSyncPopFootGap" hittest="false" />
+						<Panel id="GemSyncPopCancel" class="GemSyncPopButton"><Label id="GemSyncPopCancelLabel" hittest="false" text="" /></Panel>
+						<Panel id="GemSyncPopGo" class="GemSyncPopButton GemSyncPopMain"><Label id="GemSyncPopGoLabel" hittest="false" text="" /></Panel>
+						<Panel id="GemSyncPopClose" class="GemSyncPopButton GemSyncPopMain"><Label id="GemSyncPopCloseLabel" hittest="false" text="" /></Panel>
+					</Panel>
+				</Panel>
+				<Panel class="GemSyncPopRun" hittest="false">
+					<Label id="GemSyncPopRunTitle" class="GemSyncPopRunTitle" hittest="false" text="" />
+					<Panel class="GemSyncPopBar" hittest="false" hittestchildren="false"><Panel id="GemSyncPopFill" class="GemSyncPopFill" /></Panel>
+					<Panel class="GemSyncPopRunRow" hittest="false" hittestchildren="false">
+						<Label id="GemSyncPopStep" class="GemSyncPopStep" text="" />
+						<Label id="GemSyncPopLeft" class="GemSyncPopLeft" text="" />
+					</Panel>
+					<Panel class="GemSyncPopTouchRow" hittest="false">
+						<Label id="GemSyncPopTouch" class="GemSyncPopTouch" hittest="false" text="" />
+						<Panel id="GemSyncPopRunCancel" class="GemSmallButton GemSyncPopRunCancel"><Label id="GemSyncPopRunCancelLabel" hittest="false" text="" /></Panel>
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+	</snippets>
+	<Panel />
+</root>

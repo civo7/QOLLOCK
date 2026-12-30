@@ -1,0 +1,16 @@
+<root>
+	<scripts>
+		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_utils.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_panel_helpers.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_scheduler.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/lifetime.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/boot.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/sources.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/data.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/unpack.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/worker.vjs_c" />
+	</scripts>
+	<Panel />
+</root>

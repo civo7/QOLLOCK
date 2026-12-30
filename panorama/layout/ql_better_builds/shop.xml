@@ -1,0 +1,37 @@
+<root>
+	<scripts>
+		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_utils.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_panel_helpers.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_scheduler.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ko.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_it.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_tr.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ru.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_uk.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pl.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_bg.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_by.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ja.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_zh.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_fr.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pt.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pt_br.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_es.vjs_c" />
+		<include src="s2r://panorama/scripts/ui/theme.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/lifetime.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/boot.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/sources.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/messages.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/data.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/resolution.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/annotations.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/categories.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/syncprogress.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/synckey.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/toasts.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/refresh.vjs_c" />
+	</scripts>
+	<Panel />
+</root>

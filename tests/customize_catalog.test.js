@@ -88,7 +88,7 @@ test("catalog covers current visual manifest controls, with explicit compatibili
                     `${id}: missing inline setting ${setting.key}`);
                 continue;
             }
-            // The popup owns the High Elo tab; language is a general setting.
+            // The popup owns the High MMR tab. Language is a general setting.
             if (id === "ql_better_builds" && ["ENABLE_BETTER_BUILDS", "LANGUAGE"].includes(setting.key)) continue;
             if (!catalog.settingFields.has(setting.key) || setting.type === "multitoggle" || excludedKeys.has(setting.key)) continue;
             assert.ok(catalog.fieldMap.has(setting.key), `${id}: missing visual setting ${setting.key}`);

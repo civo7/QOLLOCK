@@ -8,13 +8,12 @@ const { createHud, Sandbox, layout } = require("../scripts/simulator");
 const loadSettings = require("./load_settings_environment");
 
 const popupLayout = path.resolve(__dirname, "../panorama/layout/popups/citadel_popup_build_browser.xml");
-const prefix = "QolBetterBuilds";
-const localeAttr = "QOL_BETTER_BUILDS_LANGUAGE";
-const build = { id: 42, n: "Ascendant Ivy", a: 200, u: 100, s: 300, f: 22, w: [[200, 100, 3, 20, 1, 75]] };
+const prefix = "Gem";
+const build = { id: 28042, n: "Ascendant Ivy", a: 200, u: 100, s: 3, k: [2, 1], w: [[200, 100, 3, 20, 1, 75]] };
 const hero = { id: 20, name: "Ivy", cls: "hero_ivy" };
 const registry = { authors: { "200": ["Player", 103, 0, 9, "", 5, 1] }, heroes: [hero] };
 
-function setup() {
+function setup({ delayedPreview = false } = {}) {
     const hud = createHud();
     hud.assertLoaded();
     const { clock, doc } = hud;
@@ -25,21 +24,88 @@ function setup() {
         for (const cls of classes.split(/\s+/).filter(Boolean)) p.AddClass(cls);
         return p;
     };
-    const manager = add(doc.absRoot, "PopupManager");
+    doc.root.AddClass("connectedToGame");
+    const manager = add(doc.root, "PopupManager");
+    const core = add(doc.root, "", "Panel", "HudCore");
+    const shop = add(core, "CitadelHudHeroShop");
+    const heroBuilds = add(core, "CitadelHudHeroBuilds");
+    const main = add(add(shop, "Shop"), "MainPanel");
+    const selected = add(add(add(main, "ShopModsContainer"), "ShopModListsContainer"), "ShopModsSelectedBuild");
+    const categories = add(selected, "CategoryContainer");
+    const category = add(categories, "Category");
+    category.style.height = "120px";
+    heroBuilds.SetAttributeString("{d:selected_hero_build_id}", String(build.id));
+    heroBuilds.SetAttributeString("{d:selected_hero_build_version}", "2");
     const popup = add(manager, "BuildPopup", "PopupBuildBrowser");
-    const snippets = new Map(Array.from(fs.readFileSync(popupLayout, "utf8")
-        .matchAll(/<snippet name="([^"]+)">([\s\S]+?)<\/snippet>/g), m => [m[1], m[2]]));
+    const layouts = path.resolve(__dirname, "../panorama/layout");
+    const snippets = new Map([popupLayout, path.join(layouts, "ql_better_builds/syncpop.xml")]
+        .flatMap(file => Array.from(fs.readFileSync(file, "utf8")
+            .matchAll(/<snippet name="([^"]+)">([\s\S]+?)<\/snippet>/g), m => [m[1], m[2]])));
     const requests = [];
+    const services = new Map();
+    const favourites = [];
+    let overlay = null;
+    const confirmations = [];
+    const load = (sandbox, file) => {
+        // In Panorama a zero-delay callback runs on the next frame.
+        sandbox.global.$.Schedule = (delay, fn) => clock.schedule(Math.max(1 / 60, delay), fn);
+        const scripts = layout.parseLayoutScripts(file);
+        assert.deepEqual(scripts.missing, []);
+        for (const { absPath } of scripts.scripts) sandbox.load(absPath);
+        assert.deepEqual(sandbox.loadErrors, []);
+    };
+    function service(panel, url) {
+        const name = url.match(/\/(worker|shop)\.vxml_c$/)?.[1];
+        if (!name) return true;
+        const sb = new Sandbox({ clock, doc, name });
+        services.set(panel, sb);
+        Object.assign(sb.global.$, {
+            CreatePanel(...args) {
+                const created = $.CreatePanel(...args);
+                if (args[0] === "CitadelHTMLPanel") created.receiver = sb;
+                return created;
+            },
+            GetContextPanel: () => panel,
+            Localize: $.Localize
+        });
+        sb.onEvent("CitadelHudHeroBuildsToggleFavoriteBuild", (target, id) => favourites.push({ target, id }));
+        sb.onEvent("Activated", target => {
+            if (overlay && target.id === "QolBuildsSync") overlay.dispatch("Activated", [target, "mouse"]);
+        });
+        load(sb, path.join(layouts, "ql_better_builds", name + ".xml"));
+        return true;
+    }
+    function mountOverlay() {
+        const panel = add(doc.absRoot, "Overlay", "CitadelOverlay");
+        overlay = new Sandbox({ clock, doc, name: "overlay" });
+        Object.assign(overlay.global.$, { CreatePanel: $.CreatePanel, GetContextPanel: () => panel });
+        load(overlay, path.join(layouts, "citadel_hud_and_db_overlay.xml"));
+        services.set(panel, overlay);
+        return panel;
+    }
     const create = $.CreatePanel;
     $.GetContextPanel = () => popup;
     $.CreatePanelWithCurrentContext = parent => $.CreatePanel("Panel", parent, "");
     $.CreatePanel = (type, parent, id, props) => {
         const p = create(type, parent, id, props);
+        p.BLoadLayout = url => service(p, url);
+        p.MoveChildAfter = (item, before) => {
+            const next = p.Children().filter(c => c !== item);
+            p.MoveChildBefore(item, next[next.indexOf(before) + 1]);
+        };
+        p.BHasHoverStyle = () => false;
+        p.BHasKeyFocus = () => false;
+        p.GetPositionWithinWindow = () => ({ x: 0, y: 0 });
+        p.ClearPanelEvent = event => p.SetPanelEvent(event, null);
+        if (type === "CitadelHeroBuildsSelector" && !id) {
+            add(p, "SearchTextEntry", "TextEntry");
+            add(p, "BuildDetails");
+        }
         if (props?.class) for (const cls of props.class.split(" ")) p.AddClass(cls);
         if (type === "CitadelAvatarImage") p.SetAccountID = () => {};
         if (type === "CitadelHTMLPanel") p.SetURL = url => {
             const command = JSON.parse(decodeURIComponent(url.split("#bg=")[1]));
-            assert.match(url, /^https:\/\/builds\.braydendwyer\.com\/\#bg=/);
+            assert.match(url, /^https:\/\/relay\.blackmore\.academy\/\#bg=/);
             requests.push({ p, command });
         };
         p.BLoadLayoutSnippet = name => {
@@ -56,20 +122,44 @@ function setup() {
         };
         return p;
     };
+    // Build events carry the ID to the selector's panel callback. The
+    // simulator also supplies the target as a routing argument.
+    const register = $.RegisterEventHandler;
+    $.RegisterEventHandler = (name, target, fn) => register(name, target,
+        name === "CitadelBuildBrowserSelectBuild" ? (_target, ...args) => fn(...args) : fn);
     const nativeLocalize = $.Localize;
     $.Localize = (key, source) => {
+        if (key === "{g:citadel_filtered_string:gem_name}") return source.GetDialogVariable("gem_name");
         if (key === "#hero_ivy") return "Ivy";
         if (key === "#Citadel_HeroBuilds_DefaultHeroBuild") return "Default " + source.GetDialogVariable("hero_name") + " Build";
         if (key.startsWith("{")) return source.GetAttributeString(key, key);
         return nativeLocalize(key, source);
     };
-    context.onEvent("Activated", target => target.activate());
+    const activate = target => {
+        const receiver = services.get(target);
+        if (receiver) receiver.dispatch("Activated", [target, "mouse"]);
+        else target.activate();
+    };
+    context.onEvent("Activated", activate);
+    const hudApi = hud.sandbox.global.$;
+    const hudCreate = hudApi.CreatePanel;
+    doc.absRoot.BLoadLayout = () => true;
+    hudApi.CreatePanel = (type, parent, id, props) => id === "QolBetterBuildsShop"
+        ? $.CreatePanel(type, parent, id, props) : hudCreate(type, parent, id, props);
+    hud.sandbox.onEvent("Activated", target => {
+        if (services.has(target)) activate(target);
+    });
+    context.onEvent("CitadelBuildBrowserSelectBuild", (target, id) => {
+        if (!delayedPreview) target.FindChildTraverse("BuildDetails").SetAttributeString("{d:selected_hero_build_id}", String(id));
+    });
+    context.onEvent("CitadelBuildBrowserPopupConfirmBuild", target => confirmations.push(target));
 
     const content = add(popup, "BuildsContent");
+    add(content, "Header");
     const tabFilters = [];
     context.onEvent("CitadelBuildBrowserSetTabFilter", (selector, filter) => {
         assert.equal(selector.GetParent(), content);
-        assert.ok(!selector.BHasClass(prefix + "Active"), "stock visibility is restored before the filter event");
+        assert.ok(!byClass("Host")[0].BHasClass("GemShown"));
         assert.equal(selector.BHasClass("ShowMyBuilds"), filter === 1);
         assert.equal(selector.BHasClass("ShowPublicBuilds"), filter === 2);
         tabFilters.push(filter);
@@ -84,6 +174,8 @@ function setup() {
         add(my, "", "Label", "TabLabel").text = "My Builds";
         add(publicTab, "", "Label", "TabLabel").text = "Public Builds";
         const search = add(header, "", "Panel", "SearchContainer");
+        add(add(search, "", "Panel", "SearchTagsContainer"), "SearchTagList");
+        add(search, "RefreshButton");
         const entry = add(add(search, "SearchBox"), "SearchTextEntry", "TextEntry");
         const main = add(selector, "", "Panel", "MainContainer");
         const list = add(main, "HeroBuildList");
@@ -92,12 +184,13 @@ function setup() {
         const defaultRow = add(list, "", "Panel", "HeroBuildListItem DefaultBuild");
         defaultRow.SetAttributeString("{s:selected_hero_build_name}", "Default Ivy Build");
         defaultRow.SetAttributeString("{d:build_creator}", "0");
+        defaultRow.SetPanelEvent("onactivate", () => context.dispatch("CitadelBuildBrowserSelectBuild", [selector, 10]));
         const row = add(list, "", "Panel", "HeroBuildListItem");
         row.SetAttributeString("{s:selected_hero_build_name}", build.n);
         row.SetAttributeString("{d:build_creator}", String(build.a));
+        row.AddClass("Favorite");
         row.SetPanelEvent("onactivate", () => {
-            assert.ok(selector.BHasClass("ShowPublicBuilds"), "stock row must preview in Public mode");
-            details.SetAttributeString("{d:selected_hero_build_id}", String(build.id));
+            context.dispatch("CitadelBuildBrowserSelectBuild", [selector, build.id]);
             row.AddClass("Selected");
         });
         const right = add(row, "RightPanel");
@@ -106,13 +199,11 @@ function setup() {
         const nameArea = add(row, "BuildNameArea");
         const use = add(nameArea, "", "CitadelButton");
         use.SetPanelEvent("onactivate", () => popup.AddClass("Hidden"));
-        add(nameArea, "", "Panel", "nameRow");
-        return { selector, entry, list, loadingList, details, my, publicTab, row };
+        const name = add(add(nameArea, "", "Panel", "nameRow"), "", "Label", "BuildName");
+        name.text = build.n;
+        return { selector, entry, list, loadingList, details, my, publicTab, row, name, nameArea };
     }
-    const scripts = layout.parseLayoutScripts(popupLayout);
-    assert.deepEqual(scripts.missing, []);
-    for (const { absPath } of scripts.scripts) context.load(absPath);
-    assert.deepEqual(context.loadErrors, []);
+    load(context, popupLayout);
     const { QOL: Q, WrapConfigForStorage } = hud.sandbox.global;
     const config = Q.buildDefaultConfig();
     function configure(value, language = 0) {
@@ -121,10 +212,11 @@ function setup() {
     }
     function reply(index, answer, part = null) {
         const { p, command } = requests[index];
+        const receiver = p.receiver || context;
         const raw = JSON.stringify(answer);
         const middle = Math.floor(raw.length / 2);
-        if (part === null) context.dispatch("HTMLTitle", [p, "BG1|" + command.id + "|0/1|" + raw]);
-        else context.dispatch("HTMLTitle", [p, "BG1|" + command.id + "|" + part + "/2|" +
+        if (part === null) receiver.dispatch("HTMLTitle", [p, "BG1|" + command.id + "|0/1|" + raw]);
+        else receiver.dispatch("HTMLTitle", [p, "BG1|" + command.id + "|" + part + "/2|" +
             (part === 0 ? raw.slice(0, middle) : raw.slice(middle))]);
     }
     function find(name) { return popup.FindChildTraverse(prefix + name); }
@@ -132,14 +224,14 @@ function setup() {
     function assertClean() {
         assert.deepEqual(clock.errors, []);
         assert.deepEqual(doc.eventErrors, []);
-        assert.deepEqual(context.messages.filter(message => message.includes("[ERROR]")), []);
+        for (const sandbox of [context, ...services.values()]) {
+            assert.deepEqual(sandbox.loadErrors, []);
+            assert.deepEqual(sandbox.messages.filter(message => /\[ERROR\]|\[BetterBuildBrowser\]/.test(message)), []);
+        }
     }
-    return { doc, clock, context, popup, mount, requests, tabFilters, configure, reply, find, byClass, assertClean };
+    return { doc, clock, context, popup, mount, requests, tabFilters, configure, reply, find, byClass, assertClean,
+        category, selected, services, favourites, confirmations, mountOverlay, add };
 }
-
-const stockVisibility = native =>
-    [native.my, native.publicTab, native.list, native.loadingList].map(target => target.style.visibility);
-const released = Array(4).fill(undefined);
 
 test("Shop setting round-trips through the current clipboard codec with a default of off", () => {
     const { global: g, hud } = loadSettings();
@@ -151,134 +243,230 @@ test("Shop setting round-trips through the current clipboard codec with a defaul
     assert.equal(g.QOL.ui.modal.tryApplyImportStringWithDiagnostics(code).candidateConfig.ENABLE_BETTER_BUILDS, 1);
 });
 
-test("Better Builds waits for its native selector, renders live data and delegates preview, favourite and stock tabs", async () => {
-    const e = setup();
-    e.clock.advance(1000);
-    assert.equal(e.find("TabLabel"), null);
-    assert.equal(e.requests.length, 0);
+function answerFeed(e, builds = [build]) {
+    let received = false;
+    for (let i = 0; i < e.requests.length; i++) {
+        assert.ok(i < 12, "unexpected relay loop");
+        const { command } = e.requests[i];
+        switch (command.cmd) {
+            case "prefs":
+                e.reply(i, { prefs: {} });
+                break;
+            case "heroes":
+                e.reply(i, registry, 1);
+                e.reply(i, registry, 1);
+                assert.ok(!e.requests.some(r => r.command.cmd === "hero"));
+                e.reply(i, registry, 0);
+                break;
+            case "hero":
+                assert.equal(command.hero.id, hero.id);
+                assert.deepEqual(command.regions, ["NA", "EU", "ASIA", "SA", "OCE"]);
+                e.reply(i, { hero: { ...hero, builds }, authors: registry.authors });
+                received = true;
+                break;
+            case "players":
+                e.reply(i, { players: { "200": { total: 20, rc: 3, b: 103 } } });
+                break;
+            case "registry":
+                e.reply(i, registry);
+                break;
+            default:
+                assert.fail("Unexpected relay command " + command.cmd);
+        }
+        e.clock.advance(100);
+    }
+    assert.ok(received);
+    e.clock.advance(500);
+    e.assertClean();
+}
 
+function openBrowser(e) {
+    const native = e.mount();
     e.configure(1);
     e.clock.advance(1800);
-    assert.equal(e.doc.absRoot.GetAttributeString(localeAttr, ""), "0");
-    assert.equal(e.requests.length, 0, "no relay until the native selector exists");
+    e.byClass("Tab")[0].activate();
+    answerFeed(e);
+    return native;
+}
+
+test("High MMR waits for the selector, reassembles relay data and delegates native actions", () => {
+    const e = setup();
+    e.clock.advance(1500);
+    assert.equal(e.requests.length, 0);
+    e.configure(1);
+    e.clock.advance(1800);
+    assert.equal(e.byClass("Tab").length, 0);
     const native = e.mount();
-    native.my.style.visibility = "visible";
     e.clock.advance(1200);
-    assert.equal(e.find("TabLabel").text, "High Elo");
-    assert.equal(e.requests[0].command.cmd, "registry");
-    e.reply(0, registry, 1);
-    e.reply(0, registry, 1);
-    e.clock.advance(200);
-    assert.equal(e.requests.length, 1);
-    e.reply(0, registry, 0);
-    e.clock.advance(1100);
-    assert.equal(e.requests[1].command.hero.id, hero.id);
-    e.reply(1, { hero: { ...hero, builds: [build] } });
-    e.clock.advance(10);
-    assert.equal(e.byClass("NativeChip").length, 1);
-    assert.ok(e.byClass("StockTab").every(tab => !tab.BHasClass(prefix + "Shown")));
+    assert.equal(e.byClass("TabLabel")[0].text, "High MMR");
+    assert.ok(!e.byClass("Host")[0].BHasClass("GemShown"));
     e.byClass("Tab")[0].activate();
-    assert.equal(e.find("Name").text, build.n);
-    assert.ok(native.selector.BHasClass(prefix + "Active"));
-    assert.deepEqual(stockVisibility(native), ["visible", undefined, undefined, undefined]);
-    assert.equal(native.details.style.visibility, undefined);
-    assert.ok(e.byClass("StockTab").every(tab => tab.BHasClass(prefix + "Shown")));
-    assert.ok(e.byClass("Host")[0].BHasClass(prefix + "Shown"));
-    const row = e.byClass("Row")[0];
-    row.activate();
-    await Promise.resolve();
-    await Promise.resolve();
-    assert.ok(native.row.BHasClass("Selected"));
+    answerFeed(e, [build, { ...build, id: -1 }, { ...build, id: "123oops" }, { ...build, id: 34, w: [null] }]);
+    assert.equal(e.byClass("Row").length, 1);
+    assert.match(e.find("Name").text, /Ascendant Ivy.*28042/);
+    assert.equal(e.byClass("ChipTop500").length, 1);
+    assert.equal(e.byClass("ChipDlns").length, 1);
+    assert.ok(e.byClass("Host")[0].BHasClass("GemShown"));
+    e.byClass("Row")[0].activate();
+    assert.equal(native.details.GetAttributeString("{d:selected_hero_build_id}", ""), String(build.id));
+    assert.equal(e.confirmations.length, 0);
     e.find("Star").activate();
-    for (let i = 0; i < 5; i++) await Promise.resolve();
-    assert.ok(native.row.BHasClass("Favorite"));
-    assert.ok(row.BHasClass(prefix + "Favourite"));
-    e.byClass("PublicTab")[0].activate();
-    assert.ok(native.selector.BHasClass("ShowPublicBuilds"));
-    assert.ok(!native.selector.BHasClass(prefix + "Active"));
-    assert.deepEqual(stockVisibility(native), ["visible", undefined, undefined, undefined]);
-    assert.ok(e.byClass("StockTab").every(tab => !tab.BHasClass(prefix + "Shown")));
-    assert.ok(!e.byClass("Host")[0].BHasClass(prefix + "Shown"));
+    e.clock.advance(100);
+    assert.deepEqual(e.favourites.map(item => item.id), [build.id]);
+    e.find("Use").activate();
+    assert.deepEqual(e.confirmations, [native.selector]);
+    const tabs = e.popup.FindChildrenWithClassTraverse("QolBuildsTab");
+    tabs[1].activate();
+    e.clock.advance(200);
     e.byClass("Tab")[0].activate();
-    e.byClass("MyTab")[0].activate();
-    assert.ok(native.selector.BHasClass("ShowMyBuilds"));
-    assert.ok(!native.selector.BHasClass("ShowPublicBuilds"));
-    assert.ok(!native.selector.BHasClass(prefix + "Active"));
+    tabs[0].activate();
     assert.deepEqual(e.tabFilters, [2, 1]);
     e.assertClean();
 });
 
-test("Use Build performs the native ID search, retires on close and reopens using cached feed data", async () => {
+test("preferences keep clipboard notes and automatic actions opt-in and survive closing the browser", () => {
     const e = setup();
-    const native = e.mount();
-    native.row.SetParent(e.doc.create("Panel"));
-    e.configure(1);
-    e.clock.advance(1400);
-    e.reply(0, registry);
-    e.clock.advance(1000);
-    e.reply(1, { hero: { ...hero, builds: [build] } });
-    e.byClass("Tab")[0].activate();
-    let searched = false;
-    e.context.onEvent("CitadelBuildBrowserRefresh", selector => {
-        assert.equal(selector, native.selector);
-        assert.equal(native.entry.text, "42");
-        searched = true;
-        selector.AddClass("BuildsLoading");
-        e.clock.schedule(0.1, () => {
-            native.row.SetParent(native.list);
-            selector.RemoveClass("BuildsLoading");
-        });
-    });
-    e.find("Use").activate();
-    for (let i = 0; i < 4; i++) await Promise.resolve();
-    assert.ok(searched);
-    for (let i = 0; i < 8; i++) {
-        e.clock.advance(80);
-        for (let turn = 0; turn < 4; turn++) await Promise.resolve();
+    const native = openBrowser(e);
+    e.find("Settings").activate();
+    e.clock.advance(100);
+    for (const option of ["Preview", "Notes", "Auto", "Queue"]) {
+        assert.ok(e.find("Set" + option + "_off").BHasClass("GemSetOptOn"), option);
     }
-    assert.ok(e.popup.BHasClass("Hidden"), "stock Use Build button closed the popup");
-    e.clock.advance(1000);
-    assert.equal(e.find("TabLabel"), null);
-    assert.equal(native.entry.text, "");
-    assert.ok(!native.selector.BHasClass(prefix + "Active"));
-    assert.deepEqual(stockVisibility(native), released);
+    e.find("SetNotes_on").activate();
+    e.clock.advance(1200);
+    const saved = e.requests.findIndex(r => r.command.set?.view);
+    assert.ok(saved >= 0);
+    const prefs = e.requests[saved].command.set;
+    assert.equal(prefs.view.mmrNotes, true);
+    assert.equal(prefs.view.previewNotes, false);
+    assert.equal(prefs.view.autoRequeue, false);
+    assert.equal(prefs.view.autoUpdate, false);
+    e.reply(saved, { prefs });
+    e.popup.AddClass("Hidden");
+    e.clock.advance(700);
+    assert.equal(e.byClass("Tab").length, 0);
+    assert.ok(!native.selector.BHasClass("QolBuildsMounted"));
+    assert.ok(native.name.IsValid());
+    assert.equal(native.name.text, build.n);
     e.popup.RemoveClass("Hidden");
-    e.clock.advance(1500);
-    assert.equal(e.find("Name").text, build.n);
-    assert.equal(e.requests.length, 2, "registry and hero reused during the same session");
+    e.clock.advance(1400);
+    assert.equal(e.byClass("Tab").length, 1);
+    e.find("Settings").activate();
+    e.clock.advance(150);
+    assert.ok(e.find("SetNotes_on").BHasClass("GemSetOptOn"));
     e.assertClean();
 });
 
-test("disable and a still-live selector replacement retire pending relay results and restore native state", () => {
+test("language, selector replacement and disable retire stale browser work and leave native controls intact", () => {
     const e = setup();
     const old = e.mount();
     e.configure(1, 1);
-    e.clock.advance(1400);
-    assert.equal(e.find("TabLabel").text, "Высокий рейтинг");
+    e.clock.advance(1800);
+    assert.equal(e.byClass("TabLabel")[0].text, "Высокий рейтинг");
     e.byClass("Tab")[0].activate();
-    const oldTab = e.byClass("Tab")[0];
-    const oldView = e.requests[0].p;
+    const pending = e.requests.findIndex(r => r.command.mod);
+    assert.ok(pending >= 0);
+    const count = e.requests.length;
     old.selector.SetParent(e.doc.create("Panel"));
-    const replacement = e.mount();
+    const next = e.mount();
+    e.reply(pending, { prefs: {} });
+    assert.equal(e.requests.length, count);
     e.clock.advance(1400);
-    assert.ok(old.selector.IsValid());
-    assert.equal(oldTab.IsValid(), false);
-    assert.equal(oldView.IsValid(), false);
-    assert.ok(old.selector.BHasClass("ShowMyBuilds"));
-    assert.ok(!old.selector.BHasClass(prefix + "Active"));
-    assert.ok(replacement.selector.BHasClass(prefix + "Active"));
-    assert.deepEqual(stockVisibility(old), released);
-    assert.deepEqual(stockVisibility(replacement), released);
-    e.reply(0, registry);
-    assert.equal(e.requests.length, 2, "old reply did not start a hero request");
+    assert.ok(!old.selector.BHasClass("QolBuildsMounted"));
+    assert.equal(old.selector.FindChildrenWithClassTraverse("GemTab").length, 0);
+    assert.ok(next.selector.BHasClass("QolBuildsMounted"));
+    assert.equal(e.byClass("Tab").length, 1);
+    e.configure(1, 2);
+    e.clock.advance(1400);
+    assert.equal(e.byClass("TabLabel")[0].text, "High MMR");
     e.configure(0);
-    e.clock.advance(1400);
-    assert.equal(e.find("TabLabel"), null);
-    assert.ok(replacement.selector.BHasClass("ShowMyBuilds"));
-    assert.ok(!replacement.selector.BHasClass(prefix + "Active"));
-    assert.deepEqual(stockVisibility(replacement), released);
-    assert.equal(e.requests[1].p.IsValid(), false);
-    e.reply(1, registry);
-    assert.equal(e.requests.length, 2);
+    e.clock.advance(1500);
+    assert.ok(!next.selector.BHasClass("QolBuildsMounted"));
+    assert.ok(next.my.IsValid() && next.publicTab.IsValid());
+    assert.equal(e.byClass("Tab").length, 0);
+    assert.equal(e.popup.FindChildrenWithClassTraverse("QolBuildsTab").length, 0);
+    assert.ok(!e.doc.absRoot.FindChild("QolBetterBuildsWorker"));
+    assert.ok(!e.doc.absRoot.FindChild("QolBetterBuildsShop"));
+    e.assertClean();
+});
+
+test("the shop restores category sizes and applies saved preferences on re-enable", () => {
+    const e = setup();
+    e.configure(1);
+    e.clock.advance(4000);
+    assert.equal(e.category.style.height, "fit-children");
+    assert.equal(e.category.style.minHeight, "120px");
+    assert.ok(e.selected.FindChildTraverse("GemCheck"));
+    assert.deepEqual(e.requests.map(r => r.command.cmd), ["prefs"]);
+    e.reply(0, { prefs: { view: { wholeCats: false } } });
+    e.clock.advance(200);
+    assert.equal(e.category.style.height, "120px");
+    assert.ok(e.doc.absRoot.BHasClass("GemWholeOff"));
+    e.configure(0);
+    e.clock.advance(1300);
+    assert.ok(!e.selected.FindChildTraverse("GemCheck"));
+    assert.ok(!e.doc.absRoot.BHasClass("GemWholeOff"));
+    e.configure(1);
+    e.clock.advance(2000);
+    assert.ok(e.doc.absRoot.BHasClass("GemWholeOff"));
+    assert.equal(e.category.style.height, "120px");
+    assert.equal(e.requests.length, 1);
+    e.assertClean();
+});
+
+test("retiring the shop closes its overlay confirmation without approving a sync", () => {
+    const e = setup();
+    const panel = e.mountOverlay();
+    e.configure(1);
+    e.clock.advance(1600);
+    const carrier = e.add(e.doc.absRoot, "QolBuildsSync");
+    carrier.SetAttributeString("bb_syncpop", JSON.stringify({
+        v: 1, show: "confirm", flow: "on", nonce: 1, at: 1600, estimateMs: 20000
+    }));
+    e.services.get(panel).dispatch("Activated", [carrier, "mouse"]);
+    e.clock.advance(200);
+    e.assertClean();
+    assert.ok(panel.FindChildTraverse("GemSyncPopGo"));
+    assert.ok(panel.FindChildTraverse("GemSyncPopCancel"));
+    e.configure(0);
+    e.clock.advance(1500);
+    assert.ok(!panel.FindChildTraverse("GemSyncPopHost"));
+    assert.deepEqual(e.requests.map(r => r.command.cmd), ["prefs"]);
+    e.assertClean();
+});
+
+test("a pending Use Build cannot confirm a result on a detached selector", () => {
+    const e = setup({ delayedPreview: true });
+    const native = openBrowser(e);
+    e.find("Use").activate();
+    e.clock.advance(100);
+    assert.equal(e.confirmations.length, 0);
+    native.selector.SetParent(e.doc.create("Panel"));
+    native.details.SetAttributeString("{d:selected_hero_build_id}", String(build.id));
+    e.mount();
+    e.clock.advance(1500);
+    assert.equal(e.confirmations.length, 0);
+    e.assertClean();
+});
+
+test("replacing the selected build releases the old strip and category heights", () => {
+    const e = setup();
+    e.configure(1);
+    e.clock.advance(4000);
+    const lists = e.selected.GetParent();
+    assert.ok(e.selected.FindChild("GemStrip"));
+    e.selected.SetParent(e.doc.create("Panel"));
+    const next = e.add(lists, "ShopModsSelectedBuild");
+    const second = e.add(e.add(next, "CategoryContainer"), "Category");
+    second.style.height = "135px";
+    e.clock.advance(4000);
+    assert.equal(e.category.style.height, "120px");
+    assert.ok(!e.selected.FindChild("GemStrip"));
+    assert.ok(next.FindChild("GemStrip"));
+    assert.equal(second.style.height, "fit-children");
+    e.configure(0);
+    e.clock.advance(1500);
+    assert.equal(second.style.height, "135px");
+    assert.ok(!next.FindChild("GemStrip"));
     e.assertClean();
 });

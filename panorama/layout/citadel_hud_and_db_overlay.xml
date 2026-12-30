@@ -1,0 +1,51 @@
+<!-- xml reconstructed by Source 2 Viewer - https://valveresourceformat.github.io -->
+<root>
+	<styles>
+		<include src="s2r://panorama/styles/base.vcss" />
+		<include src="s2r://panorama/styles/citadel_base_styles.vcss" />
+		<include src="s2r://panorama/styles/citadel_hud_and_db_overlay.vcss" />
+	</styles>
+	<!-- ==== QOLLOCK: Better Builds sync and notifications ==== -->
+	<scripts>
+		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_utils.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_panel_helpers.vjs_c" />
+		<include src="s2r://panorama/scripts/core/ql_scheduler.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ko.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_it.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_tr.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ru.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_uk.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pl.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_bg.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_by.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_ja.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_zh.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_fr.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pt.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_pt_br.vjs_c" />
+		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_es.vjs_c" />
+		<include src="s2r://panorama/scripts/ui/theme.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/lifetime.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/messages.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/resolution.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/syncprogress.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/toasts.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/syncpop.vjs_c" />
+	</scripts>
+	<!-- ==== -->
+	<CitadelOverlay class="HUDOverlay" hittest="false">
+		<CitadelClientStatus id="ClientStatus" hittest="false" hittestchildren="false" />
+		<Panel id="MutedPanel" class="LeftRightFlow" onmouseover="UIShowTextTooltip( #citadel_game_audio_muted );" onmouseout="UIHideTextTooltip()" hittest="false" hittestchildren="false">
+			<Panel class="MutedIcon" />
+		</Panel>
+		<Label id="ClientServerDebugStats" hittest="false" hittestchildren="false" />
+		<ToastManager id="ToastManager" hittest="false" toastduration="5.0s" maxtoastsvisible="3" />
+		<CitadelTooltipManager id="TooltipManager" hittest="false" />
+		<Panel class="QuittingOverlay" hittest="false">
+			<Panel class="QuittingOverlayLogoInner" hittest="false" />
+			<Panel class="QuittingOverlayLogoOutter" hittest="false" />
+		</Panel>
+	</CitadelOverlay>
+</root>

@@ -3,6 +3,14 @@
 (() => {
     const panel = QOL.core.panel;
     const { readLanguage, writeLanguage } = QOL.features.betterBuilds;
+    const shopLayout = "s2r://panorama/layout/ql_better_builds/shop.vxml_c";
+
+    function retire(target) {
+        if (!panel.isAlive(target)) return;
+        target.SetAttributeInt("qol_builds_retire", 1);
+        $.DispatchEvent("Activated", target, "mouse");
+        panel.delete(target);
+    }
 
     QOL.core.FeatureRegistry.register({
         id: "ql_better_builds",
@@ -14,9 +22,19 @@
         ],
         create(ctx) {
             let publishedRoot = null;
+            let shop = null;
             function release() {
-                if (panel.isAlive(publishedRoot)) writeLanguage(publishedRoot, "");
+                const root = publishedRoot;
                 publishedRoot = null;
+                if (panel.isAlive(root)) {
+                    writeLanguage(root, "");
+                    retire(panel.findChild(root, "QolBetterBuildsWorker"));
+                    for (const cls of ["GemWholeOff", "GemAutoUpdate", "GemAutoRequeue", "GemRequeueChange"]) {
+                        panel.setClass(root, cls, false);
+                    }
+                }
+                retire(shop);
+                shop = null;
             }
             function publish() {
                 const root = panel.findRoot();
@@ -27,6 +45,15 @@
                     throw Error("Could not publish the build browser settings");
                 }
                 publishedRoot = root;
+                if (panel.isAlive(shop) || typeof root.BLoadLayout !== "function") return;
+                shop = $.CreatePanel("Panel", root, "QolBetterBuildsShop");
+                shop.style.visibility = "collapse";
+                try {
+                    if (!shop.BLoadLayout(shopLayout, false, false)) throw Error("Could not load Better Builds shop context");
+                } catch (error) {
+                    release();
+                    throw error;
+                }
             }
             return { onEnable: publish, onSettingsChanged: publish, onDisable: release };
         }
