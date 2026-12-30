@@ -4,7 +4,7 @@
     "concommandsCount": 702,
     "convarsCount": 1655,
     "citadelFunctionsCount": 2046,
-    "citadelEventsCount": 1800,
+    "citadelEventsCount": 1816,
     "panelTypesCount": 384
   },
   "concommands": {
@@ -40442,6 +40442,90 @@
       "xmlUsageCount": 0,
       "source": "client.dll",
       "evidence": "GameTracking client_strings.txt and installed client.dll registration and global class dispatch; JS marshalling sends a class name string and a boolean"
+    },
+    "CitadelCopySelectedBuildContentsToClipboard": {
+      "name": "CitadelCopySelectedBuildContentsToClipboard",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 48194616 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "CitadelHudHeroBuildsDiscardEditsConfirmed": {
+      "name": "CitadelHudHeroBuildsDiscardEditsConfirmed",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 48193216 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "DeletePanel": {
+      "name": "DeletePanel",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49731944 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "DismissToast": {
+      "name": "DismissToast",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 47978136 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "HTMLURLChanged": {
+      "name": "HTMLURLChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49809440 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "InputFocusLost": {
+      "name": "InputFocusLost",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49728896 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "PanelLayoutInvalidated": {
+      "name": "PanelLayoutInvalidated",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49729184 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "PanelStyleChanged": {
+      "name": "PanelStyleChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49729136 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "SetPopupBackgroundBlur": {
+      "name": "SetPopupBackgroundBlur",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 43644712 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "StyleClassesChanged": {
+      "name": "StyleClassesChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49729112 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "StyleFlagsChanged": {
+      "name": "StyleFlagsChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49729088 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "TooltipHidden": {
+      "name": "TooltipHidden",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49741648 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "TooltipVisible": {
+      "name": "TooltipVisible",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 49741632 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
+    },
+    "UIPopupManagerVisibilityChanged": {
+      "name": "UIPopupManagerVisibilityChanged",
+      "xmlUsageCount": 0,
+      "source": "client.dll",
+      "evidence": "Exact string at byte offset 43644840 in the installed client.dll, 2026-12-30. Better Build Browser 2.0.0 uses this event."
     },
     "HTMLTitle": {
       "name": "HTMLTitle",

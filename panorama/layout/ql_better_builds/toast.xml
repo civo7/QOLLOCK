@@ -1,0 +1,51 @@
+<root>
+	<styles>
+		<include src="s2r://panorama/styles/citadel_base_styles.vcss" />
+		<include src="s2r://panorama/styles/features/ql_feat_better_builds.vcss_c" />
+	</styles>
+	<snippets>
+		<snippet name="GemByline">
+			<Panel class="GemByline">
+				<Panel id="GemNameBadgeRoom" class="GemNameBadgeRoom">
+					<Image id="GemNameBadge" class="GemNameBadge" scaling="stretch-to-fit-preserve-aspect" />
+				</Panel>
+				<Label id="GemAuthor" class="GemAuthor" html="true" text="" />
+				<Panel id="GemBoard" class="GemBoard">
+					<Panel class="GemBoardPill">
+						<Label id="GemBoardRegion" class="GemBoardRegion" text="" />
+						<Label id="GemBoardSpot" class="GemBoardSpot" text="" />
+						<Panel class="GemHeadTail" />
+					</Panel>
+					<Panel class="GemHeadOver">
+						<Panel class="GemCountPill">
+							<Label id="GemBoardGames" class="GemHeadCount" text="" />
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel id="GemDlns" class="GemDlns">
+					<Panel class="GemDlnsPill">
+						<Label class="GemDlnsWord" text="@format.dlns" />
+						<Label id="GemDlnsWins" class="GemDlnsWins" text="" />
+						<Panel class="GemHeadTail" />
+					</Panel>
+					<Panel class="GemHeadOver">
+						<Panel class="GemCountPill">
+							<Label id="GemDlnsGames" class="GemHeadCount" text="" />
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel class="GemTagBox">
+					<Panel id="GemStaffPill" class="GemPill GemPillStaff">
+						<Label id="GemStaffText" text="" />
+					</Panel>
+				</Panel>
+				<Panel class="GemTagBox">
+					<Panel id="GemTagPill" class="GemPill GemPillTag">
+						<Label id="GemTagText" text="" />
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+	</snippets>
+	<Panel />
+</root>

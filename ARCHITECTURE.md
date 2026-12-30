@@ -10,7 +10,7 @@ A namespace alone provides no implementation. The menu has no HUD registry.
 | [Escape Menu](panorama/layout/hud_escape_menu.xml) | `ql_settings.js` after `ui/` and the locale catalogs | Edits, presets, clipboard, Customize, storage controls and arcade |
 | [Quickbuy](panorama/layout/hud_quickbuy.xml) | `hud_quickbuy_total_summary.js` and `ql_recent_purchases_data.js` | Independent queue UI |
 | [Profile page](panorama/layout/citadel_db_page_profile.xml) and [card](panorama/layout/profile_card.xml) | `ql_profile_statlocker.js` vs `ql_profile_card_statlocker.js` and `features/ql_feat_showrank_card.js` | Inspect the account and card instance in that context |
-| [Build browser](panorama/layout/popups/citadel_popup_build_browser.xml) | `manifests/ql_better_builds/popup.js` and its preceding includes | Browser rows live here, the HUD manifest coordinates the channel |
+| [Build browser](panorama/layout/popups/citadel_popup_build_browser.xml) | `manifests/ql_better_builds/popup.js` and its preceding includes | [Better Builds](docs/features/ql_better_builds.md) owns popup rendering, native actions and the live relay; the HUD controls [shop and worker contexts](panorama/layout/ql_better_builds) and the [overlay](panorama/layout/citadel_hud_and_db_overlay.xml) receives notifications and sync prompts |
 
 ## Settings to HUD
 

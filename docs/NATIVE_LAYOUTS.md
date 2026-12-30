@@ -46,6 +46,7 @@ search controls inside its FriendsList instance. Move them before
 | `hud_escape_menu.xml` | Independent settings script/style context and settings controls. |
 | `hud_health_container.xml` | Shared healthbar scaling canvas, Minecraft containers, native number bindings and regen/damage presentation. |
 | `citadel_hud_hero_shop.xml` | Recent-purchaser hero-name binding and permanent native shop stat children. |
+| `citadel_hud_and_db_overlay.xml` | Receive Better Builds toasts and optional sync prompts in the native overlay. |
 | `popups/citadel_popup_build_browser.xml` | Better Builds scripts and snippets for the native build browser. The extracted popup markup and stylesheet baseline still own the stock browser. |
 | `players_list_entry.xml` | Scoreboard name, hero, account and rank display. |
 | `hud_quickbuy.xml` | Independent companion, summary and previews. Only purchase rows mount cost labels and the optional notify control. Keep the entry layout native. |

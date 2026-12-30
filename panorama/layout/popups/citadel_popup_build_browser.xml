@@ -25,97 +25,612 @@
 		<include src="s2r://panorama/scripts/ql_settings_loc/ql_settings_loc_es.vjs_c" />
 		<include src="s2r://panorama/scripts/ui/theme.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/channel.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_better_builds/relay.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_better_builds/native.vjs_c" />
-		<include src="s2r://panorama/scripts/manifests/ql_better_builds/rows.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/lifetime.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/sources.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/messages.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/data.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/resolution.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/annotations.vjs_c" />
+		<include src="s2r://panorama/scripts/manifests/ql_better_builds/categories.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/browser.vjs_c" />
 		<include src="s2r://panorama/scripts/manifests/ql_better_builds/popup.vjs_c" />
 	</scripts>
 	<snippets>
-		<snippet name="QolBetterBuildsTab">
-			<Panel class="QolBetterBuildsTab">
-				<Panel class="QolBetterBuildsTabBg" />
-				<Panel class="QolBetterBuildsTabIcon QolBetterBuildsCrown" />
-				<Label id="QolBetterBuildsTabLabel" class="QolBetterBuildsTabLabel" text="" />
+		<snippet name="GemTab">
+			<Panel class="GemTab">
+				<Panel class="GemTabBg" />
+				<Panel class="GemTabIcon" />
+				<Label class="GemTabLabel" text="@settings.tab.highMmr" />
 			</Panel>
 		</snippet>
-		<snippet name="QolBetterBuildsStockTab">
-			<Panel class="QolBetterBuildsStockTab">
-				<Panel class="QolBetterBuildsTabIcon" />
-				<Label id="QolBetterBuildsStockTabLabel" class="QolBetterBuildsTabLabel" text="" />
-			</Panel>
-		</snippet>
-		<snippet name="QolBetterBuildsHost">
-			<Panel class="QolBetterBuildsHost">
-				<Panel class="QolBetterBuildsToolbar">
-					<Panel class="QolBetterBuildsFilters">
-						<Panel id="QolBetterBuildsGroups" class="QolBetterBuildsChipRow" />
-						<Panel id="QolBetterBuildsTiers" class="QolBetterBuildsChipRow" />
-					</Panel>
-					<Panel id="QolBetterBuildsSorts" class="QolBetterBuildsChipRow QolBetterBuildsSorts" />
+		<snippet name="GemHost">
+			<Panel class="GemHost">
+				<Panel class="GemToolbar">
+					<Panel id="GemRegions" class="GemChipRow" />
+					<Panel class="GemToolbarBreak" />
+					<Panel id="GemPlayers" class="GemChipRow" />
 				</Panel>
-				<Panel class="QolBetterBuildsColumns">
-					<Label class="QolBetterBuildsColumnsTitle" id="QolBetterBuildsScope" text="" />
-					<Label id="QolBetterBuildsFavouritesHeading" class="QolBetterBuildsColumn QolBetterBuildsWide" text="" />
-					<Label id="QolBetterBuildsUpdatedHeading" class="QolBetterBuildsColumn" text="" />
-					<Panel class="QolBetterBuildsColumnsActions" />
-				</Panel>
-				<Panel id="QolBetterBuildsList" />
-				<Panel class="QolBetterBuildsFooter">
-					<Label id="QolBetterBuildsStatus" class="QolBetterBuildsStatus" text="" />
-					<Label id="QolBetterBuildsFreshness" class="QolBetterBuildsFreshness" text="" />
-				</Panel>
-			</Panel>
-		</snippet>
-		<snippet name="QolBetterBuildsChip">
-			<Panel class="QolBetterBuildsChip">
-				<Label id="QolBetterBuildsChipLabel" text="" />
-			</Panel>
-		</snippet>
-		<snippet name="QolBetterBuildsRow">
-			<Panel class="QolBetterBuildsRow">
-				<Label id="QolBetterBuildsRank" class="QolBetterBuildsRank" text="" />
-				<CitadelAvatarImage id="QolBetterBuildsAvatar" class="QolBetterBuildsAvatar" />
-				<Panel class="QolBetterBuildsMain">
-					<Panel class="QolBetterBuildsNameLine">
-						<Label id="QolBetterBuildsName" class="QolBetterBuildsName" text="" />
-						<Panel id="QolBetterBuildsUsers" class="QolBetterBuildsUsers">
-							<Label id="QolBetterBuildsUsersCaption" class="QolBetterBuildsUsersCaption" text="" />
-							<Panel id="QolBetterBuildsUserAvatars" class="QolBetterBuildsUserAvatars" />
-							<Label id="QolBetterBuildsUsersMore" class="QolBetterBuildsUsersMore" text="" />
+				<Panel class="GemColumns">
+					<Panel id="GemColOwn" class="GemColumn GemColOwn">
+						<Panel class="GemColumnIn">
+							<Panel class="GemColumnIcon GemIconScore" />
+							<Panel class="GemSortArrow" />
 						</Panel>
 					</Panel>
-					<Panel class="QolBetterBuildsByline">
-						<Image id="QolBetterBuildsBadge" class="QolBetterBuildsBadge" scaling="stretch-to-fit-preserve-aspect" />
-						<Label id="QolBetterBuildsAuthor" class="QolBetterBuildsAuthor" text="" />
-						<Label id="QolBetterBuildsRankName" class="QolBetterBuildsRankName" text="" />
-						<Label id="QolBetterBuildsBoard" class="QolBetterBuildsPill QolBetterBuildsPillBoard" text="" />
-						<Label id="QolBetterBuildsDlns" class="QolBetterBuildsPill QolBetterBuildsPillDlns" text="" />
-						<Label id="QolBetterBuildsHeroPill" class="QolBetterBuildsPill QolBetterBuildsPillHero" text="" />
-						<Label id="QolBetterBuildsTagPill" class="QolBetterBuildsPill QolBetterBuildsPillTag" text="" />
-						<Label id="QolBetterBuildsLang" class="QolBetterBuildsPill QolBetterBuildsPillLang" text="" />
-						<Label id="QolBetterBuildsPatch" class="QolBetterBuildsPill QolBetterBuildsPillPatch" text="" />
+					<Panel id="GemColUpdated" class="GemColumn GemColUpdated">
+						<Panel class="GemColumnIn">
+							<Panel class="GemColumnIcon GemIconUpdated" />
+							<Panel class="GemSortArrow" />
+						</Panel>
+					</Panel>
+					<Panel id="GemColNotes" class="GemColumn GemColNotes">
+						<Panel class="GemColumnIn">
+							<Panel class="GemColumnIcon GemIconNotes" />
+							<Panel class="GemSortArrow" />
+						</Panel>
+					</Panel>
+					<Panel id="GemColAbility" class="GemColumn GemColAbility">
+						<Panel class="GemColumnIn">
+							<Panel class="GemColumnIcon GemIconAbility" />
+							<Panel class="GemSortArrow" />
+						</Panel>
+					</Panel>
+					<Panel id="GemColUsed" class="GemColumn GemColUsed">
+						<Panel class="GemColumnIn">
+							<Panel class="GemColumnIcon GemIconUsed" />
+							<Panel class="GemSortArrow" />
+						</Panel>
+					</Panel>
+					<Panel class="GemColumnsActions">
+						<Panel class="GemColumnMark GemMarkUse">
+							<Panel class="GemColumnIcon GemIconUse" />
+						</Panel>
+						<Panel class="GemColumnMark GemMarkStar">
+							<Panel class="GemColumnIcon GemIconStar" />
+						</Panel>
 					</Panel>
 				</Panel>
-				<Panel class="QolBetterBuildsStats">
-					<Label id="QolBetterBuildsFavs" class="QolBetterBuildsStat QolBetterBuildsWide" text="" />
-					<Label id="QolBetterBuildsUpdated" class="QolBetterBuildsStat QolBetterBuildsStatDim" text="" />
-				</Panel>
-				<Panel class="QolBetterBuildsActions">
-					<Panel class="QolBetterBuildsUseSlot">
-						<Button id="QolBetterBuildsUse" class="QolBetterBuildsUse">
-							<Label id="QolBetterBuildsUseLabel" text="" />
-						</Button>
-						<Label class="QolBetterBuildsActiveTag" text="#Citadel_HeroBuilds_Selected" />
+				<Panel id="GemPageNote" class="GemPageNote">
+					<Panel class="GemPageNoteIcon" />
+					<Panel class="GemPageNoteText">
+						<Label id="GemPageNoteWords" class="GemPageNoteWords" text="" />
 					</Panel>
-					<Panel id="QolBetterBuildsStar" class="QolBetterBuildsStar" />
+					<Panel id="GemPageNoteClose" class="GemPageNoteClose">
+						<Panel class="GemPageNoteCloseIcon" hittest="false" />
+					</Panel>
+					<Panel id="GemPageNoteLine" class="GemPageNoteLine" hittest="false" />
+				</Panel>
+				<Panel id="GemList" />
+				<Panel class="GemFooter">
+					<Panel id="GemSpinner" class="GemSpinner" />
+					<Label id="GemFreshness" class="GemFreshness" text="" />
+					<Panel id="GemNewer" class="GemNewer">
+						<Panel class="GemSettingsFrame" hittest="false" />
+						<Label class="GemNewerText" hittest="false" text="@list.footer.showNewer" />
+					</Panel>
+					<Label id="GemStatus" class="GemStatus" html="true" text="" />
+					<Panel class="GemFooterGap" />
+					<Panel id="GemSettings" class="GemSettings">
+						<Panel class="GemSettingsFrame" hittest="false" />
+						<Label class="GemSettingsText" hittest="false" text="@list.footer.moreSettings" />
+						<Panel class="GemSettingsIcon" hittest="false" />
+					</Panel>
 				</Panel>
 			</Panel>
 		</snippet>
-		<snippet name="QolBetterBuildsNativeChip">
-			<Panel class="QolBetterBuildsNativeChip">
-				<Image id="QolBetterBuildsBadge" class="QolBetterBuildsBadge" scaling="stretch-to-fit-preserve-aspect" />
-				<Label id="QolBetterBuildsChipLabel" text="" />
+		<snippet name="GemChip">
+			<Panel class="GemChip">
+				<Label id="GemChipLabel" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemMyBar">
+			<Panel class="GemMyBar">
+				<Panel class="GemMyChoices">
+					<Panel id="GemMyBar_favorites" class="GemMyChoice"><Label id="GemMyBarText_favorites" hittest="false" text="" /></Panel>
+					<Panel id="GemMyBar_mine" class="GemMyChoice"><Label id="GemMyBarText_mine" hittest="false" text="" /></Panel>
+				</Panel>
+				<Label id="GemMyEmpty" class="GemMyEmpty" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemRow">
+			<Panel class="GemRow">
+				<Panel id="GemScore" class="GemScore">
+					<Panel class="GemMeter">
+						<Panel id="GemMeterFill" class="GemMeterFill" />
+					</Panel>
+				</Panel>
+				<Panel id="GemAuthorCell" class="GemAuthorCell">
+					<Panel id="GemAvatarCell" class="GemAvatarCell">
+						<CitadelAvatarImage id="GemAvatar" class="GemAvatar" />
+						<Panel id="GemAvatarCover" class="GemAvatarCover" />
+					</Panel>
+					<Panel class="GemMain">
+						<Panel id="GemTitleLine" class="GemTitleLine">
+							<Label id="GemName" class="GemName" html="true" text="" />
+							<Label id="GemBuildId" class="GemBuildId" text="" />
+						</Panel>
+						<Panel id="GemByline" />
+					</Panel>
+				</Panel>
+				<Panel class="GemStats">
+					<Panel class="GemUpdatedCell">
+						<Label id="GemUpdated" class="GemUpdatedAge" text="" />
+						<Panel id="GemState" class="GemState">
+							<Panel class="GemStatePart GemStatePatch">
+								<Label id="GemPatch" class="GemStateNum" text="" />
+							</Panel>
+							<Panel class="GemStatePart GemStateGone">
+								<Label id="GemGone" class="GemStateNum" text="" />
+							</Panel>
+							<Panel class="GemStatePart GemStateTick">
+								<Label class="GemStateNum" text="@list.updated.ok" />
+							</Panel>
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel id="GemNotes" class="GemNotes">
+					<Label id="GemNotesShare" class="GemNotesShare" text="" />
+					<Panel class="GemNotesNone" />
+				</Panel>
+				<Panel id="GemAbility" class="GemAbility" />
+				<Panel id="GemUsers" class="GemUsers">
+					<Panel id="GemUserAvatars" class="GemUserAvatars" />
+					<Panel id="GemUsersCover" class="GemUsersCover" />
+				</Panel>
+				<Panel class="GemActions">
+					<Panel class="GemUseSlot">
+						<Button id="GemUse" class="GemUse GemUseSquare">
+							<Panel class="GemUseOutline" hittest="false" />
+							<Panel class="GemUseFill" hittest="false" />
+							<Label hittest="false" text="@list.row.use" />
+						</Button>
+						<Panel class="GemActiveTag" hittest="false">
+							<Panel class="GemActiveBox" />
+							<Label class="GemActiveText" text="#Citadel_HeroBuilds_Selected" />
+						</Panel>
+					</Panel>
+					<Panel id="GemStar" class="GemStar" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemByline">
+			<Panel class="GemByline">
+				<Panel id="GemNameBadgeRoom" class="GemNameBadgeRoom">
+					<Image id="GemNameBadge" class="GemNameBadge" scaling="stretch-to-fit-preserve-aspect" />
+				</Panel>
+				<Label id="GemAuthor" class="GemAuthor" html="true" text="" />
+				<Panel id="GemBoard" class="GemBoard">
+					<Panel class="GemBoardPill">
+						<Label id="GemBoardRegion" class="GemBoardRegion" text="" />
+						<Label id="GemBoardSpot" class="GemBoardSpot" text="" />
+						<Panel class="GemHeadTail" />
+					</Panel>
+					<Panel class="GemHeadOver">
+						<Panel class="GemCountPill">
+							<Label id="GemBoardGames" class="GemHeadCount" text="" />
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel id="GemDlns" class="GemDlns">
+					<Panel class="GemDlnsPill">
+						<Label class="GemDlnsWord" text="@format.dlns" />
+						<Label id="GemDlnsWins" class="GemDlnsWins" text="" />
+						<Panel class="GemHeadTail" />
+					</Panel>
+					<Panel class="GemHeadOver">
+						<Panel class="GemCountPill">
+							<Label id="GemDlnsGames" class="GemHeadCount" text="" />
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel class="GemTagBox">
+					<Panel id="GemStaffPill" class="GemPill GemPillStaff">
+						<Label id="GemStaffText" text="" />
+					</Panel>
+				</Panel>
+				<Panel class="GemTagBox">
+					<Panel id="GemTagPill" class="GemPill GemPillTag">
+						<Label id="GemTagText" text="" />
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemLine">
+			<Panel class="GemByline">
+				<Label id="GemAuthor" class="GemAuthor" html="true" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemLineBadge">
+			<Panel class="GemNameBadgeRoom">
+				<Image id="GemNameBadge" class="GemNameBadge" scaling="stretch-to-fit-preserve-aspect" />
+			</Panel>
+		</snippet>
+		<snippet name="GemLineBoard">
+			<Panel class="GemBoard">
+				<Panel class="GemBoardPill">
+					<Label id="GemBoardRegion" class="GemBoardRegion" text="" />
+					<Label id="GemBoardSpot" class="GemBoardSpot" text="" />
+					<Panel class="GemHeadTail" />
+				</Panel>
+				<Panel class="GemHeadOver">
+					<Panel class="GemCountPill">
+						<Label id="GemBoardGames" class="GemHeadCount" text="" />
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemLineDlns">
+			<Panel class="GemDlns">
+				<Panel class="GemDlnsPill">
+					<Label class="GemDlnsWord" text="@card.pill.dlns" />
+					<Label id="GemDlnsWins" class="GemDlnsWins" text="" />
+					<Panel class="GemHeadTail" />
+				</Panel>
+				<Panel class="GemHeadOver">
+					<Panel class="GemCountPill">
+						<Label id="GemDlnsGames" class="GemHeadCount" text="" />
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemLineStaff">
+			<Panel class="GemTagBox">
+				<Panel id="GemStaffPill" class="GemPill GemPillStaff">
+					<Label id="GemStaffText" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemLineTag">
+			<Panel class="GemTagBox">
+				<Panel id="GemTagPill" class="GemPill GemPillTag">
+					<Label id="GemTagText" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemLineAi">
+			<Panel class="GemTagBox">
+				<Panel id="GemAiPill" class="GemPill GemPillAi">
+					<Panel class="GemAiMark" />
+					<Label id="GemAiText" text="@list.author.ai" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemRunByTip">
+			<Panel class="GemTip GemRunByTip">
+				<Panel class="GemTipHead">
+					<Label id="GemTipTitle" class="GemTipTitle" text="" />
+					<Label id="GemTipSum" class="GemTipSum" text="" />
+					<Panel class="GemTipColsStats">
+						<Panel id="GemTipColGames" class="GemTipColHead GemTipColGames" />
+						<Panel id="GemTipColLast" class="GemTipColHead GemTipColLast" />
+					</Panel>
+				</Panel>
+				<Panel id="GemTipRows" class="GemTipRows" />
+			</Panel>
+		</snippet>
+		<snippet name="GemRunnerMore">
+			<Panel class="GemRunner GemRunnerMore">
+				<Panel class="GemRunnerCount">
+					<Label id="GemRunnerCountText" text="" />
+				</Panel>
+				<Label id="GemRunnerMoreWords" class="GemRunnerMoreWords" text="" />
+				<Panel class="GemRunnerStats">
+					<Label id="GemRunnerGames" class="GemRunnerGames" text="" />
+					<Label id="GemRunnerLast" class="GemRunnerLast" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemInfoTip">
+			<Panel class="GemTip GemInfoTip">
+				<Panel id="GemInfoBody" class="GemInfoBody" />
+			</Panel>
+		</snippet>
+		<snippet name="GemStatusProbe">
+			<Panel class="GemStatusProbeBox">
+				<Label id="GemStatusProbeText" class="GemStatusProbe" html="true" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemFootTip">
+			<Panel class="GemTip GemFootTip">
+				<Label id="GemFootWhen" class="GemFootWhen" text="" />
+				<Label id="GemFootHtml" class="GemFootHtml" html="true" text="" />
+				<Label id="GemFootVia" class="GemFootVia" text="" />
+				<Label id="GemFootMore" class="GemFootMore" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemCoverTip">
+			<Panel class="GemTip GemCoverTip">
+				<Label class="GemTipTitle" text="@tips.cover.title" />
+				<Label id="GemCoverWhat" class="GemCoverWhat" text="" />
+				<Label id="GemCoverDim" class="GemCoverDim" html="true" text="" />
+				<Panel id="GemCoverRule" class="GemInfoRule GemCoverRule" />
+				<Panel id="GemCoverHead" class="GemCoverHead">
+					<Panel class="GemCoverTotal">
+						<Label id="GemCoverGames" class="GemCoverTotalNumber" text="" />
+						<Label id="GemCoverGamesWord" class="GemCoverTotalWord" text="" />
+					</Panel>
+					<Panel id="GemCoverKey" class="GemCoverKey" />
+				</Panel>
+				<Panel id="GemCoverChart" class="GemCoverChart" />
+				<Panel id="GemCoverAxis" class="GemCoverAxis">
+					<Label id="GemCoverFrom" class="GemCoverFrom" text="" />
+					<Label class="GemCoverAxisLabel" text="@tips.cover.axis" />
+					<Label id="GemCoverTo" class="GemCoverTo" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemRunner">
+			<Panel class="GemRunner">
+				<Panel class="GemRunnerAvatarCell">
+					<CitadelAvatarImage id="GemRunnerAvatar" class="GemRunnerAvatar" />
+					<Panel class="GemRunnerAvatarCover" />
+				</Panel>
+				<Panel id="GemRunnerLine" class="GemRunnerLine" />
+				<Panel class="GemRunnerStats">
+					<Label id="GemRunnerGames" class="GemRunnerGames" text="" />
+					<Label id="GemRunnerLast" class="GemRunnerLast" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemAuthorTip">
+			<Panel class="GemTip GemAuthorTip">
+				<Panel id="GemCardFrozen" class="GemCardFrozen">
+					<Panel class="GemCardFrozenIcon" />
+					<Label id="GemCardFrozenText" class="GemCardFrozenText" text="" />
+				</Panel>
+				<Panel class="GemCardHead">
+					<CitadelAvatarImage id="GemCardAvatar" class="GemCardAvatar" />
+					<Panel class="GemCardNames">
+						<Panel id="GemCardNameLine" class="GemCardNameLine">
+							<Label id="GemCardName" class="GemCardName" html="true" text="" />
+							<Label id="GemCardSub" class="GemCardSub" text="" />
+						</Panel>
+						<Panel id="GemCardRuns" class="GemCardRuns" />
+					</Panel>
+					<Panel id="GemCardTeam" class="GemCardTeam">
+						<Panel id="GemCardTeamLogo" class="GemCardTeamLogo" />
+						<Label id="GemCardTeamName" class="GemCardTeamName" text="" />
+					</Panel>
+					<Panel id="GemCardTeamRule" class="GemCardTeamRule" />
+					<Panel id="GemCardRank" class="GemCardRank">
+						<Image id="GemCardBadge" class="GemCardBadge" scaling="stretch-to-fit-preserve-aspect" />
+						<Label id="GemCardRankName" class="GemCardRankName" text="" />
+					</Panel>
+				</Panel>
+				<Panel id="GemCardRows" class="GemCardRows" />
+			</Panel>
+		</snippet>
+		<snippet name="GemCardRow">
+			<Panel class="GemCardRow">
+				<Panel id="GemCardKey" class="GemCardKey" />
+				<Panel id="GemCardStats" class="GemCardStats" />
+			</Panel>
+		</snippet>
+		<snippet name="GemCardStat">
+			<Panel class="GemCardStat">
+				<Panel id="GemCardValueLine" class="GemCardValueLine">
+					<Label id="GemCardValue" class="GemCardValue" text="" />
+				</Panel>
+				<Label id="GemCardCaption" class="GemCardCaption" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemVeil">
+			<Panel class="GemVeil">
+				<Panel id="GemVeilSpinner" class="GemVeilSpinner" />
+				<Panel id="GemVeilFail" class="GemVeilFail">
+					<Panel id="GemVeilBuild" class="GemVeilBuild">
+						<Label id="GemVeilName" class="GemVeilName" text="" />
+						<Label id="GemVeilId" class="GemVeilId" text="" />
+					</Panel>
+					<Label id="GemVeilText" class="GemVeilText" text="" />
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemCardAlias">
+			<Panel class="GemCardAlias">
+				<Label id="GemCardAliasText" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemSwapHero">
+			<Panel class="GemSwapHero">
+				<CitadelButton id="GemSwapHeroButton" class="Medium Dark Fill" text="#Citadel_HeroBuilds_ChangeHero" />
+			</Panel>
+		</snippet>
+		<snippet name="GemTitleHero">
+			<Panel class="GemTitleHero">
+				<Label id="GemTitleHeroName" class="block h3" text="" />
+			</Panel>
+		</snippet>
+		<snippet name="GemSetPane">
+			<Panel class="GemSetPane">
+				<Panel class="GemSetNav">
+					<Label class="GemSetBrand" text="@settings.brand" />
+					<Panel id="GemSetNav_appearance" class="GemSetNavItem">
+						<Panel class="GemSetNavMark" hittest="false" />
+						<Panel class="GemSetNavIcon GemSetIconEye" hittest="false" />
+						<Label class="GemSetNavText" hittest="false" text="@settings.nav.appearance" />
+					</Panel>
+					<Panel id="GemSetNav_language" class="GemSetNavItem">
+						<Panel class="GemSetNavMark" hittest="false" />
+						<Panel class="GemSetNavIcon GemSetIconGlobe" hittest="false" />
+						<Label class="GemSetNavText" hittest="false" text="@settings.nav.language" />
+					</Panel>
+					<Panel id="GemSetNav_sync" class="GemSetNavItem">
+						<Panel class="GemSetNavMark" hittest="false" />
+						<Panel class="GemSetNavIcon GemSetIconSync" hittest="false" />
+						<Label class="GemSetNavText" hittest="false" text="@settings.nav.sync" />
+					</Panel>
+					<Panel class="GemSetNavRule" />
+					<Panel id="GemSetNav_about" class="GemSetNavItem">
+						<Panel class="GemSetNavMark" hittest="false" />
+						<Panel class="GemSetNavIcon GemSetIconAbout" hittest="false" />
+						<Label class="GemSetNavText" hittest="false" text="@settings.nav.about" />
+					</Panel>
+				</Panel>
+				<Panel class="GemSetBody">
+					<Panel id="GemSetTitleBox" class="GemSetTitleBox"><Label id="GemSetTitle" class="GemSetTitle" text="" /></Panel>
+					<Panel class="GemSetTitleRule" />
+					<Panel id="GemSetSec_appearance" class="GemSetSection">
+						<Panel id="GemSetSplitLine" class="GemSetLine">
+							<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetSplitTipHit" class="GemSetTipHit" hittestchildren="false"><Label id="GemSetSplitName" hittest="false" text="" /></Panel></Panel>
+							<Panel id="GemSetSplit" class="GemSetChoice">
+								<Panel id="GemSetSplit_off" class="GemSetOpt"><Label hittest="false" text="@settings.split.off" /></Panel>
+								<Panel id="GemSetSplit_on" class="GemSetOpt"><Label hittest="false" text="@settings.split.on" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel class="GemSetLine">
+							<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetCountTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.count.name" /></Panel></Panel>
+							<Panel id="GemSetCount" class="GemSetChoice">
+								<Panel id="GemSetCount_14d" class="GemSetOpt"><Label hittest="false" text="@settings.count.recent" /></Panel>
+								<Panel id="GemSetCount_all" class="GemSetOpt"><Label hittest="false" text="@settings.count.all" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel class="GemSetLine">
+							<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetNightTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.night.name" /></Panel></Panel>
+							<Panel id="GemSetNight" class="GemSetChoice">
+								<Panel id="GemSetNight_14d" class="GemSetOpt"><Label hittest="false" text="@settings.count.recent" /></Panel>
+								<Panel id="GemSetNight_all" class="GemSetOpt"><Label hittest="false" text="@settings.count.all" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetNotesLine" class="GemSetLine">
+							<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetNotesTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.notes.name" /></Panel></Panel>
+							<Panel id="GemSetNotes" class="GemSetChoice">
+								<Panel id="GemSetNotes_off" class="GemSetOpt"><Label hittest="false" text="@settings.choice.dontShow" /></Panel>
+								<Panel id="GemSetNotes_on" class="GemSetOpt"><Label hittest="false" text="@settings.choice.show" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetAbilityLine" class="GemSetLine">
+							<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetAbilityTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.ability.name" /></Panel></Panel>
+							<Panel id="GemSetAbility" class="GemSetChoice">
+								<Panel id="GemSetAbility_off" class="GemSetOpt"><Label hittest="false" text="@settings.choice.dontShow" /></Panel>
+								<Panel id="GemSetAbility_on" class="GemSetOpt"><Label hittest="false" text="@settings.choice.show" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetAutoLine" class="GemSetLine">
+							<Panel id="GemSetAutoName" class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetAutoTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.auto.name" /></Panel></Panel>
+							<Panel id="GemSetAuto" class="GemSetChoice">
+								<Panel id="GemSetAuto_off" class="GemSetOpt"><Label hittest="false" text="@settings.auto.off" /></Panel>
+								<Panel id="GemSetAuto_on" class="GemSetOpt"><Label hittest="false" text="@settings.auto.on" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetQueueLine" class="GemSetLine">
+							<Panel id="GemSetQueueName" class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetQueueTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.queue.name" /></Panel></Panel>
+							<Panel id="GemSetQueue" class="GemSetChoice">
+								<Panel id="GemSetQueue_off" class="GemSetOpt"><Label hittest="false" text="@settings.queue.off" /></Panel>
+								<Panel id="GemSetQueue_on" class="GemSetOpt"><Label hittest="false" text="@settings.queue.on" /></Panel>
+								<Panel id="GemSetQueue_change" class="GemSetOpt"><Label hittest="false" text="@settings.queue.change" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetWholeLine" class="GemSetLine">
+							<Panel id="GemSetWholeName" class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetWholeTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.whole.name" /></Panel></Panel>
+							<Panel id="GemSetWhole" class="GemSetChoice">
+								<Panel id="GemSetWhole_off" class="GemSetOpt"><Label hittest="false" text="@settings.choice.dontFix" /></Panel>
+								<Panel id="GemSetWhole_on" class="GemSetOpt"><Label hittest="false" text="@settings.choice.fix" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetAnnotations" class="GemSetLine">
+							<Panel id="GemSetAnnName" class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSetAnnTipHit" class="GemSetTipHit" hittestchildren="false"><Label hittest="false" text="@settings.annotations.name" /></Panel></Panel>
+							<Panel id="GemSetPreview" class="GemSetChoice">
+								<Panel id="GemSetPreview_off" class="GemSetOpt"><Label hittest="false" text="@settings.choice.dontFix" /></Panel>
+								<Panel id="GemSetPreview_on" class="GemSetOpt"><Label hittest="false" text="@settings.choice.fix" /></Panel>
+							</Panel>
+						</Panel>
+						<Panel id="GemSetGrid" class="GemSetGrid">
+							<Panel id="GemSetNames" class="GemSetNames">
+								<Panel class="GemSetCorner" />
+							</Panel>
+						</Panel>
+					</Panel>
+					<Panel id="GemSetSec_language" class="GemSetSection">
+						<Panel id="GemSetLangList" class="GemSetChoice GemSetLangChoice" />
+						<Panel id="GemSetLangNote" class="GemSyncBlockLine GemSetLangNote" />
+					</Panel>
+					<Panel id="GemSetSec_sync" class="GemSetSection" />
+					<Panel id="GemSetSec_about" class="GemSetSection">
+						<Panel class="GemSetAboutTop">
+							<Label id="GemSetAboutName" class="GemSetAboutName" text="" />
+							<Label id="GemSetAboutNote" class="GemSetAboutNote" text="" />
+						</Panel>
+						<Label id="GemSetAboutBy" class="GemSetAboutBy" text="" />
+						<Panel id="GemSetAboutLines" class="GemSetAboutLines">
+							<Panel class="GemSetAboutRow"><Label id="GemSetAboutName_report" class="GemSetAboutRowName" text="" /><Label id="GemSetAbout_report" class="GemSetAboutLink" html="true" text="" /></Panel>
+							<Panel class="GemSetAboutRow"><Label id="GemSetAboutName_email" class="GemSetAboutRowName" text="" /><Label id="GemSetAbout_email" class="GemSetAboutLink" html="true" text="" /><Label id="GemSetAboutCopied" class="GemSetAboutCopied" text="@settings.about.copied" /></Panel>
+							<Panel class="GemSetAboutRow"><Label id="GemSetAboutName_site" class="GemSetAboutRowName" text="" /><Label id="GemSetAbout_site" class="GemSetAboutLink" html="true" text="" /></Panel>
+							<Label id="GemSetAbout_credit" class="GemSetAboutCredit" html="true" text="" />
+						</Panel>
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemSyncPop">
+			<Panel class="GemSyncPop">
+				<Panel class="GemSyncPopDim" hittest="false" />
+				<Panel class="GemSyncPopBox Hidden">
+					<Panel class="GemSyncPopHead">
+						<Panel class="GemSyncPopMark" hittest="false" />
+						<Label id="GemSyncPopTitle" class="GemSyncPopTitle" hittest="false" text="" />
+					</Panel>
+					<Panel id="GemSyncPopLine" class="GemSyncPopLine" hittest="false" hittestchildren="false" />
+					<Label id="GemSyncPopNote" class="GemSyncPopNote" hittest="false" text="" />
+					<Panel class="GemSyncPopFoot">
+						<Panel class="GemSyncPopFootGap" hittest="false" />
+						<Panel id="GemSyncPopCancel" class="GemSyncPopButton"><Label id="GemSyncPopCancelLabel" hittest="false" text="" /></Panel>
+						<Panel id="GemSyncPopGo" class="GemSyncPopButton GemSyncPopMain"><Label id="GemSyncPopGoLabel" hittest="false" text="" /></Panel>
+						<Panel id="GemSyncPopClose" class="GemSyncPopButton GemSyncPopMain"><Label id="GemSyncPopCloseLabel" hittest="false" text="" /></Panel>
+					</Panel>
+				</Panel>
+				<Panel class="GemSyncPopRun" hittest="false">
+					<Label id="GemSyncPopRunTitle" class="GemSyncPopRunTitle" hittest="false" text="" />
+					<Panel class="GemSyncPopBar" hittest="false" hittestchildren="false"><Panel id="GemSyncPopFill" class="GemSyncPopFill" /></Panel>
+					<Panel class="GemSyncPopRunRow" hittest="false" hittestchildren="false">
+						<Label id="GemSyncPopStep" class="GemSyncPopStep" text="" />
+						<Label id="GemSyncPopLeft" class="GemSyncPopLeft" text="" />
+					</Panel>
+					<Panel class="GemSyncPopTouchRow" hittest="false">
+						<Label id="GemSyncPopTouch" class="GemSyncPopTouch" hittest="false" text="" />
+						<Panel id="GemSyncPopRunCancel" class="GemSmallButton GemSyncPopRunCancel"><Label id="GemSyncPopRunCancelLabel" hittest="false" text="" /></Panel>
+					</Panel>
+				</Panel>
+			</Panel>
+		</snippet>
+		<snippet name="GemSyncPanel">
+			<Panel class="GemSyncPanel">
+				<Panel id="GemSyncGroup" class="GemSyncRows">
+					<Panel id="GemSyncLine" class="GemSetLine">
+						<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemSyncTipHit" class="GemSetTipHit" hittestchildren="false"><Label id="GemSyncPre" hittest="false" text="" /></Panel></Panel>
+						<Panel id="GemSyncChoice" class="GemSetChoice">
+							<Panel id="GemSyncOpt_off" class="GemSetOpt"><Label id="GemSyncOptOffText" hittest="false" text="" /></Panel>
+							<Panel id="GemSyncOpt_on" class="GemSetOpt"><Label id="GemSyncOptOnText" hittest="false" text="" /></Panel>
+						</Panel>
+					</Panel>
+					<Panel id="GemPrivLine" class="GemSetLine">
+						<Panel class="GemSetName GemSetNameRow" hittest="false"><Panel id="GemPrivTipHit" class="GemSetTipHit" hittestchildren="false"><Label id="GemPrivName" hittest="false" text="" /></Panel></Panel>
+						<Panel id="GemPrivChoice" class="GemSetChoice">
+							<Panel id="GemPrivOpt_off" class="GemSetOpt"><Label id="GemPrivOptOffText" hittest="false" text="" /></Panel>
+							<Panel id="GemPrivOpt_on" class="GemSetOpt"><Label id="GemPrivOptOnText" hittest="false" text="" /></Panel>
+						</Panel>
+					</Panel>
+				</Panel>
+				<Panel id="GemSyncScanLine" class="GemSyncScanLine">
+					<Panel id="GemScanTipHit" class="GemSetTipHit" hittestchildren="false"><Label id="GemSyncScanHint" hittest="false" text="" /></Panel>
+					<Panel class="GemSyncScanArrow" hittest="false" />
+					<Panel id="GemSyncScanButton" class="GemSmallButton"><Label id="GemSyncScanLabel" hittest="false" text="" /></Panel>
+					<Label id="GemSyncScanAfter" class="GemSyncScanAfter" hittest="false" text="" />
+				</Panel>
+				<Panel id="GemSyncStatus" class="GemSyncStatus">
+					<Panel id="GemSyncStatusIcon" class="GemSyncStatusIcon" hittest="false" />
+					<Label id="GemSyncStatusText" class="GemSyncStatusText" hittest="false" text="" />
+					<Panel id="GemSyncStatusArrow" class="GemSyncScanArrow" hittest="false" />
+					<Panel id="GemSyncStatusLeave" class="GemSmallButton"><Label id="GemSyncStatusLeaveText" hittest="false" text="" /></Panel>
+				</Panel>
+				<Panel id="GemSyncBlock" class="GemSyncBlock" />
+			</Panel>
+		</snippet>
+		<snippet name="QolBuildsTab">
+			<Panel class="HeroSelectorTab QolBuildsTab">
+				<Panel class="tab_bg" />
+				<Panel class="tab_icon" />
+				<Label class="TabLabel" />
 			</Panel>
 		</snippet>
 	</snippets>

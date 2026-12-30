@@ -165,7 +165,7 @@ const SETTING_DESCRIPTION_OVERRIDE_BY_CONFIG = {
     "ENABLE_SHOP_RECENT_PURCHASES": "See the recent purchases made in the game.",
     "ENABLE_SHOW_BUILD_ID": "Shows your build information always for content creators",
     "ENABLE_SHOW_BUILD_ID_TITLE": "Append the selected build title after the build ID.",
-    "ENABLE_BETTER_BUILDS": "Adds a High Elo tab and author badges to the build browser using a third-party live feed.",
+    "ENABLE_BETTER_BUILDS": "Adds a High MMR tab, author cards and shop build updates using a third-party live feed.",
     "ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS": "Moves each active item you buy to the slot you choose for it below, in every match.",
     "ACTIVE_ITEM_SLOTS_REPLACE": "When two items are set to the same slot, the newest purchase takes it. Off: the item already there keeps it.",
     "ENABLE_MINIMALISTIC_PAUSE": "Use the compact minimalistic pause screen instead of the default large one.",

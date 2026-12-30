@@ -506,7 +506,7 @@
             {
                 title: "Better Builds",
                 enableKey: "ENABLE_BETTER_BUILDS",
-                description: "Adds a High Elo tab and author badges to the build browser using a third-party live feed."
+                description: "Adds a High MMR tab, author cards and shop build updates using a third-party live feed."
             },
             {
                 title: "Remember Active Item Slots",

@@ -31,6 +31,13 @@
       "auto_sync": false,
       "local_sha256": "a6e61ac43598788cd54d1610f93e9c456cd2cd628ccca8890019eb9488e20bfb"
     },
+    "layout/citadel_hud_and_db_overlay.xml": {
+      "blob": "c61f77d6b104de336c1bb4b6161c0f62dfbf49e2",
+      "destination": "panorama/layout/citadel_hud_and_db_overlay.xml",
+      "kind": "xml",
+      "auto_sync": false,
+      "local_sha256": "948f12c08cb819bc72a93dba6bc80acbd2648cc9e4bfa71ad5113c7f05da5ef5"
+    },
     "layout/citadel_hud_hero_shop.xml": {
       "blob": "f129082dae5177b42ca1f9c6a7d9df2fbf11af2c",
       "destination": "panorama/layout/citadel_hud_hero_shop.xml",
@@ -98,7 +105,7 @@
       "destination": "panorama/layout/popups/citadel_popup_build_browser.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "1dac4f5c453f160f8f0552804134d550159d0f6d05b911e82d8d8984b51ede56",
+      "local_sha256": "145a88834e8e527382c5985eb6a4b8531182d64b6bb935aaab334b89cdb00b0c",
       "base_commit": "82735ebcc9c89d1b3f6b3262c23c9580798ad362"
     },
     "layout/profile_card.xml": {
@@ -107,6 +114,34 @@
       "kind": "xml",
       "auto_sync": false,
       "local_sha256": "f8a39ef0384a451e92c9489c1eabdd3f0af69200128c6471424fa6d3463d6238"
+    },
+    "layout/ql_better_builds/shop.xml": {
+      "blob": null,
+      "destination": "panorama/layout/ql_better_builds/shop.xml",
+      "kind": "xml",
+      "auto_sync": false,
+      "local_sha256": "599b99e7369aafe6702b9c7c51f466a8f3482cbf3c49e060a3a921c1676d9e1d"
+    },
+    "layout/ql_better_builds/syncpop.xml": {
+      "blob": null,
+      "destination": "panorama/layout/ql_better_builds/syncpop.xml",
+      "kind": "xml",
+      "auto_sync": false,
+      "local_sha256": "c65a344a12e7e826cb96785568149d07dfd787f7e2c62765cb2c726bd1efc2d7"
+    },
+    "layout/ql_better_builds/toast.xml": {
+      "blob": null,
+      "destination": "panorama/layout/ql_better_builds/toast.xml",
+      "kind": "xml",
+      "auto_sync": false,
+      "local_sha256": "e99e8d263b331c08ed63daace744953be8f38717cb1661cac2aec0a9f5b911c6"
+    },
+    "layout/ql_better_builds/worker.xml": {
+      "blob": null,
+      "destination": "panorama/layout/ql_better_builds/worker.xml",
+      "kind": "xml",
+      "auto_sync": false,
+      "local_sha256": "6d07e54502f3ddcfd40ef3c180e7f9f15a084234c7276982b6c559261e46c879"
     },
     "styles/ability_hud_element_unit_target.css": {
       "blob": "8fc24c976f932e49a35ffc46d31248285e0ce0b5",

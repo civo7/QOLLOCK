@@ -31,3 +31,24 @@ CitadelHudHeroShop.simplify_shop_active CitadelShopModsBuildCategory #ModsContai
 {
 	overflow: noclip;
 }
+
+/* Only the active shop or preview opts into the category height fix. */
+.QolBuildsFit CitadelShopModsBuildCategory
+{
+	overflow: noclip squish;
+}
+
+.QolBuildsFit CitadelShopModsBuildCategory #ModsContainer
+{
+	width: 104%;
+}
+
+#ShopModsSelectedBuild.QolBuildsFit CitadelShopModsBuildCategory
+{
+	min-height: 165px;
+}
+
+#ShopModsBuild.QolBuildsFit CitadelShopModsBuildCategory
+{
+	min-height: 167px;
+}

@@ -7,7 +7,7 @@ Follow a manifest to its settings and callbacks. Confirm includes in [hud.xml](.
 | [ql_ability_icons](../../panorama/scripts/manifests/ql_ability_icons/manifest.js) | Ability simplification, cosmetic borders, suggestions and stack classes. |
 | [ql_active_item_slots](../../panorama/scripts/manifests/ql_active_item_slots/manifest.js) | Moves owned active items to configured slots (`ACTIVE_ITEM_SLOTS`, `ACTIVE_ITEM_SLOTS_REPLACE`) via `swapactiveability`. Caches `abilitiesContainer` and slot panels until invalidation; skips attribute reads on empty slots and pauses swaps while dead/paused. |
 | [ql_ammo](../../panorama/scripts/manifests/ql_ammo/manifest.js) | Separate digit and magazine geometry. Flat Bar follows digit labels. Preserve native ring transforms. Customized values can activate independently. |
-| [ql_better_builds](../../panorama/scripts/manifests/ql_better_builds/manifest.js) | Add the High Elo tab, native author badges and curated builds to the build browser. |
+| [ql_better_builds](ql_better_builds.md) | Browse High MMR builds and author cards, check shop updates and manage optional sync. |
 | [ql_better_unsecured_hud](../../panorama/scripts/manifests/ql_better_unsecured_hud/manifest.js) | Mirror amount and caption from the same current hudGoldContainer > .hudDeathGoldContainer. Samples stay private. |
 | [ql_bottom_bar](../../panorama/scripts/manifests/ql_bottom_bar/manifest.js) | Abilities bar layout/tint and independent active-item slot geometry. Ability Points retain native colors. |
 | [ql_cast_failed_hint](../../panorama/scripts/manifests/ql_cast_failed_hint/manifest.js) | Hide the native cast-failed hint via `ENABLE_HIDE_FAILED_HINT`. |
