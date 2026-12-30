@@ -84,6 +84,9 @@
             function syncBlurSuppression(topOn, lowOn, mapOn) {
                 if (alive(root)) P.setClass(root, "qol_rate_limit_map", !!mapOn);
 
+                const topPart = parts.find(p => p.key === "top");
+                if (topPart && alive(topPart.src)) P.setClass(topPart.src, "qol_rate_limit_top", !!topOn);
+
                 const topBar = alive(root) ? QOL.core.hud.getTopBar(root) : null;
                 if (blurTopOwner && blurTopOwner !== topBar) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
                 blurTopOwner = topBar;
@@ -101,6 +104,7 @@
                 }
 
                 const lowPart = parts.find(p => p.key === "low");
+                if (lowPart && alive(lowPart.src)) P.setClass(lowPart.src, "qol_rate_limit_low", !!lowOn);
                 let quickbuy = lowPart?.own && alive(lowPart.own) ? lowPart.own : null;
                 if (!quickbuy && lowPart && alive(lowPart.src)) {
                     quickbuy = P.findTraverse(lowPart.src, "CitadelHudQuickbuy");
@@ -113,6 +117,13 @@
 
             function releaseBlurSuppression() {
                 if (alive(root)) P.setClass(root, "qol_rate_limit_map", false);
+                for (let i = 0; i < parts.length; i++) {
+                    const part = parts[i];
+                    if (alive(part.src)) {
+                        P.setClass(part.src, "qol_rate_limit_top", false);
+                        P.setClass(part.src, "qol_rate_limit_low", false);
+                    }
+                }
                 if (alive(blurTopOwner)) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
                 if (alive(blurLowOwner)) P.setClass(blurLowOwner, "qol_rate_limit_low", false);
                 if (alive(blurObjCtn)) blurObjCtn.style.worldBlur = null;

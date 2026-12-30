@@ -129,7 +129,9 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     assert.equal(mirLow.style.visibility, "visible");
     assert.equal(mirMap.style.visibility, "visible");
     assert.equal(root.BHasClass("qol_rate_limit_map"), true);
+    assert.equal(srcTop.BHasClass("qol_rate_limit_top"), true);
     assert.equal(topBar.BHasClass("qol_rate_limit_top"), true);
+    assert.equal(srcLow.BHasClass("qol_rate_limit_low"), true);
     assert.equal(quickbuy.BHasClass("qol_rate_limit_low"), true);
     assert.ok(commands.includes("panorama_panel_occlusion 0"));
 
@@ -169,6 +171,8 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     assert.equal(srcTop.style.opacity, "1.0");
     assert.equal(mirTop.style.visibility, "collapse");
     assert.equal(objCtn.style.worldBlur, null);
+    assert.equal(srcTop.BHasClass("qol_rate_limit_top"), false);
+    assert.equal(srcLow.BHasClass("qol_rate_limit_low"), false);
     assert.ok(commands.includes("panorama_panel_occlusion 1"));
     assert.deepEqual(clock.errors, []);
 });

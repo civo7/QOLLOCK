@@ -35,7 +35,12 @@
 /* Source 2 Panorama renders a held panel:// mirror completely blank if any
    visible panel inside the source container uses world-blur. */
 .qol_rate_limit_map #minimap_frame,
-.qol_rate_limit_map #minimap_blur
+.qol_rate_limit_map #minimap_blur,
+.qol_rate_limit_map .action_binding,
+#QOLRateSrc_low.qol_rate_limit_low .ToastPanel,
+#QOLRateSrc_low.qol_rate_limit_low .SeasonalKillToast,
+#QOLRateSrc_low.qol_rate_limit_low .action_binding,
+#QOLRateSrc_top.qol_rate_limit_top .ObjectiveCtn
 {
     world-blur: none;
 }
