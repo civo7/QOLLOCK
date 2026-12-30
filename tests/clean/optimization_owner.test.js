@@ -101,11 +101,11 @@ test("ql_optimization leaves native stats untouched and mirrors collapsed when d
     assert.deepEqual(clock.errors, []);
 });
 
-test("ql_optimization holds rate blocks, clears late blur, restores occlusion, and lazily manages stats", () => {
+test("ql_optimization holds rate blocks, clears late blur, restores occlusion, and never deletes native stats", () => {
     const { sandbox, root, clock } = bootHud();
     const { $, QOL } = sandbox.global;
     QOL.core.FeatureRegistry.disable("ql_optimization");
-    const { core, srcTop, topBar, mirTop, srcLow, mirLow, mirMap, quickbuy } = mountOptimizationHud($, root);
+    const { core, srcTop, topBar, mirTop, srcLow, mirLow, mirMap, activeStats, quickbuy } = mountOptimizationHud($, root);
 
     const commands = [];
     const origDispatch = $.DispatchEvent;
@@ -119,8 +119,7 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
         HUD_RATE_TOP_BAR: 1,
         HUD_RATE_LOWER_HUD: 2,
         HUD_RATE_MINIMAP: 3,
-        ENABLE_LAZY_STATS_PANEL: 1,
-        ENABLE_CROSSHAIR_STATS: 0
+        ENABLE_LAZY_STATS_PANEL: 1
     });
     QOL.core.FeatureRegistry.enable("ql_optimization");
 
@@ -158,35 +157,18 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     assert.equal(srcTop.style.opacity, "0.01");
     assert.equal(mirTop.style.visibility, "visible");
 
-    // Lazy stats panel: unloads native panel after 20s grace period when closed, keeping FX holder.
-    assert.ok(QOL.core.panel.findChild(core, "QOLStatsFxKeep"));
-    const findStats = () => QOL.core.panel.findChild(core, "hudActivePlayerStats");
-    assert.ok(findStats(), "native stats panel stays alive during 20s grace period");
-    clock.advance(21000);
-    assert.equal(findStats(), null, "stats panel should unload after 20s grace period");
-
-    // Opening scoreboard mounts native CitadelHudActivePlayerStats directly under HudCore.
-    root.AddClass("gScoreboardOpen");
-    QOL.core.EventBus.emit("engine:scoreboard_toggle");
-    const remounted = findStats();
-    assert.ok(remounted, "real CitadelHudActivePlayerStats should mount on scoreboard open");
-    assert.equal(remounted.paneltype, "CitadelHudActivePlayerStats");
-    assert.equal(remounted.GetParent(), core);
-
-    // Crosshair Stats enabled protects stats panel from being unloaded in combat.
-    root.RemoveClass("gScoreboardOpen");
-    QOL.core.ConfigStore.set("ql_crosshair_stats", "ENABLE_CROSSHAIR_STATS", 1);
-    QOL.core.EventBus.emit("engine:scoreboard_toggle");
+    // Regression: legacy ENABLE_LAZY_STATS_PANEL=1 must never DeleteAsync native #hudActivePlayerStats
+    // (C++ CCitadelHud caches it at +0x2C0 and crashes with 0xC0000005 if deleted at runtime).
     clock.advance(25000);
-    assert.ok(findStats(), "stats panel must stay mounted while ENABLE_CROSSHAIR_STATS is enabled");
+    assert.equal(QOL.core.panel.findChild(core, "hudActivePlayerStats"), activeStats);
+    assert.equal(QOL.core.panel.findChild(core, "QOLStatsFxKeep"), null);
 
-    // Disabling ql_optimization restores occlusion, blurs, mirrors, and cleans up FX holder.
+    // Disabling ql_optimization restores occlusion, blurs, and mirrors.
     QOL.core.FeatureRegistry.disable("ql_optimization");
     clock.advance(1);
     assert.equal(srcTop.style.opacity, "1.0");
     assert.equal(mirTop.style.visibility, "collapse");
     assert.equal(objCtn.style.worldBlur, null);
-    assert.equal(QOL.core.panel.findChild(core, "QOLStatsFxKeep")?.id ?? null, null);
     assert.ok(commands.includes("panorama_panel_occlusion 1"));
     assert.deepEqual(clock.errors, []);
 });

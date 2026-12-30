@@ -338,7 +338,7 @@
     }
 
     function renderOptimizationTab(list) {
-        const { createRow, createSeparator: createSep } = Q.ui.controls;
+        const { createRow } = Q.ui.controls;
 
         createAnimatedToggle(
             list,
@@ -353,16 +353,6 @@
                 createRow(sectionParent, "Minimap Rate", "HUD_RATE_MINIMAP", "dropdown", null, null, null,
                     dropdownOptions("HUD_RATE_MINIMAP"), "Refresh rate for the minimap block (60 Hz recommended).");
             }
-        );
-
-        createSep(list);
-
-        createAnimatedToggle(
-            list,
-            "Lazy Stat Panel",
-            "ENABLE_LAZY_STATS_PANEL",
-            "Creates the active player stats panel only when Shop, Scoreboard or Detail View is open, and unloads it 20s after closing.",
-            null
         );
     }
 

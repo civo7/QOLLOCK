@@ -1,6 +1,6 @@
-// OWNS: Optional HUD block refresh-rate caching (15/30/60 Hz) and on-demand CitadelHudActivePlayerStats.
+// OWNS: Optional HUD block refresh-rate caching (15/30/60 Hz).
 // DOES NOT OWN: Native HUD child presentation (handled by individual feature manifests).
-// Sources: hud.xml (#QOLRateNull, #QOLRateSrc_*, #QOLRateMir_*, native #hudActivePlayerStats).
+// Sources: hud.xml (#QOLRateNull, #QOLRateSrc_*, #QOLRateMir_*).
 (() => {
     "use strict";
 
@@ -18,16 +18,6 @@
         "StreetBrawlInterstitial", "QOLCustomizeActive",
         "QOLCustomizeLiveHud", "QOLVisualCheckActive"
     ];
-    const STATS_SHOW_CLASSES = ["gShopOpen", "gScoreboardOpen", "gDetailView", "QOLCustomizeActive", "QOLVisualCheckActive"];
-    const STATS_TRACKED_CLASSES = [
-        "gDetailView", "gScoreboardOpen", "gShopOpen",
-        "gEditingBuilds", "gQuickbuyShopShowQueue", "gInCombat"
-    ];
-    const STATS_FX = [
-        "weapon_stat_mid", "spirit_stat_mid", "vitality_stat_mid",
-        "weapon_stat_max", "spirit_stat_max", "vitality_stat_max"
-    ];
-    const LAZY_UNLOAD_DELAY_SEC = 20;
     const BLUR_RESCAN_INTERVAL_MS = 1000;
 
     function optionToHz(raw) {
@@ -43,8 +33,7 @@
             { key: "HUD_RATE_TOP_BAR", type: "dropdown" },
             { key: "HUD_RATE_LOWER_HUD", type: "dropdown" },
             { key: "HUD_RATE_MINIMAP", type: "dropdown" },
-            { key: "ENABLE_LAZY_STATS_PANEL", type: "toggle" },
-            { key: "ENABLE_CROSSHAIR_STATS", type: "toggle" }
+            { key: "ENABLE_LAZY_STATS_PANEL", type: "toggle" }
         ],
         create(ctx) {
             const P = QOL.core.panel;
@@ -64,9 +53,6 @@
             let globalListenerHandle = null;
             let globalListenerRegistered = false;
 
-            let statsDropTask = null;
-            let statsFxPanel = null;
-            let statsUnloadedByUs = false;
             let blurTopOwner = null;
             let blurLowOwner = null;
             let blurObjCtn = null;
@@ -143,9 +129,7 @@
                         top: rateEnabled ? optionToHz(cfg.HUD_RATE_TOP_BAR) : 0,
                         low: rateEnabled ? optionToHz(cfg.HUD_RATE_LOWER_HUD) : 0,
                         map: rateEnabled ? optionToHz(cfg.HUD_RATE_MINIMAP) : 0
-                    },
-                    lazyStats: Number(cfg.ENABLE_LAZY_STATS_PANEL) === 1,
-                    crosshairStatsActive: Number(cfg.ENABLE_CROSSHAIR_STATS) === 1
+                    }
                 };
             }
 
@@ -162,13 +146,6 @@
                     tickHandle = null;
                 }
                 for (let i = 0; i < parts.length; i++) cancelPartAfter(parts[i]);
-            }
-
-            function cancelStatsDrop() {
-                if (statsDropTask) {
-                    statsDropTask.stop();
-                    statsDropTask = null;
-                }
             }
 
             function passNow() {
@@ -320,121 +297,16 @@
                 try { tickHandle = $.Schedule(delaySec, rateTick); } catch (_) { tickHandle = null; }
             }
 
-            // Lazy CitadelHudActivePlayerStats controller operating directly on native HudCore > #hudActivePlayerStats.
-            function getCore() {
-                return alive(root) ? P.findChildByClass(root, "HudCore") : null;
-            }
-
-            function findNativeStats(core) {
-                if (!alive(core)) return null;
-                const panel = P.findChild(core, "hudActivePlayerStats");
-                return alive(panel) ? panel : null;
-            }
-
-            function ensureStatsFx(core) {
-                if (alive(statsFxPanel) && statsFxPanel.GetParent() === core) return;
-                const existing = P.findChild(core, "QOLStatsFxKeep");
-                if (alive(existing)) {
-                    statsFxPanel = existing;
-                    return;
-                }
-                const box = P.createPanel("Panel", core, "QOLStatsFxKeep", { hittest: "false", hittestchildren: "false" });
-                if (!alive(box)) return;
-                box.style.visibility = "collapse";
-                for (let i = 0; i < STATS_FX.length; i++) {
-                    P.createPanel("ParticleScenePanel", box, "", {
-                        particleName: "particles/ui/ui_player_" + STATS_FX[i] + ".vpcf",
-                        hittest: "false"
-                    });
-                }
-                statsFxPanel = box;
-            }
-
-            function cleanupStatsFx() {
-                if (alive(statsFxPanel)) P.deletePanel(statsFxPanel);
-                statsFxPanel = null;
-            }
-
-            function mountNativeStats(core) {
-                if (!alive(core)) return;
-                if (findNativeStats(core)) {
-                    statsUnloadedByUs = false;
-                    return;
-                }
-                const created = P.createPanel("CitadelHudActivePlayerStats", core, "hudActivePlayerStats");
-                if (!alive(created)) return;
-                statsUnloadedByUs = false;
-                // Restore original sibling order between CitadelHudHeroShop and CitadelHudDamageReport.
-                const dmgReport = P.findChild(core, "CitadelHudDamageReport");
-                const shop = P.findChild(core, "CitadelHudHeroShop");
-                if (alive(dmgReport) && typeof core.MoveChildBefore === "function") {
-                    try { core.MoveChildBefore(created, dmgReport); } catch (_) {}
-                } else if (alive(shop) && typeof core.MoveChildAfter === "function") {
-                    try { core.MoveChildAfter(created, shop); } catch (_) {}
-                }
-                for (let i = 0; i < STATS_TRACKED_CLASSES.length; i++) {
-                    const cls = STATS_TRACKED_CLASSES[i];
-                    if (globalClasses[cls] || (alive(root) && root.BHasClass(cls))) {
-                        created.SetHasClass(cls, true);
-                    }
-                }
-            }
-
-            function unmountNativeStats(core) {
-                cancelStatsDrop();
-                const current = findNativeStats(core);
-                if (alive(current)) {
-                    P.deletePanel(current);
-                    statsUnloadedByUs = true;
-                }
-            }
-
-            function wantStatsShownNow() {
-                if (Number(ctx.config.view().ENABLE_CROSSHAIR_STATS) === 1) return true;
-                for (let i = 0; i < STATS_SHOW_CLASSES.length; i++) {
-                    const cls = STATS_SHOW_CLASSES[i];
-                    if (globalClasses[cls] || (alive(root) && root.BHasClass(cls))) return true;
-                }
-                return false;
-            }
-
-            function syncStatsPanel() {
-                const core = getCore();
-                if (!alive(core)) return;
-                if (!model?.lazyStats) {
-                    cancelStatsDrop();
-                    if (statsUnloadedByUs) mountNativeStats(core);
-                    cleanupStatsFx();
-                    return;
-                }
-                ensureStatsFx(core);
-                if (wantStatsShownNow()) {
-                    cancelStatsDrop();
-                    if (statsUnloadedByUs) mountNativeStats(core);
-                } else if (findNativeStats(core) && !statsDropTask) {
-                    statsDropTask = S.scheduleOnce(() => {
-                        statsDropTask = null;
-                        if (running && model?.lazyStats && !wantStatsShownNow()) {
-                            unmountNativeStats(getCore());
-                        }
-                    }, LAZY_UNLOAD_DELAY_SEC, ctx.id);
-                }
-            }
-
             function syncAll() {
                 if (!running || !model) return;
                 const nextRoot = P.findHud($.GetContextPanel());
                 if (nextRoot !== root) {
                     releaseRateParts();
-                    cancelStatsDrop();
                     parts = [];
-                    statsFxPanel = null;
-                    statsUnloadedByUs = false;
                     root = nextRoot;
                 }
                 if (!alive(root)) return;
                 resolveParts();
-                syncStatsPanel();
                 const anyRate = model.rateEnabled && parts.some(p => p.hz > 0);
                 if (anyRate) {
                     syncBlurSuppression(model.rates.top > 0, model.rates.low > 0, model.rates.map > 0);
@@ -447,9 +319,6 @@
 
             function onGlobalClassChanged(name) {
                 if (!running) return;
-                if (model?.lazyStats && STATS_TRACKED_CLASSES.includes(name)) {
-                    syncStatsPanel();
-                }
                 if (model?.rateEnabled && PASS_CLASSES.includes(name)) {
                     cancelRateSchedules();
                     rateTick();
@@ -482,14 +351,9 @@
                     ctx.events.off("engine:scoreboard_toggle", syncAll);
                     ctx.events.off("presentation:preview_changed", syncAll);
                     releaseRateParts();
-                    cancelStatsDrop();
-                    const core = getCore();
-                    if (alive(core) && statsUnloadedByUs) mountNativeStats(core);
-                    cleanupStatsFx();
                     S.cancelAllForFeature(ctx.id);
                     parts = [];
                     root = model = null;
-                    statsUnloadedByUs = false;
                 }
             };
         },
