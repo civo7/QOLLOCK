@@ -346,7 +346,7 @@
                 label.AddClass("FooterVersionLabelText");
                 label.text = (typeof MOD_DISPLAY_VERSION !== "undefined")
                     ? MOD_DISPLAY_VERSION
-                    : (Q.VERSION || "4.1.1");
+                    : (Q.VERSION || "4.2.0");
             }
             bindFooterAction(versionBtn, () => setActiveTabAndRefresh("Dev"));
         }

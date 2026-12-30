@@ -958,8 +958,7 @@ var QOL_SETTINGS_FIELDS = [
     {"key":"ENABLE_HUD_RATE_LIMIT","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_optimization"]},
     {"key":"HUD_RATE_TOP_BAR","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
     {"key":"HUD_RATE_LOWER_HUD","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
-    {"key":"HUD_RATE_MINIMAP","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]},
-    {"key":"ENABLE_LAZY_STATS_PANEL","min":0,"max":1,"step":1,"kind":"toggle","role":"toggle","unit":"","displayFactor":1,"owners":["ql_optimization"]}
+    {"key":"HUD_RATE_MINIMAP","min":0,"max":3,"step":1,"kind":"number","role":"enum","unit":"","displayFactor":1,"options":[[0,"Off"],[1,"15 Hz"],[2,"30 Hz"],[3,"60 Hz"]],"owners":["ql_optimization"]}
 ];
 
 QOL_CODEC.SerializeSettings = config => WrapConfigForStorage(Object.assign({}, QOL_DEFAULT_CONFIG, QOL_CODEC.ReadSettingsEnvelope(WrapConfigForStorage(config))));
@@ -1525,8 +1524,7 @@ var QOL_DEFAULT_CONFIG = {
         ENABLE_HUD_RATE_LIMIT: 0,
         HUD_RATE_TOP_BAR: 2,
         HUD_RATE_LOWER_HUD: 2,
-        HUD_RATE_MINIMAP: 3,
-        ENABLE_LAZY_STATS_PANEL: 0
+        HUD_RATE_MINIMAP: 3
 };
 
 // Finalize common role policies after defaults are available. The historical

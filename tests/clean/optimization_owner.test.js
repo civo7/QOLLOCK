@@ -87,7 +87,7 @@ test("ql_optimization leaves native stats untouched and mirrors collapsed when d
         return origDispatch(ev, arg1);
     };
 
-    QOL.core.ConfigStore.loadFromFlat({ ENABLE_HUD_RATE_LIMIT: 0, ENABLE_LAZY_STATS_PANEL: 0 });
+    QOL.core.ConfigStore.loadFromFlat({ ENABLE_HUD_RATE_LIMIT: 0 });
     QOL.core.FeatureRegistry.enable("ql_optimization");
 
     assert.equal(QOL.core.panel.findChild(core, "hudActivePlayerStats"), activeStats);
@@ -118,8 +118,7 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
         ENABLE_HUD_RATE_LIMIT: 1,
         HUD_RATE_TOP_BAR: 1,
         HUD_RATE_LOWER_HUD: 2,
-        HUD_RATE_MINIMAP: 3,
-        ENABLE_LAZY_STATS_PANEL: 1
+        HUD_RATE_MINIMAP: 3
     });
     QOL.core.FeatureRegistry.enable("ql_optimization");
 
@@ -166,7 +165,7 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     assert.equal(srcTop.style.opacity, "0.01");
     assert.equal(mirTop.style.visibility, "visible");
 
-    // Regression: legacy ENABLE_LAZY_STATS_PANEL=1 must never DeleteAsync native #hudActivePlayerStats
+    // Regression: ql_optimization must never DeleteAsync native #hudActivePlayerStats
     // (C++ CCitadelHud caches it at +0x2C0 and crashes with 0xC0000005 if deleted at runtime).
     clock.advance(25000);
     assert.equal(QOL.core.panel.findChild(core, "hudActivePlayerStats"), activeStats);
@@ -251,6 +250,5 @@ test("Optimization tooltips report dynamic FPS Gain tiers based on selected Hz",
     cfg.HUD_RATE_LOWER_HUD = 1;
     cfg.HUD_RATE_MINIMAP = 1;
     assert.equal(QOL.tooltip.buildPerfImpactLine("ENABLE_HUD_RATE_LIMIT", "toggle").line, "FPS Gain: High");
-    assert.equal(QOL.tooltip.buildPerfImpactLine("ENABLE_LAZY_STATS_PANEL", "toggle").line, "FPS Gain: Low");
     assert.deepEqual(clock.errors, []);
 });

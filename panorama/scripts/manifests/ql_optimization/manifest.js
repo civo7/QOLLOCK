@@ -32,8 +32,7 @@
             { key: "ENABLE_HUD_RATE_LIMIT", type: "toggle" },
             { key: "HUD_RATE_TOP_BAR", type: "dropdown" },
             { key: "HUD_RATE_LOWER_HUD", type: "dropdown" },
-            { key: "HUD_RATE_MINIMAP", type: "dropdown" },
-            { key: "ENABLE_LAZY_STATS_PANEL", type: "toggle" }
+            { key: "HUD_RATE_MINIMAP", type: "dropdown" }
         ],
         create(ctx) {
             const P = QOL.core.panel;

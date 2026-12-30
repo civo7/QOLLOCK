@@ -786,7 +786,6 @@ const SETTING_PERF_IMPACT_TIERS = {
     HUD_RATE_TOP_BAR: "gain_medium",
     HUD_RATE_LOWER_HUD: "gain_medium",
     HUD_RATE_MINIMAP: "gain_low",
-    ENABLE_LAZY_STATS_PANEL: "gain_low",
 };
 
 const DEFAULT_HERO_OPTIONS = [
