@@ -18,7 +18,7 @@
         "StreetBrawlInterstitial", "QOLCustomizeActive",
         "QOLCustomizeLiveHud", "QOLVisualCheckActive"
     ];
-    const BLUR_RESCAN_INTERVAL_MS = 1000;
+    const BLUR_RESCAN_INTERVAL_MS = 250;
 
     function optionToHz(raw) {
         const idx = Math.round(Number(raw));
@@ -55,7 +55,7 @@
 
             let blurTopOwner = null;
             let blurLowOwner = null;
-            let blurObjCtn = null;
+            let blurObjMap = null;
 
             function registerGlobalClassListener() {
                 if (globalListenerRegistered || typeof $.RegisterForUnhandledEvent !== "function") return;
@@ -87,21 +87,16 @@
                 const topPart = parts.find(p => p.key === "top");
                 if (topPart && alive(topPart.src)) P.setClass(topPart.src, "qol_rate_limit_top", !!topOn);
 
-                const topBar = alive(root) ? QOL.core.hud.getTopBar(root) : null;
+                let topBar = (topPart && alive(topPart.src)) ? P.findChild(topPart.src, "TopBar") : null;
+                if (!alive(topBar) && alive(root)) topBar = QOL.core.hud.getTopBar(root);
                 if (blurTopOwner && blurTopOwner !== topBar) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
-                blurTopOwner = topBar;
+                blurTopOwner = alive(topBar) ? topBar : null;
                 if (alive(blurTopOwner)) P.setClass(blurTopOwner, "qol_rate_limit_top", !!topOn);
 
-                const objMap = alive(topBar) ? P.findChild(topBar, "ObjectivesMap") : null;
-                const objCtn = alive(objMap) ? P.findChildByClass(objMap, "ObjectiveCtn") : null;
-                if (blurObjCtn && blurObjCtn !== objCtn) {
-                    if (alive(blurObjCtn)) blurObjCtn.style.worldBlur = null;
-                }
-                blurObjCtn = objCtn;
-                if (alive(blurObjCtn)) {
-                    const desiredBlur = topOn ? "none" : null;
-                    if (blurObjCtn.style.worldBlur !== desiredBlur) blurObjCtn.style.worldBlur = desiredBlur;
-                }
+                const objMap = alive(blurTopOwner) ? P.findChild(blurTopOwner, "ObjectivesMap") : null;
+                if (blurObjMap && blurObjMap !== objMap) P.setClass(blurObjMap, "qol_rate_limit_top", false);
+                blurObjMap = alive(objMap) ? objMap : null;
+                if (alive(blurObjMap)) P.setClass(blurObjMap, "qol_rate_limit_top", !!topOn);
 
                 const lowPart = parts.find(p => p.key === "low");
                 if (lowPart && alive(lowPart.src)) P.setClass(lowPart.src, "qol_rate_limit_low", !!lowOn);
@@ -111,7 +106,7 @@
                     lowPart.own = quickbuy;
                 }
                 if (blurLowOwner && blurLowOwner !== quickbuy) P.setClass(blurLowOwner, "qol_rate_limit_low", false);
-                blurLowOwner = quickbuy;
+                blurLowOwner = alive(quickbuy) ? quickbuy : null;
                 if (alive(blurLowOwner)) P.setClass(blurLowOwner, "qol_rate_limit_low", !!lowOn);
             }
 
@@ -125,9 +120,9 @@
                     }
                 }
                 if (alive(blurTopOwner)) P.setClass(blurTopOwner, "qol_rate_limit_top", false);
+                if (alive(blurObjMap)) P.setClass(blurObjMap, "qol_rate_limit_top", false);
                 if (alive(blurLowOwner)) P.setClass(blurLowOwner, "qol_rate_limit_low", false);
-                if (alive(blurObjCtn)) blurObjCtn.style.worldBlur = null;
-                blurTopOwner = blurLowOwner = blurObjCtn = null;
+                blurTopOwner = blurLowOwner = blurObjMap = null;
                 nextBlurRefreshMs = 0;
             }
 
@@ -148,6 +143,10 @@
                 if (part && part.afterHandle !== null) {
                     try { $.CancelScheduled(part.afterHandle); } catch (_) {}
                     part.afterHandle = null;
+                }
+                if (part && part.on && part.shown !== -1) {
+                    setMask(part, false);
+                    part.shown = -1;
                 }
             }
 
@@ -274,18 +273,32 @@
                 for (let i = 0; i < parts.length; i++) {
                     if (parts[i].hz > 0) activeCount++;
                 }
-                if (now >= nextBlurRefreshMs && (
-                    (model.rates.top > 0 && !alive(blurObjCtn)) ||
-                    (model.rates.low > 0 && !alive(blurLowOwner))
-                )) {
-                    syncBlurSuppression(model.rates.top > 0, model.rates.low > 0, model.rates.map > 0);
-                    nextBlurRefreshMs = now + BLUR_RESCAN_INTERVAL_MS;
+                const topMissingBlur = model.rates.top > 0 && (
+                    !alive(blurTopOwner) ||
+                    !blurTopOwner.BHasClass("qol_rate_limit_top") ||
+                    !alive(blurObjMap) ||
+                    !blurObjMap.BHasClass("qol_rate_limit_top")
+                );
+                const lowMissingBlur = model.rates.low > 0 && (
+                    !alive(blurLowOwner) ||
+                    !blurLowOwner.BHasClass("qol_rate_limit_low")
+                );
+                if (topMissingBlur || (lowMissingBlur && now >= nextBlurRefreshMs)) {
+                    if (!alive(blurTopOwner) || now >= nextBlurRefreshMs) {
+                        syncBlurSuppression(model.rates.top > 0, model.rates.low > 0, model.rates.map > 0);
+                        nextBlurRefreshMs = now + BLUR_RESCAN_INTERVAL_MS;
+                    }
                 }
                 let activeIdx = 0;
                 for (let i = 0; i < parts.length; i++) {
                     const part = parts[i];
                     const ownBlocked = !!(part.own && alive(part.own) && part.ownClass && part.own.BHasClass(part.ownClass));
-                    const wantHold = part.hz > 0 && !pass && !ownBlocked;
+                    const blurBlocked = part.key === "top" && (
+                        !alive(blurTopOwner) ||
+                        !blurTopOwner.BHasClass("qol_rate_limit_top") ||
+                        (alive(blurObjMap) && !blurObjMap.BHasClass("qol_rate_limit_top"))
+                    );
+                    const wantHold = part.hz > 0 && !pass && !ownBlocked && !blurBlocked;
                     holdPart(part, wantHold, now, activeIdx, activeCount || 1);
                     if (part.hz > 0) activeIdx++;
                     if (!part.on) continue;

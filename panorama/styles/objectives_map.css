@@ -39,6 +39,13 @@
 	visibility: visible;
 }
 
+/* Suppress world-blur only while HUD Refresh Rate Cap holds TopBar in a panel:// mirror. */
+.LiveGame #ObjectivesMap.qol_rate_limit_top .ObjectiveCtn,
+#ObjectivesMap.qol_rate_limit_top .ObjectiveCtn
+{
+	world-blur: none;
+}
+
 .MatchComplete .ObjectiveCtn
 {
 	background-color: #ffffff03;

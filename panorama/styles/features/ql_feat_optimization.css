@@ -1,6 +1,7 @@
 /* HUD refresh rate limiter: source panel takes its parent's full box so native
    layout is unchanged; its mirror overlays the same box and stays collapsed
-   until the limiter activates. */
+   until the limiter activates. No z-index overrides — native HudCore stacking
+   order is preserved (matching HUD++). */
 .QOLRateSrc
 {
     width: 100%;
@@ -14,18 +15,6 @@
     visibility: collapse;
 }
 
-#QOLRateSrc_top,
-#QOLRateMir_top
-{
-    z-index: 10;
-}
-
-#QOLRateSrc_low,
-#QOLRateMir_low
-{
-    z-index: 100;
-}
-
 .QOLRateNull
 {
     width: 0px;
@@ -33,14 +22,14 @@
 }
 
 /* Source 2 Panorama renders a held panel:// mirror completely blank if any
-   visible panel inside the source container uses world-blur. */
+   visible panel inside the source container uses world-blur. Applied only
+   while HUD Refresh Rate Cap is active for that block. */
 .qol_rate_limit_map #minimap_frame,
 .qol_rate_limit_map #minimap_blur,
 .qol_rate_limit_map .action_binding,
 #QOLRateSrc_low.qol_rate_limit_low .ToastPanel,
 #QOLRateSrc_low.qol_rate_limit_low .SeasonalKillToast,
-#QOLRateSrc_low.qol_rate_limit_low .action_binding,
-#QOLRateSrc_top.qol_rate_limit_top .ObjectiveCtn
+#QOLRateSrc_low.qol_rate_limit_low .action_binding
 {
     world-blur: none;
 }

@@ -135,12 +135,19 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     assert.equal(quickbuy.BHasClass("qol_rate_limit_low"), true);
     assert.ok(commands.includes("panorama_panel_occlusion 0"));
 
-    // Late-mounted ObjectivesMap .ObjectiveCtn must also get worldBlur suppressed.
+    // Late-mounted ObjectivesMap must receive .qol_rate_limit_top so objectives_map.css suppresses
+    // .ObjectiveCtn world-blur only while rate limiting is active (no inline worldBlur clearing).
     const objMap = $.CreatePanel("Panel", topBar, "ObjectivesMap");
     const objCtn = $.CreatePanel("Panel", objMap, "");
     objCtn.AddClass("ObjectiveCtn");
-    clock.advance(1100);
-    assert.equal(objCtn.style.worldBlur, "none");
+    clock.advance(300);
+    assert.equal(objMap.BHasClass("qol_rate_limit_top"), true);
+    assert.equal(objCtn.style.worldBlur, undefined);
+
+    const objCss = fs.readFileSync(path.join(__dirname, "../../panorama/styles/objectives_map.css"), "utf8");
+    assert.match(objCss, /#ObjectivesMap\.qol_rate_limit_top\s+\.ObjectiveCtn\s*\{[^}]*world-blur:\s*none;/s);
+    const optCss = fs.readFileSync(path.join(__dirname, "../../panorama/styles/features/ql_feat_optimization.css"), "utf8");
+    assert.doesNotMatch(optCss, /z-index\s*:/);
 
     // Quickbuy ShowQueue forces lower HUD passthrough to stock rendering.
     quickbuy.AddClass("ShowQueue");
@@ -170,10 +177,44 @@ test("ql_optimization holds rate blocks, clears late blur, restores occlusion, a
     clock.advance(1);
     assert.equal(srcTop.style.opacity, "1.0");
     assert.equal(mirTop.style.visibility, "collapse");
-    assert.equal(objCtn.style.worldBlur, null);
+    assert.equal(objMap.BHasClass("qol_rate_limit_top"), false);
     assert.equal(srcTop.BHasClass("qol_rate_limit_top"), false);
     assert.equal(srcLow.BHasClass("qol_rate_limit_low"), false);
     assert.ok(commands.includes("panorama_panel_occlusion 1"));
+    assert.deepEqual(clock.errors, []);
+});
+
+test("ql_optimization refuses to hold QOLRateSrc_top before TopBar mounts and recovers once mounted", () => {
+    const { sandbox, root, clock } = bootHud();
+    const { $, QOL } = sandbox.global;
+    QOL.core.FeatureRegistry.disable("ql_optimization");
+
+    $.CreatePanel("Panel", root, "QOLRateNull");
+    const core = $.CreatePanel("Panel", root, "");
+    core.AddClass("HudCore");
+    const srcTop = $.CreatePanel("Panel", core, "QOLRateSrc_top");
+    const mirTop = $.CreatePanel("Image", core, "QOLRateMir_top");
+
+    QOL.core.ConfigStore.loadFromFlat({
+        ENABLE_HUD_RATE_LIMIT: 1,
+        HUD_RATE_TOP_BAR: 2,
+        HUD_RATE_LOWER_HUD: 0,
+        HUD_RATE_MINIMAP: 0
+    });
+    QOL.core.FeatureRegistry.enable("ql_optimization");
+
+    // TopBar not mounted yet: must NOT hold source or show blank mirror.
+    assert.notEqual(mirTop.style.visibility, "visible");
+    assert.notEqual(srcTop.style.opacity, "0.01");
+
+    // Once TopBar mounts under QOLRateSrc_top, next tick applies .qol_rate_limit_top and holds it.
+    const topBar = $.CreatePanel("CitadelHudTopBar", srcTop, "TopBar");
+    clock.advance(60);
+    assert.equal(topBar.BHasClass("qol_rate_limit_top"), true);
+    assert.equal(srcTop.style.opacity, "0.01");
+    assert.equal(mirTop.style.visibility, "visible");
+
+    QOL.core.FeatureRegistry.disable("ql_optimization");
     assert.deepEqual(clock.errors, []);
 });
 
