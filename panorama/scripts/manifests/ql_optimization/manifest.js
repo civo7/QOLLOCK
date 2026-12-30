@@ -306,9 +306,9 @@
                     if (now + 0.5 >= part.next) {
                         part.next += part.period;
                         if (part.next <= now + 0.5) part.next = now + part.period;
+                        cancelPartAfter(part);
                         setMask(part, true);
                         part.shown = currentSerial;
-                        cancelPartAfter(part);
                         try {
                             part.afterHandle = $.Schedule(0, () => afterPartTick(part, currentSerial));
                         } catch (_) {

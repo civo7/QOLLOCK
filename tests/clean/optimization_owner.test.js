@@ -208,11 +208,23 @@ test("ql_optimization refuses to hold QOLRateSrc_top before TopBar mounts and re
     assert.notEqual(srcTop.style.opacity, "0.01");
 
     // Once TopBar mounts under QOLRateSrc_top, next tick applies .qol_rate_limit_top and holds it.
+    // Intercept $.Schedule(0, ...) to verify opacityMask stays OPEN when the frame renders and
+    // closes only when afterPartTick runs (never synchronously inside rateTick).
+    let maskAtScheduleZero = null;
+    const origSchedule = $.Schedule;
+    $.Schedule = (delay, fn) => {
+        if (delay === 0) maskAtScheduleZero = srcTop.style.opacityMask;
+        return origSchedule(delay, fn);
+    };
     const topBar = $.CreatePanel("CitadelHudTopBar", srcTop, "TopBar");
     clock.advance(60);
+    $.Schedule = origSchedule;
+
     assert.equal(topBar.BHasClass("qol_rate_limit_top"), true);
     assert.equal(srcTop.style.opacity, "0.01");
     assert.equal(mirTop.style.visibility, "visible");
+    assert.equal(maskAtScheduleZero, 'url("panel://QOLRateNone")');
+    assert.equal(srcTop.style.opacityMask, 'url("panel://QOLRateNull")');
 
     QOL.core.FeatureRegistry.disable("ql_optimization");
     assert.deepEqual(clock.errors, []);
