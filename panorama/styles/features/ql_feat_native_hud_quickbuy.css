@@ -322,5 +322,5 @@
 #CitadelHudQuickbuy.qol_rate_limit_low .QuickbuyUpcomingPreviewSoulsNeeded,
 #CitadelHudQuickbuy.qol_rate_limit_low #QuickbuyShopTotalSummary
 {
-	world-blur: none !important;
+	world-blur: none;
 }

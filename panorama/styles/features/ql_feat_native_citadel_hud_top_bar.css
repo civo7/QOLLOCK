@@ -1353,5 +1353,5 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 #TopBar.qol_rate_limit_top .KillsLabel,
 #TopBar.qol_rate_limit_top #StretBrawlContainer #ScoreCounter,
 #TopBar.qol_rate_limit_top CitadelHudItemBarGraph:hover {
-	world-blur: none !important;
+	world-blur: none;
 }
