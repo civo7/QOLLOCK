@@ -228,30 +228,38 @@
         createRow(system, "Behavior Summary", "ENABLE_HIDE_BEHAVIOR_SUMMARY", "toggle", null, null, null, [{ invert: true }], "Metro Button");
         createRow(system, "Statlocker", "ENABLE_STATLOCKER", "toggle", null, null, null, null, "Adds a STAT button on profile rows that opens Statlocker for that account.");
 
-        const optimization = section("Optimization", "Optimization", "GameInterface");
+        if (collecting) createSeparator(list);
+        else divider(list, "GameInterface");
+        const optimization = collecting ? list : card(list, "Optimization");
         renderSections(optimization, [
             {
-                title: "HUD Refresh Rate Cap",
-                enableKey: "ENABLE_HUD_RATE_LIMIT",
-                description: "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
+                title: "Optimization",
                 items: [
                     {
-                        type: "dropdown",
-                        label: "Top Bar Rate",
-                        key: "HUD_RATE_TOP_BAR",
-                        description: "Refresh rate for the top bar in combat."
-                    },
-                    {
-                        type: "dropdown",
-                        label: "Lower HUD Rate",
-                        key: "HUD_RATE_LOWER_HUD",
-                        description: "Refresh rate for souls, items, abilities and feed."
-                    },
-                    {
-                        type: "dropdown",
-                        label: "Minimap Rate",
-                        key: "HUD_RATE_MINIMAP",
-                        description: "Refresh rate for the minimap block (60 Hz recommended)."
+                        type: "toggle",
+                        label: "HUD Refresh Rate Cap",
+                        key: "ENABLE_HUD_RATE_LIMIT",
+                        description: "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
+                        children: [
+                            {
+                                type: "dropdown",
+                                label: "Top Bar Rate",
+                                key: "HUD_RATE_TOP_BAR",
+                                description: "Refresh rate for the top bar in combat."
+                            },
+                            {
+                                type: "dropdown",
+                                label: "Lower HUD Rate",
+                                key: "HUD_RATE_LOWER_HUD",
+                                description: "Refresh rate for souls, items, abilities and feed."
+                            },
+                            {
+                                type: "dropdown",
+                                label: "Minimap Rate",
+                                key: "HUD_RATE_MINIMAP",
+                                description: "Refresh rate for the minimap block (60 Hz recommended)."
+                            }
+                        ]
                     }
                 ]
             }
