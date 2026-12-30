@@ -579,7 +579,19 @@
 
         const customRenderer = _tabRenderers.get(tabId);
         if (typeof customRenderer === "function") {
-            customRenderer(container, Q.ui.renderer);
+            try {
+                customRenderer(container, Q.ui.renderer);
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err || "unknown error");
+                $.Msg(`[QOLLock][UI] Tab '${tabId}' render failed: ${msg}`);
+                if (!isSearchCollect && isAlive(container) && container.GetChildCount?.() === 0) {
+                    const fallback = createPanel("Label", container, "");
+                    if (fallback) {
+                        fallback.AddClass("SettingRow");
+                        fallback.text = localize("Failed to load this tab. Check console logs.", true);
+                    }
+                }
+            }
             return;
         }
 
@@ -689,7 +701,7 @@
                     _activeTab = tabName;
                     globalThis.currentTab = tabName;
                     syncTabActiveStates(tabBar);
-                    updateListContent(list, true);
+                    updateListContent(list, false);
                     if (typeof UpdatePresetHighlightPollingState === "function") {
                         UpdatePresetHighlightPollingState();
                     } else if (typeof globalThis.UpdatePresetHighlightPollingState === "function") {
@@ -705,7 +717,7 @@
         syncTabActiveStates(tabBar);
         if (isAlive(list)) {
             list.RemoveClass("TabFading");
-            updateListContent(list, true);
+            updateListContent(list, false);
         }
         if (typeof UpdatePresetHighlightPollingState === "function") {
             UpdatePresetHighlightPollingState();

@@ -5,6 +5,23 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["ru"] = {
+    "Hero Health": "Здоровье героев",
+    "Location Text": "Текст локации",
+    "Overlays": "Оверлеи",
+    "In-Shop Layout": "Расположение в магазине",
+    "Interval": "Интервал",
+    "Layout": "Раскладка",
+    "Mute All Sounds": "Выключить все звуки",
+    "Reminders": "Напоминания",
+    "Text Color": "Цвет текста",
+    "Voice Lines": "Реплики",
+    "Warn Before": "Предупреждать за",
+    "Customize reload indicator elements and estimated active reload cooldown.": "Настройка элементов индикатора перезарядки и таймера активной перезарядки.",
+    "Customize the position and scale of Quick Buy inside the shop.": "Настройка позиции и масштаба быстрой покупки внутри магазина.",
+    "Failed to load this tab. Check console logs.": "Не удалось загрузить вкладку. Проверьте логи консоли.",
+    "One-time announcements when Tier 1 (2m), Tier 2 (5m) and Tier 3 (8m) neutral camps spawn.": "Разовые оповещения о появлении нейтральных кемпов 1-го (2 мин), 2-го (5 мин) и 3-го (8 мин) уровней.",
+    "Play a recurring announcement before Bridge Buffs spawn every 5 minutes.": "Повторяющееся оповещение перед появлением рун на мосту каждые 5 минут.",
+    "Show the map location label on the minimap.": "Показывать название локации на миникарте.",
     "Optimize": "Оптимизация",
     "FPS Gain:": "Прирост FPS:",
     "15 Hz": "15 Гц",

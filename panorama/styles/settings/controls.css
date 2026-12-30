@@ -291,6 +291,73 @@
 	transform: translateY(-6px);
 }
 
+#SettingsWindow .SettingSubGroup
+{
+	width: 100%;
+	margin-left: 22px;
+	margin-top: 2px;
+	margin-bottom: 4px;
+	padding-left: 6px;
+	border-left: 2px solid rgba(106, 231, 154, 0.28);
+}
+
+#SettingsWindow .SettingSubGroup .SettingRow .LabelContainer
+{
+	width: 190px;
+	padding-left: 6px;
+}
+
+#SettingsWindow.SettingsLangRU .SettingSubGroup .SettingRow .LabelContainer
+{
+	width: 200px;
+}
+
+#SettingsWindow .SettingSubGroup .SettingSubGroup
+{
+	margin-left: 14px;
+	padding-left: 6px;
+	border-left: 2px solid rgba(106, 231, 154, 0.18);
+}
+
+#SettingsWindow .SettingSubGroup .SettingSubGroup .SettingRow .LabelContainer
+{
+	width: 168px;
+}
+
+#SettingsWindow.SettingsLangRU .SettingSubGroup .SettingSubGroup .SettingRow .LabelContainer
+{
+	width: 178px;
+}
+
+#SettingsWindow .QOLSubGroupHeader
+{
+	width: 100%;
+	margin: 8px 0px 2px 30px;
+	flow-children: right;
+	vertical-align: center;
+}
+
+#SettingsWindow .QOLSubGroupHeaderLabel
+{
+	font-family: oracle;
+	font-size: 12px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.9px;
+	color: #7e8d92;
+}
+
+#SettingsWindow .QOLInlineCustomizeBtn
+{
+	margin-left: 10px;
+	vertical-align: center;
+}
+
+#SettingsWindow .RowTypeCustomize .QOLCustomizeEntry
+{
+	margin-left: 0px;
+}
+
 .QOLCollapsibleSubHeader
 {
 	width: 100%;
@@ -4877,6 +4944,56 @@
 	background-color: gradient( linear, 0% 0%, 100% 0%, color-stop( 0.0, rgba(0, 138, 90, 0.0) ), color-stop( 0.5, rgba(0, 138, 90, 0.22) ), color-stop( 1.0, rgba(0, 138, 90, 0.0) ) );
 }
 
+#SettingsWindow.SettingsThemeCream .SettingSubGroup
+{
+	border-left-color: rgba(157, 100, 44, 0.34);
+}
+
+#SettingsWindow.SettingsThemeKitten .SettingSubGroup
+{
+	border-left-color: rgba(255, 154, 214, 0.36);
+}
+
+#SettingsWindow.SettingsThemeEmo .SettingSubGroup
+{
+	border-left-color: rgba(255, 47, 67, 0.34);
+}
+
+#SettingsWindow.SettingsThemeOcean .SettingSubGroup
+{
+	border-left-color: rgba(114, 215, 255, 0.34);
+}
+
+#SettingsWindow.SettingsThemePsycho .SettingSubGroup
+{
+	border-left-color: rgba(0, 138, 90, 0.30);
+}
+
+#SettingsWindow.SettingsThemeCream .QOLSubGroupHeaderLabel
+{
+	color: #8b6a48;
+}
+
+#SettingsWindow.SettingsThemeKitten .QOLSubGroupHeaderLabel
+{
+	color: #b46c98;
+}
+
+#SettingsWindow.SettingsThemeEmo .QOLSubGroupHeaderLabel
+{
+	color: #b86c74;
+}
+
+#SettingsWindow.SettingsThemeOcean .QOLSubGroupHeaderLabel
+{
+	color: #7eb3cc;
+}
+
+#SettingsWindow.SettingsThemePsycho .QOLSubGroupHeaderLabel
+{
+	color: #3d755c;
+}
+
 #SettingsWindow.SettingsThemeCream Slider.HorizontalSlider #SliderTrackProgress,
 #SettingsWindow.SettingsThemeCream SlottedSlider.HorizontalSlider #SliderTrackProgress
 {
@@ -5464,6 +5581,16 @@
 {
 	background-color: gradient( linear, 0% 0%, 100% 0%, from( rgba(97, 19, 253, 0.02) ), color-stop( 0.50, rgba(97, 19, 253, 0.52) ), to( rgba(97, 19, 253, 0.02) ) );
 	box-shadow: fill rgba(97, 19, 253, 0.18) 0px 0px 8px 0px;
+}
+
+#SettingsWindow.SettingsThemeMunfins .SettingSubGroup
+{
+	border-left-color: rgba(142, 93, 255, 0.42);
+}
+
+#SettingsWindow.SettingsThemeMunfins .QOLSubGroupHeaderLabel
+{
+	color: #9e87cc;
 }
 
 #SettingsWindow.SettingsThemeMunfins .SettingRow:hover

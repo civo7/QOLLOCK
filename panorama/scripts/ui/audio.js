@@ -222,6 +222,59 @@
         { label: "Buff", key: "ENABLE_INTERVAL" }
     ];
 
+    const NEUTRAL_CAMP_ONLY_OPTIONS = [
+        { label: "Tier 1", key: "ENABLE_ONE_TIME_TIER1" },
+        { label: "Tier 2", key: "ENABLE_ONE_TIME_TIER2" },
+        { label: "Tier 3", key: "ENABLE_ONE_TIME_TIER3" }
+    ];
+
+    const ANNOUNCER_EVENT_KEYS = [
+        "ENABLE_ONE_TIME_TIER1",
+        "ENABLE_ONE_TIME_TIER2",
+        "ENABLE_ONE_TIME_TIER3",
+        "ENABLE_INTERVAL"
+    ];
+
+    const ANNOUNCER_RESET_KEYS = [
+        "ENABLE_ONE_TIME",
+        ...ANNOUNCER_EVENT_KEYS,
+        "VOICE_TYPE",
+        "VOICE_VOLUME",
+        "ENABLE_BUFF_SOUND_1",
+        "ENABLE_BUFF_SOUND_2",
+        "ENABLE_BUFF_SOUND_3",
+        "BRIDGE_BUFF_START"
+    ];
+
+    let announcerRememberedEvents = null;
+
+    function isAnnouncerEnabled(cfg) {
+        if (!cfg) return false;
+        return ANNOUNCER_EVENT_KEYS.some(key => Number(cfg[key]) === 1);
+    }
+
+    function toggleAnnouncerEnabled(nextEnabled, cfg) {
+        if (!cfg) return;
+        if (!nextEnabled) {
+            if (isAnnouncerEnabled(cfg)) {
+                announcerRememberedEvents = Object.fromEntries(
+                    ANNOUNCER_EVENT_KEYS.map(key => [key, Number(cfg[key]) === 1 ? 1 : 0])
+                );
+            }
+            for (const key of ANNOUNCER_EVENT_KEYS) cfg[key] = 0;
+            cfg.ENABLE_ONE_TIME = 0;
+            return;
+        }
+        const restored = announcerRememberedEvents &&
+            ANNOUNCER_EVENT_KEYS.some(key => announcerRememberedEvents[key] === 1);
+        if (restored) {
+            for (const key of ANNOUNCER_EVENT_KEYS) cfg[key] = announcerRememberedEvents[key];
+        } else {
+            for (const key of ANNOUNCER_EVENT_KEYS) cfg[key] = 1;
+        }
+        cfg.ENABLE_ONE_TIME = (cfg.ENABLE_ONE_TIME_TIER1 === 1 || cfg.ENABLE_ONE_TIME_TIER2 === 1 || cfg.ENABLE_ONE_TIME_TIER3 === 1) ? 1 : 0;
+    }
+
     const BRIDGE_BUFF_FILTER_OPTIONS = [
         { label: "1st", key: "ENABLE_BUFF_SOUND_1" },
         { label: "2nd", key: "ENABLE_BUFF_SOUND_2" },
@@ -338,66 +391,134 @@
     function renderAudioTab(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
 
-        const { createRow, createSectionTitle: createTitle, createSeparator: createSep,
-            createSliderRow: createSlider, createAnimatedInlineToggleSection: createToggleSec } = Q.ui.controls;
+        const { renderSections } = Q.ui.controls;
 
-        // 1. Announcer Section
-        createTitle(list, "Announcer");
-        createRow(list, "Voice", "VOICE_TYPE", "dropdown", null, null, null, buildVoiceDropdownOptions());
-        createSlider(list, "Volume", "VOICE_VOLUME", "volume_0_100");
-        const announcerTypeRow = createRow(list, "Type", null, "multitoggle", null, null, null, NEUTRAL_CAMP_TIER_OPTIONS);
-        if (announcerTypeRow && typeof announcerTypeRow.IsValid === "function" && announcerTypeRow.IsValid()) {
-            announcerTypeRow.AddClass("AnnouncerTypeFilterRow");
-        }
-        const announcerBuffFilterRow = createRow(list, "Buff Filter", null, "multitoggle", null, null, null, BRIDGE_BUFF_FILTER_OPTIONS);
-        if (announcerBuffFilterRow && typeof announcerBuffFilterRow.IsValid === "function" && announcerBuffFilterRow.IsValid()) {
-            announcerBuffFilterRow.AddClass("AnnouncerTypeFilterRow");
-        }
-        createSlider(list, "Buff Delay", "BRIDGE_BUFF_START", "sec_0_60", "In Seconds");
-
-        createSep(list);
-
-        // 2. Minimap Reminder Section
-        createToggleSec(list, "Minimap Reminder", "ENABLE_MINIMAP_REMINDER", "Ding to Check Minimap", (sectionParent) => {
-            createSlider(sectionParent, "Timer", "MINIMAP_REMINDER_INTERVAL", "sec_5_60", "In Seconds");
-        });
-
-        createSep(list);
-
-        // 3. Deadlock For Dummies Section
-        createToggleSec(list, "Deadlock For Dummies", "ENABLE_DL4D_REMINDERS", "Timed audio reminders from Deadlock For Dummies.", (sectionParent) => {
-            createSlider(sectionParent, "Volume", "DL4D_VOLUME", "volume_0_100", null, false, {
-                label: "Mute",
-                key: "MUTE_DL4D",
-                description: "Mute every Deadlock For Dummies reminder sound. Turn off Mute on a reminder to hear just that one.",
-                refreshListOnChange: true,
-                onToggle: (muted, config) => {
-                    for (const reminder of DL4D_REMINDER_OPTIONS) config[reminder.muteKey] = muted ? 1 : 0;
-                }
-            });
-            createRow(sectionParent, "Captions", "ENABLE_DL4D_CAPTIONS", "toggle", null, null, null, null);
-            for (let dl4dIndex = 0; dl4dIndex < DL4D_REMINDER_OPTIONS.length; dl4dIndex++) {
-                createDl4dReminderRow(sectionParent, DL4D_REMINDER_OPTIONS[dl4dIndex]);
-            }
-        });
-
-        // 4. Hitsound and Killsound Sections (each toggles independently)
-        for (const [title, enableKey, typeKey, volumeKey, prefix, description, kind] of [
+        const hitKillSections = [
             ["Hitsound", "ENABLE_HITSOUND", "HITSOUND_TYPE", "HITSOUND_VOLUME", "QOL.Hitsound", "Play a sound each time you land a hit.", "hit"],
             ["Killsound", "ENABLE_KILLSOUND", "KILLSOUND_TYPE", "KILLSOUND_VOLUME", "QOL.Killsound", "Play a sound when you kill an enemy hero.", "kill"]
-        ]) {
-            createSep(list);
-            createToggleSec(list, title, enableKey, description, (sectionParent) => {
-                const soundRow = createRow(sectionParent, "Sound", typeKey, "dropdown", null, null, null, buildSoundTypeOptions(typeKey, kind, title));
-                if (soundRow && !(soundRow.IsValid && !soundRow.IsValid())) {
-                    attachSoundTestButton(soundRow, title, () => {
-                        const eventName = resolveHitKillPreviewEvent(prefix, typeKey, volumeKey);
-                        if (eventName && typeof $.DispatchEvent === "function") $.DispatchEvent("PlaySoundEffect", eventName);
-                    }, "SoundPreviewBtn");
-                }
-                createSlider(sectionParent, "Volume", volumeKey, "volume_0_100");
-            });
-        }
+        ].map(([title, enableKey, typeKey, volumeKey, prefix, description, kind]) => ({
+            title,
+            enableKey,
+            description,
+            items: [
+                {
+                    type: "dropdown",
+                    label: "Sound",
+                    key: typeKey,
+                    options: () => buildSoundTypeOptions(typeKey, kind, title),
+                    onMount: (soundRow) => {
+                        attachSoundTestButton(soundRow, title, () => {
+                            const eventName = resolveHitKillPreviewEvent(prefix, typeKey, volumeKey);
+                            if (eventName && typeof $.DispatchEvent === "function") $.DispatchEvent("PlaySoundEffect", eventName);
+                        }, "SoundPreviewBtn");
+                    }
+                },
+                { type: "slider", label: "Volume", key: volumeKey, shape: "volume_0_100" }
+            ]
+        }));
+
+        renderSections(list, [
+            {
+                title: "Announcer",
+                description: "You can download custom announcer packs, just download the correct one for the slot you want to replace.",
+                isEnabledFn: isAnnouncerEnabled,
+                onToggleFn: toggleAnnouncerEnabled,
+                keepExpandedWhenEmpty: true,
+                resetKeys: ANNOUNCER_RESET_KEYS,
+                items: [
+                    { type: "dropdown", label: "Voice", key: "VOICE_TYPE", options: buildVoiceDropdownOptions },
+                    { type: "slider", label: "Volume", key: "VOICE_VOLUME", shape: "volume_0_100" },
+                    {
+                        type: "multitoggle",
+                        label: "Neutral Camps",
+                        options: NEUTRAL_CAMP_ONLY_OPTIONS,
+                        searchAliases: ["Type"],
+                        description: "One-time announcements when Tier 1 (2m), Tier 2 (5m) and Tier 3 (8m) neutral camps spawn.",
+                        onMount: (row) => row.AddClass("AnnouncerTypeFilterRow")
+                    },
+                    {
+                        type: "toggle",
+                        label: "Bridge Buffs",
+                        key: "ENABLE_INTERVAL",
+                        searchAliases: ["Buff", "Type"],
+                        description: "Play a recurring announcement before Bridge Buffs spawn every 5 minutes.",
+                        children: [
+                            {
+                                type: "multitoggle",
+                                label: "Voice Lines",
+                                options: BRIDGE_BUFF_FILTER_OPTIONS,
+                                searchAliases: ["Buff Filter"],
+                                description: "Choose which bridge buff sound variants can play.",
+                                when: (cfg) => getAnnouncerVoiceToken(cfg.VOICE_TYPE) !== "Beep",
+                                onMount: (row) => row.AddClass("AnnouncerTypeFilterRow")
+                            },
+                            {
+                                type: "slider",
+                                label: "Warn Before",
+                                key: "BRIDGE_BUFF_START",
+                                shape: "sec_0_60",
+                                searchAliases: ["Buff Delay"],
+                                description: "Time before the announcement happens in seconds."
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                title: "Minimap Reminder",
+                enableKey: "ENABLE_MINIMAP_REMINDER",
+                description: "Ding to Check Minimap",
+                items: [
+                    {
+                        type: "slider",
+                        label: "Interval",
+                        key: "MINIMAP_REMINDER_INTERVAL",
+                        shape: "sec_5_60",
+                        searchAliases: ["Timer"],
+                        description: "The interval in which the sound plays in seconds."
+                    }
+                ]
+            },
+            {
+                title: "Deadlock For Dummies",
+                enableKey: "ENABLE_DL4D_REMINDERS",
+                description: "Timed audio reminders from Deadlock For Dummies.",
+                resetKeys: [
+                    "DL4D_VOLUME", "MUTE_DL4D", "ENABLE_DL4D_CAPTIONS",
+                    ...DL4D_REMINDER_OPTIONS.flatMap(r => [r.key, r.muteKey])
+                ],
+                items: [
+                    { type: "slider", label: "Volume", key: "DL4D_VOLUME", shape: "volume_0_100" },
+                    {
+                        type: "toggle",
+                        label: "Mute All Sounds",
+                        key: "MUTE_DL4D",
+                        searchAliases: ["Mute"],
+                        description: "Mute every Deadlock For Dummies reminder sound. Turn off Mute on a reminder to hear just that one.",
+                        onAfterChange: (muted, config) => {
+                            for (const reminder of DL4D_REMINDER_OPTIONS) config[reminder.muteKey] = muted ? 1 : 0;
+                        }
+                    },
+                    { type: "toggle", label: "Captions", key: "ENABLE_DL4D_CAPTIONS" },
+                    {
+                        type: "subgroup",
+                        title: "Reminders",
+                        collapsible: true,
+                        items: [
+                            {
+                                type: "custom",
+                                render: (subParent) => {
+                                    for (let dl4dIndex = 0; dl4dIndex < DL4D_REMINDER_OPTIONS.length; dl4dIndex++) {
+                                        createDl4dReminderRow(subParent, DL4D_REMINDER_OPTIONS[dl4dIndex]);
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            ...hitKillSections
+        ]);
     }
 
     if (Q.ui?.window?.registerTabRenderer) {

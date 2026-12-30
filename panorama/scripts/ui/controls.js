@@ -60,8 +60,26 @@
         sec_5_60:           { min: 5,   max: 60,   step: 1 },
         volume_0_100:       { min: 0,   max: 100,  step: 1 },
         angle_0_360:        { min: 0,   max: 360,  step: 1 },
+        angle_n180_180:     { min: -180,max: 180,  step: 1 },
         alert_ms_1_50:      { min: 1,   max: 50,   step: 1 }
     };
+
+    function getDropdownOptions(configId) {
+        const field = Q.settings?.get?.(configId);
+        if (!field || !Array.isArray(field.options)) return [];
+        return field.options.map(([value, label]) => ({ value, label }));
+    }
+
+    function safeUiRun(contextLabel, fn) {
+        try {
+            return fn();
+        } catch (err) {
+            const msg = err && err.message ? err.message : String(err || "unknown error");
+            if (typeof $.Msg === "function") $.Msg("[QOLLock][UI] " + contextLabel + " failed: " + msg);
+            if (typeof globalThis.WarnLog === "function") globalThis.WarnLog("settings", contextLabel + " failed: " + msg);
+            return null;
+        }
+    }
 
     // Option Metadata Tables
     const QOL_COLOR_PALETTE_OPTIONS = [
@@ -336,7 +354,14 @@
         return matched === expectedOptions.length;
     }
 
-    const isNeutralCampTypeFilterOptions = (options) => optionsMatchExpectedKeys(options, NEUTRAL_CAMP_TIER_OPTIONS);
+    const NEUTRAL_CAMP_ONLY_OPTIONS = [
+        { label: "Tier 1", key: "ENABLE_ONE_TIME_TIER1" },
+        { label: "Tier 2", key: "ENABLE_ONE_TIME_TIER2" },
+        { label: "Tier 3", key: "ENABLE_ONE_TIME_TIER3" }
+    ];
+    const isNeutralCampTypeFilterOptions = (options) =>
+        optionsMatchExpectedKeys(options, NEUTRAL_CAMP_TIER_OPTIONS) ||
+        optionsMatchExpectedKeys(options, NEUTRAL_CAMP_ONLY_OPTIONS);
     const isColorWarningThresholdOptions = (options) => optionsMatchExpectedKeys(options, COLOR_WARNING_THRESHOLD_OPTIONS);
     const isEnemyColorWarningThresholdOptions = (options) => optionsMatchExpectedKeys(options, TOPBAR_ENEMY_HP_WARNING_THRESHOLD_OPTIONS);
     const isAllyColorWarningThresholdOptions = (options) => optionsMatchExpectedKeys(options, TOPBAR_ALLY_HP_WARNING_THRESHOLD_OPTIONS);
@@ -818,7 +843,7 @@
         return sep;
     }
 
-    function createSectionTitle(parent, title, configIdForPerf, customizeElement) {
+    function createSectionTitle(parent, title, configIdForPerf, customizeElement, sectionMeta) {
         const localizedTitle = localize(title || "");
         if (typeof gCurrentSettingsSectionTitle !== "undefined") {
             gCurrentSettingsSectionTitle = String(title || "");
@@ -826,8 +851,13 @@
             globalThis.gCurrentSettingsSectionTitle = String(title || "");
         }
         if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
+            const aliases = Array.isArray(sectionMeta?.searchAliases)
+                ? sectionMeta.searchAliases.flatMap(a => [a, localize(a)])
+                : [];
+            if (title) aliases.unshift(title);
             const section = {
                 title: localizedTitle,
+                aliases: aliases.filter(Boolean).map(a => String(a).toLowerCase()),
                 rows: []
             };
             globalThis.gSearchCollectState.sections.push(section);
@@ -845,9 +875,79 @@
         titleLabel.AddClass("SectionTitleInlineLabel");
         titleLabel.text = localizedTitle;
         Q.tooltip.bindSectionPerfTooltip(titleRow, title, "", globalThis.currentTab, configIdForPerf || "", "toggle", null);
-        createSectionResetButton(titleRow, () => collectResetKeysFromSectionTitleRow(titleRow), null, titleHead);
+        const extraKeys = Array.isArray(sectionMeta?.resetKeys) ? sectionMeta.resetKeys : [];
+        createSectionResetButton(titleRow, () => {
+            const keys = collectResetKeysFromSectionTitleRow(titleRow);
+            if (!extraKeys.length) return keys;
+            const seen = Object.fromEntries(keys.map(k => [k, true]));
+            for (const k of extraKeys) {
+                if (k && !seen[k]) {
+                    seen[k] = true;
+                    keys.push(k);
+                }
+            }
+            return keys;
+        }, null, titleHead);
         if (customizeElement) Q.ui.customize?.createEntryAction(titleRow, customizeElement);
         return titleLabel;
+    }
+
+    function createSubGroupHeader(parent, title) {
+        const localizedTitle = localize(title || "");
+        if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
+            return null;
+        }
+        const row = $.CreatePanel("Panel", parent, "");
+        row.AddClass("QOLSubGroupHeader");
+        const lbl = $.CreatePanel("Label", row, "");
+        lbl.AddClass("QOLSubGroupHeaderLabel");
+        lbl.text = localizedTitle;
+        return lbl;
+    }
+
+    function createCustomizeRow(parent, label, elementId, description, extraAliases) {
+        const localizedLabel = localize(label || "");
+        const localizedDescription = localize(description || "");
+        if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
+            const element = Q.presentation?.elements?.find(item => item.id === elementId);
+            const aliases = [
+                label, localizedLabel, description, localizedDescription,
+                ...(Array.isArray(extraAliases) ? extraAliases.flatMap(a => [a, localize(a)]) : []),
+                ...(element ? [element.name, ...element.fields.flatMap(f => [f.key, f.label, localize(f.label)])] : [])
+            ];
+            Q.ui.search.getActiveSearchCollectSection().rows.push(Q.ui.search.buildSearchCollectedRow(
+                localizedLabel,
+                "",
+                "customize",
+                null,
+                null,
+                null,
+                [{ elementId, rowLabel: localizedLabel }],
+                localizedDescription || localize(element?.name || ""),
+                aliases
+            ));
+            return null;
+        }
+        const row = $.CreatePanel("Panel", parent, "");
+        if (globalThis.gSearchResultRenderMode) row.AddClass("SearchResultRow");
+        row.AddClass("SettingRow");
+        row.AddClass("RowTypeCustomize");
+        const labelContainer = $.CreatePanel("Panel", row, "");
+        labelContainer.AddClass("LabelContainer");
+        const lbl = $.CreatePanel("Label", labelContainer, "");
+        lbl.AddClass("SettingLabel");
+        lbl.text = localizedLabel;
+        if (localizedDescription) {
+            row.SetPanelEvent("onmouseover", () => {
+                Q.tooltip.showRowTooltip(row, "", localizedDescription, PERF_IMPACT_TIER_NONE, "");
+            });
+            row.SetPanelEvent("onmouseout", () => {
+                Q.tooltip.hideTooltipDeferred(row);
+            });
+        }
+        const action = Q.ui.customize?.createEntryAction(row, elementId);
+        if (action) action.AddClass("SettingControlRoot");
+        return row;
     }
 
     function createSectionInlineIconButton(titleLabel, buttonId, iconSrc, tooltipText) {
@@ -946,14 +1046,22 @@
             globalThis.gCurrentSettingsSectionTitle = String(title || "");
         }
         const invertEnableToggle = !!(enableToggleOptions && enableToggleOptions.invert === true);
-        const getSectionEnabled = () => (invertEnableToggle ? (getConfig()[enableConfigId] !== 1) : (getConfig()[enableConfigId] === 1));
+        const customIsEnabledFn = (sectionOptions && typeof sectionOptions.isEnabledFn === "function") ? sectionOptions.isEnabledFn : null;
+        const customOnToggleFn = (sectionOptions && typeof sectionOptions.onToggleFn === "function") ? sectionOptions.onToggleFn : null;
+        const keepExpandedWhenEmpty = !!(sectionOptions && sectionOptions.keepExpandedWhenEmpty === true);
+        const getSectionEnabled = () => {
+            if (customIsEnabledFn) return customIsEnabledFn(getConfig()) === true;
+            return invertEnableToggle ? (getConfig()[enableConfigId] !== 1) : (getConfig()[enableConfigId] === 1);
+        };
 
         if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
-            createSectionTitle(parent, title, null, sectionOptions?.customizeElement);
-            const searchToggleOptions = invertEnableToggle ? [{ invert: true }] : null;
-            createRow(parent, "Enable", enableConfigId, "toggle", null, null, null, searchToggleOptions, enableDescription || "");
+            createSectionTitle(parent, title, null, sectionOptions?.customizeElement, sectionOptions);
+            if (enableConfigId) {
+                const searchToggleOptions = invertEnableToggle ? [{ invert: true }] : null;
+                createRow(parent, "Enable", enableConfigId, "toggle", null, null, null, searchToggleOptions, enableDescription || "");
+            }
             if (buildRowsFn) {
-                buildRowsFn(parent);
+                safeUiRun("Section[" + title + "] search collect", () => buildRowsFn(parent));
             }
             return null;
         }
@@ -969,7 +1077,7 @@
         titleLabel.AddClass("SectionTitle");
         titleLabel.AddClass("SectionTitleInlineLabel");
         titleLabel.text = localizedTitle;
-        Q.tooltip.bindSectionPerfTooltip(titleRow, title, enableDescription || "", globalThis.currentTab, enableConfigId, "toggle", enableToggleOptions || null);
+        Q.tooltip.bindSectionPerfTooltip(titleRow, title, enableDescription || "", globalThis.currentTab, enableConfigId || "", "toggle", enableToggleOptions || null);
 
         const body = $.CreatePanel("Panel", parent, safeTitleId + "SectionBody");
         body.AddClass("SettingsSectionBody");
@@ -1008,10 +1116,11 @@
 
         let animToken = 0;
         let lastAppliedEnabled = null;
-        const applyBodyState = (enabled, animate) => {
+        let lastAppliedBodyOpen = null;
+        let userOpenedThisMount = false;
+        const applyBodyState = (enabled, animate, forceBodyOpen) => {
+            const bodyOpen = forceBodyOpen !== undefined ? forceBodyOpen : enabled;
             lastAppliedEnabled = enabled;
-            animToken++;
-            const token = animToken;
             toggleBtn.SetHasClass("Active", enabled);
             toggleBtn.SetHasClass("ToggleOn", enabled);
             toggleBtn.SetHasClass("ToggleOff", !enabled);
@@ -1019,16 +1128,21 @@
                 titleCheckboxBtn.qolRefreshTitleCheckbox();
             }
 
+            if (lastAppliedBodyOpen === bodyOpen && animate) return;
+            lastAppliedBodyOpen = bodyOpen;
+            animToken++;
+            const token = animToken;
+
             if (!animate) {
                 body.SetHasClass("ShowPrep", false);
                 body.SetHasClass("Hiding", false);
-                body.SetHasClass("Collapsed", !enabled);
-                body.hittest = enabled;
-                body.hittestchildren = enabled;
+                body.SetHasClass("Collapsed", !bodyOpen);
+                body.hittest = bodyOpen;
+                body.hittestchildren = bodyOpen;
                 return;
             }
 
-            if (enabled) {
+            if (bodyOpen) {
                 body.SetHasClass("Collapsed", false);
                 body.SetHasClass("Hiding", false);
                 body.SetHasClass("ShowPrep", true);
@@ -1053,13 +1167,16 @@
                 });
             }
         };
-        applyBodyState(getSectionEnabled(), false);
+        const initialEnabled = getSectionEnabled();
+        userOpenedThisMount = initialEnabled;
+        applyBodyState(initialEnabled, false, initialEnabled);
 
         Q.ui.window.registerSettingsListRowSync(() => {
             if (!body || !body.IsValid || !body.IsValid()) return false;
             const currentEnabled = getSectionEnabled();
-            if (currentEnabled !== lastAppliedEnabled) {
-                applyBodyState(currentEnabled, false);
+            const nextBodyOpen = keepExpandedWhenEmpty ? (currentEnabled || userOpenedThisMount) : currentEnabled;
+            if (currentEnabled !== lastAppliedEnabled || nextBodyOpen !== lastAppliedBodyOpen) {
+                applyBodyState(currentEnabled, false, nextBodyOpen);
             }
             return true;
         });
@@ -1067,13 +1184,19 @@
         toggleSwitchButton.SetPanelEvent("onactivate", () => {
             $.DispatchEvent("UIHideTextTooltip");
             const nextEnabled = !getSectionEnabled();
-            getConfig()[enableConfigId] = invertEnableToggle ? (nextEnabled ? 0 : 1) : (nextEnabled ? 1 : 0);
-            applyBodyState(nextEnabled, true);
+            if (customOnToggleFn) {
+                customOnToggleFn(nextEnabled, getConfig());
+            } else if (enableConfigId) {
+                getConfig()[enableConfigId] = invertEnableToggle ? (nextEnabled ? 0 : 1) : (nextEnabled ? 1 : 0);
+            }
+            userOpenedThisMount = nextEnabled;
+            applyBodyState(getSectionEnabled(), true, nextEnabled);
             globalThis.SaveAndSync();
+            Q.ui.window.runSettingsListRowSync();
         });
 
         if (buildRowsFn) {
-            buildRowsFn(body);
+            safeUiRun("Section[" + title + "] build", () => buildRowsFn(body));
         }
         return body;
     }
@@ -1150,39 +1273,42 @@
         return body;
     }
 
-    function createAnimatedInlineEnumSection(parent, title, configId, activeValue, buildRowsFn) {
-        const getSectionEnabled = () => (getConfig()[configId] === activeValue);
-
+    function createDependentGroup(parent, isVisibleFn, buildRowsFn, groupOptions) {
         if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
-            createSectionTitle(parent, title);
-            if (buildRowsFn) buildRowsFn(parent);
+            if (buildRowsFn) safeUiRun("DependentGroup search collect", () => buildRowsFn(parent));
             return null;
         }
-
-        const safeTitleId = String(title || "Section").replace(/[^A-Za-z0-9]/g, "");
-        const body = $.CreatePanel("Panel", parent, safeTitleId + "EnumSectionBody");
+        const opts = groupOptions || {};
+        const body = $.CreatePanel("Panel", parent, opts.id || "");
         body.AddClass("SettingsSectionBody");
+        if (opts.indent !== false) {
+            body.AddClass("SettingSubGroup");
+            if (opts.nested) body.AddClass("SettingSubGroupNested");
+        }
 
         let animToken = 0;
-        const applyBodyState = (enabled, animate) => {
+        const evaluateVisible = () => {
+            try { return isVisibleFn(getConfig()) === true; } catch (_) { return false; }
+        };
+        const applyBodyState = (visible, animate) => {
             animToken++;
             const token = animToken;
             if (!animate) {
                 body.SetHasClass("ShowPrep", false);
                 body.SetHasClass("Hiding", false);
-                body.SetHasClass("Collapsed", !enabled);
-                body.hittest = enabled;
-                body.hittestchildren = enabled;
+                body.SetHasClass("Collapsed", !visible);
+                body.hittest = visible;
+                body.hittestchildren = visible;
                 return;
             }
-            if (enabled) {
+            if (visible) {
                 body.SetHasClass("Collapsed", false);
                 body.SetHasClass("Hiding", false);
                 body.SetHasClass("ShowPrep", true);
                 body.hittest = true;
                 body.hittestchildren = true;
                 $.Schedule(0.01, () => {
-                    if (!body || !body.IsValid()) return;
+                    if (!body || !body.IsValid || !body.IsValid()) return;
                     if (animToken !== token) return;
                     body.SetHasClass("ShowPrep", false);
                 });
@@ -1193,39 +1319,234 @@
                 body.hittest = false;
                 body.hittestchildren = false;
                 $.Schedule(0.17, () => {
-                    if (!body || !body.IsValid()) return;
+                    if (!body || !body.IsValid || !body.IsValid()) return;
                     if (animToken !== token) return;
                     body.SetHasClass("Hiding", false);
                     body.SetHasClass("Collapsed", true);
                 });
             }
         };
-        let lastEnumEnabled = getSectionEnabled();
-        applyBodyState(lastEnumEnabled, false);
 
-        globalThis.gEnumSectionSyncCallbacks.push(() => {
-            if (!body || !body.IsValid()) return;
-            const nowEnabled = getSectionEnabled();
-            const changed = nowEnabled !== lastEnumEnabled;
-            lastEnumEnabled = nowEnabled;
-            applyBodyState(nowEnabled, changed);
-        });
+        let lastVisible = evaluateVisible();
+        applyBodyState(lastVisible, false);
 
-        if (buildRowsFn) buildRowsFn(body);
+        const syncVisibility = (animate) => {
+            if (!body || !body.IsValid || !body.IsValid()) return false;
+            const nextVisible = evaluateVisible();
+            if (nextVisible !== lastVisible) {
+                lastVisible = nextVisible;
+                applyBodyState(nextVisible, animate);
+            }
+            return true;
+        };
+
+        if (Array.isArray(globalThis.gEnumSectionSyncCallbacks)) {
+            globalThis.gEnumSectionSyncCallbacks.push(() => syncVisibility(true));
+        }
+        Q.ui.window.registerSettingsListRowSync(() => syncVisibility(true));
+
+        if (buildRowsFn) {
+            safeUiRun("DependentGroup build", () => buildRowsFn(body));
+        }
         return body;
+    }
+
+    function createAnimatedInlineEnumSection(parent, title, configId, activeValue, buildRowsFn) {
+        return createDependentGroup(
+            parent,
+            cfg => cfg[configId] === activeValue,
+            buildRowsFn,
+            { id: String(title || "Section").replace(/[^A-Za-z0-9]/g, "") + "EnumSectionBody" }
+        );
     }
 
     function refreshEnumSections() {
         const callbacks = globalThis.gEnumSectionSyncCallbacks;
-        for (let i = 0; i < callbacks.length; i++) {
-            try { callbacks[i](); } catch (e) {
+        if (!Array.isArray(callbacks)) return;
+        for (let i = callbacks.length - 1; i >= 0; i--) {
+            let keep = true;
+            try {
+                keep = (callbacks[i]() !== false);
+            } catch (e) {
+                keep = false;
                 globalThis.WarnLog("settings", "op failed: " + (e && e.message ? e.message : String(e || "")));
             }
+            if (!keep) callbacks.splice(i, 1);
+        }
+    }
+
+    function collectSchemaItemKeys(items, outKeys) {
+        if (!Array.isArray(items)) return outKeys;
+        for (const item of items) {
+            if (!item) continue;
+            if (item.key) outKeys.push(item.key);
+            if (item.type === "multitoggle" && Array.isArray(item.options)) {
+                for (const opt of item.options) if (opt && opt.key) outKeys.push(opt.key);
+            }
+            if (item.customize) {
+                const cKeys = Q.ui.customize?.entryKeys?.(item.customize) || [];
+                for (const ck of cKeys) outKeys.push(ck);
+            }
+            if (item.type === "customize" && item.elementId) {
+                const cKeys = Q.ui.customize?.entryKeys?.(item.elementId) || [];
+                for (const ck of cKeys) outKeys.push(ck);
+            }
+            if (Array.isArray(item.resetKeys)) {
+                for (const rk of item.resetKeys) outKeys.push(rk);
+            }
+            if (Array.isArray(item.children)) collectSchemaItemKeys(item.children, outKeys);
+            if (Array.isArray(item.items)) collectSchemaItemKeys(item.items, outKeys);
+        }
+        return outKeys;
+    }
+
+    function renderSchemaItems(parent, items, inheritedAliases, depth) {
+        if (!Array.isArray(items)) return;
+        const level = depth || 0;
+        const parentAliases = Array.isArray(inheritedAliases) ? inheritedAliases : [];
+
+        for (const item of items) {
+            if (!item) continue;
+            safeUiRun("Item[" + String(item.label || item.title || item.key || item.type || "unknown") + "]", () => {
+                const renderOne = (host) => {
+                    const itemAliases = [
+                        ...parentAliases,
+                        ...(Array.isArray(item.searchAliases) ? item.searchAliases : [])
+                    ];
+
+                    if (item.type === "subgroup") {
+                        if (item.collapsible) {
+                            createCollapsibleSubSection(host, item.title, (subBody) => {
+                                renderSchemaItems(subBody, item.items, itemAliases, level);
+                            });
+                        } else {
+                            createSubGroupHeader(host, item.title);
+                            renderSchemaItems(host, item.items, itemAliases, level);
+                        }
+                        return;
+                    }
+
+                    if (item.type === "customize") {
+                        createCustomizeRow(host, item.label, item.elementId, item.description || "", itemAliases);
+                        return;
+                    }
+
+                    if (item.type === "custom") {
+                        if (typeof item.render === "function") item.render(host);
+                        return;
+                    }
+
+                    const childKeys = Array.isArray(item.children) ? collectSchemaItemKeys(item.children, []) : [];
+                    const rowMeta = {
+                        customize: item.customize || null,
+                        extraResetKeys: [
+                            ...childKeys,
+                            ...(Array.isArray(item.resetKeys) ? item.resetKeys : [])
+                        ],
+                        searchAliases: itemAliases,
+                        onAfterChange: item.onAfterChange || null
+                    };
+
+                    let row = null;
+                    if (item.type === "slider" || item.type === "angle_slider") {
+                        const shape = item.shape ? SLIDER_SHAPES[item.shape] : null;
+                        const min = shape ? shape.min : item.min;
+                        const max = shape ? shape.max : item.max;
+                        const step = shape ? shape.step : item.step;
+                        row = createRow(host, item.label, item.key, item.type, min, max, step,
+                            item.inlineCheckbox ? { inlineCheckbox: item.inlineCheckbox } : null,
+                            item.description || null, rowMeta);
+                    } else if (item.type === "dropdown") {
+                        const opts = typeof item.options === "function"
+                            ? item.options()
+                            : (Array.isArray(item.options) ? item.options : getDropdownOptions(item.key));
+                        row = createRow(host, item.label, item.key, "dropdown", null, null, null, opts, item.description || null, rowMeta);
+                    } else if (item.type === "palette") {
+                        row = createRow(host, item.label, item.key, "palette", null, null, null,
+                            item.options || QOL_COLOR_PALETTE_OPTIONS, item.description || null, rowMeta);
+                    } else if (item.type === "multitoggle") {
+                        row = createRow(host, item.label, item.key || null, "multitoggle", null, null, null,
+                            item.options || [], item.description || null, rowMeta);
+                    } else if (item.type === "buttongroup") {
+                        row = createRow(host, item.label, item.key, "buttongroup", null, null, null,
+                            item.options || [], item.description || null, rowMeta);
+                    } else if (item.type === "actionbutton") {
+                        row = createRow(host, item.label, item.key, "actionbutton", null, null, null,
+                            item.options || [], item.description || null, rowMeta);
+                    } else {
+                        const toggleOpts = item.invert ? [{ invert: true }] : (item.toggleOptions || null);
+                        row = createRow(host, item.label, item.key, "toggle", null, null, null, toggleOpts, item.description || null, rowMeta);
+                    }
+
+                    if (row && typeof item.onMount === "function") {
+                        safeUiRun("Item.onMount[" + String(item.label || item.key) + "]", () => item.onMount(row));
+                    }
+
+                    if (Array.isArray(item.children) && item.children.length > 0) {
+                        const childVisible = typeof item.childWhen === "function"
+                            ? item.childWhen
+                            : (cfg => item.invert ? Number(cfg[item.key]) !== 1 : Number(cfg[item.key]) === 1);
+                        const nextAliases = [...itemAliases, item.label].filter(Boolean);
+                        createDependentGroup(host, childVisible, (subBody) => {
+                            renderSchemaItems(subBody, item.children, nextAliases, level + 1);
+                        }, { nested: level > 0, indent: item.indentChildren !== false });
+                    }
+                };
+
+                if (typeof item.when === "function") {
+                    createDependentGroup(parent, item.when, renderOne, { indent: item.indent === true, nested: level > 0 });
+                } else {
+                    renderOne(parent);
+                }
+            });
+        }
+    }
+
+    function renderSections(parent, sections) {
+        if (!Array.isArray(sections)) return;
+        let renderedCount = 0;
+        for (const section of sections) {
+            if (!section) continue;
+            if (renderedCount > 0) createSeparator(parent);
+            renderedCount++;
+            safeUiRun("Section[" + String(section.title || "unnamed") + "]", () => {
+                const sectionMeta = {
+                    customizeElement: section.customize || null,
+                    resetKeys: Array.isArray(section.resetKeys) ? section.resetKeys : [],
+                    searchAliases: Array.isArray(section.searchAliases) ? section.searchAliases : [],
+                    isEnabledFn: section.isEnabledFn || null,
+                    onToggleFn: section.onToggleFn || null,
+                    keepExpandedWhenEmpty: section.keepExpandedWhenEmpty === true
+                };
+                const buildBody = (section.items || typeof section.render === "function")
+                    ? (body) => {
+                        if (Array.isArray(section.items)) renderSchemaItems(body, section.items, [], 0);
+                        if (typeof section.render === "function") section.render(body);
+                    }
+                    : null;
+
+                if (section.enableKey || typeof section.isEnabledFn === "function") {
+                    const toggleOpts = section.invert ? { invert: true } : null;
+                    createAnimatedInlineToggleSection(
+                        parent,
+                        section.title,
+                        section.enableKey || "",
+                        section.description || "",
+                        buildBody,
+                        toggleOpts,
+                        sectionMeta
+                    );
+                } else {
+                    createSectionTitle(parent, section.title, section.perfConfigId || null, section.customize || null, sectionMeta);
+                    if (buildBody) buildBody(parent);
+                }
+            });
         }
     }
 
     // Main Procedural Row Builders
-    function createRow(parent, label, configId, type, min, max, step, options, description) {
+    function createRow(parent, label, configId, type, min, max, step, options, description, rowMeta) {
+        const meta = (rowMeta && typeof rowMeta === "object") ? rowMeta : null;
         const tooltip = Q.tooltip;
         const localizedLabel = localize(label || "");
         const effectiveDescription = tooltip.getSettingDescriptionOverride(
@@ -1237,6 +1558,15 @@
         const localizedDescription = localize(effectiveDescription || "");
 
         if (globalThis.gSearchCollectMode && globalThis.gSearchCollectState) {
+            const extraAliases = [label];
+            if (Array.isArray(meta?.searchAliases)) {
+                for (const alias of meta.searchAliases) {
+                    if (!alias) continue;
+                    extraAliases.push(alias);
+                    const locAlias = localize(alias);
+                    if (locAlias && locAlias !== alias) extraAliases.push(locAlias);
+                }
+            }
             Q.ui.search.getActiveSearchCollectSection().rows.push(Q.ui.search.buildSearchCollectedRow(
                 localizedLabel,
                 configId,
@@ -1246,8 +1576,9 @@
                 step,
                 options,
                 localizedDescription,
-                [label]
+                extraAliases
             ));
+            if (meta?.customize) Q.ui.customize?.collectEntry(meta.customize);
             return;
         }
 
@@ -1280,6 +1611,17 @@
         lbl.text = localizedLabel;
 
         const rowConfigKeys = collectRowConfigKeys(configId, type, options);
+        if (Array.isArray(meta?.extraResetKeys) && meta.extraResetKeys.length > 0) {
+            const modCfg = getConfig();
+            const defCfg = globalThis.DEFAULT_CONFIG;
+            const seen = Object.fromEntries(rowConfigKeys.map(k => [k, true]));
+            for (const extraKey of meta.extraResetKeys) {
+                if (!extraKey || seen[extraKey]) continue;
+                if (!Object.prototype.hasOwnProperty.call(modCfg, extraKey) || !Object.prototype.hasOwnProperty.call(defCfg, extraKey)) continue;
+                seen[extraKey] = true;
+                rowConfigKeys.push(extraKey);
+            }
+        }
         if (row && row.SetAttributeString) {
             try { row.SetAttributeString(SETTING_ROW_RESET_KEYS_ATTR, rowConfigKeys.join(",")); } catch (e0) {
                 globalThis.WarnLog("settings", "op failed: " + (e0 && e0.message ? e0.message : String(e0 || "")));
@@ -1330,6 +1672,7 @@
                 const changedCount = resetAndSaveConfigKeys(rowConfigKeys);
                 if (changedCount > 0) {
                     syncRowVisualState();
+                    Q.ui.window.runSettingsListRowSync();
                     Q.ui.configTab.setConfigFeedbackMessage(isRussianLanguage()
                         ? ("\u0421\u0431\u0440\u043E\u0448\u0435\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 (" + String(changedCount) + ").")
                         : ("Row reset (" + String(changedCount) + ")."), "success", 1400);
@@ -1361,30 +1704,37 @@
         }
 
         const context = { row, configId, label, type, min, max, step, options, modCfg: getConfig(),
-            hideCustomRowTooltip, refreshRowChangedState, hooks };
+            hideCustomRowTooltip, refreshRowChangedState, hooks, onAfterChange: meta?.onAfterChange || null };
 
-        if (type === "slider" || type === "angle_slider") {
-            mountSlider(context);
-        } else if (type === "runtime_slider") {
-            mountRuntimeSlider(context);
-        } else if (type === "multitoggle" && Array.isArray(options)) {
-            mountMultiToggle(context);
-        } else if (type === "runtime_buttongroup" && Array.isArray(options)) {
-            mountRuntimeButtonGroup(context);
-        } else if (type === "buttongroup" && Array.isArray(options)) {
-            mountButtonGroup(context);
-        } else if (type === "palette" && Array.isArray(options)) {
-            mountPalette(context);
-        } else if (type === "dropdown" && Array.isArray(options)) {
-            mountDropdown(context);
-        } else if (type === "preset" && Array.isArray(options)) {
-            mountPreset(context);
-        } else if (type === "actionbutton") {
-            mountAction(context);
-        } else if (type === "runtime_toggle") {
-            mountRuntimeToggle(context);
-        } else {
-            mountToggle(context);
+        safeUiRun("mount[" + String(configId || label || type) + "]", () => {
+            if (type === "slider" || type === "angle_slider") {
+                mountSlider(context);
+            } else if (type === "runtime_slider") {
+                mountRuntimeSlider(context);
+            } else if (type === "multitoggle" && Array.isArray(options)) {
+                mountMultiToggle(context);
+            } else if (type === "runtime_buttongroup" && Array.isArray(options)) {
+                mountRuntimeButtonGroup(context);
+            } else if (type === "buttongroup" && Array.isArray(options)) {
+                mountButtonGroup(context);
+            } else if (type === "palette" && Array.isArray(options)) {
+                mountPalette(context);
+            } else if (type === "dropdown" && Array.isArray(options)) {
+                mountDropdown(context);
+            } else if (type === "preset" && Array.isArray(options)) {
+                mountPreset(context);
+            } else if (type === "actionbutton") {
+                mountAction(context);
+            } else if (type === "runtime_toggle") {
+                mountRuntimeToggle(context);
+            } else {
+                mountToggle(context);
+            }
+        });
+
+        if (meta?.customize) {
+            const customizeAction = Q.ui.customize?.createEntryAction(row, meta.customize);
+            if (customizeAction) customizeAction.AddClass("QOLInlineCustomizeBtn");
         }
 
         Q.ui.window.registerSettingsListRowSync(syncRowVisualState);
@@ -1763,10 +2113,18 @@
                     suppressNextOptionToggle = false;
                     return;
                 }
+                if (isBridgeBuffFilterRow && modCfg[key] === 1) {
+                    const activeCount = options.filter(o => o && o.key && Number(modCfg[o.key]) === 1).length;
+                    if (activeCount <= 1) {
+                        updateMultiBtn();
+                        return;
+                    }
+                }
                 modCfg[key] = (modCfg[key] === 1 ? 0 : 1);
                 updateMultiBtn();
                 globalThis.SaveAndSync();
                 refreshRowChangedState();
+                Q.ui.window.runSettingsListRowSync();
             });
 
             if (isBridgeBuffFilterRow && optionWrap) {
@@ -2290,6 +2648,8 @@
                 if (configId === "LANGUAGE") {
                     syncLanguageIcon(selectedValue);
                     Q.ui.window.refreshSettingsLanguageUiAfterConfigChange(currentValue);
+                } else {
+                    Q.ui.window.runSettingsListRowSync();
                 }
             }
         };
@@ -2578,7 +2938,7 @@
         };
     }
 
-    function mountToggle({ row, configId, options, modCfg, refreshRowChangedState, hooks }) {
+    function mountToggle({ row, configId, options, modCfg, refreshRowChangedState, hooks, onAfterChange }) {
         let toggleConfig = null;
         if (Array.isArray(options) && options.length > 0 && options[0] && typeof options[0] === "object") {
             toggleConfig = options[0];
@@ -2612,6 +2972,7 @@
             modCfg[configId] = invertToggle ? (nextActive ? 0 : 1) : (nextActive ? 1 : 0);
             const enableKey = toggleConfig?.enableOnChange;
             if (enableKey && Object.prototype.hasOwnProperty.call(globalThis.DEFAULT_CONFIG, enableKey)) modCfg[enableKey] = 1;
+            if (typeof onAfterChange === "function") onAfterChange(nextActive, modCfg);
             update();
             if (configId === "DRAG_ENABLED") {
                 const settingsWindow = $.GetContextPanel().FindChildTraverse("SettingsWindow");
@@ -2624,9 +2985,7 @@
             }
             globalThis.SaveAndSync();
             refreshRowChangedState();
-            if (configId === "ENABLE_OLD_ITEM_COOLDOWNS") {
-                Q.ui.window.requestSettingsListRefresh(0, true);
-            }
+            Q.ui.window.runSettingsListRowSync();
         };
         switchButton.SetPanelEvent("onactivate", activateToggle);
         hooks.sync = () => {
@@ -2839,9 +3198,15 @@
         NEUTRAL_CAMP_TIER_OPTIONS,
         BRIDGE_BUFF_FILTER_OPTIONS,
         RECENT_PURCHASE_REPOSITION_OPTIONS,
+        getDropdownOptions,
+        safeUiRun,
         createSliderRow,
         createSeparator,
         createSectionTitle,
+        createSubGroupHeader,
+        createCustomizeRow,
+        createDependentGroup,
+        renderSections,
         createSectionInlineIconButton,
         createSectionTitleCheckboxToggle,
         createAnimatedInlineToggleSection,

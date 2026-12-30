@@ -183,12 +183,16 @@
             icon: "s2r://panorama/images/icons/icon_report.vsvg",
             sections: [
                 {
-                    title: "Base Minimap",
-                    features: ["ql_minimap_runtime"]
+                    title: "Minimap",
+                    features: ["ql_minimap_runtime", "ql_minimap_location"]
                 },
                 {
-                    title: "Timers & Addons",
-                    features: ["ql_minimap_timers"]
+                    title: "Overlays",
+                    features: ["ql_minimap_hero_health", "ql_minimap_timers"]
+                },
+                {
+                    title: "Map References",
+                    features: ["ql_minimap_loot"]
                 }
             ]
         },
@@ -204,6 +208,14 @@
                 {
                     title: "Recent Purchases",
                     features: ["ql_recent_purchases"]
+                },
+                {
+                    title: "Better Builds",
+                    features: ["ql_better_builds"]
+                },
+                {
+                    title: "Remember Active Item Slots",
+                    features: ["ql_active_item_slots"]
                 }
             ]
         },

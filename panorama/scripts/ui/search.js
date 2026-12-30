@@ -169,6 +169,8 @@
                 globalThis.currentTab = tab;
                 try {
                     renderTabContent(null);
+                } catch (err) {
+                    $.Msg(`[QOLLock][UI] Search index failed for tab '${tab}': ${err && err.message ? err.message : String(err || "")}`);
                 } finally {
                     if (typeof gSearchCollectMode !== "undefined") gSearchCollectMode = false;
                     globalThis.gSearchCollectMode = false;
@@ -239,7 +241,9 @@
 
             const matchedSections = [];
             for (const section of tabEntry.sections) {
-                if (normalizeSearchText(section.title).includes(q)) {
+                const sectionMatches = normalizeSearchText(section.title).includes(q) ||
+                    (Array.isArray(section.aliases) && section.aliases.some(alias => alias.includes(q)));
+                if (sectionMatches) {
                     matchedSections.push(section);
                     continue;
                 }
@@ -305,7 +309,12 @@
                     globalThis.gSearchResultRenderMode = true;
                     try {
                         if (row.type === "customize") {
-                            rowPanel = Q.ui.customize?.createEntryAction(list, row.options?.[0]?.elementId);
+                            const opt = row.options?.[0];
+                            if (opt?.rowLabel && Q.ui.controls?.createCustomizeRow) {
+                                rowPanel = Q.ui.controls.createCustomizeRow(list, opt.rowLabel, opt.elementId, row.subInfo || "");
+                            } else {
+                                rowPanel = Q.ui.customize?.createEntryAction(list, opt?.elementId);
+                            }
                         } else if (inlineSecondaryOption && createSecondaryToggle) {
                             rowPanel = createSecondaryToggle(
                                 list,

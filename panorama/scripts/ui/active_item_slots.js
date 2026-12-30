@@ -71,14 +71,21 @@
     function renderList(parent, createTitle) {
         if (globalThis.gSearchCollectMode) return;
         const refreshers = [];
+        const titleBuilder = createTitle || Q.ui.controls?.createSubGroupHeader;
         for (const category of CATEGORIES) {
             const items = A.items.filter(item => item.category === category);
             if (!items.length) continue;
-            if (createTitle) createTitle(parent, category);
+            if (titleBuilder) titleBuilder(parent, category);
             for (const item of items) createItemRow(parent, item, refreshers);
         }
         const initial = currentSlots();
         refreshers.forEach(refresh => refresh(initial));
+        Q.ui.window?.registerSettingsListRowSync?.(() => {
+            if (!parent || (parent.IsValid && !parent.IsValid())) return false;
+            const current = currentSlots();
+            refreshers.forEach(refresh => refresh(current));
+            return true;
+        });
     }
 
     Q.ui.activeItemSlots = Object.freeze({ renderList });

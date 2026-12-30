@@ -181,26 +181,50 @@
         return row;
     }
 
-    // Arcade Section Renderer (mounted under Overlay -> Games)
+    // Arcade Section Descriptor & Renderer (mounted under Overlay -> Games)
+
+    const ARCADE_RESET_KEYS = [
+        "ENABLE_ON_DEATH_GAMES",
+        "ENABLE_GAME_AUDIO",
+        "GAME_DEFAULT_DIFFICULTY",
+        ...ARCADE_GAMES.map(g => g.onDeathKey).filter(Boolean)
+    ];
+
+    function getArcadeSection() {
+        return {
+            title: "Games",
+            resetKeys: ARCADE_RESET_KEYS,
+            items: [
+                {
+                    type: "custom",
+                    render: (parent) => {
+                        for (let i = 0; i < ARCADE_GAMES.length; i++) {
+                            createArcadeGameRow(parent, ARCADE_GAMES[i]);
+                        }
+                    }
+                },
+                { type: "toggle", label: "Game Audio", key: "ENABLE_GAME_AUDIO", description: "Enable sounds in arcade games." },
+                {
+                    type: "buttongroup",
+                    label: "Difficulty",
+                    key: "GAME_DEFAULT_DIFFICULTY",
+                    options: ARCADE_DEFAULT_DIFFICULTY_OPTIONS,
+                    description: "Default difficulty when opening games."
+                }
+            ]
+        };
+    }
 
     function renderArcadeSection(list) {
         if (!list && !globalThis.gSearchCollectMode) return;
-
-        const { createSectionTitle: createTitle, createRow } = Q.ui.controls;
-
-        createTitle(list, "Games");
-        for (let i = 0; i < ARCADE_GAMES.length; i++) {
-            createArcadeGameRow(list, ARCADE_GAMES[i]);
-        }
-
-        createRow(list, "Game Audio", "ENABLE_GAME_AUDIO", "toggle", null, null, null, null, "Enable sounds in arcade games.");
-        createRow(list, "Difficulty", "GAME_DEFAULT_DIFFICULTY", "buttongroup", null, null, null, ARCADE_DEFAULT_DIFFICULTY_OPTIONS, "Default difficulty when opening games.");
+        Q.ui.controls.renderSections(list, [getArcadeSection()]);
     }
 
     const arcadeTabApi = {
         render: renderArcadeSection,
         renderArcadeTab: renderArcadeSection,
         renderArcadeSection,
+        getArcadeSection,
         createArcadeGameRow,
         ARCADE_DEFAULT_DIFFICULTY_OPTIONS,
         ARCADE_GAMES,

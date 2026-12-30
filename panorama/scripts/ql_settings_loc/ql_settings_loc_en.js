@@ -5,6 +5,23 @@
     var _root = (typeof globalThis !== "undefined") ? globalThis : (typeof window !== "undefined") ? window : {};
     if (!_root.SETTINGS_LOCALE_TEXT) _root.SETTINGS_LOCALE_TEXT = {};
     _root.SETTINGS_LOCALE_TEXT["en"] = {
+    "Hero Health": "Hero Health",
+    "Location Text": "Location Text",
+    "Overlays": "Overlays",
+    "In-Shop Layout": "In-Shop Layout",
+    "Interval": "Interval",
+    "Layout": "Layout",
+    "Mute All Sounds": "Mute All Sounds",
+    "Reminders": "Reminders",
+    "Text Color": "Text Color",
+    "Voice Lines": "Voice Lines",
+    "Warn Before": "Warn Before",
+    "Customize reload indicator elements and estimated active reload cooldown.": "Customize reload indicator elements and estimated active reload cooldown.",
+    "Customize the position and scale of Quick Buy inside the shop.": "Customize the position and scale of Quick Buy inside the shop.",
+    "Failed to load this tab. Check console logs.": "Failed to load this tab. Check console logs.",
+    "One-time announcements when Tier 1 (2m), Tier 2 (5m) and Tier 3 (8m) neutral camps spawn.": "One-time announcements when Tier 1 (2m), Tier 2 (5m) and Tier 3 (8m) neutral camps spawn.",
+    "Play a recurring announcement before Bridge Buffs spawn every 5 minutes.": "Play a recurring announcement before Bridge Buffs spawn every 5 minutes.",
+    "Show the map location label on the minimap.": "Show the map location label on the minimap.",
     "Optimize": "Optimize",
     "FPS Gain:": "FPS Gain:",
     "15 Hz": "15 Hz",

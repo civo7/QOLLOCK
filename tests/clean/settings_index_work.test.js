@@ -44,12 +44,12 @@ test("search collects descriptions but only prepares tooltip credits for visible
     const [timer] = render(g, list, "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE");
     timer._fire("onmouseover");
     assert.equal(hover.row, timer);
-    assert.equal(hover.author, g.SETTING_CREATED_BY_BY_CONFIG.ENABLE_MINIMAP_BUFF_TIMER);
+    assert.equal(hover.author, g.SETTING_CREATED_BY_BY_CONFIG.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE);
     assert.equal(hover.tier, "high");
     assert.equal(hover.line, tooltip.buildPerfLineForTier("high"));
-    assert.deepEqual(credits, ["AUTO_SAVE_CHANGES", "ENABLE_MINIMAP_BUFF_TIMER"]);
+    assert.deepEqual(credits, ["AUTO_SAVE_CHANGES", "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE"]);
     const before = config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE;
-    timer.FindChildrenWithClassTraverse("InlineSecondaryCheckboxBtn")[0].activate();
+    timer.FindChildrenWithClassTraverse("SwitchButton")[0].activate();
     assert.equal(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE, 1 - before);
 });
 
@@ -67,7 +67,7 @@ test("tab and section results narrow to individual aliases without losing cross-
     assert.ok(!topBar.includes("Minimalist Item Bar"));
     assert.ok(list.FindChildTraverse("QOLCustomizeEntry_topBar"));
     assert.deepEqual(labels("ranks show_rank"), ["Show Player Ranks"]);
-    assert.deepEqual(labels("showrank"), ["Show Player Ranks", "Team Average Rank"]);
+    assert.deepEqual(labels("showrank"), ["Show Player Ranks", "Top Bar", "Team Average Rank"]);
 });
 
 test("typing in a late settings shell uses its bound search controls and Enter flushes the debounce", () => {
