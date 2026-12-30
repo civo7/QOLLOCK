@@ -642,38 +642,6 @@
         renderSections(list, sections);
     }
 
-    function renderOptimizationTab(list) {
-        const { renderSections } = Q.ui.controls;
-
-        renderSections(list, [
-            {
-                title: "HUD Refresh Rate Cap",
-                enableKey: "ENABLE_HUD_RATE_LIMIT",
-                description: "Repaints fixed HUD blocks at 15, 30 or 60 Hz instead of every frame to reduce Panorama CPU load.",
-                items: [
-                    {
-                        type: "dropdown",
-                        label: "Top Bar Rate",
-                        key: "HUD_RATE_TOP_BAR",
-                        description: "Refresh rate for the top bar in combat."
-                    },
-                    {
-                        type: "dropdown",
-                        label: "Lower HUD Rate",
-                        key: "HUD_RATE_LOWER_HUD",
-                        description: "Refresh rate for souls, items, abilities and feed."
-                    },
-                    {
-                        type: "dropdown",
-                        label: "Minimap Rate",
-                        key: "HUD_RATE_MINIMAP",
-                        description: "Refresh rate for the minimap block (60 Hz recommended)."
-                    }
-                ]
-            }
-        ]);
-    }
-
     function renderMinimapTab(list) {
         const { renderSections } = Q.ui.controls;
 
@@ -872,9 +840,6 @@
             case "Overlay":
                 renderOverlayTab(list);
                 return true;
-            case "Optimization":
-                renderOptimizationTab(list);
-                return true;
             default:
                 return false;
         }
@@ -887,7 +852,6 @@
         Q.ui.window.registerTabRenderer("Minimap", renderMinimapTab);
         Q.ui.window.registerTabRenderer("Shop", renderShopTab);
         Q.ui.window.registerTabRenderer("Overlay", renderOverlayTab);
-        Q.ui.window.registerTabRenderer("Optimization", renderOptimizationTab);
     }
 
     const gameplayTabsApi = {
@@ -901,7 +865,6 @@
         renderHealthbarTab,
         renderShopTab,
         renderOverlayTab,
-        renderOptimizationTab,
         renderMinimapTab,
         render: renderTabByName,
     };

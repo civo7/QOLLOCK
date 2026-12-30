@@ -15,7 +15,7 @@ test("Escape tabs render through the same controls used by search without the HU
         Healthbar: "ENABLE_COMBAT_INDICATOR", HUD: "HUD_TOP_BAR_ENABLED",
         Overlay: "ENABLE_GAME_AUDIO", Minimap: "MINIMAP_FLIP",
         Shop: "DISABLE_QUICK_BUY", Audio: "VOICE_TYPE",
-        Optimization: "ENABLE_HUD_RATE_LIMIT", Console: "HITMARKERS_RUNTIME"
+        Console: "HITMARKERS_RUNTIME"
     };
     const index = ui.search.buildSearchSectionIndex();
     for (const [tab, key] of Object.entries(keys)) {
@@ -27,6 +27,9 @@ test("Escape tabs render through the same controls used by search without the HU
         if (tab === "Audio") assert.ok(list.FindChildrenWithClassTraverse("DL4DReminderRow").length);
     }
     assert.equal(ui.breadcrumb.lookup("ql_compass").tabId, "Overlay");
+    assert.equal(ui.breadcrumb.lookup("ql_optimization").tabId, "Config");
+    assert.ok(index.find(item => item.tab === "Config")?.sections.some(section => section.rows.some(row => row.configId === "ENABLE_HUD_RATE_LIMIT")));
+    assert.equal(index.find(item => item.tab === "Optimization"), undefined);
     assert.deepEqual(clock.errors, []);
 });
 

@@ -7,7 +7,7 @@
     Q.ui = Q.ui || {};
 
     const FALLBACK_TAB_ORDER = [
-        "Support", "Config", "Presets", "Console", "Optimization",
+        "Support", "Config", "Presets", "Console",
         "Crosshair", "Healthbar", "HUD", "Overlay", "Minimap", "Shop", "Audio"
     ];
 
@@ -30,7 +30,6 @@
             if (found && found.name) return found.name;
         }
         if (raw === "Config") return "Settings";
-        if (raw === "Optimization") return "Optimize";
         return raw;
     }
 
@@ -57,7 +56,7 @@
         return [
             {
                 title: "General",
-                tabs: ["Support", "Config", "Presets", "Console", "Optimization"]
+                tabs: ["Support", "Config", "Presets", "Console"]
             },
             {
                 title: "Gameplay",
@@ -78,7 +77,6 @@
             case "Customize": return "s2r://panorama/images/qollock/customize_nav_icon.vsvg";
             case "Presets": return "s2r://panorama/images/icons/icon_player.vsvg";
             case "Console": return "s2r://panorama/images/icons/icon_feedback.vsvg";
-            case "Optimization": return "s2r://panorama/images/icons/icon_speed_graph.vsvg";
             case "Crosshair": return "s2r://panorama/images/icons/properties/range_aoe.vsvg";
             case "Healthbar": return "s2r://panorama/images/icons/properties/health.vsvg";
             case "HUD": return "s2r://panorama/images/icons/properties/spirit.vsvg";

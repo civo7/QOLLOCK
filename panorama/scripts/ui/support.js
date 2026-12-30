@@ -87,6 +87,9 @@
         { label: "0xluc4s", role: "Contributor", url: "https://gamebanana.com/members/5229080" },
         { label: "paul lock", role: "Contributor" },
         { label: "BubbleGumXD", role: "Contributor", url: "https://gamebanana.com/members/5281881" },
+        { label: "jcStani", role: "Contributor", url: "https://deadlockconfig.com/" },
+        { label: "HoppCX", role: "Contributor", url: "https://deadlockconfig.com/" },
+        { label: "rymaka", role: "Contributor", url: "https://gamebanana.com/members/5350230" },
     ];
 
     const TRANSLATORS = [

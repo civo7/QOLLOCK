@@ -110,6 +110,8 @@ QOLLOCK combines work by its maintainers and the wider Deadlock modding communit
 | [kholker](https://github.com/Kholk3r) | Custom Hit Marker |
 | [oldreceipt](https://github.com/oldreceipt) | Damage Fountain improvements |
 | [Specty](https://github.com/Specter10117) | Ammo Font Styles, Better Disabled Abilities |
+| [jcStani](https://deadlockconfig.com/), [HoppCX](https://deadlockconfig.com/) | CompLock stuff |
+| [rymaka](https://gamebanana.com/members/5350230) | Minimap Crates |
 
 | Announcer contributor | Contributions |
 | --- | --- |

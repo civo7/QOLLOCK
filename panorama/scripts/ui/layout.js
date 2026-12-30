@@ -31,6 +31,10 @@
                 {
                     title: "Matchmaking & Game",
                     features: ["ql_lane_with_party"]
+                },
+                {
+                    title: "Optimization",
+                    features: ["ql_optimization"]
                 }
             ]
         },
@@ -46,17 +50,6 @@
             name: "Console",
             icon: "s2r://panorama/images/icons/icon_feedback.vsvg",
             custom: true
-        },
-        {
-            id: "Optimization",
-            name: "Optimize",
-            icon: "s2r://panorama/images/icons/icon_speed_graph.vsvg",
-            sections: [
-                {
-                    title: "HUD Optimization",
-                    features: ["ql_optimization"]
-                }
-            ]
         },
 
         { heading: "Gameplay" },
