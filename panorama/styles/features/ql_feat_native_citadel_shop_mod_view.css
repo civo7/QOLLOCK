@@ -1,11 +1,11 @@
 CitadelHudHeroShop.simplify_shop_active CitadelShopMod
 {
-	width: 80px;
-	min-width: 80px;
-	max-width: 80px;
-	height: 80px;
-	min-height: 80px;
-	max-height: 80px;
+	width: 78px;
+	min-width: 78px;
+	max-width: 78px;
+	height: 78px;
+	min-height: 78px;
+	max-height: 78px;
 	margin: 2px;
 }
 
@@ -21,8 +21,8 @@ CitadelHudHeroShop.simplify_shop_active CitadelShopMod .mod_name_area
 
 CitadelHudHeroShop.simplify_shop_active CitadelShopMod #modIconContainer,CitadelHudHeroShop.simplify_shop_active CitadelShopMod .modIconContainer,CitadelHudHeroShop.simplify_shop_active CitadelShopMod #ModIconImage,CitadelHudHeroShop.simplify_shop_active CitadelShopMod .mod_icon_single_container
 {
-	width: 80px;
-	height: 80px;
+	width: 78px;
+	height: 78px;
 }
 
 CitadelHudHeroShop.simplify_shop_active .shopModsBuild .SellCost

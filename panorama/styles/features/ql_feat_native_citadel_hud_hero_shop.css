@@ -6,11 +6,51 @@ CitadelHudHeroShop > #Shop > #NavPanel
     overflow: noclip;
 }
 
-/* Keep the native leftward flow's right dock without contributing to it. */
+/* Expand #Shop to the full viewport width so positive SHOP_OFFSET_X stays
+ * inside #Shop's hit-test box all the way to the right screen edge. */
+CitadelHudHeroShop > #Shop,
+.AspectRatio16x10 CitadelHudHeroShop > #Shop
+{
+    width: 100%;
+    margin-right: 0px;
+}
+
+/* Keep the native leftward flow's right dock without contributing to it,
+ * preserving the stock 16:9 ~85px right inset when SHOP_OFFSET_X is 0. */
 CitadelHudHeroShop > #Shop > #MainPanel
 {
     ignore-parent-flow: true;
     horizontal-align: right;
+    margin-right: 85px;
+}
+
+.AspectRatio16x10 CitadelHudHeroShop > #Shop > #MainPanel,
+.support_4_3_active CitadelHudHeroShop > #Shop > #MainPanel
+{
+    margin-right: 10px;
+}
+
+.AspectRatio21x9 CitadelHudHeroShop > #Shop > #MainPanel
+{
+    margin-right: 0px;
+}
+
+/* Preserve #NavPanel's 16:9 left inset so saved SHOP_STATS_X_OFFSET and
+ * RECENT_PURCHASES_PANEL_X_OFFSET profiles stay at the same coordinates. */
+CitadelHudHeroShop > #Shop > #NavPanel
+{
+    margin-left: -65px;
+}
+
+.AspectRatio16x10 CitadelHudHeroShop > #Shop > #NavPanel,
+.support_4_3_active CitadelHudHeroShop > #Shop > #NavPanel
+{
+    margin-left: 10px;
+}
+
+.AspectRatio21x9 CitadelHudHeroShop > #Shop > #NavPanel
+{
+    margin-left: 0px;
 }
 
 /* Stats was the first child of the down-flowing navigation panel. */

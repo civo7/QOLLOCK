@@ -257,4 +257,27 @@ describe("Visual and runtime regressions", () => {
         assert.equal(degree.text, "90°");
         assert.deepEqual(env.clock.errors, []);
     });
+
+    it("expands #Shop hit-test bounds for positive SHOP_OFFSET_X and keeps Simplify Shop card width at native 82px", () => {
+        const shopCss = readStyle(path.join("features", "ql_feat_native_citadel_hud_hero_shop.css"));
+        assert.match(shopCss, /CitadelHudHeroShop\s*>\s*#Shop,\s*\.AspectRatio16x10\s+CitadelHudHeroShop\s*>\s*#Shop\s*\{[^}]*width:\s*100%;[^}]*margin-right:\s*0px;/s);
+        assert.match(shopCss, /CitadelHudHeroShop\s*>\s*#Shop\s*>\s*#MainPanel\s*\{[^}]*horizontal-align:\s*right;[^}]*margin-right:\s*85px;/s);
+        assert.match(shopCss, /CitadelHudHeroShop\s*>\s*#Shop\s*>\s*#NavPanel\s*\{[^}]*margin-left:\s*-65px;/s);
+
+        const baseModCss = readStyle(path.join("base", "citadel_shop_mod_view.css"));
+        const baseCard = baseModCss.match(/CitadelShopMod\s*\{([^}]*)\}/);
+        assert.ok(baseCard, "expected base CitadelShopMod rule");
+        const baseWidth = Number(baseCard[1].match(/\bwidth:\s*(\d+)px;/)[1]);
+        const baseMargin = Number(baseCard[1].match(/\bmargin:\s*(\d+)px;/)[1]);
+
+        const modCss = readStyle(path.join("features", "ql_feat_native_citadel_shop_mod_view.css"));
+        const simpleCard = modCss.match(/CitadelHudHeroShop\.simplify_shop_active\s+CitadelShopMod\s*\{([^}]*)\}/);
+        assert.ok(simpleCard, "expected Simplify Shop CitadelShopMod rule");
+        const simpleWidth = Number(simpleCard[1].match(/(?:^|[;\s])width:\s*(\d+)px;/)[1]);
+        const simpleMargin = Number(simpleCard[1].match(/\bmargin:\s*(\d+)px;/)[1]);
+        assert.equal(simpleWidth + simpleMargin * 2, baseWidth + baseMargin * 2, "Simplify Shop card footprint must match native 82px so build categories do not wrap");
+
+        const categoryCss = readStyle(path.join("features", "ql_feat_native_citadel_shop_mods_build_category.css"));
+        assert.match(categoryCss, /\.QolBuildsFit\s+CitadelShopModsBuildCategory\s+#ModsContainer\s*\{[^}]*width:\s*104%;/s);
+    });
 });
