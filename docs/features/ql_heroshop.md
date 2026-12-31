@@ -3,8 +3,12 @@
 [Shop](../../panorama/scripts/manifests/ql_heroshop/manifest.js) resolves
 `Hud > .HudCore > CitadelHudHeroShop > Shop`. Scale and dock `MainPanel`
 independently from `NavPanel/TestPanel` (three native stat components)
-and `NavPanel/RecentPurchasesPanel`. Preserve native bindings and
-`gShopOpen` gating. Measure visible content, not the entire navigation panel.
+and `NavPanel/RecentPurchasesPanel`. Keep `#Shop` full-width with resting
+insets on `MainPanel` and `NavPanel` so positive `SHOP_OFFSET_X` stays inside
+`#Shop`'s hit-test bounds, and keep Simplify Shop cards at the native `82px`
+horizontal footprint (`78px` + `2px` margins) so fixed-width build categories
+do not wrap. Preserve native bindings and `gShopOpen` gating. Measure visible
+content, not the entire navigation panel.
 
 ## Queue and history
 
