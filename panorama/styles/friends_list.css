@@ -1,0 +1,4 @@
+/* FriendsList loads its own native layout context. Preserve the stock list
+   styles while loading friend-search and Specials rules inside its scope. */
+@import url("s2r://panorama/styles/base/friends_list.vcss_c");
+@import url("s2r://panorama/styles/friends_list_search.vcss_c");

@@ -34,7 +34,11 @@ cooldowns in replay 141230379. Keep the two labels separate.
 Keep the selected-build binding and the level portrait on their instances
 in `hud.xml`. Let the native gold tooltip receive input. Escape owns the
 search controls inside its FriendsList instance. Move them before
-`FriendsCategories` when binding the menu.
+`FriendsCategories` when binding the menu. Keep `friends_list.xml` native
+and wrap [friends_list.css](../panorama/styles/friends_list.css) around its
+`base/` baseline plus [friends_list_search.css](../panorama/styles/friends_list_search.css)
+so search styling, row hiding and Specials collapse stay inside the
+FriendsList style context.
 
 ## Override map
 

@@ -35,3 +35,9 @@
 	visibility: collapse;
 }
 
+.specials_active .friendSearchContainer,
+.specials_active #FriendsSearchContainer
+{
+	visibility: collapse;
+}
+

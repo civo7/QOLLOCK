@@ -6,7 +6,6 @@
 		<include src="s2r://panorama/styles/xmas_2026_snow.vcss" />
 		<include src="s2r://panorama/styles/citadel_ui_color_picker.vcss_c" />
 		<include src="s2r://panorama/styles/ql_settings.vcss_c" />
-		<include src="s2r://panorama/styles/friends_list_search.vcss_c" />
 	</styles>
 	<scripts>
 		<include src="s2r://panorama/scripts/core/ql_namespace.vjs_c" />
