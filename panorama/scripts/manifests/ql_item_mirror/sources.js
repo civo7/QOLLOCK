@@ -40,7 +40,7 @@
     }
     N.createSources = readState => {
         const inventory = QOL.panelCache.createIdResolver("ModsContainer", {
-            ownerPath: [{ className: "HudCore" }, { id: "QOLRateSrc_low", optional: true }, "StatsAndModsContainer", "LowerLeft"],
+            ownerPath: [{ className: "HudCore" }, "StatsAndModsContainer", "LowerLeft"],
             retryMs: 1000
         });
         const cooldownLabelsByIcon = new WeakMap();

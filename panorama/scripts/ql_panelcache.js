@@ -25,13 +25,6 @@
         return findStep(owner, id);
     }
 
-    function isOwnedBy(child, owner) {
-        const parent = child.GetParent();
-        if (parent === owner) return true;
-        return valid(parent) && typeof parent.id === "string" &&
-            parent.id.startsWith("QOLRateSrc_") && parent.GetParent() === owner;
-    }
-
     function pathIsCurrent(root, ownerPath, owners, panel, id) {
         let owner = root;
         for (let s = 0; s < ownerPath.length; s++) {
@@ -44,11 +37,11 @@
                 if (!step.optional || valid(findStep(owner, stepId, step.className))) return false;
                 continue;
             }
-            if (!valid(child) || !isOwnedBy(child, owner)) return false;
+            if (!valid(child) || child.GetParent() !== owner) return false;
             if (stepId ? child.id !== stepId : !child.BHasClass(step.className)) return false;
             owner = child;
         }
-        return panel.id === id && isOwnedBy(panel, owner);
+        return panel.id === id && panel.GetParent() === owner;
     }
 
     const cache = {

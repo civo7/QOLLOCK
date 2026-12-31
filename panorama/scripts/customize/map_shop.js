@@ -6,14 +6,13 @@
     const { core, lower } = C.paths;
     const { geometry, opacity, toggle, field: f, content } = C.fields;
     const t = (key, label, extra = {}) => content(key, label, "toggle", extra);
-    const mapHost = [...C.paths.gameplay, { className: "clamp_width" }, { id: "QOLRateSrc_map", optional: true }, "minimap_persp"];
+    const mapHost = [...C.paths.gameplay, { className: "clamp_width" }, "minimap_persp"];
     const mapPath = [...mapHost, "minimap_container"];
     const shopStatsPath = ["CitadelHudHeroShop", "Shop", "NavPanel", "TestPanel"];
     const quickbuyPath = [...lower, "CitadelHudQuickbuy"];
     function resolveQuickbuy(hud) {
         const P = QOL.core.panel;
-        const core = P.findChildByClass(hud, "HudCore");
-        const stats = P.findChild(core, "StatsAndModsContainer") || P.findChild(P.findChild(core, "QOLRateSrc_low"), "StatsAndModsContainer");
+        const stats = P.findChild(P.findChildByClass(hud, "HudCore"), "StatsAndModsContainer");
         return P.findChild(P.findChild(stats, "LowerLeft"), "CitadelHudQuickbuy");
     }
     function shopQuickbuyPanels(target) {
@@ -64,8 +63,7 @@
             resolve(hud) {
                 const P = QOL.core.panel;
                 const gameplay = P.findChild(P.findChildByClass(hud, "HudCore"), "gameplay_hud");
-                const clamp = P.findChildByClass(gameplay, "clamp_width");
-                const host = P.findChild(clamp, "minimap_persp") || P.findChild(P.findChild(clamp, "QOLRateSrc_map"), "minimap_persp");
+                const host = P.findChild(P.findChildByClass(gameplay, "clamp_width"), "minimap_persp");
                 return P.findChild(host, "minimap_location");
             },
             fields: [toggle("ENABLE_MINIMAP_LOCATION"), ...geometry("MINIMAP_LOCATION_", true), f("MINIMAP_LOCATION_ANGLE", "Rotation")] },
@@ -135,13 +133,13 @@
             path: [...core, "CitadelHudHeroShop", "Shop", "NavPanel", "RecentPurchasesPanel"], fields: [
             toggle("ENABLE_SHOP_RECENT_PURCHASES"), ...geometry("RECENT_PURCHASES_PANEL_", true), opacity("RECENT_PURCHASES_PANEL_")
         ] },
-        { id: "purchaseNotifications", name: "Item Notifications", group: "Shop", path: [...core, { id: "QOLRateSrc_top", optional: true }, "TopBar", "QuickPurchasesPanel"], fields: [
+        { id: "purchaseNotifications", name: "Item Notifications", group: "Shop", path: [...core, "TopBar", "QuickPurchasesPanel"], fields: [
             toggle("ENABLE_SHOP_ITEM_NOTIFICATIONS"), t("ENABLE_HERO_PURCHASE_POPUPS", "Per-Hero Popups"),
             ...geometry("RECENT_PURCHASES_QUICK_", true), opacity("RECENT_PURCHASES_QUICK_"),
             content("RECENT_PURCHASES_QUICK_MAX", "Max Notifications", null), content("RECENT_PURCHASES_QUICK_DISPLAY_SEC", "Duration", null),
             t("RECENT_PURCHASES_QUICK_REJUV", "Rejuvenator"), t("RECENT_PURCHASES_QUICK_SCOREBOARD", "Scoreboard")
         ], resolve(hud, config) {
-            const top = C.findPath(hud, [...core, { id: "QOLRateSrc_top", optional: true }, "TopBar"]);
+            const top = C.findPath(hud, [...core, "TopBar"]);
             if (!QOL.core.panel.isAlive(top)) return null;
             const sample = top.FindChildrenWithClassTraverse("QOLCustomizePurchaseSample").find(QOL.core.panel.isAlive);
             if (sample) return sample.GetParent();

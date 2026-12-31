@@ -31,10 +31,6 @@
                 {
                     title: "Matchmaking & Game",
                     features: ["ql_lane_with_party"]
-                },
-                {
-                    title: "Optimization",
-                    features: ["ql_optimization"]
                 }
             ]
         },

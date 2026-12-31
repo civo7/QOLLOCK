@@ -14,7 +14,7 @@
         globalThis.QOL = Q;
     }
 
-    Q.VERSION = Q.VERSION || "4.2.0";
+    Q.VERSION = Q.VERSION || "4.2.1";
     try {
         const ctxId = $.GetContextPanel()?.id || "";
         Q.ROLE = (ctxId === "EscapeMenu") ? "em" : "hud";

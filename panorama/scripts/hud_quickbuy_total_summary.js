@@ -256,8 +256,7 @@ function BuildQuickbuyQueueCostProgress(quickbuyQueueEntries,currentSoulsAmount,
         const root = chain[chain.length - 1];
         const hud = root.id === 'Hud' ? root : child(root, 'Hud') || root;
         const core = childClass(hud, 'HudCore');
-        const stats = child(core, 'StatsAndModsContainer') ||
-            child(child(core, 'QOLRateSrc_low'), 'StatsAndModsContainer');
+        const stats = child(core, 'StatsAndModsContainer');
         const lower = child(stats, 'LowerLeft');
         const host = child(lower, 'CitadelHudQuickbuy');
         if (!host || (host !== context && host !== chain[1])) return null;

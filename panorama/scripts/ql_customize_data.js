@@ -4,8 +4,8 @@
     "use strict";
     const Q = globalThis.QOL;
     const core = [{ className: "HudCore" }];
-    const lower = [...core, { id: "QOLRateSrc_low", optional: true }, "StatsAndModsContainer", "LowerLeft"];
-    const abilities = [...core, { id: "QOLRateSrc_low", optional: true }, "AbilitiesContainer"];
+    const lower = [...core, "StatsAndModsContainer", "LowerLeft"];
+    const abilities = [...core, "AbilitiesContainer"];
     const crosshair = [...core, "gameplay_hud", "gameplay_hud_alive", "crosshair"];
     const geometry = (prefix, scale = false) => [
         { key: prefix + "X_OFFSET", label: "Horizontal Offset", axis: "x" },
@@ -27,7 +27,7 @@
             },
             fields: [toggle("HUD_SOULS_ENABLED"), ...geometry("SOULS_"), opacity("SOULS_")] },
         { id: "items", name: "Items", path: [...lower, "ModsContainer"], fields: [toggle("HUD_ITEMS_ENABLED"), { key: "ENABLE_SIMPLIFY_ITEMS", label: "Minimalist Item Bar", type: "toggle" }, ...geometry("ITEMS_"), opacity("ITEMS_"), color("ITEMS_WASH_COLOR")] },
-        { id: "topBar", name: "Top Bar", path: [...core, { id: "QOLRateSrc_top", optional: true }, "TopBar"], fields: [toggle("HUD_TOP_BAR_ENABLED"), ...geometry("TOP_BAR_", true), opacity("TOP_BAR_")] },
+        { id: "topBar", name: "Top Bar", path: [...core, "TopBar"], fields: [toggle("HUD_TOP_BAR_ENABLED"), ...geometry("TOP_BAR_", true), opacity("TOP_BAR_")] },
         { id: "bottomBar", name: "Abilities", path: [...abilities, "hud_signature"], fields: [toggle("HUD_BOTTOM_BAR_ENABLED"), ...geometry("BOTTOM_BAR_", true), opacity("BOTTOM_BAR_"), { key: "BOTTOM_BAR_WASH_COLOR", label: "Color", type: "palette" }] },
         { id: "activeItems", name: "Active Items", path: [...abilities, "ActiveAbilitiesMenu"], fields: [...geometry("ACTIVE_ITEMS_", true), opacity("ACTIVE_ITEMS_"),
             { key: "ENABLE_REMEMBER_ACTIVE_ITEM_SLOTS", label: "Remember Active Item Slots", type: "toggle" }] },
@@ -191,14 +191,9 @@
     function findPath(hud, path) {
         let panel = hud;
         for (const segment of path) {
-            const next = typeof segment === "string" ? Q.core.panel.findChild(panel, segment)
-                : segment.id ? Q.core.panel.findChild(panel, segment.id)
+            panel = typeof segment === "string" ? Q.core.panel.findChild(panel, segment)
                 : Q.core.panel.findChildByClass(panel, segment.className);
-            if (!Q.core.panel.isAlive(next)) {
-                if (typeof segment === "object" && segment && segment.optional) continue;
-                return null;
-            }
-            panel = next;
+            if (!Q.core.panel.isAlive(panel)) return null;
         }
         return panel;
     }

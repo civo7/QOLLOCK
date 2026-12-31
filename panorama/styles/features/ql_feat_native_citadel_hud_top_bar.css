@@ -15,14 +15,14 @@
 
 .disable_player_name_blur_active #PlayerNameNWContainer
 {
-	world-blur: none;
+	world-blur: none !important;
 }
 
 .disable_player_name_blur_active #BackgroundStrip
 {
 	width: 0% !important;
 	opacity: 0 !important;
-	world-blur: none;
+	world-blur: none !important;
 	transform: translateY(-200px) !important;
 }
 
@@ -1337,21 +1337,4 @@ CitadelHudTopBarPlayer:not(.HealthVisible) #HeroContents
 .HideShowRankTopBar #RankPredictionBadgeTopBarOverlay.ShowRankVisible,
 .HideShowRankTopBar #RankPredictionBadgeTopBarGame.ShowRankVisible {
 	visibility: collapse;
-}
-
-/* Disable world-blur inside TopBar while HUD Refresh Rate Cap holds QOLRateSrc_top:
-   Panorama renders panel:// mirrors blank if any visible descendant has world-blur. */
-#TopBar.qol_rate_limit_top .GameClock,
-#TopBar.qol_rate_limit_top #BuffHUD,
-#TopBar.qol_rate_limit_top #RejuvHUD,
-#TopBar.qol_rate_limit_top #BuffHud,
-#TopBar.qol_rate_limit_top #RejuvHud,
-#TopBar.qol_rate_limit_top #RejuvBuff,
-#TopBar.qol_rate_limit_top #PlayerNameNWContainer,
-#TopBar.qol_rate_limit_top #BackgroundStrip,
-#TopBar.qol_rate_limit_top .APLabel,
-#TopBar.qol_rate_limit_top .KillsLabel,
-#TopBar.qol_rate_limit_top #StretBrawlContainer #ScoreCounter,
-#TopBar.qol_rate_limit_top CitadelHudItemBarGraph:hover {
-	world-blur: none;
 }

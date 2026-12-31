@@ -37,26 +37,6 @@
         finally { reads = previous; }
     };
 
-    const RATE_WRAPPER_BY_CHILD = {
-        TopBar: "QOLRateSrc_top",
-        DataFeed: "QOLRateSrc_low",
-        StatsAndModsContainer: "QOLRateSrc_low",
-        AbilitiesContainer: "QOLRateSrc_low",
-        minimap_persp: "QOLRateSrc_map",
-        ZiplineBoostIcon: "QOLRateSrc_map",
-        hud_aura_modifiers: "QOLRateSrc_map"
-    };
-
-    function findChildOrWrapped(parent, id) {
-        if (!parent.FindChild) return null;
-        const direct = parent.FindChild(id);
-        if (isPanelAlive(direct)) return direct;
-        const wrapperId = RATE_WRAPPER_BY_CHILD[id];
-        if (!wrapperId) return direct;
-        const wrapper = parent.FindChild(wrapperId);
-        return isPanelAlive(wrapper) && wrapper.FindChild ? wrapper.FindChild(id) : direct;
-    }
-
     // Path resolvers must distinguish a missing optional step from a native read error.
     function lookupStep(parent, id, className) {
         if (id) {
@@ -65,10 +45,10 @@
                 (id === "LowerLeft" && parent === reads.children.get("StatsAndModsContainer")) ||
                 (id === "gold_and_ap_container" && parent === reads.children.get("LowerLeft"))
             )) {
-                if (!reads.children.has(id)) reads.children.set(id, findChildOrWrapped(parent, id));
+                if (!reads.children.has(id)) reads.children.set(id, parent.FindChild(id));
                 return reads.children.get(id);
             }
-            return findChildOrWrapped(parent, id);
+            return parent.FindChild ? parent.FindChild(id) : null;
         }
         if (!className || !parent.GetChildCount) return null;
         const shared = reads && parent === reads.hud && className === "HudCore";

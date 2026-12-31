@@ -139,11 +139,7 @@ const SETTING_CREATED_BY_BY_CONFIG = {
     MINIMAP_LOOT_MARKER_SCALE: "rymaka",
     MINIMAP_LOOT_OPACITY: "rymaka",
     ENABLE_ENHANCED_QUICKBUY: "Aminsx",
-    ENHANCED_QUICKBUY_COUNT: "Aminsx",
-    ENABLE_HUD_RATE_LIMIT: "jcStani, HoppCX",
-    HUD_RATE_TOP_BAR: "jcStani, HoppCX",
-    HUD_RATE_LOWER_HUD: "jcStani, HoppCX",
-    HUD_RATE_MINIMAP: "jcStani, HoppCX"
+    ENHANCED_QUICKBUY_COUNT: "Aminsx"
 };
 const SETTING_CREATED_BY_BY_LABEL = {
 };
@@ -781,11 +777,7 @@ const SETTING_PERF_IMPACT_TIERS = {
     SHOW_RANK_TEAM_AVERAGE: "low",
     TEAM_AVERAGE_RANK_X_OFFSET: "none",
     TEAM_AVERAGE_RANK_Y_OFFSET: "none",
-    TEAM_AVERAGE_RANK_SCALE: "none",
-    ENABLE_HUD_RATE_LIMIT: "gain_medium",
-    HUD_RATE_TOP_BAR: "gain_medium",
-    HUD_RATE_LOWER_HUD: "gain_medium",
-    HUD_RATE_MINIMAP: "gain_low",
+    TEAM_AVERAGE_RANK_SCALE: "none"
 };
 
 const DEFAULT_HERO_OPTIONS = [
