@@ -59,7 +59,7 @@
       "destination": "panorama/layout/hud_escape_menu.xml",
       "kind": "xml",
       "auto_sync": false,
-      "local_sha256": "23fc18d9b250649993417a4fe1ba4e96d28d7ec9d9128ac9fb708863f65f3582",
+      "local_sha256": "7a3a0d0914ad7a3fbc504796e1df1f351f290fcf3aa73c37e1a2933783a1fffe",
       "base_commit": "37c2518b18fb51058f81f08dbe153e1a8cfa2e63"
     },
     "layout/hud_event_indicator.xml": {
@@ -489,6 +489,13 @@
       "kind": "css",
       "auto_sync": true,
       "local_sha256": "46613a154595bfc6ca4276b5856eff52409d08cd5573a2354e75b99267ba845b"
+    },
+    "styles/friends_list.css": {
+      "blob": "11d923fa3a7eb7ca37674d561eb7ffb31073b3d5",
+      "destination": "panorama/styles/base/friends_list.css",
+      "kind": "css",
+      "auto_sync": true,
+      "local_sha256": "1dc880d9a95ad7c54fabe9550081d4a1bca886aed0793c1eb59e8ddf1ac9256b"
     },
     "styles/hero_testing_menu.css": {
       "blob": "be63ea99a580ef4bc97d3c7d8c37c191bae5a6c2",

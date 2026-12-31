@@ -2,8 +2,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
 const path = require("node:path");
 const { sim } = require("./_harness.js");
+const { checkStyleWrappers } = require("../../tools/panorama/style_wrappers.cjs");
 
 const REPO = path.resolve(__dirname, "..", "..");
 
@@ -138,4 +141,37 @@ test("friends search ignores a retired tab even when its old input is still aliv
     assert.equal(bob.BHasClass("QOLFriendSearchHidden"), false);
     tools.dispose();
     assert.equal(h.clock.pendingCount(), 0);
+});
+
+test("friends_list.css wraps the native baseline with friends_list_search inside FriendsList scope", () => {
+    const stylesDir = path.join(REPO, "panorama", "styles");
+    const wrapperFiles = [
+        path.join(stylesDir, "friends_list.css"),
+        path.join(stylesDir, "base", "friends_list.css"),
+        path.join(stylesDir, "friends_list_search.css")
+    ];
+    assert.deepEqual(checkStyleWrappers(stylesDir, wrapperFiles, { expectedWrappers: ["friends_list.css"] }), []);
+
+    const wrapperCss = fs.readFileSync(path.join(stylesDir, "friends_list.css"), "utf8");
+    assert.match(wrapperCss, /@import\s+url\("s2r:\/\/panorama\/styles\/base\/friends_list\.vcss_c"\);/);
+    assert.match(wrapperCss, /@import\s+url\("s2r:\/\/panorama\/styles\/friends_list_search\.vcss_c"\);/);
+
+    const searchCss = fs.readFileSync(path.join(stylesDir, "friends_list_search.css"), "utf8");
+    assert.match(searchCss, /\.friendSearchContainer\s*\{[^}]*horizontal-align:\s*right;/s);
+    assert.match(searchCss, /\.QOLFriendSearchHidden\s*\{[^}]*visibility:\s*collapse;/s);
+    assert.match(searchCss, /\.specials_active\s+\.friendSearchContainer\b[^}]*visibility:\s*collapse;/s);
+
+    const escapeXml = fs.readFileSync(path.join(REPO, "panorama", "layout", "hud_escape_menu.xml"), "utf8");
+    assert.doesNotMatch(escapeXml, /friends_list_search\.vcss/);
+    assert.equal(fs.existsSync(path.join(REPO, "panorama", "layout", "friends_list.xml")), false);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO, "upstream.json"), "utf8"));
+    const entry = manifest.files["styles/friends_list.css"];
+    assert.ok(entry, "upstream.json must track styles/friends_list.css");
+    assert.equal(entry.destination, "panorama/styles/base/friends_list.css");
+    assert.equal(entry.auto_sync, true);
+    const actualSha = crypto.createHash("sha256")
+        .update(fs.readFileSync(path.join(REPO, entry.destination)).toString("utf8").replace(/\r\n/g, "\n"), "utf8")
+        .digest("hex");
+    assert.equal(entry.local_sha256, actualSha);
 });
