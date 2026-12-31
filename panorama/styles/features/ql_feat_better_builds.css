@@ -88,6 +88,91 @@
 	}
 }
 
+/* Replacement My Builds / Public tabs are created in PopupBuildBrowser's
+   context via CreatePanelWithCurrentContext, so CitadelHeroBuildsSelector's
+   native citadel_ui_build_selector.css rules do not reach them. */
+.QolBuildsTab
+{
+	min-width: 150px;
+	height: 100%;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	vertical-align: bottom;
+	flow-children: right;
+}
+
+.QolBuildsTab.PublicBuilds
+{
+	margin-right: 0px;
+}
+
+.QolBuildsTab .tab_bg
+{
+	width: 100%;
+	height: 100%;
+	margin: 2px 2px;
+	background-color: #69e799;
+	ignore-parent-flow: true;
+	visibility: collapse;
+}
+
+.QolBuildsTab .tab_icon
+{
+	width: 20px;
+	height: 20px;
+	vertical-align: middle;
+	margin-left: 10px;
+	wash-color: #69e799;
+}
+
+.QolBuildsTab.MyBuilds .tab_icon
+{
+	background-image: url("s2r://panorama/images/icons/icon_star.vsvg");
+	background-size: cover;
+	margin-bottom: 2px;
+}
+
+.QolBuildsTab.PublicBuilds .tab_icon
+{
+	background-image: url("s2r://panorama/images/icons/icon_globe.vsvg");
+	background-size: cover;
+}
+
+.QolBuildsTab .TabLabel
+{
+	font-family: VALVEPulp, Noto Sans, sans-serif;
+	font-weight: semi-bold;
+	font-size: 26px;
+	color: #FFEFD7;
+	vertical-align: middle;
+	horizontal-align: middle;
+	text-overflow: shrink;
+	padding: 0px 10px 0px 6px;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+.ShowMyBuilds .QolBuildsTab.MyBuilds .tab_bg,
+.ShowPublicBuilds .QolBuildsTab.PublicBuilds .tab_bg
+{
+	visibility: visible;
+	animation-name: GemGroove;
+	animation-duration: 1s;
+	animation-iteration-count: infinite;
+}
+
+.ShowMyBuilds .QolBuildsTab.MyBuilds .TabLabel,
+.ShowPublicBuilds .QolBuildsTab.PublicBuilds .TabLabel
+{
+	color: #10130D;
+}
+
+.ShowMyBuilds .QolBuildsTab.MyBuilds .tab_icon,
+.ShowPublicBuilds .QolBuildsTab.PublicBuilds .tab_icon
+{
+	wash-color: #10130D;
+}
+
 .GemSwapHero
 {
 	horizontal-align: right;
