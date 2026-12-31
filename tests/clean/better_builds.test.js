@@ -470,3 +470,17 @@ test("replacing the selected build releases the old strip and category heights",
     assert.ok(!next.FindChild("GemStrip"));
     e.assertClean();
 });
+
+test("popup stylesheet styles replacement QolBuildsTab tabs inside PopupBuildBrowser scope", () => {
+    const wrapperCss = fs.readFileSync(path.resolve(__dirname, "../../panorama/styles/popups/citadel_popup_build_browser.css"), "utf8");
+    assert.match(wrapperCss, /@import\s+url\("s2r:\/\/panorama\/styles\/features\/ql_feat_better_builds\.vcss_c"\);/);
+
+    const css = fs.readFileSync(path.resolve(__dirname, "../../panorama/styles/features/ql_feat_better_builds.css"), "utf8");
+    assert.match(css, /\.QolBuildsTab\s*\{[^}]*min-width:\s*150px;[^}]*flow-children:\s*right;/s);
+    assert.match(css, /\.QolBuildsTab\.MyBuilds\s+\.tab_icon\s*\{[^}]*icon_star\.vsvg/s);
+    assert.match(css, /\.QolBuildsTab\.PublicBuilds\s+\.tab_icon\s*\{[^}]*icon_globe\.vsvg/s);
+    assert.match(css, /\.QolBuildsTab\s+\.TabLabel\s*\{[^}]*font-size:\s*26px;[^}]*text-transform:\s*uppercase;/s);
+    assert.match(css, /\.ShowMyBuilds\s+\.QolBuildsTab\.MyBuilds\s+\.tab_bg,\s*\.ShowPublicBuilds\s+\.QolBuildsTab\.PublicBuilds\s+\.tab_bg\s*\{[^}]*visibility:\s*visible;/s);
+    assert.match(css, /\.ShowMyBuilds\s+\.QolBuildsTab\.MyBuilds\s+\.TabLabel,\s*\.ShowPublicBuilds\s+\.QolBuildsTab\.PublicBuilds\s+\.TabLabel\s*\{[^}]*color:\s*#10130D;/s);
+    assert.match(css, /\.ShowMyBuilds\s+\.QolBuildsTab\.MyBuilds\s+\.tab_icon,\s*\.ShowPublicBuilds\s+\.QolBuildsTab\.PublicBuilds\s+\.tab_icon\s*\{[^}]*wash-color:\s*#10130D;/s);
+});
