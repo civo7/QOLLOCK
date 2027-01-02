@@ -103,7 +103,7 @@ def stage(bench, ref, out, detail=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bench", type=Path, required=True)
+    parser.add_argument("--bench", type=Path, default=Path(__file__).resolve().parents[1] / "tools" / "bench")
     parser.add_argument("--ref", default="HEAD")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--detail", action="store_true")
