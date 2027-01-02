@@ -22,7 +22,6 @@
             { key: "ENABLE_MINIMAP_BUFF_TIMER", type: "toggle" },
             { key: "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", type: "toggle" },
             { key: "MINIMAP_ROTATE_WITH_PLAYER", type: "toggle" },
-            { key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", type: "toggle" },
             { key: "ENABLE_TAB_ZOOM", type: "toggle" },
             { key: "ENABLE_ALT_ZOOM", type: "toggle" },
             { key: "MINIMAP_FIXED_ICON_SIZE", type: "toggle" },
@@ -67,7 +66,6 @@
                     spin: U.IsCfgEnabled(cfg, "MINIMAP_ROTATE_WITH_PLAYER"),
                     freePlacement: rejuv && customized("rejuv") || buff &&
                         (bridge ? customized("left") || customized("right") : customized("buff")),
-                    midboss: rejuv && U.IsCfgEnabled(cfg, "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS"),
                     alt: U.IsCfgEnabled(cfg, "ENABLE_ALT_ZOOM"), tab: U.IsCfgEnabled(cfg, "ENABLE_TAB_ZOOM"),
                     fixedIcons: U.IsCfgEnabled(cfg, "MINIMAP_FIXED_ICON_SIZE"),
                     baseSize, altSize: size("MINIMAP_LARGE_SIZE_ALT"), tabSize: size("MINIMAP_LARGE_SIZE_TAB")
@@ -241,7 +239,6 @@
                 complete = style(overlay.docked, { width: "100%", height: "100%", horizontalAlign: "center", verticalAlign: "center", ignoreParentFlow: "true" }) && complete;
                 const plate = { margin: "0px", padding: "0px 6px", borderRadius: "5px", ignoreParentFlow: "true" };
                 for (const role of ["buff", "rejuv"]) {
-                    const midboss = role === "rejuv" && model.midboss;
                     const geometry = model.geometry[role];
                     const rejuv = role === "rejuv";
                     const placement = {
@@ -249,15 +246,11 @@
                         marginLeft: (rejuv ? 0 : 60) + "px", marginRight: (rejuv ? 103 : 0) + "px",
                         marginTop: "0px", marginBottom: "58px"
                     };
-                    if (midboss) Object.assign(placement, {
-                        width: "72px", height: "28px", horizontalAlign: "center", verticalAlign: "center",
-                        marginLeft: "0px", marginRight: "0px", marginTop: "0px", marginBottom: "0px"
-                    });
                     complete = style(overlay[role], { ...plate, ...placement,
                         x: geometry.x + "px", y: -geometry.y + "px",
                         uiScale: geometry.scale + "%", opacity: String(geometry.opacity) }) && complete;
-                    complete = style(overlay[role + "Icon"], { width: midboss ? "16px" : "20px", height: midboss ? "16px" : "20px" }) && complete;
-                    complete = style(overlay[role + "Time"], { fontSize: midboss ? "14px" : "15px" }) && complete;
+                    complete = style(overlay[role + "Icon"], { width: "20px", height: "20px" }) && complete;
+                    complete = style(overlay[role + "Time"], { fontSize: "15px" }) && complete;
                 }
                 for (const role of ["left", "right"]) {
                     const geometry = model.geometry[role];
@@ -357,7 +350,7 @@
                 show(overlay.buff, model.buff && !model.bridge);
                 show(overlay.rejuv, model.rejuv);
                 show(overlay.buffIcon, !model.bridge);
-                show(overlay.rejuvIcon, !model.midboss);
+                show(overlay.rejuvIcon, true);
                 const buffRed = observed.remaining < 10 && observed.remaining % 2 === 1;
                 const buffYellow = !buffRed && observed.remaining < 20 && observed.remaining % 2 === 1;
                 const rejuvRed = observed.spawn || observed.rejuvRemaining < 10 && observed.rejuvRemaining % 2 === 1;
