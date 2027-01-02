@@ -1,145 +1,95 @@
-# HUD performance evidence
+# HUD performance & live replay benchmarking
 
-[Choose a tool](TOOLS.md) · [Capture identity](CAPTURE_TESTING.md) ·
-[Client scenarios](TEST_CHECKLIST.md)
+[Diagnostic tools](TOOLS.md) · [Client acceptance](TEST_CHECKLIST.md) · [Contributing](../CONTRIBUTING.md)
 
-## Find the work
+## 1. Mandatory offline checks (no game required)
 
-1. Run `node scripts/profile_hud.js --seconds 20 --json`. Review enabled
-   owners, errors, unsupported calls, read and enumeration coverage. A low
-   ranking may hide a read-heavy path. Grouped reads do not identify the
-   same panel, value or unnecessary work.
-2. Trace the owner with `node scripts/trace_feature_hud.js ql_compass --sites --json`.
-   Use `--all` for attribution gaps or `--events` for individual calls.
-   A filter narrows the report. Other features still run.
-3. For styles use `node scripts/trace_styles_hud.js --events --json`.
-   Compare panel identity, property, writer and order. UIDs are local to
-   the run. Paths can reflect an earlier parent. Requested values do not
-   establish native readback, visibility or a conflict.
-4. Check a steady interval and transitions. Inspect lookup misses, native
-   traversal visits, `Children`, returned references, `GetChild`,
-   `GetChildCount`, `GetParent` and `IsValid` separately. Moving traversal
-   into JS or slowing a retry can hide work or delay recovery.
-
-The HUD profiler, its tracers and the lifecycle audit run the client cadence
-on a virtual clock. This includes the scheduler grid, staggered subscribers,
-steady compass rate and closed-shop Quickbuy backoff. Unit fixtures may use
-exact delays instead. Never compare old exact-delay counts to client cadence.
-
-The profiler and lookup tracer normally use expanded settings. Use
-`--defaults` for the normal configuration and `--enable KEY=VALUE` for
-specific branches. Choose `--healthbar` explicitly when comparing variants.
-Match capture, effective settings, warm-up, sample duration and enabled owners.
-Use `--tree` for the profiler and comparator and `--capture` for traces.
-
-## Compare revisions
+Run from the repository root (uses the tracked December Hero Testing tree `tests/fixtures/hud/2026-12-23-hero-testing.json`):
 
 ```sh
-node scripts/compare_hud_refs.js --before HEAD --after working-tree --expanded --seconds 20 --json
+npm run check:pr             # full npm test + compare_hud_refs vs origin/main + 3-cycle lifecycle audit
+npm run check:pr:perf        # fast (~7 s) perf + lifecycle diff only
 ```
 
-Add `--observe` with a read-only expression returning JSON for the actual
-feature output, e.g. relevant labels and class membership on the verified
-owner. The comparator reads Git sources without checking them out. Inspect
-`comparison.issues`, coverage and observation status. Without valid inputs,
-matching coverage and equal start/end observations, percentages are withheld.
-Even matching endpoints can miss a broken intermediate transition. Exercise
-it separately. A crash or disabled owner invalidates an apparent saving.
+Digging into a specific owner or style hotspot:
 
-Use `node scripts/audit_runtime_lifecycle.js --cycles 3 --json` to compare
-modeled HUD and quickbuy lifetimes. Separate steady background callbacks from
-growth across cycles. Keep callback errors, attribution gaps and pending work
-in the report. Offline counts and synthetic weights cannot establish FPS.
+```sh
+node scripts/profile_hud.js --seconds 20 --json
+node scripts/trace_feature_hud.js ql_compass --sites --json
+node scripts/trace_styles_hud.js --events --json
+node scripts/compare_hud_refs.js --before origin/main --after working-tree --expanded --seconds 20 --observe "<expr>" --json
+node scripts/audit_runtime_lifecycle.js --cycles 3 --json
+```
 
-## Live automation
+- Always add `--observe` with a read-only JSON expression returning observable feature output when claiming an optimization; a crashed or disabled owner looks cheap.
+- The simulator runs client cadence on a virtual clock. Use `--defaults` for normal config, `--enable KEY=VALUE` for branches, and `--healthbar <0..5>` for variants. Offline counts cannot establish FPS—use VProfLite below for frame timings.
 
-Start with the existing Windows scripts. Use a separate diagnostic build
-with explicit permission to compile and install. Keep the game closed
-until the runner starts it through Steam. Set `-condebug` and configure
-the console key in the rewrite's ignored `tools/bench/local.json`.
-The runner uses the foreground game and replaces the clipboard during
-export. It expects a 1920 × 1080 client for the two Midtown clicks.
+### Using a custom HUD capture
 
+Keep ad-hoc captures in gitignored `captures/` (never commit them):
+
+```sh
+node scripts/import_tree_dump.js receiver.json -o captures/scenario.json --stats
+node scripts/audit_lookups_vs_capture.js captures/scenario.json --json
+node scripts/profile_hud.js --tree captures/scenario.json --seconds 10 --json
+```
+
+Pass `--vanilla <extracted-panorama-dir>` (or set `QOLLOCK_VANILLA`) to add native XML evidence.
+
+## 2. Portable VProfLite replay benchmark (Windows)
+
+All benchmark tools live directly in [tools/bench/](../tools/bench/) (`budget.json`, `prepare_bench.py`, `fetch_replay.py`, `replay_bench.py`, `evaluate.cjs`).
+
+### One-time setup
+1. Add `-condebug` to Deadlock's Steam Launch Options.
+2. Fetch and verify the reference replay (`replays/141230379.dem`, tick `146600`, slot `10`):
+   ```powershell
+   python tools/bench/fetch_replay.py
+   ```
+   Steam's `game/citadel` path is auto-detected from the registry and `libraryfolders.vdf`. Copy `tools/bench/local.example.json` to gitignored `tools/bench/local.json` only if auto-detection fails or your console key is not `F7`.
+
+### Run a before/after comparison
+1. Stage isolated diagnostic trees (never ship a staged bench build; CEF storage is isolated under `PanoramaLab/Perf/`):
+   ```powershell
+   python tools/bench/prepare_bench.py --ref origin/main --out captures/stage-before
+   python tools/bench/prepare_bench.py --working-tree --out captures/stage-after
+   ```
+2. Compile and mount **one** diagnostic tree at a time via `build_mod` (or keep addons empty for `BASE_GAME`), then close Deadlock before running the runner.
+3. Capture `BASE_GAME` and modded profiles (`@core` = `T0_DEFAULTS`, `USER_FULL`, `CHAT_HINT`; or specific feature names from `python tools/bench/replay_bench.py list`):
+   ```powershell
+   python tools/bench/replay_bench.py --manifest tools/bench/runs/after.json capture BASE_GAME
+   python tools/bench/replay_bench.py --manifest tools/bench/runs/after.json --build captures/stage-after/build.json capture @core --runs 2
+   node tools/bench/evaluate.cjs tools/bench/runs/after.json
+   node tools/bench/evaluate.cjs --compare tools/bench/runs/before.json tools/bench/runs/after.json
+   ```
+- Default mode uses console `demo_resume` and `VProfLite` only (no CapFrameX or custom `F11` bind needed). Pass `--capframex` if you explicitly want DXGI capture via `unpauseKey`.
+- If a Deadlock patch breaks `141230379.dem`, run both `before` and `after` on any fresh local match replay:
+  `--demo replays/<match> --tick <tick> --slot <slot>`, and evaluate with `--allow-custom-replay`.
+- Budgets (`tools/bench/budget.json`): `T0_DEFAULTS` JS avg ≤ 0.01 ms / p99 ≤ 0.05 ms; `USER_FULL` & feature profiles JS avg ≤ 0.10 ms / p99 ≤ 0.50 ms / 1s-p95 ≤ 0.70 ms / PanoramaUI delta ≤ +0.15 ms.
+- Remove the diagnostic VPK after Deadlock exits.
+
+## 3. Advanced client diagnostics (optional)
+
+### Attribute scheduler work per owner
 ```powershell
-$bench = Join-Path $rewrite 'tools/bench'
-python "$lab/prepare.py" $env:DEADLOCK_GAMETRACKING_DIR --qollock . --output $stage
-# Compile and mount only the diagnostic copy for this session.
-python scripts/run_panorama_lab.py --bench $bench --lab $lab --out captures/midtown-01 L K N
+python scripts/prepare_scheduler_trace.py --ref HEAD --out captures/stage-sched --detail
+# Compile/mount captures/stage-sched, run replay_bench.py capture USER_FULL, then:
+python scripts/summarize_scheduler_trace.py "<citadel>/console.log" --skip-warmup
 ```
+Adds probe overhead—use clean VProfLite captures above for FPS and JS frame share.
 
-Supply checkout paths for `$rewrite` and `$lab` (Panorama-Lab next to
-HUD-Dumper), plus a new staging directory. The script starts the receiver
-before each hotkey. L compares slot identity and includes controls. K times
-operations. N checks attribute delivery. Only the rewrite Lab build also
-exercises its isolated CEF save with N. M probes style changes. Check
-`controls.passed`, presence, per-target errors and actual resolver samples.
-A missing target can mean the probe path is wrong. Remove the diagnostic
-copy after the client exits.
-
-For a loaded HUD, replace the preparation command above with
-`python scripts/prepare_user_full.py --bench $bench --lab $lab --out $stage`.
-This variant uses the current working tree. It runs one isolated multipart
-CEF check at startup. Verify `[QLActive]`, `[QLCef] check [true,...]` and
-`[QLCef] removed true` in console.log. Group reply lines by request and
-sequence to detect duplicate titles. No player settings are needed.
-
-## Player bindings after a game update
-
+### TopBar player bindings after a game update
 ```powershell
-python scripts/topbar_replay.py --bench $bench --stage $stage --prepare HEAD
-# Compile and mount the diagnostic copy in $stage, then close the game.
-python scripts/topbar_replay.py --bench $bench --stage $stage --capture captures/players.json
+python scripts/topbar_replay.py --stage captures/stage-players --prepare HEAD
+# Compile/mount captures/stage-players, close Deadlock, then:
+python scripts/topbar_replay.py --stage captures/stage-players --capture captures/players.json
 ```
+Pass `--demo replays/<match>` if testing on a newer replay. Check `"complete": true` in the JSON report.
 
-Use a new report path. Replay 141230379 starts with slot 3 at tick 5100,
-then seeks forward to 146600 for slots 10, 3 (Escape) and 10. Check
-`complete` before using a report. A failed pass can leave partial results.
-Compare reference IDs, name matches, timer input/output and rank image
-presence. Slot selection is a request. Check the actual spectator flags.
-Each pass samples at 0, 1, 3 and 6 seconds. Remove the diagnostic VPK
-after exit. Keep these probes out of FPS captures.
-
-## Replay timing
-
-Use the rewrite's `tools/bench/replay_bench.py` and its local config.
-The reference is `replays/141230379`, tick 146600, slot 10. Run 20 s
-of shader warmup and at least two fresh 18 s passes per revision. F11
-resumes a measured pass and can trigger CapFrameX. Verify the capture
-file or label the run VProfLite only. Compare FPS, P1, Javascript and
-PanoramaUI avg/p99 with identical settings and active sources.
-
+### Midtown Panorama-Lab (requires external `Deadlock-UI-Mods` checkout)
 ```powershell
-python scripts/prepare_user_full.py --bench $bench --ref HEAD --out $stage
-# Compile and mount this diagnostic copy only. Use a new manifest per build.
-python "$bench/replay_bench.py" --manifest $manifest capture USER_FULL --runs 2 --build "$stage/build.json"
+python "$lab/prepare.py" $env:DEADLOCK_GAMETRACKING_DIR --qollock . --output captures/stage-lab
+# Compile/mount captures/stage-lab, close Deadlock (requires focused 1920x1080 window), then:
+python scripts/run_panorama_lab.py --lab $lab --dumper $dumper --out captures/midtown-01 L K N
 ```
-
-Use the same checkout to decode both profiles. The staging script reads
-the committed runtime at `--ref`, isolates browser keys and seeds the
-HUD with USER_FULL from the runner's budget. L selects it. M checks seven
-settings, HUD owners, active count (at least 40) and registry errors.
-Compare `[QLProfile]` counts and inspect both error lists in console.log.
-Remove the diagnostic VPK after exit. A normal build has no QLBench
-markers. BASE_GAME requires an unmodified installation.
-
-Historical PresentMon traces use [the collector](../scripts/capture_game_frames.ps1)
-and [frame analysis](../scripts/analyze_game_frames.js). The current
-client scripts do not emit its NativeFPS markers.
-
-### Attribute scheduler work
-
-Use a separate diagnostic capture with the same replay and M checks.
-Replace the staging command above with
-`python scripts/prepare_scheduler_trace.py --bench $bench --ref HEAD --out $stage --detail`.
-After exit, save console.log and run
-`python scripts/summarize_scheduler_trace.py $log --skip-warmup`.
-Each M records scheduler batches from seconds 1 through 17. Skip the first
-window only when it was the shader pass. Omit `--detail` for owner timing alone.
-
-Offsets are milliseconds. Durations are microseconds, quantized to 1000 µs
-when `highRes` is false. Compare aggregates over equal windows. `slow` counts
-batches at least 2 ms long and reports each owner's time in those batches.
-`over2ms` counts callbacks reaching that threshold. The game clock excludes
-its timed second subscribers. Nested `part/` samples overlap their callers.
-This probe adds overhead and excludes work outside the scheduler. Use clean
-VProf captures for frame percentiles and the JS share of frame time.
+For a loaded `USER_FULL` HUD + CEF multipart check, stage with `python scripts/prepare_user_full.py --lab $lab --out captures/stage-lab`.

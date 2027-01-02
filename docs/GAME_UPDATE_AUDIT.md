@@ -78,4 +78,4 @@ changing an assertion. Preserve queue hooks, enhanced preview alignment,
 party button/count geometry, name-dependent stamina placement, shop stacking,
 fixed-icon map proportions, localized practice controls and HUD bootstrap.
 Verify full/locked slots, high souls, shop input, respawn, hideout and re-entry
-in the client. Compare [fresh captures](CAPTURE_TESTING.md) for missing owners.
+in the client. Compare [fresh captures](PROFILING.md#using-a-custom-hud-capture) for missing owners.

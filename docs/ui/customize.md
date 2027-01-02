@@ -3,7 +3,7 @@
 [Presentation catalog](../../panorama/scripts/ql_customize_data.js) and
 [extensions](../../panorama/scripts/customize/) declare fields, owners,
 units, availability and frame targets. [Editor modules](../../panorama/scripts/ui/customize/)
-measure and edit. [Features](../features/README.md) render the real HUD.
+measure and edit. Feature manifests under `panorama/scripts/manifests/` render the real HUD.
 Use [the client checklist](../TEST_CHECKLIST.md) for acceptance.
 
 ## Entry and scope
@@ -20,7 +20,7 @@ Use [the client checklist](../TEST_CHECKLIST.md) for acceptance.
   stand in for the HUD. Exclude concurrent walkthrough and preset sessions.
 - `editor.js` observes `gShopOpen`. Toggle `citadel_open_hero_sheet` once
   when needed. Balance a queued open on exit, preserve an already open shop
-  and respect a native close. Separate [shop and compact layouts](../features/ql_heroshop.md).
+  and respect a native close. Keep shop and compact layouts separate (see [KNOWN_GOTCHAS.md](../KNOWN_GOTCHAS.md)).
 
 ## Draft and delivery
 
@@ -31,7 +31,7 @@ Use [the client checklist](../TEST_CHECKLIST.md) for acceptance.
    token, stamp, patch and optional selection/gesture to `QOL_CUSTOMIZE_DRAFT`.
    Renew the 2.5 s lease. HUD consumption requires `QOLCustomizeActive`,
    a current stamp and already normalized values. Only
-   [preset preview](../PRESET_BINDINGS.md) uses the wider settings catalog.
+   preset preview (`ui/preset_preview.js`) uses the wider settings catalog.
 3. Project a complete effective config into feature hooks and global classes.
    Acknowledge **both token and payload** after delivery and reconciliation.
    Rejection restores the prior layer and requests retry. Withdrawal restores
@@ -76,7 +76,7 @@ Use [the client checklist](../TEST_CHECKLIST.md) for acceptance.
   Slider travel depends on measurements. Exact coordinates can remain off
   screen. Recover by typing or Reset. Never clamp stored values on selection.
 - Resize from declared fields. Distinguish relative scales, pixel sizes and
-  the fractional [cooldown reference size](../features/ql_item_mirror.md).
+  the fractional cooldown reference size (`manifests/ql_item_mirror/`).
   Wait for acknowledged, stable native geometry after reset or history.
   Correct the opposite corner once inside the same history entry only while
   the original draft and gesture generation still match.

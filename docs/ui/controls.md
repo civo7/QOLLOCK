@@ -67,7 +67,7 @@ actions without creating the clipboard controls or cancelling pending feedback.
 - Bind drag once per handle. Retire cached content, fades and late feedback
   on window replacement. Returning to the current tab supersedes a pending
   transition. Closing the window leaves Escape open. Distinguish menu resume
-  from window cancel and [walkthrough](visual_check.md) gameplay.
+  from window cancel and walkthrough (`ui/visual_check.js`) gameplay.
 - [Tooltips](../../panorama/scripts/ql_settings_tooltips.js) have one hover.
   A voice option sends mouseout while its row anchors placement. Track scroll
   even during delay. Hide until quiet, recheck ancestry and viewport, and
@@ -75,6 +75,7 @@ actions without creating the clipboard controls or cancelling pending feedback.
 - `friends.js` scopes search to one native friends list. Remove only
   `QOLFriendSearchHidden` on retired rows. Unknown names remain readable.
   Test rebinding, clear and replacement.
-- [Preset preview](../PRESET_BINDINGS.md) and Customize lease the HUD.
+- Preset preview (`ui/presets.js`, preserving the `Bread`/`BreadRollius` alias and
+  refusing silent fallback on unavailable tiles) and Customize lease the HUD.
   Keep the retired `PREVIEWS_ENABLED` slot reserved in old codes.
   `cloud_sync.js` owns [Auto-Save](../core/storage_bridge.md).

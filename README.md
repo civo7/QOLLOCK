@@ -61,7 +61,7 @@ setup.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and offline checks,
 [ARCHITECTURE.md](ARCHITECTURE.md) for the technical map, and
-[translation instructions](translations/README.md) to help with languages.
+[localization instructions](docs/LOCALIZATION.md) to help with languages.
 
 ## License
 

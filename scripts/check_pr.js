@@ -71,12 +71,9 @@ function main(argv = process.argv.slice(2)) {
     const baseRef = resolveBase(opts.base);
 
     if (!opts.perfOnly) {
-        const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-        const testRes = spawnSync(npmCmd, ["test"], {
-            cwd: ROOT,
-            stdio: "inherit",
-            shell: process.platform === "win32"
-        });
+        const testRes = process.platform === "win32"
+            ? spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", "npm test"], { cwd: ROOT, stdio: "inherit" })
+            : spawnSync("npm", ["test"], { cwd: ROOT, stdio: "inherit" });
         if (testRes.status !== 0) {
             process.exitCode = testRes.status || 1;
             return;

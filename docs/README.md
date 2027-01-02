@@ -1,19 +1,16 @@
-# QOLLOCK field guide
+# QOLLOCK reference index
 
-Start with the task. [Architecture](../ARCHITECTURE.md) maps the script
-contexts. [Contributing](../CONTRIBUTING.md) covers setup and [AGENTS.md](../AGENTS.md)
-holds project rules.
+Read only what applies to your task. Start with [AGENTS.md](../AGENTS.md) or [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-| Task | Read in order as needed |
+| Need | Reference |
 | --- | --- |
-| Change a feature | [Manifest catalog](features/README.md) → [lifecycle and scheduler](MANIFEST_STYLE.md) → [HUD signals](core/hud.md) |
-| Find or style a panel | [Native layouts](NATIVE_LAYOUTS.md) → [helper selection](HELPERS.md) → [cache](core/panel_cache.md) or [panel owners](core/panel_helpers.md) → [known issues](KNOWN_GOTCHAS.md) |
-| Add a setting | [Change path](ADDING_SETTINGS.md) → [controls](ui/controls.md) → [localization](LOCALIZATION.md) → [Customize](ui/customize.md) |
-| Trace lost edits | [Store](core/config_store.md) → [publication and disk](core/storage_bridge.md) → [sharing codes](core/settings_codes.md) or [presets](PRESET_BINDINGS.md) |
-| Investigate HUD cost | [Midtown and replay automation](PROFILING.md#live-automation) · [offline profiling](PROFILING.md) · [capture requirements](CAPTURE_TESTING.md) |
-| Verify a change | [Offline suite](TESTING.md) → [API evidence](VALIDATION.md) → [walkthrough](ui/visual_check.md) and [client cases](TEST_CHECKLIST.md) |
-| Maintain a release | [Game update audit](GAME_UPDATE_AUDIT.md) → [maintainer build](../build_mod/README.md) → [publication](RELEASING.md) |
-
-Keep facts with one owner. Link to code for values and APIs. Document
-cross-context behavior, compatibility decisions and client observations
-that a reader cannot recover from a single implementation.
+| Live-verified Panorama & Deadlock traps | [KNOWN_GOTCHAS.md](KNOWN_GOTCHAS.md) |
+| Context boundaries & settings-to-HUD flow | [ARCHITECTURE.md](../ARCHITECTURE.md) |
+| Native XML overrides & CSS wrappers | [NATIVE_LAYOUTS.md](NATIVE_LAYOUTS.md) |
+| Which Panorama helper to call | [HELPERS.md](HELPERS.md) · [panel_cache.md](core/panel_cache.md) · [panel_helpers.md](core/panel_helpers.md) · [hud.md](core/hud.md) |
+| Feature lifecycle & adding settings | [MANIFEST_STYLE.md](MANIFEST_STYLE.md) · [ADDING_SETTINGS.md](ADDING_SETTINGS.md) |
+| Durable storage, CEF transport & share-code wire spec | [storage_bridge.md](core/storage_bridge.md) · [settings_codes.md](core/settings_codes.md) |
+| Settings UI contract & Customize editor | [ui/controls.md](ui/controls.md) · [ui/customize.md](ui/customize.md) |
+| Better Builds external relay & privacy surface | [features/ql_better_builds.md](features/ql_better_builds.md) |
+| Profiling, PR perf diff & VProfLite replay benchmark | [PROFILING.md](PROFILING.md) · [TOOLS.md](TOOLS.md) · [TESTING.md](TESTING.md) · [VALIDATION.md](VALIDATION.md) |
+| Client acceptance, game updates, localization & releases | [TEST_CHECKLIST.md](TEST_CHECKLIST.md) · [GAME_UPDATE_AUDIT.md](GAME_UPDATE_AUDIT.md) · [LOCALIZATION.md](LOCALIZATION.md) · [RELEASING.md](RELEASING.md) |
