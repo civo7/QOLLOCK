@@ -35,11 +35,11 @@ def midtown(b, tail, key, hwnd):
     time.sleep(12)
 
 
-def record(b, lab, tail, hwnd, key, output):
+def record(b, lab, dumper, tail, hwnd, key, output):
     mode = {"L": "live", "K": "bench", "N": "bus", "M": "css"}[key]
     folder = output / mode
     folder.mkdir()
-    receiver = lab.parent / "HUD-Dumper/tools/save_dump.py"
+    receiver = dumper / "tools/save_dump.py"
     with subprocess.Popen([sys.executable, "-u", str(receiver), "--output-dir", str(folder),
                            "--timeout", "170", "--label", "lab"]) as proc:
         try:
@@ -67,15 +67,17 @@ def record(b, lab, tail, hwnd, key, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bench", type=Path, required=True)
+    parser.add_argument("--bench", type=Path, default=Path(__file__).resolve().parents[1] / "tools" / "bench")
     parser.add_argument("--lab", type=Path, required=True)
+    parser.add_argument("--dumper", type=Path, default=None, help="HUD-Dumper checkout (defaults to sibling of --lab)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("keys", nargs="+", choices=list("LKMN"))
     args = parser.parse_args()
     if len(set(args.keys)) != len(args.keys):
         parser.error("Choose each mode once per run")
-    if not (args.lab / "report.py").is_file() or not (args.lab.parent / "HUD-Dumper/tools/save_dump.py").is_file():
-        parser.error("Expected Panorama-Lab next to HUD-Dumper")
+    dumper = args.dumper or (args.lab.parent / "HUD-Dumper")
+    if not (args.lab / "report.py").is_file() or not (dumper / "tools/save_dump.py").is_file():
+        parser.error("Expected Panorama-Lab report.py and HUD-Dumper/tools/save_dump.py (pass --dumper if separate)")
     b = module(args.bench / "replay_bench.py")
     local, _, game = b.load_config(b.LOCAL_FILE, b.BUDGET_FILE)
     if b.get_deadlock_pids():
@@ -100,7 +102,7 @@ def main():
         midtown(b, tail, local["consoleKey"], hwnd)
         sequence = b.user32.GetClipboardSequenceNumber()
         for key in args.keys:
-            record(b, args.lab, tail, hwnd, key, args.out)
+            record(b, args.lab, dumper, tail, hwnd, key, args.out)
             sequence = b.user32.GetClipboardSequenceNumber()
             time.sleep(1)
     finally:

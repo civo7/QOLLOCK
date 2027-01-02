@@ -28,7 +28,8 @@ npm run translations:sync -- ../QOLLOCK-translations/locales --dry-run --json
   Review before choosing `--resolve=local` or `--resolve=incoming`. Narrow
   input to one language when necessary.
 - Remove `--dry-run` to apply. Review the dictionary and baseline together.
-  Check repeat integration, [regenerate snapshots](../translations/README.md)
+  Check repeat integration, regenerate local snapshots (`npm run translations:export`,
+  `npm run translations:json:export -- --replace`, `npm run translations:context`)
   and run `npm test`. Only a subsequent maintainer build ships the changes.
 - `translations:json:import` and `translations:import` are direct JSON/CSV
   overrides. Preview first. Use flat string keys, preserve placeholders,

@@ -43,3 +43,8 @@ scripts/game_update_runs/
 # Local native snapshots and generated reports. Shared regression inputs live
 # under tests/fixtures/hud/, outside this ignored scratch directory.
 /captures/
+
+# Portable replay benchmark local config and measurement runs
+tools/bench/local.json
+tools/bench/runs/
+tools/bench/__pycache__/

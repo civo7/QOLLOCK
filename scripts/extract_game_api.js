@@ -3,11 +3,26 @@
 const fs = require("fs");
 const path = require("path");
 
-const CVARLIST_PATH = "D:/GitHub2/panorama-deadlock-stuff/cvarlist.txt";
-const STRINGS_DIR = "D:/GitHub2/panorama-deadlock-stuff/strings_dump";
-const GAME_TRACKING_PANORAMA = "G:/GameTracking-Deadlock/game/citadel/pak01_dir/panorama";
+function argValue(flag) {
+    const idx = process.argv.indexOf(flag);
+    return idx >= 0 && process.argv[idx + 1] ? process.argv[idx + 1] : null;
+}
+
+const CVARLIST_PATH = argValue("--cvarlist") || process.env.QOLLOCK_CVARLIST || "";
+const STRINGS_DIR = argValue("--strings") || process.env.QOLLOCK_STRINGS_DIR || "";
+const GAME_TRACKING_DIR = argValue("--gametracking") || process.env.DEADLOCK_GAMETRACKING_DIR || "";
+const GAME_TRACKING_PANORAMA = argValue("--panorama") ||
+    (GAME_TRACKING_DIR ? path.join(GAME_TRACKING_DIR, "game", "citadel", "pak01_dir", "panorama") : "");
 const OUTPUT_DATA_DIR = path.join(__dirname, "data");
 const OUTPUT_FILE = path.join(OUTPUT_DATA_DIR, "game_api_registry.json");
+
+if (!CVARLIST_PATH || !fs.existsSync(CVARLIST_PATH)) {
+    console.error(
+        "[Extractor] Missing cvarlist.txt. Pass --cvarlist <path> (or set QOLLOCK_CVARLIST).\n" +
+        "Optional: --strings <dir> (QOLLOCK_STRINGS_DIR), --gametracking <dir> (DEADLOCK_GAMETRACKING_DIR)."
+    );
+    process.exit(1);
+}
 
 if (!fs.existsSync(OUTPUT_DATA_DIR)) {
     fs.mkdirSync(OUTPUT_DATA_DIR, { recursive: true });

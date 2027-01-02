@@ -14,8 +14,9 @@ coverage before drawing conclusions.
 | Did work change on the same input? | [Compare revisions](PROFILING.md#compare-revisions) |
 | Do schedules survive transitions? | `node scripts/audit_runtime_lifecycle.js --cycles 3 --json` |
 | Is the native source still current? | [Game update audit](GAME_UPDATE_AUDIT.md) |
+| Regenerate minimap crate/loot `.vsvg` overlays? | `node scripts/generate_minimap_reference_images.js` |
 
-Use the [capture guide](CAPTURE_TESTING.md) for scenario-specific inputs.
+Use [profiling](PROFILING.md#using-a-custom-hud-capture) for scenario-specific inputs.
 Static matches do not establish execution. The panel search audit follows
 some aliases, branches and assignments. Confirm computed names and actual
 data flow in source. Distinct layouts can legitimately use distinct roots.

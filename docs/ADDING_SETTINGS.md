@@ -13,7 +13,7 @@ A visible row, a persisted field and a manifest subscription are independent.
    stored units from displayed units and slider travel from legal typed values.
 3. Subscribe each consuming [manifest](MANIFEST_STYLE.md) to its keys.
    Reuse persistent metadata. Local-only fields need their own metadata.
-   Verify custom activation and every subscriber in the [flat store](core/config_store.md).
+   Verify custom activation and every subscriber in `ConfigStore`.
 4. Edit the registered renderer, often `ui/gameplay_tabs.js`. Check
    [controls](ui/controls.md), search, reset scope, dependencies, changed state,
    preview, tooltip and [localized text](LOCALIZATION.md). For canvas edits
@@ -24,7 +24,7 @@ A visible row, a persisted field and a manifest subscription are independent.
 6. Review [clipboard compatibility](core/settings_codes.md) before shipping.
    The current writer needs a permanent dictionary entry for a new persisted
    key. Never edit frozen compact tables to fit a current setting. Check
-   [presets](PRESET_BINDINGS.md), import preview, apply and re-export including
+   presets (`ui/presets.js`), import preview, apply and re-export including
    older inputs and retained local preferences.
 
 Exercise the actual UI and production parser, run [offline checks](TESTING.md)

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: offline-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,6 +29,11 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm test
+      - name: Offline HUD perf & lifecycle diff vs base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          node scripts/check_pr.js --perf-only --base "origin/${{ github.base_ref }}" --after HEAD --seconds 10 --markdown-out "$GITHUB_STEP_SUMMARY"
   compiler:
     runs-on: windows-latest
     timeout-minutes: 10

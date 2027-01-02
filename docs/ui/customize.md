@@ -1,104 +1,20 @@
-# HUD editor
+# HUD editor (Customize)
 
-[Presentation catalog](../../panorama/scripts/ql_customize_data.js) and
-[extensions](../../panorama/scripts/customize/) declare fields, owners,
-units, availability and frame targets. [Editor modules](../../panorama/scripts/ui/customize/)
-measure and edit. [Features](../features/README.md) render the real HUD.
-Use [the client checklist](../TEST_CHECKLIST.md) for acceptance.
+Catalog in [ql_customize_data.js](../../panorama/scripts/ql_customize_data.js) + [customize/](../../panorama/scripts/customize/); editor in [ui/customize/](../../panorama/scripts/ui/customize/). Acceptance: [TEST_CHECKLIST.md](../TEST_CHECKLIST.md).
 
-## Entry and scope
+## Cross-context draft & lease protocol
 
-- `tab.js` opens the full catalog or a [section action](controls.md).
-  `session.js` limits selection and writes to allowed elements and keys.
-  Shop includes all `requiresShop` entries. Ammo and Player Stats include
-  children. Shared colors remain shared. Locks and selection last one session.
-- Use visibility metadata including inversion. A retained template can
-  measure positive while disabled. Keep disabled entries accessible through
-  All elements. Settings-only children must not intercept canvas input.
-- Without a real HUD, allow exact input, colors, reset and history. Skip
-  preview and measurement-dependent actions. A generic storage root cannot
-  stand in for the HUD. Exclude concurrent walkthrough and preset sessions.
-- `editor.js` observes `gShopOpen`. Toggle `citadel_open_hero_sheet` once
-  when needed. Balance a queued open on exit, preserve an already open shop
-  and respect a native close. Separate [shop and compact layouts](../features/ql_heroshop.md).
+1. Flush earlier edits, snapshot config fingerprint, change stamp, window, and HUD identity—replacement or competing edits invalidate the session.
+2. [Preview](../../panorama/scripts/core/ql_customize_preview.js) writes `{ token, stamp, patch, selection/gesture }` to `QOL_CUSTOMIZE_DRAFT` with a **2.5 s lease**. HUD consumption requires `QOLCustomizeActive`, current stamp, and already-normalized values. Only `ui/preset_preview.js` uses the wider settings catalog.
+3. HUD projects effective config into hooks/global classes and acknowledges **both token and payload**. Rejection restores the prior layer and retries; withdrawal restores canonical config including omitted defaults. Never persist a preview.
+4. Cancel discards the draft. Apply calls `MarkConfigDirty` + `FlushPendingSave`, then saves to [CEF storage](../core/storage_bridge.md). A failed CEF save leaves edits active in HUD—offer Retry/Close.
 
-## Draft and delivery
+## Non-obvious geometry, input & visibility invariants
 
-1. Flush earlier edits. Capture config fingerprint, change stamp, window and
-   HUD identity. A replacement or competing edit invalidates the session.
-   Normalize the entire patch before editing. Keep differences from baseline.
-2. [Preview](../../panorama/scripts/core/ql_customize_preview.js) writes a
-   token, stamp, patch and optional selection/gesture to `QOL_CUSTOMIZE_DRAFT`.
-   Renew the 2.5 s lease. HUD consumption requires `QOLCustomizeActive`,
-   a current stamp and already normalized values. Only
-   [preset preview](../PRESET_BINDINGS.md) uses the wider settings catalog.
-3. Project a complete effective config into feature hooks and global classes.
-   Acknowledge **both token and payload** after delivery and reconciliation.
-   Rejection restores the prior layer and requests retry. Withdrawal restores
-   the complete canonical config, including omitted defaults. Never persist
-   the preview or replace the canonical snapshot with it.
-4. `QOLCustomizeLiveHud` and owned samples expire with the lease. Selected
-   purchases, cooldowns, ranks, reload, stats and healthbars can use example
-   content without injecting gameplay events. Preserve live history, expiry
-   and native visibility. Retire samples on selection change, disable and
-   replacement. Clear only the matching token.
-5. Cancel discards the draft. Apply calls `MarkConfigDirty` and
-   `FlushPendingSave`, then [saves to CEF](../core/storage_bridge.md).
-   A failed save leaves edits applied. Offer Retry or Close. A successful
-   response still needs a restart check.
-
-## Input and history
-
-- `inspector.js` uses declared conversion, precision and domain. Never infer
-  units from captions. Incomplete text cannot change the accepted preview.
-  Save rejects it. Navigation and history accept valid peers and revert
-  rejected text. Cancel delayed input on selection, reset or exit.
-- Keep one Undo per gesture, group rapid color updates and clear Redo on
-  a new branch. Reset clears unfinished text even on a no-op. Restore only
-  eligible presentation fields and scoped children. Preserve toggles,
-  inactive fields and `reset: false` content modes.
-- `chrome.js` positions floating panels. The native `CitadelColorPicker`
-  has a separate palette window. Opening or seeding it must not edit color.
-  Keep picker position across fields, preserve inspector scroll and leave
-  history and Save reachable. HEX wheel input must not edit color.
-- Stamina Rotation displays additional rotation. Zero preserves the native
-  transform. Convert through the legacy 45 sentinel without rewriting it
-  on display. Compose custom rotation with the native transform.
-
-## Geometry and restoration
-
-- `geometry.js` measures visible content in canvas units. Separate actual
-  bounds from padded input. Trim overlap while keeping a move target and
-  put selected corners above neighboring frames. Use window cursor deltas
-  or a placed drag proxy. Keep capture stable across transient layout loss.
-- Snap only supported axes to viewport and neighbor edges/centers after
-  movement. Convert once to parent units with density, origin and direction.
-  Slider travel depends on measurements. Exact coordinates can remain off
-  screen. Recover by typing or Reset. Never clamp stored values on selection.
-- Resize from declared fields. Distinguish relative scales, pixel sizes and
-  the fractional [cooldown reference size](../features/ql_item_mirror.md).
-  Wait for acknowledged, stable native geometry after reset or history.
-  Correct the opposite corner once inside the same history entry only while
-  the original draft and gesture generation still match.
-- Current and Max Ammo flow right. Account for Current width when measuring
-  Max. Use balanced margins and acknowledge font size by height because
-  digits change width. `AMMO_PANEL_SCALE` aliases Current. Keep magazine
-  geometry separate. Ammo and Reload share `qol_free_reticle_placement`.
-  Release overflow only when neither needs it. Preserve native radial clips.
-- Restore Souls and Healthbar coordinates before releasing position. Preserve
-  a remaining customized AP or stamina axis. Check [clipping](../KNOWN_GOTCHAS.md)
-  in the client.
-
-## Visibility
-
-Use [scoreboard state](../../panorama/scripts/core/ql_hud_state.js) and existing
-update hooks. Normal/TAB suppression combines with native conditions and
-additional opacity. Release restores conditional visibility. Check drawn
-content, especially stamina pips, even when computed visibility looks correct.
-
-Map states share suppression on the square viewport. Both cooldown modes
-share flags. Ammo digits inherit the group. Stats suppresses via the outer
-wrapper to retain data for mirrors. Compact opacity and Stats List geometry
-remain local. Move both coexisting stats owners together. Only explicit
-position edits activate dormant `ENABLE_STATS_POSITION`. Never invent screen
-offsets for world targets or damage numbers.
+- **Availability & headless fallback:** a retained template can measure positive while disabled. Without a live HUD (a generic storage root cannot stand in), allow exact input, colors, reset, and history only. Exclude concurrent walkthrough and preset sessions.
+- **Shop open balance:** `editor.js` toggles `citadel_open_hero_sheet` once when needed, balances a queued open on exit, preserves an already-open shop, and respects native close. Keep shop and compact layouts separate ([KNOWN_GOTCHAS.md](../KNOWN_GOTCHAS.md)).
+- **`CitadelColorPicker`:** has a separate native palette window—opening, seeding, or HEX wheel input must **not** edit the color.
+- **Stamina Rotation legacy sentinel:** displays additional rotation (`0` preserves native transform) and converts through the legacy `45` sentinel without rewriting it on display.
+- **Coords & Undo:** exact coordinates may live off-screen—never clamp on selection; recover via typing or Reset. One Undo per gesture; group rapid color drags; clear Redo on a new branch.
+- **Ammo & Reload coupling:** Current and Max Ammo flow right (account for Current width when measuring Max); acknowledge Ammo font size by height because digits change width; `AMMO_PANEL_SCALE` aliases Current. Ammo and Reload share `qol_free_reticle_placement`—release overflow only when neither needs it. Preserve native radial clips and check [ammo clipping](../KNOWN_GOTCHAS.md).
+- **Visibility & Stats:** check **drawn content** (especially stamina pips), even when computed visibility looks right. Stats suppresses via its outer wrapper so mirrors retain data; only explicit position edits activate dormant `ENABLE_STATS_POSITION`. Never invent screen offsets for world targets or damage numbers.

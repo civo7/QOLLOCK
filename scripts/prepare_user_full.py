@@ -125,7 +125,7 @@ def prepare(bench, ref, out, lab, probe=""):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bench", type=Path, required=True)
+    parser.add_argument("--bench", type=Path, default=ROOT / "tools" / "bench")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--ref", help="Replay commit, defaults to HEAD")
     source.add_argument("--lab", type=Path, help="Panorama-Lab checkout for a live run instead")

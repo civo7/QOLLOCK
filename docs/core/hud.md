@@ -3,7 +3,7 @@
 [ql_hud.js](../../panorama/scripts/core/ql_hud.js) owns shared class
 projection and HUD queries. `refreshRootClasses` needs the complete effective
 configuration, including preview and registry presentation state. Keep local
-geometry, timers and created UI with the [feature](../features/README.md).
+geometry, timers and created UI with the owning feature manifest.
 
 ## Which state is observable?
 
@@ -55,5 +55,5 @@ time from elapsed wall time alone.
 requires `ShowingHero`. Crosshair detection checks hero aliases on the
 current host and relevant dash children, including nested native dashes.
 Conflicting markers yield an empty result. Reset on a new subject. The
-top-bar reader belongs to the instance. Use the [FG rules](../features/ql_healthbar.md)
-for source precedence.
+top-bar reader belongs to the instance. See [KNOWN_GOTCHAS.md](../KNOWN_GOTCHAS.md)
+for FG portrait source precedence.

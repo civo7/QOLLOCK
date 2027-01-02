@@ -117,3 +117,88 @@ function Publish-VpkBundle {
     # Delete backups only after every replacement succeeded.
     Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop
 }
+
+function Invoke-VpkPacker {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath,
+        [string[]]$Arguments = @(),
+        [switch]$DismissSuccessDialog
+    )
+    if (-not $DismissSuccessDialog) {
+        $prevEAP = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $output = & $FilePath @Arguments 2>&1
+            $code = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEAP
+        }
+        return [pscustomobject]@{ Output = $output; ExitCode = $code }
+    }
+
+    if (-not ([System.Management.Automation.PSTypeName]'QollockPackerDialogHelper').Type) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class QollockPackerDialogHelper {
+    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    public static bool DismissSuccess(int targetPid) {
+        bool dismissed = false;
+        EnumWindows((hWnd, lParam) => {
+            uint pid;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid != (uint)targetPid || !IsWindowVisible(hWnd)) return true;
+            var cls = new StringBuilder(64);
+            GetClassName(hWnd, cls, cls.Capacity);
+            if (cls.ToString() != "#32770") return true;
+            var title = new StringBuilder(256);
+            GetWindowText(hWnd, title, title.Capacity);
+            if (string.Equals(title.ToString().Trim(), "Success", StringComparison.OrdinalIgnoreCase)) {
+                PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                dismissed = true;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return dismissed;
+    }
+}
+'@
+    }
+
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $FilePath
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $escaped = foreach ($arg in $Arguments) {
+        if ($arg -match '[\s"]') { '"' + ($arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }
+        else { $arg }
+    }
+    $psi.Arguments = $escaped -join ' '
+
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $stdoutTask = $proc.StandardOutput.ReadToEndAsync()
+    $stderrTask = $proc.StandardError.ReadToEndAsync()
+    try {
+        while (-not $proc.WaitForExit(200)) {
+            [void][QollockPackerDialogHelper]::DismissSuccess($proc.Id)
+        }
+        $outText = $stdoutTask.GetAwaiter().GetResult()
+        $errText = $stderrTask.GetAwaiter().GetResult()
+        $combined = @($outText, $errText) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+        return [pscustomobject]@{
+            Output   = ($combined -join "`n")
+            ExitCode = $proc.ExitCode
+        }
+    } finally {
+        $proc.Dispose()
+    }
+}

@@ -6,6 +6,7 @@ const path = require("node:path");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
 const { collectProfile, parseConfigOverrides } = require("./profile_hud.js");
 const { matchesLabel } = require("./trace_feature_hud.js");
+const { DEFAULT_CAPTURE_PATH } = require("./capture_tree.js");
 
 const DETAIL_LIMIT = 2048;
 const EVENT_LIMIT = 10000;
@@ -13,7 +14,7 @@ const EVENT_LIMIT = 10000;
 function parseArgs(args = process.argv.slice(2)) {
     const opts = { seconds: 10, warmupMs: 8000, feature: null, enableAll: true,
         configOverrides: {}, includeEvents: false, json: false,
-        capturePath: path.join(__dirname, "..", "tests", "fixtures", "hud", "2026-10-03-hero-testing.json") };
+        capturePath: DEFAULT_CAPTURE_PATH };
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
         const value = () => {

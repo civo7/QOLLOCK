@@ -64,5 +64,5 @@ FriendsList style context.
 Remove the corresponding XML entry from `upstream.json`. Recheck sandbox and bot drills with Testing Tools off/on, party count, invites
 and code menu, both target hint branches, normal/simplified shop stat tooltips,
 and shield, pending health and reset for each bar variant as applicable.
-Use a fresh [capture](CAPTURE_TESTING.md) when hierarchy changes. Removing
+Use a fresh [capture](PROFILING.md#using-a-custom-hud-capture) when hierarchy changes. Removing
 an XML file cannot update a recorded hierarchy.
