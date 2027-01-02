@@ -9,6 +9,24 @@ const vm = require("node:vm");
 const { bootSettings } = require("./_harness");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
+// Exact [QOL-4-1-1] payload produced by commit 9533c054 for the overrides below,
+// so the test still runs cleanly on shallow clones without full git history.
+const CODE_411_OVERRIDES = {
+    SHOW_RANK: 1,
+    ENABLE_BETTER_BUILDS: 1,
+    MINIMAP_HERO_HEALTH_STYLE: 1,
+    LANGUAGE: 1
+};
+const CODE_411_FIXTURE = "[QOL-4-1-1]:UQGSBJa_chQJBPwIuALtAUABBQktAQXoAZABc560sg";
+
+function hasCommit(rev) {
+    try {
+        execSync(`git cat-file -e ${rev}^{commit}`, { cwd: REPO_ROOT, stdio: "ignore" });
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function build411SettingsCode(overrides) {
     const read411 = rel => execSync(`git show 9533c054:${rel}`, {
@@ -55,13 +73,11 @@ test("4.2.2 release metadata, update marker 14, native hud.xml, and clean 4.1.1/
     assert.equal(Object.prototype.hasOwnProperty.call(QOL_DEFAULT_CONFIG, "ENABLE_LAZY_STATS_PANEL"), false);
     assert.equal(QOL.settings.get("ENABLE_LAZY_STATS_PANEL"), null);
 
-    // 1. Real 4.1.1 (origin/main) clipboard code imports cleanly into 4.2.1.
-    const code411 = build411SettingsCode({
-        SHOW_RANK: 1,
-        ENABLE_BETTER_BUILDS: 1,
-        MINIMAP_HERO_HEALTH_STYLE: 1,
-        LANGUAGE: 1
-    });
+    // 1. Real 4.1.1 (9533c054) clipboard code imports cleanly into 4.2.2.
+    const code411 = hasCommit("9533c054")
+        ? build411SettingsCode(CODE_411_OVERRIDES)
+        : CODE_411_FIXTURE;
+    assert.equal(code411, CODE_411_FIXTURE);
     const imported411 = QOL.ui.modal.tryApplyImportStringWithDiagnostics(code411);
     assert.equal(imported411.ok, true);
     assert.equal(imported411.source, "settingsCode");
