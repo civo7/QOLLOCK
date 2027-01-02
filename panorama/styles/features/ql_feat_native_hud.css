@@ -15,6 +15,7 @@
  * contents; queue scrolling keeps the native component's clipping. */
 .qol_free_quickbuy_placement #StatsAndModsContainer,
 .qol_free_quickbuy_placement #StatsAndModsContainer #LowerLeft,
+.qol_free_quickbuy_placement #StatsAndModsContainer #LowerLeft #CitadelHudQuickbuy,
 .qol_free_inventory_placement #StatsAndModsContainer,
 .qol_free_inventory_placement #StatsAndModsContainer #LowerLeft,
 .qol_free_inventory_placement #StatsAndModsContainer #LowerLeft #ModsContainer

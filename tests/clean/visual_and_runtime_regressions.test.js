@@ -280,4 +280,20 @@ describe("Visual and runtime regressions", () => {
         const categoryCss = readStyle(path.join("features", "ql_feat_native_citadel_shop_mods_build_category.css"));
         assert.match(categoryCss, /\.QolBuildsFit\s+CitadelShopModsBuildCategory\s+#ModsContainer\s*\{[^}]*width:\s*104%;/s);
     });
+
+    it("unlocks #CitadelHudQuickbuy overflow when Quick Buy in Shop is moved or scaled", () => {
+        const { root, sandbox, clock } = bootHud();
+        const hud = sandbox.global.QOL.core.hud;
+        hud.applyRootClasses(root, {}, clock.now, false);
+        assert.equal(root.BHasClass("qol_free_quickbuy_placement"), false);
+        for (const cfg of [{ SHOP_QUICKBUY_X_OFFSET: 540 }, { SHOP_QUICKBUY_Y_OFFSET: -120 }, { SHOP_QUICKBUY_SCALE: 110 }]) {
+            hud.applyRootClasses(root, cfg, clock.now, false);
+            assert.equal(root.BHasClass("qol_free_quickbuy_placement"), true);
+        }
+        hud.applyRootClasses(root, {}, clock.now, false);
+        assert.equal(root.BHasClass("qol_free_quickbuy_placement"), false);
+
+        const nativeHudCss = readStyle(path.join("features", "ql_feat_native_hud.css"));
+        assert.match(nativeHudCss, /\.qol_free_quickbuy_placement\s+#StatsAndModsContainer\s+#LowerLeft\s+#CitadelHudQuickbuy[\s\S]*?\{[^}]*overflow:\s*noclip;/);
+    });
 });
