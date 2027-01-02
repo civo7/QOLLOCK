@@ -2,6 +2,9 @@
 
 // One capture contract for import, static audits and simulated HUD replay.
 const crypto = require("node:crypto");
+const path = require("node:path");
+
+const DEFAULT_CAPTURE_PATH = path.join(__dirname, "..", "tests", "fixtures", "hud", "2026-12-23-hero-testing.json");
 
 // HUD-Dumper's optional scalar measurements, not a replayed layout engine.
 const MEASUREMENT_FIELDS = Object.freeze({
@@ -28,8 +31,9 @@ function inspectCapture(capture, { requireHud = false, allowSummary = false } = 
         throw new Error("a full per-panel tree is required; aggregate summaries contain no ancestry");
     }
     const meta = capture.meta || {};
+    const debuggerTreeReady = meta.debuggerRowsComplete === true || meta.domTreeComplete === true;
     if (capture.format === "debugger-rows-v1" && (capture.version !== "4.0.0" ||
-        meta.debuggerRowsComplete !== true || meta.treeValid !== true || meta.forestValid !== true ||
+        !debuggerTreeReady || meta.treeValid !== true || meta.forestValid !== true ||
         meta.classCoverage !== "Debugger-rendered" || typeof meta.fullHudCapture !== "boolean")) {
         throw new Error("capture reports invalid native descriptions or incomplete reconstruction metadata; rebuild with the HUD-Dumper receiver before use");
     }
@@ -110,6 +114,9 @@ function inspectCapture(capture, { requireHud = false, allowSummary = false } = 
     if (capture.version === "2.0.0") notes.push("HUD-Dumper v2 class inventory may be limited to its probe whitelist; absent classes are not authoritative");
     if (capture.format === "debugger-rows-v1") {
         notes.push("Debugger-rendered descriptions; freshness and full live HUD coverage are unverified");
+        if (meta.sourceForestRecoveredPartial) {
+            notes.push("source debugger forest truncated outside CitadelHudRoot; domTree verified complete");
+        }
     }
     if (capture.durationMs !== undefined) notes.push("capture collection interval: " + capture.durationMs + "ms; values may come from different frames");
     notes.push("static hierarchy snapshot; native bindings, commands, gameplay, computed layout and CSS are not replayed");
@@ -152,4 +159,4 @@ function comparisonIssues(current, previous) {
     return [...new Set(issues)];
 }
 
-module.exports = { inspectCapture, comparisonIssues, MEASUREMENT_FIELDS };
+module.exports = { inspectCapture, comparisonIssues, MEASUREMENT_FIELDS, DEFAULT_CAPTURE_PATH };

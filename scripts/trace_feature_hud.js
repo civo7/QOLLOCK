@@ -7,8 +7,9 @@ const path = require("node:path");
 const { createProfiledHud } = require("./simulator/perf/profile.js");
 const { collectProfile, parseConfigOverrides } = require("./profile_hud.js");
 const { loadXmlEvidence, indexEvidence, sourceStatus } = require("./capture_sources");
+const { DEFAULT_CAPTURE_PATH } = require("./capture_tree");
 
-const DEFAULT_CAPTURE = path.join(__dirname, "..", "tests", "fixtures", "hud", "2026-10-03-hero-testing.json");
+const DEFAULT_CAPTURE = DEFAULT_CAPTURE_PATH;
 const EVENT_LIMIT = 10000;
 const MAX_CALL_SITES = 2048;
 
