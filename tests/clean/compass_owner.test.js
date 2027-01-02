@@ -35,8 +35,8 @@ function compass() {
     return { root, gameplay, map, add, image, cone, enable, expectHeading, clock, ConfigStore, EventBus, FeatureRegistry, sandbox };
 }
 
-test("Compass and map rotation drop a moved heading image and start fresh motion samples", () => {
-    const { gameplay, map, add, image, cone, enable, expectHeading } = compass();
+test("Compass and map rotation drop a destroyed heading image and start fresh motion samples", () => {
+    const { gameplay, map, image, cone, enable, expectHeading } = compass();
     const player = cone(45);
     const speed = () => gameplay.FindChildTraverse("QOLSpeedLabel").text;
     enable();
@@ -44,7 +44,7 @@ test("Compass and map rotation drop a moved heading image and start fresh motion
     assert.equal(speed(), "0");
     assert.equal(map.style.preTransformRotate2d, "-135.00deg");
 
-    player.FindChild("MainImage").SetParent(add(player, "Decoration"));
+    player.FindChild("MainImage").DeleteAsync(0);
     const replacement = image(player, 150);
     expectHeading("150°");
     assert.equal(speed(), "--");
@@ -55,7 +55,8 @@ test("Compass and map rotation drop a moved heading image and start fresh motion
     expectHeading("25°");
     const late = image(player, 85);
     expectHeading("85°", 250);
-    player.MoveChildBefore(image(player, 110), late);
+    late.DeleteAsync(0);
+    image(player, 110);
     expectHeading("110°", 600);
 });
 
@@ -87,8 +88,8 @@ test("Compass follows the current direct cone, including a live replacement and 
     expectHeading("90°");
 });
 
-test("Compass retires readouts attached to a living but reparented gameplay owner", () => {
-    const { root, gameplay, map, add, cone, enable, expectHeading, clock } = compass();
+test("Compass retires readouts attached to a living but reparented gameplay owner on game-state change", () => {
+    const { root, gameplay, map, add, cone, enable, expectHeading, clock, EventBus } = compass();
     cone(45);
     enable();
     expectHeading("45°");
@@ -99,6 +100,7 @@ test("Compass retires readouts attached to a living but reparented gameplay owne
     const host = add(add(current, "", ["clamp_width"]), "minimap_persp");
     const renderer = add(add(add(host, "minimap_container"), "HudMinimapContainer"), "hud_minimap");
     cone(25, renderer);
+    EventBus.emit("engine:game_state_changed");
     clock.advance(75);
     assert.equal(gameplay.IsValid(), true);
     assert.ok(!gameplay.FindChild("QOLCompassRoot"));

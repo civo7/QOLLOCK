@@ -33,8 +33,7 @@
         ],
         create(ctx) {
             const scopeResolver = QOL.panelCache.createIdResolver("unit_target_container", {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair"],
-                validateOwnerPath: true, refreshMs: 4000
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive", "crosshair"]
             });
             const defaults = styleTexts(QOL.buildDefaultConfig());
             const styleOwner = P.createNativeStyleOwner();

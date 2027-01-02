@@ -43,13 +43,13 @@ test("Zip Boost follows late and replaced hints and buffs under the current game
     expect("READY");
     buff.id = "status_citadel_ability_zipline_boost";
     expect("ACTIVE");
-    effects.SetParent(retired);
+    effects.DeleteAsync(0);
     expect("READY");
     add(add(alive, "StatusEffects"), "status_citadel_ability_zipline_boost");
     expect("ACTIVE");
-    alive.FindChild("StatusEffects").SetParent(retired);
+    alive.FindChild("StatusEffects").DeleteAsync(0);
     expect("READY");
-    hints.SetParent(retired);
+    hints.DeleteAsync(0);
     hint(add(crosshair, "button_hints_container"), "in_use");
     expect("ACTIVE");
 

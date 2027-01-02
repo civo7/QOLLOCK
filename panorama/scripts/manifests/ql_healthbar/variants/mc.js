@@ -69,17 +69,17 @@
         let healthLabels = null, xpSample = null, dashCache = null, foodCache = null;
         const featureId = ctx && ctx.id || 'ql_healthbar';
         const canvasResolver = QOL.panelCache.createIdResolver('QOLHealthbarGeometry', {
-            retryMs: 400, refreshMs: 5000, validateOwnerPath: true,
+            retryMs: 400,
             ownerPath: [{ className: 'HudCore' }, 'gameplay_hud', 'health_and_abilities_container']
         });
         const rootResolver = QOL.panelCache.createIdResolver('MinecraftHeartsRoot', {
-            retryMs: 400, refreshMs: 5000, validateOwnerPath: true,
+            retryMs: 400,
             ownerPath: [{ className: 'HudCore' }, 'gameplay_hud', 'health_and_abilities_container', 'QOLHealthbarGeometry']
         });
         const IsPanelValid = P.isAlive;
         const belongs = (panel, root) => P.isWithin(panel, root);
         const chargeResolver = QOL.panelCache.createIdResolver("charges_container", {
-            retryMs: 400, refreshMs: 5000, validateOwnerPath: true, ownerPath: stamina.path
+            retryMs: 400, ownerPath: stamina.path
         });
 
         function ownStyle(panel, property, value) {

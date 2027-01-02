@@ -54,8 +54,7 @@
             }),
             t("ENABLE_MINIMAP_BUFF_TIMER", "Bridge Buff Timer"),
             t("ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", "On Bridge", { when: session => Number(session.value("ENABLE_MINIMAP_BUFF_TIMER")) === 1 }),
-            t("ENABLE_MINIMAP_REJUV_TIMER", "Mid Boss Timer"),
-            t("ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS", "On Mid Boss", { when: session => Number(session.value("ENABLE_MINIMAP_REJUV_TIMER")) === 1 })
+            t("ENABLE_MINIMAP_REJUV_TIMER", "Mid Boss Timer")
         ]),
         minimap("minimapAlt", "Minimap: Alt", zoomFields("ALT"), "alt"),
         minimap("minimapTab", "Minimap: Tab", zoomFields("TAB"), "tab"),
@@ -74,7 +73,7 @@
             path: [...mapPath, "QOLMinimapTimersRoot", "QOLMinimapDockedTimers", "QOLMinimap" + suffix + "Timer"],
             available: (_hud, config) => id === "midBossTimer" || Number(config.ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE) !== 1,
             fields: [toggle(enable),
-                t(id === "midBossTimer" ? "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS" : "ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", id === "midBossTimer" ? "On Mid Boss" : "On Bridge"),
+                ...(id === "buffTimer" ? [t("ENABLE_MINIMAP_BUFF_TIMER_ON_BRIDGE", "On Bridge")] : []),
                 ...geometry(prefix, true), opacity(prefix)]
         })),
         { id: "mapLoot", name: "Map References", group: "Minimap",

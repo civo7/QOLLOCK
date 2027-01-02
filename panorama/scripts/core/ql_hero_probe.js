@@ -58,15 +58,12 @@
     function createReader() {
         const cache = QOL.panelCache;
         const crosshairSource = cache.createIdResolver("crosshair", {
-            validateOwnerPath: true, refreshMs: 5000,
             ownerPath: [{ className: "HudCore" }, "gameplay_hud", "gameplay_hud_alive"]
         });
         const pregameSource = cache.createIdResolver("Pregame", {
-            validateOwnerPath: true, refreshMs: 5000,
             ownerPath: [{ className: "HudTakeovers" }]
         });
         const abilitiesSource = cache.createIdResolver("HeroAbilities", {
-            validateOwnerPath: true, refreshMs: 5000,
             ownerPath: ["PregameSimple", { className: "HeroDetails" }, { className: "HeroInfo" }]
         });
 

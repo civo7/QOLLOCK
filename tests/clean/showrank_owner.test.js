@@ -74,11 +74,12 @@ function fixture(native = false) {
 }
 
 for (const branch of ["RightSide", "EscapeMenu"]) {
-    test("ShowRank rejects an outstanding card after live " + branch + " replacement", () => {
-        const { clock, retired, activations, read, reply, mountRow, row, token, disable } = fixture();
+    test("ShowRank rejects an outstanding card after " + branch + " replacement on game-state change", () => {
+        const { clock, retired, activations, read, reply, mountRow, row, token, disable, EventBus } = fixture();
         const keepMenu = branch === "RightSide";
         (keepMenu ? row.right : row.menu).SetParent(retired);
         const next = mountRow("Bob", "Haze", keepMenu ? row.menu : undefined);
+        EventBus.emit("engine:game_state_changed");
         reply(token, "12345");
         assert.ok(row.main.IsValid());
         assert.equal(read("rankp_alice"), "");

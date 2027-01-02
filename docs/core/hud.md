@@ -7,21 +7,24 @@ geometry, timers and created UI with the owning feature manifest.
 
 ## Which state is observable?
 
-- `isInHideout` recognizes `connectedToHideout` and `InHideout`.
-  Distinguish connection from gameplay visibility. A hidden branch may
-  still require cleanup. `gameplay_hud` and Top Bar are siblings.
-  Check `isGameplayHudShown` and `isHudVisibleForTopBarRuntime` separately.
+- `isInHideout` recognizes `connectedToHideout` and `InHideout`. While in a
+  match or replay, `false` is cached briefly (2 s) and invalidated immediately
+  on `CitadelGameStateChanged` and `CitadelActiveHideoutConnectionChanged`
+  (`engine:hideout_connection_changed`), with 1 s and 2 s settle rechecks
+  scheduled by `ql_app.js`. While `true` (Hideout lobby and Practice Range) it
+  reads live so Hideout → Match transitions update immediately, while
+  `isGameplayHudShown` reads `InHideout` live for Practice Range visibility.
+  Distinguish connection from gameplay visibility. A hidden branch may still
+  require cleanup. `gameplay_hud` and Top Bar are siblings. Check
+  `isGameplayHudShown` and `isHudVisibleForTopBarRuntime` separately.
 - [Scoreboard](../../panorama/scripts/core/ql_hud_state.js) checks HUD
   ancestry, then the stationary Damage Report listener. Only without that
   listener does it try an anchor or `minimap_persp`. A toggle event requests
   a refresh. Read current state again.
-- `readHudLifeState` requires a HUD and exactly one of `alive` or `dead`.
-  Spectating, replay, hideout and ambiguous evidence yield `unknown`.
-  This cannot identify the local entity or replace respawn timer logic.
 - Ammo, hit markers and reload share `getGunData(hud)`. During a reload
-  the radial and reticle are selected directly at 20 Hz. The stable gun
-  owner is kept while valid and refreshed on `engine:game_state_changed`,
-  HUD replacement or an explicit `force` lookup.
+  the radial clip is sampled at 20 Hz while `gun_data`, `reticle_status`,
+  and `attack_delayed_progress_bar` stay cached while valid and refresh on
+  `engine:game_state_changed`, HUD replacement, or an explicit `force` lookup.
 - Use `getAbilitiesContainer(hud)` for the bottom bar, passive items, item
   mirror and signature flash. Read each native child directly under it.
 - Use `getTopBar(hud)` for the native bar. Stable `HudCore` branches

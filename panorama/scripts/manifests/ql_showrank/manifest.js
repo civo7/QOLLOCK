@@ -29,10 +29,9 @@
             const P = QOL.core.panel, U = QOL.utils, S = QOL.core.Scheduler;
             const matcher = QOL.features.showRank.createMatchRanks();
             const escapeResolver = QOL.panelCache.createIdResolver("EscapeMenu", {
-                retryMs: 500, validateOwnerPath: true, ownerPath: []
+                retryMs: 500, ownerPath: []
             });
             const listResolver = QOL.panelCache.createIdResolver("PlayersList", {
-                validateOwnerPath: true,
                 ownerPath: ["RightSide", { className: "FriendsOrPlayersContents" }, "PlayersTabContents"]
             });
             let root = null, doc = null, model = null, loop = null, deferred = null;

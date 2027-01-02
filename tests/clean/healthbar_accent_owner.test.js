@@ -207,13 +207,14 @@ for (const duringDelay of [false, true]) {
 
 for (const type of [2, 4]) {
     test(`hideout retries incomplete shared accent in mode ${type} without keeping animation active`, () => {
-        const { root, targets, retired, set, color, advance, registry } = fixture();
+        const { root, targets, retired, set, color, advance, events, registry } = fixture();
         const pair = targets();
         pair.backer.SetParent(retired);
         set("HEALTHBAR_TYPE", type);
         color(4);
         advance(25);
         root.AddClass("connectedToHideout");
+        events.emit("engine:hideout_connection_changed");
         advance(500);
         assert.equal(pair.frame.style.washColor, accent);
         assert.equal(pair.backer.style.washColor, undefined);
@@ -236,6 +237,7 @@ test("hideout leaves missing healthbar idle when accent is off", () => {
     const { root, targets, health, game, add, set, advance, events } = fixture();
     health.SetParent(add(root, "RetiredHealth"));
     root.AddClass("connectedToHideout");
+    events.emit("engine:hideout_connection_changed");
     set("HEALTHBAR_TYPE", 4);
     set("PLAYER_HEALTHBAR_X_OFFSET", 31);
     const next = add(game, "health_and_abilities_container");

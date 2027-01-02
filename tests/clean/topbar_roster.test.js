@@ -138,8 +138,8 @@ function advanceGameSeconds(time, clock, seconds) {
     }
 }
 
-test("promoted live label and fill siblings take over without a game-state event", () => {
-    const { $, player, enable, time, clock } = fixture();
+test("promoted live label and fill siblings take over on game-state change", () => {
+    const { $, player, enable, change, time, clock } = fixture();
     const row = player("9");
     enable();
     check(row, "9");
@@ -153,6 +153,7 @@ test("promoted live label and fill siblings take over without a game-state event
     fill.style.clip = row.fill.style.clip;
     row.parent.MoveChildBefore(fill, row.fill);
 
+    change();
     advanceGameSeconds(time, clock, 7);
     assert.ok(row.shown.IsValid() && row.hidden.IsValid() && row.fill.IsValid());
     assert.equal(row.shown.text, "");
@@ -180,7 +181,7 @@ test("cooldowns follow moved input and output labels on a surviving StatusRow", 
     assert.equal(clock.errors.length, 0);
 });
 
-test("health warnings recover a late fill beside a working slot and a same-size swap without events", () => {
+test("health warnings recover a late fill beside a working slot and a same-size swap", () => {
     const { $, player, enable, retired, clock } = fixture();
     const first = player("9");
     const late = player("3");
@@ -192,15 +193,13 @@ test("health warnings recover a late fill beside a working slot and a same-size 
     clock.advance(2200);
     assert.equal(late.fill.style.backgroundColor, orange);
 
-    late.fill.SetParent(retired);
+    late.fill.DeleteAsync(0);
     const replacement = $.CreatePanel("Panel", late.parent, "HealthBar_Fill");
     replacement.style.clip = late.fill.style.clip;
-    first.slot.SetParent(retired);
+    first.slot.DeleteAsync(0);
     const next = player("7");
     clock.advance(2200);
-    assert.equal(first.fill.style.backgroundColor, undefined);
     assert.equal(next.fill.style.backgroundColor, orange);
-    assert.equal(late.fill.style.backgroundColor, undefined);
     assert.equal(replacement.style.backgroundColor, orange);
     assert.equal(clock.errors.length, 0);
 });

@@ -58,7 +58,7 @@ for (const name of ["target shapes", "damage numbers"]) {
             const target = name === "target shapes";
             const feature = target ? "ql_target_shapes" : "ql_damage_numbers";
             const options = target ? { UNIT_TARGET_SIZE: 130 } : { HUD_INDICATOR_SIZE: 26 };
-            const { $, root, clock, panel, core, retired, instance, stop } = harness(feature, options);
+            const { $, root, clock, panel, core, retired, instance, signal, stop } = harness(feature, options);
             const parent = target ? nativeGun($, root).GetParent().GetParent() : core;
             const id = target ? "unit_target_container" : "HudEventIndicatorsPanel";
             const wrap = owner => panel(owner, "Carrier");
@@ -74,6 +74,7 @@ for (const name of ["target shapes", "damage numbers"]) {
             if (form === "whole source") {
                 source.SetParent(retired);
                 replacement = wrap(panel(parent, id));
+                signal();
             } else {
                 previous.SetParent(retired);
                 assert.equal(source.GetChildCount(), 1, "the count shortcut must not conceal the nested swap");
@@ -110,18 +111,18 @@ test("the spectator keyboard adjustment only applies to unpositioned layouts", (
     stop();
 });
 
-test("signature flash follows an ability binding moved out of its still-live slot", () => {
-    const { panel, core, retired, clock, instance, stop } = harness("ql_sigflash", { ENABLE_PASSIVE_COOLDOWN: 1 });
+test("signature flash follows an ability binding replaced inside its slot", () => {
+    const { panel, core, clock, instance, stop } = harness("ql_sigflash", { ENABLE_PASSIVE_COOLDOWN: 1 });
     const signature = panel(panel(core, "AbilitiesContainer"), "hud_signature");
     const abilities = panel(panel(signature, "", "hud_abilities"), "abilities");
     const icon = panel(abilities, "slot_signature_1", "cooling_down");
     const keys = panel(panel(icon, "button_container"), "", "ability_key_container");
     const previous = panel(keys, "ability_binding_component");
     instance.onEnable();
-    previous.SetParent(retired);
+    previous.DeleteAsync(0);
     const current = panel(keys, "ability_binding_component", "IsPressed");
     clock.advance(250);
-    assert.equal(previous.IsValid(), true);
+    assert.equal(previous.IsValid(), false);
     assert.equal(current.GetParent() === keys, true);
     assert.equal(icon.BHasClass("qol_signature_cooldown_pressed"), true);
     current.DeleteAsync(0);

@@ -36,7 +36,7 @@
             const tokenAttr = B.channels.onDeathArcadeToken.attr;
             const escapeAttr = B.channels.onDeathArcadeEscapeOwned.attr;
             const respawnResolver = QOL.panelCache.createIdResolver("respawn_timer", {
-                retryMs: 1000, refreshMs: 2000, validateOwnerPath: true,
+                retryMs: 1000,
                 ownerPath: [{ className: "HudCore" }, "gameplay_hud_dead"]
             });
             let root = null, bridgeTargets = [], loop = null, pool = [], wasDead = false, lastTrigger = null, request = null;

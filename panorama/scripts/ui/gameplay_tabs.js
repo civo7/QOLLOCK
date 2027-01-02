@@ -738,15 +738,7 @@
                         type: "toggle",
                         label: "Mid Boss Timer",
                         key: "ENABLE_MINIMAP_REJUV_TIMER",
-                        customize: "midBossTimer",
-                        children: [
-                            {
-                                type: "toggle",
-                                label: "On Mid Boss",
-                                key: "ENABLE_MINIMAP_ALWAYS_ON_MID_BOSS",
-                                description: "Moves the Mid Boss timer onto the bridge area of the minimap."
-                            }
-                        ]
+                        customize: "midBossTimer"
                     }
                 ]
             },

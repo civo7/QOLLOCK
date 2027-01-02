@@ -20,8 +20,7 @@
             const P = QOL.core.panel;
             const U = QOL.utils;
             const sourceResolver = QOL.panelCache.createIdResolver(SOURCE_ID, {
-                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }],
-                validateOwnerPath: true, refreshMs: 2000
+                ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const styles = P.createNativeStyleOwner();
             const owners = new Set();

@@ -13,7 +13,7 @@
         create(ctx) {
             const P = QOL.core.panel;
             const resolver = QOL.panelCache.createIdResolver("CitadelHudDamageReport", {
-                retryMs: 500, validateOwnerPath: true,
+                retryMs: 500,
                 ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });

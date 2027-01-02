@@ -37,7 +37,7 @@ function fixture() {
         clock.advance(ms);
         assert.equal(clock.errors.length, 0);
     };
-    return { $, root, clock, mc: QOL.healthbar.mc, add, canvas, owner, shields, health, heartsRoot,
+    return { $, root, clock, mc: QOL.healthbar.mc, events: QOL.core.EventBus, add, canvas, owner, shields, health, heartsRoot,
         box, hearts, wrapper, barrier, mode, advance };
 }
 
@@ -312,7 +312,7 @@ test("Minecraft samples bound XP without rescanning HudCore or either PlayerLeve
 });
 
 test("Minecraft backs off while dash is missing and follows live or replaced charge owners", () => {
-    const { $, root, mc, add, health, mode, advance } = fixture();
+    const { $, root, mc, events, add, health, mode, advance } = fixture();
     const owner = crosshair($, root);
     const retired = add(root, "Retired");
     const icon = add(add(health.GetParent(), "MinecraftFoodContainer"), "", "Image");
@@ -391,6 +391,7 @@ test("Minecraft backs off while dash is missing and follows live or replaced cha
     assert.equal(image, empty);
 
     first.container.SetParent(retired);
+    events.emit("engine:game_state_changed");
     tick();
     assert.equal(image, full, "release the stale icon when the charge container disappears");
     first.container.SetParent(first.dash);
@@ -399,6 +400,7 @@ test("Minecraft backs off while dash is missing and follows live or replaced cha
     first.dash.SetParent(retired);
     const next = stamina(owner);
     next.fill.AddClass("finished");
+    events.emit("engine:game_state_changed");
     tick();
     assert.equal(image, full);
     next.fill.RemoveClass("finished");
@@ -408,6 +410,7 @@ test("Minecraft backs off while dash is missing and follows live or replaced cha
     owner.SetParent(retired);
     const current = stamina(crosshair($, root));
     current.fill.AddClass("finished");
+    events.emit("engine:game_state_changed");
     tick();
     assert.equal(image, full);
     current.fill.RemoveClass("finished");
@@ -417,8 +420,8 @@ test("Minecraft backs off while dash is missing and follows live or replaced cha
     assert.equal(image, full);
 });
 
-test("Minecraft remounts on the current HudCore and retires a still-live canvas", () => {
-    const { $, root, add, canvas, health, clip, text, player, mode, advance, mc } = xpFixture();
+test("Minecraft remounts on the current HudCore and retires a still-live canvas on game-state change", () => {
+    const { $, root, add, canvas, health, clip, text, player, mode, advance, mc, events } = xpFixture();
     player(26, "7");
     mode(5);
     advance(700);
@@ -431,6 +434,7 @@ test("Minecraft remounts on the current HudCore and retires a still-live canvas"
     nativeHealthLabels($, nextCanvas, "900", "/ 1000");
     const nextRoot = add(nextCanvas, "MinecraftHeartsRoot");
     const nextHearts = add(add(nextRoot, "MinecraftHeartsContainer"), "MinecraftHearts");
+    events.emit("engine:game_state_changed");
     advance(300);
     assert.equal(canvas.IsValid(), true);
     assert.equal(health.GetChildCount(), 0);

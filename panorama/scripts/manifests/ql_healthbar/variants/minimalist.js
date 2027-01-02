@@ -6,9 +6,6 @@
     H.registerVariant("minimalist", function(ctx) {
         const resolver = QOL.panelCache.createIdResolver("health_and_abilities_container", {
             retryMs: 400,
-            validateOwnerPath: true,
-            // A new first sibling can take precedence without breaking the old path.
-            refreshMs: 1000,
             ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud"]
         });
         const styles = H.createPlayerStyle();

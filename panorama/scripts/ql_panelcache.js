@@ -5,6 +5,7 @@
     const valid = QOL_UTILS.IsPanelValid;
     const panels = new Map();
     const legacyLookup = { retryMs: 0 };
+    let cacheEpoch = 0;
 
     const findStep = QOL.core.panel.lookupStep;
 
@@ -46,6 +47,7 @@
 
     const cache = {
         clear() {
+            cacheEpoch++;
             panels.clear();
         },
         resolve(parent, key, id, options = legacyLookup, force = false) {
@@ -64,6 +66,7 @@
             let root = null;
             let panel = null;
             let nextSearchMs = 0;
+            let seenEpoch = cacheEpoch;
 
             function reset() {
                 root = null;
@@ -78,6 +81,7 @@
             }
 
             function resolve(searchRoot, force) {
+                if (seenEpoch !== cacheEpoch) { reset(); seenEpoch = cacheEpoch; }
                 if (!valid(searchRoot)) { reset(); return null; }
                 if (root !== searchRoot) { reset(); root = searchRoot; }
                 try {
@@ -99,7 +103,7 @@
                 return panel;
             }
 
-            return { resolve, reset, id, options, get panel() { return panel; } };
+            return { resolve, reset, id, options, get panel() { return seenEpoch === cacheEpoch ? panel : null; } };
         }
     };
 

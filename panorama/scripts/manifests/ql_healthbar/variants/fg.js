@@ -36,8 +36,6 @@
         const probe = QOL.core.heroProbe.createReader();
         const barsSource = QOL.panelCache.createIdResolver("hud_health_bars", {
             retryMs: 400,
-            validateOwnerPath: true,
-            refreshMs: 1000,
             ownerPath: [
                 { id: "Hud", optional: true }, { className: "HudCore" }, "gameplay_hud",
                 "health_and_abilities_container", { id: "QOLHealthbarGeometry", optional: true }, "HealthBarContent"

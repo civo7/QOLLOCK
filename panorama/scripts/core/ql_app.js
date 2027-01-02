@@ -35,6 +35,7 @@
     let _bridgeTimer = null;
     let _previewExpiryTimer = null;
     let _previewRetryTimer = null;
+    let _hideoutSettleTimers = [];
     const _pendingBridgeMessages = new Set();
 
     let _cachedSearchPanels = null;
@@ -345,6 +346,29 @@
         };
         const track = (eventName, handle) => { _engineEventHandles.push({ eventName, handle }); };
 
+        const _scheduleHideoutSettle = () => {
+            for (const t of _hideoutSettleTimers) { try { $.CancelScheduled(t); } catch (_) {} }
+            _hideoutSettleTimers = [];
+            const sessionGen = _sessionGeneration;
+            for (const delaySec of [1.0, 2.0]) {
+                const h = $.Schedule(delaySec, () => {
+                    if (!_booted || sessionGen !== _sessionGeneration) return;
+                    _hideoutSettleTimers = _hideoutSettleTimers.filter(x => x !== h);
+                    const hud = _hudPanel;
+                    if (!PanelHelpers.isPanelAlive(hud)) return;
+                    const wasInHideout = Boolean(QOL.core.hud?.isInHideout?.(hud));
+                    QOL.core.hud?.invalidateHideoutCache?.();
+                    const nowInHideout = Boolean(QOL.core.hud?.isInHideout?.(hud));
+                    _syncRootClasses(hud);
+                    if (nowInHideout !== wasInHideout) {
+                        try { QOL.core.EventBus?.emit("engine:hideout_connection_changed"); } catch (_) {}
+                        _emitGameStateChanged();
+                    }
+                });
+                _hideoutSettleTimers.push(h);
+            }
+        };
+
         try { track("ClientUI_FireOutput", $.RegisterForUnhandledEvent("ClientUI_FireOutput", wrap(_receiveBridgeMessage))); } catch (_) {}
         try {
             track("CitadelGameStateChanged", $.RegisterForUnhandledEvent("CitadelGameStateChanged", wrap(() => {
@@ -352,11 +376,24 @@
                 const hud = _hudPanel;
                 if (!PanelHelpers.isPanelAlive(hud)) { shutdown(); return; }
                 try { QOL.panelCache?.clear?.(); } catch (_) {}
+                QOL.core.hud?.invalidateHideoutCache?.();
                 PanelHelpers.withHudReads(hud, () => {
                     _syncPublishedConfig(hud);
                     _syncRootClasses(hud);
                     _emitGameStateChanged();
                 });
+                _scheduleHideoutSettle();
+            })));
+        } catch (_) {}
+        try {
+            track("CitadelActiveHideoutConnectionChanged", $.RegisterForUnhandledEvent("CitadelActiveHideoutConnectionChanged", wrap(() => {
+                if (_refreshHudOwner()) return;
+                const hud = _hudPanel;
+                if (!PanelHelpers.isPanelAlive(hud)) return;
+                QOL.core.hud?.invalidateHideoutCache?.();
+                try { QOL.core.EventBus?.emit("engine:hideout_connection_changed"); } catch (_) {}
+                _syncRootClasses(hud);
+                _scheduleHideoutSettle();
             })));
         } catch (_) {}
         try { track("CitadelOpenUpgradeShop", $.RegisterForUnhandledEvent("CitadelOpenUpgradeShop", wrap(() => { try { QOL.core.EventBus?.emit("engine:shop_opened"); } catch (_) {} }))); } catch (_) {}
@@ -368,6 +405,8 @@
                     try { QOL.core.EventBus?.emit("engine:detail_view_changed"); } catch (_) {}
                 } else if (className === "gInCombat") {
                     try { QOL.core.EventBus?.emit("engine:combat_changed"); } catch (_) {}
+                } else if (className === "gStreetBrawl") {
+                    try { QOL.core.EventBus?.emit("engine:street_brawl_changed"); } catch (_) {}
                 }
             })));
         } catch (_) {}
@@ -382,8 +421,9 @@
 
     const _stopSessionTimers = () => {
         _sessionGeneration++;
-        const timers = [_presentationTimer, _previewExpiryTimer, _previewRetryTimer, _bridgeTimer];
+        const timers = [_presentationTimer, _previewExpiryTimer, _previewRetryTimer, _bridgeTimer, ..._hideoutSettleTimers];
         _presentationTimer = _previewExpiryTimer = _previewRetryTimer = _bridgeTimer = null;
+        _hideoutSettleTimers = [];
         _pendingBridgeMessages.clear();
         for (const timer of timers) {
             if (timer === null) continue;
@@ -406,6 +446,7 @@
         _hudPanel = next;
         _clearSearchPanels();
         QOL.panelCache?.clear();
+        QOL.core.hud?.invalidateHideoutCache?.();
 
         const preview = QOL.presentation?.preview;
         const canonical = _getGlobalState()?.lastConfig || QOL.buildDefaultConfig();

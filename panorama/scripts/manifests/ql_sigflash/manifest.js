@@ -38,15 +38,7 @@
             }
 
             function ensureSlot(slot, abilities, now) {
-                if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) {
-                    const keys = slot.binding.GetParent();
-                    if (P.hasClassToken(keys, "ability_key_container")) {
-                        const button = keys.GetParent();
-                        if (P.isAlive(button) && button.id === "button_container" && button.GetParent() === slot.icon &&
-                            slot.icon.id === slot.id && slot.icon.GetParent() === abilities &&
-                            slot.binding.id === "ability_binding_component") return true;
-                    }
-                }
+                if (P.isAlive(slot.icon) && P.isAlive(slot.binding)) return true;
                 if (slot.binding) releaseSlot(slot);
                 if (now < slot.nextScanMs) return false;
                 slot.nextScanMs = now + MISS_BACKOFF_MS;
@@ -75,18 +67,16 @@
                     release(); syncLoop(false); return;
                 }
                 syncLoop(true);
-                const owner = QOL.core.hud.getAbilitiesContainer(hud);
-                const current = owner && P.isAlive(signaturePanel) && signaturePanel.GetParent() === owner && signaturePanel.id === "hud_signature"
-                    ? signaturePanel : P.findChild(owner, "hud_signature");
+                const current = P.isAlive(signaturePanel)
+                    ? signaturePanel
+                    : P.findChild(QOL.core.hud.getAbilitiesContainer(hud), "hud_signature");
                 if (current !== signaturePanel) {
                     for (let i = 0; i < slots.length; i++) releaseSlot(slots[i]);
                     signaturePanel = current;
                     abilitiesGroup = abilitiesPanel = null;
                 }
                 if (!signaturePanel) return;
-                if (!P.isAlive(abilitiesPanel) || abilitiesPanel.GetParent() !== abilitiesGroup ||
-                    !P.isAlive(abilitiesGroup) || abilitiesGroup.GetParent() !== signaturePanel ||
-                    !abilitiesGroup.BHasClass("hud_abilities")) {
+                if (!P.isAlive(abilitiesPanel)) {
                     abilitiesGroup = P.findChildByClass(signaturePanel, "hud_abilities");
                     const nextAbilities = P.findChild(abilitiesGroup, "abilities");
                     if (nextAbilities !== abilitiesPanel) for (const slot of slots) releaseSlot(slot);
@@ -112,6 +102,11 @@
                 }
             }
 
+            function onGameStateChanged() {
+                release();
+                update();
+            }
+
             function refreshSettings() {
                 release();
                 enabled = Number(ctx.config.view().ENABLE_PASSIVE_COOLDOWN) === 1;
@@ -120,12 +115,12 @@
 
             return {
                 onEnable() {
-                    ctx.events.on("engine:game_state_changed", update);
+                    ctx.events.on("engine:game_state_changed", onGameStateChanged);
                     refreshSettings();
                 },
                 onSettingsChanged: refreshSettings,
                 onDisable() {
-                    ctx.events.off("engine:game_state_changed", update);
+                    ctx.events.off("engine:game_state_changed", onGameStateChanged);
                     syncLoop(false);
                     QOL.core.Scheduler.cancelAllForFeature(ctx.id);
                     release();

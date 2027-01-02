@@ -17,8 +17,6 @@
     const SIMULATED_CLOCK = typeof __hostNowMs !== "undefined";
     const COMPASS_OWNER_CHECK_MS = 500;
     const COMPASS_OVERLAY_SWEEP_MS = SIMULATED_CLOCK ? COMPASS_OWNER_CHECK_MS : 2000;
-    const COMPASS_GAMEPLAY_CHECK_MS = 3000;
-    const MINIMAP_OWNER_CHECK_MS = 2000;
     const COMPASS_TICK_STEP_DEG = 22.5;
     const COMPASS_TICK_SPACING_PX = 12.5;
     const COMPASS_VISIBLE_TICKS = 17;
@@ -180,7 +178,7 @@
         ],
         create(ctx) {
             const P = QOL.core.panel;
-            let hudCore = null, gameplay = null, nextGameplayCheck = 0, nextOverlayCheck = 0;
+            let hudCore = null, gameplay = null, nextOverlayCheck = 0;
             const layoutStyles = new Map();
             let appliedLayout = null;
             const rotationStyles = P.createNativeStyleOwner();
@@ -192,7 +190,7 @@
             }
             const overlays = P.createOwnedTree();
             let active = false, model = null, rootOwner = null, overlayParent = null;
-            let minimapScope = null, minimapNativeParent = null, _minimapContainer = null, nextMinimapCheck = 0;
+            let minimapScope = null, _minimapContainer = null;
             let _loop = null;
 
             function readModel() {
@@ -236,7 +234,7 @@
             }
 
             const headingImageResolver = QOL.panelCache.createIdResolver("MainImage", {
-                ownerPath: [], validateOwnerPath: true, retryMs: MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS, refreshMs: COMPASS_OWNER_CHECK_MS
+                ownerPath: [], retryMs: MINIMAP_LOCAL_PLAYER_SCAN_COOLDOWN_FAST_MS
             });
             let _minimapLocalMainImage = null, usingCone = false;
             let _flipClassApplied = null;
@@ -279,18 +277,14 @@
                 resetMotion();
             }
 
-            function discoverGameplay(hud, nowMs, force) {
-                if (!force && nowMs < nextGameplayCheck && _isAlive(gameplay) && gameplay.id === "gameplay_hud" &&
-                    gameplay.GetParent() === hudCore && _isAlive(hudCore) &&
-                    hudCore.GetParent() === hud && hudCore.BHasClass("HudCore")) return;
+            function discoverGameplay(hud, _nowMs, force) {
+                if (!force && _isAlive(gameplay)) return;
                 hudCore = P.findChildByClass(hud, "HudCore");
                 gameplay = P.findChild(hudCore, "gameplay_hud");
-                nextGameplayCheck = nowMs + COMPASS_GAMEPLAY_CHECK_MS;
             }
 
-            function discoverMinimap(hud, nowMs, force) {
-                if (!force && nowMs < nextMinimapCheck && _isAlive(minimapScope) &&
-                    minimapScope.GetParent() === minimapNativeParent) return;
+            function discoverMinimap(hud, _nowMs, force) {
+                if (!force && _isAlive(minimapScope)) return;
                 const mp = QOL.core.hud.getMinimapPanels(hud, force);
                 const container = mp.container;
                 const renderer = mp.minimap;
@@ -304,9 +298,7 @@
                 if (_minimapContainer !== container || !_isAlive(renderer)) P.setClass(_minimapContainer, "qol_minimap_flip_active", false);
                 if (minimapScope !== renderer || _minimapContainer !== container) _flipClassApplied = null;
                 minimapScope = renderer;
-                minimapNativeParent = mp.nativeContainer;
                 _minimapContainer = container;
-                nextMinimapCheck = nowMs + MINIMAP_OWNER_CHECK_MS;
             }
 
             let _inHideout = false;
@@ -701,9 +693,8 @@
                         panel.SetHasClass("qol_minimap_flip_active", false);
                     }
                 });
-                minimapScope = minimapNativeParent = _minimapContainer = null;
+                minimapScope = _minimapContainer = null;
                 hudCore = gameplay = null;
-                nextGameplayCheck = nextMinimapCheck = 0;
                 resetPlayerBinding();
             }
 
