@@ -18,8 +18,10 @@ from pathlib import Path
 
 try:
     from fetch_replay import detect_citadel_dir, resolve_demo_path
+    from vpk_audit import assert_clean_panorama_addons
 except ModuleNotFoundError:
     from tools.bench.fetch_replay import detect_citadel_dir, resolve_demo_path
+    from tools.bench.vpk_audit import assert_clean_panorama_addons
 
 BENCH_DIR = Path(__file__).resolve().parent
 BUDGET_FILE = BENCH_DIR / "budget.json"
@@ -619,10 +621,16 @@ def run_capture_session(
     demo_override: str | None = None,
     tick_override: int | None = None,
     slot_override: int | None = None,
+    allow_extra_panorama_mods: bool = False,
 ):
     profiles = budget["profiles"]
     if label != "BASE_GAME" and label not in profiles:
         raise ValueError(f"Unknown profile: {label}")
+    if not allow_extra_panorama_mods:
+        assert_clean_panorama_addons(
+            citadel_dir / "addons",
+            "BASE_GAME" if label == "BASE_GAME" else "MODDED",
+        )
     manifest_build = resolve_manifest_build(manifest_path)
     if label != "BASE_GAME" and expected_build and manifest_build and expected_build != manifest_build:
         raise RuntimeError(
@@ -846,6 +854,11 @@ def main():
     p_cap.add_argument("--demo", type=str, default=None, help="Override replay path relative to game/citadel")
     p_cap.add_argument("--tick", type=int, default=None, help="Override demo_gototick target")
     p_cap.add_argument("--slot", type=int, default=None, help="Override topbar spectator slot")
+    p_cap.add_argument(
+        "--allow-extra-panorama-mods",
+        action="store_true",
+        help="Bypass the VPK index guard that enforces QOLLOCK as the sole Panorama mod in addons/",
+    )
 
     p_eval = sub.add_parser("evaluate", help="Evaluate a manifest JSON against budget.json")
     p_eval.add_argument("manifest_file", type=Path)
@@ -908,6 +921,7 @@ def main():
             demo_override=args.demo,
             tick_override=args.tick,
             slot_override=args.slot,
+            allow_extra_panorama_mods=args.allow_extra_panorama_mods,
         )
     print(f"[Bench] Saved manifest -> {manifest}", flush=True)
 

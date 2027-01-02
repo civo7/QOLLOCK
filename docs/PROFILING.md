@@ -63,6 +63,7 @@ All benchmark tools live directly in [tools/bench/](../tools/bench/) (`budget.js
    node tools/bench/evaluate.cjs --compare tools/bench/runs/before.json tools/bench/runs/after.json
    ```
 - Default mode uses console `demo_resume` and `VProfLite` only (no CapFrameX or custom `F11` bind needed). Pass `--capframex` if you explicitly want DXGI capture via `unpauseKey`.
+- Before launching Deadlock, `tools/bench/vpk_audit.py` inspects the VPK directory indexes in `game/citadel/addons/` and blocks extra Panorama `.vxml_c`/`.vcss_c`/`.vjs_c` mods (non-Panorama skin/sound VPKs are allowed; override with `--allow-extra-panorama-mods`).
 - If a Deadlock patch breaks `141230379.dem`, run both `before` and `after` on any fresh local match replay:
   `--demo replays/<match> --tick <tick> --slot <slot>`, and evaluate with `--allow-custom-replay`.
 - Budgets (`tools/bench/budget.json`): `T0_DEFAULTS` JS avg ≤ 0.01 ms / p99 ≤ 0.05 ms; `USER_FULL` & feature profiles JS avg ≤ 0.10 ms / p99 ≤ 0.50 ms / 1s-p95 ≤ 0.70 ms / PanoramaUI delta ≤ +0.15 ms.

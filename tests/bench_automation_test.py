@@ -1,4 +1,5 @@
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -7,6 +8,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "tools" / "bench"
+if str(BENCH) not in sys.path:
+    sys.path.insert(0, str(BENCH))
+import vpk_audit  # noqa: E402
+
+
+def make_synthetic_vpk(path: Path, entries: list[str]) -> None:
+    """Build a minimal valid VPK v2 directory file containing the given POSIX paths."""
+    grouped: dict[str, dict[str, list[str]]] = {}
+    for rel in entries:
+        parts = rel.rsplit("/", 1)
+        folder = parts[0] if len(parts) == 2 else " "
+        name = parts[-1]
+        stem, ext = name.rsplit(".", 1)
+        grouped.setdefault(ext, {}).setdefault(folder, []).append(stem)
+
+    tree = bytearray()
+    for ext, folders in grouped.items():
+        tree.extend(ext.encode("utf-8") + b"\x00")
+        for folder, stems in folders.items():
+            tree.extend(folder.encode("utf-8") + b"\x00")
+            for stem in stems:
+                tree.extend(stem.encode("utf-8") + b"\x00")
+                tree.extend(struct.pack("<IHHIIH", 0, 0, 0x7FFF, 0, 0, 0xFFFF))
+            tree.append(0)
+        tree.append(0)
+    tree.append(0)
+
+    header = struct.pack("<III", vpk_audit.VPK_MAGIC, 2, len(tree)) + (b"\x00" * 16)
+    path.write_bytes(header + bytes(tree))
 
 
 class BenchToolingAutomationTest(unittest.TestCase):
@@ -92,6 +122,30 @@ class BenchToolingAutomationTest(unittest.TestCase):
             )
             self.assertEqual(custom.returncode, 0, custom.stdout + custom.stderr)
             self.assertIn("**PASS**", custom.stdout)
+
+    def test_vpk_audit_blocks_extra_panorama_mods_and_allows_non_panorama_skins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            addons = Path(tmp)
+            make_synthetic_vpk(addons / "pak01_dir.vpk", ["materials/crate.vtex_c", "sounds/foo.vsnd_c"])
+            # Non-panorama VPKs are allowed in BASE_GAME
+            vpk_audit.assert_clean_panorama_addons(addons, "BASE_GAME")
+            # Missing QOLLOCK fails MODDED
+            with self.assertRaisesRegex(RuntimeError, "No QOLLOCK Panorama VPK"):
+                vpk_audit.assert_clean_panorama_addons(addons, "MODDED")
+
+            # Add QOLLOCK VPK -> MODDED passes, BASE_GAME fails
+            make_synthetic_vpk(
+                addons / "pak02_dir.vpk",
+                ["panorama/layout/hud.vxml_c", "panorama/scripts/core/ql_app.vjs_c"],
+            )
+            vpk_audit.assert_clean_panorama_addons(addons, "MODDED")
+            with self.assertRaisesRegex(RuntimeError, "BASE_GAME requires zero Panorama mods"):
+                vpk_audit.assert_clean_panorama_addons(addons, "BASE_GAME")
+
+            # Add a second unrelated Panorama mod -> MODDED fails naming the offending VPK
+            make_synthetic_vpk(addons / "pak03_dir.vpk", ["panorama/styles/other_hud.vcss_c"])
+            with self.assertRaisesRegex(RuntimeError, "pak03_dir.vpk.*OTHER PANORAMA MOD"):
+                vpk_audit.assert_clean_panorama_addons(addons, "MODDED")
 
 
 if __name__ == "__main__":
