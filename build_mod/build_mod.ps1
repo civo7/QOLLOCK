@@ -894,7 +894,7 @@ while ($true) {
         New-Item -ItemType Directory -Path $packStage -ErrorAction Stop | Out-Null
         try {
             $stagedOutput = Join-Path $packStage (Split-Path $OutputVpk -Leaf)
-            $packResult = Invoke-VpkPacker -FilePath $Packer -Arguments @($TempGame, $stagedOutput) -DismissSuccessDialog:$Batch
+            $packResult = Invoke-VpkPacker -FilePath $Packer -Arguments @($TempGame, $stagedOutput) -DismissSuccessDialog
             if ($packResult.ExitCode -ne 0) {
                 Write-Host $packResult.Output -ForegroundColor DarkRed
                 throw "VPK Packer failed with exit code $($packResult.ExitCode)."

@@ -79,6 +79,7 @@ function summarizeGroup(label, entries) {
         panoramaAvgMs: mean(entries.map((e) => vp(e).PanoramaUI?.avg)),
         panoramaP99Ms: mean(entries.map((e) => vp(e).PanoramaUI?.p99)),
         jsAvgMs: mean(entries.map((e) => vp(e).Javascript?.avg ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null))),
+        jsActiveAvgMs: mean(entries.map((e) => vp(e).Javascript?.active_avg ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null))),
         jsP99Ms: mean(entries.map((e) => vp(e).Javascript?.p99 ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null))),
         jsMax1sP95Ms: mean(entries.map((e) => vp(e).Javascript?.max1s_p95 ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null)))
     };
@@ -329,12 +330,30 @@ function compareManifests(baselineRuns, candidateRuns, budget, options = {}) {
         );
     }
 
+    const pctDelta = (a, b) => (a && b !== null ? `${b - a >= 0 ? "+" : ""}${(((b - a) / a) * 100).toFixed(1)}%` : "n/a");
+    const prSummary = [];
+    const baseFull = baseMap.get("USER_FULL");
+    const candFull = candMap.get("USER_FULL");
+    if (baseFull && candFull) {
+        prSummary.push(
+            "",
+            "### PR Summary (`USER_FULL` VProf JS)",
+            "",
+            "| VProf JS | `origin/main` | PR | Delta |",
+            "|---|---:|---:|---:|",
+            `| avg | ${fmtMs(baseFull.jsAvgMs, 3)} | ${fmtMs(candFull.jsAvgMs, 3)} | ${pctDelta(baseFull.jsAvgMs, candFull.jsAvgMs)} |`,
+            `| active avg | ${fmtMs(baseFull.jsActiveAvgMs, 3)} | ${fmtMs(candFull.jsActiveAvgMs, 3)} | ${pctDelta(baseFull.jsActiveAvgMs, candFull.jsActiveAvgMs)} |`,
+            `| p99 | ${fmtMs(baseFull.jsP99Ms, 3)} | ${fmtMs(candFull.jsP99Ms, 3)} | ${pctDelta(baseFull.jsP99Ms, candFull.jsP99Ms)} |`,
+            `| max1s p95 | ${fmtMs(baseFull.jsMax1sP95Ms, 3)} | ${fmtMs(candFull.jsMax1sP95Ms, 3)} | ${pctDelta(baseFull.jsMax1sP95Ms, candFull.jsMax1sP95Ms)} |`
+        );
+    }
+
     return {
         passed: baseEval.passed && candEval.passed,
         baseline: baseEval,
         candidate: candEval,
         rows,
-        markdown: [baseEval.markdown, "", candEval.markdown, "", lines.join("\n")].join("\n")
+        markdown: [baseEval.markdown, "", candEval.markdown, "", lines.join("\n"), ...prSummary].join("\n")
     };
 }
 

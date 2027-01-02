@@ -18,7 +18,7 @@ Deadlock Panorama HUD mod. HUD (`hud.xml`) and Escape Menu (`hud_escape_menu.xml
 - **Bounded lookups & cleanup:** never widen `FindChildTraverse` to the whole HUD or walk panels in JS. On disable, panel replacement, or failed enable: clear created UI, inline styles, classes, handlers, and Scheduler handles.
 - **Approval gates:** never change persistent defaults, mod version, schema semver, share-code wire format, or update markers without explicit maintainer approval.
 - **Live builds:** do not run `build_mod`, `resourcecompiler.exe`, or modify game `addons/` unless explicitly asked to run a live client check.
-- **Honest verification:** never open a PR without running `npm run check:pr`. State separately: **offline verified**, **client verified**, and **pending client checks**.
+- **Honest verification:** never open a PR without `npm run check:pr`. Testing matrix: docs/CI → `npm test`; single-feature fix → own test/trace while iterating + `npm run check:pr` before PR; perf/HUD/scheduler/CSS change → `npm run check:pr` + `compare_hud_refs.js --observe` + live `USER_FULL` VProfLite A/B (`VProf JS`: avg, active avg, p99, max1s p95) or mark `pending client check`. State separately: **offline verified**, **client verified**, and **pending client checks**.
 
 ## Reference docs (read only when relevant)
 - Live-verified Panorama/Deadlock traps (images, glyphs, readbacks, clipping, events): [docs/KNOWN_GOTCHAS.md](docs/KNOWN_GOTCHAS.md)

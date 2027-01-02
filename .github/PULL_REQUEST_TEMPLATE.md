@@ -1,24 +1,16 @@
-## Summary
-What changed and why (1–3 bullets):
+### Changes
 -
 
-## Mandatory Offline Verification (`npm run check:pr`)
-- [ ] `npm test` passed
-- [ ] `node scripts/check_pr.js --perf-only --base origin/main` passed (table pasted below)
+### Verification
+- `npm test` — pass
+- `npm run check:pr:perf` — 0 lifecycle failures (`nodes` %, `lookups` %, `GetParent` %, `IsValid` %)
+- Replay VProf JS benchmark vs `origin/main` (`USER_FULL`, `replays/141230379` — required for perf/HUD/scheduler changes; delete table if N/A):
 
-```markdown
-<!-- Paste `npm run check:pr:perf` table here -->
-```
+| VProf JS | `origin/main` | PR | Delta |
+|---|---:|---:|---:|
+| avg | ms | ms | % |
+| active avg | ms | ms | % |
+| p99 | ms | ms | % |
+| max1s p95 | ms | ms | % |
 
-## Client / VProfLite Verification
-For HUD, CSS, scheduler, CEF, or visual changes, run the VProfLite replay benchmark (see `CONTRIBUTING.md`) or explicitly mark **pending maintainer client check**:
-- [ ] Offline only — **pending maintainer client check**
-- [ ] Verified in Deadlock client (build / resolution / replay):
-
-```markdown
-<!-- Optional: paste `node tools/bench/evaluate.cjs` output here -->
-```
-
-## Remaining Checks / Approval Gates
-- Persistent default, version, schema, wire-format, or update-marker changes? (`No` / `Yes — approved`)
-- Pending client visual/FPS checks:
+- Live client check: <!-- tested scenes, or "pending maintainer client check" -->
