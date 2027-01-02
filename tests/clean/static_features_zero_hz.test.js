@@ -119,3 +119,80 @@ test("Hero Shop stats release live retired and disabled panels without polling",
     assert.equal(pollOwners.includes(owner), false);
     assert.deepEqual(clock.errors, []);
 });
+
+test("GlobalClassChanged gShopOpen switches ql_presentation_scale between gameplay and shop Quick Buy without polling", () => {
+    const { sandbox, root, clock } = bootHud({ inHideout: false });
+    const { $, QOL } = sandbox.global;
+    const { ConfigStore, FeatureRegistry } = QOL.core;
+    const add = (parent, id, cls) => {
+        const panel = $.CreatePanel("Panel", parent, id);
+        if (cls) panel.AddClass(cls);
+        return panel;
+    };
+    const core = add(root, "", "HudCore");
+    const lower = add(add(core, "StatsAndModsContainer"), "LowerLeft");
+    const quickbuy = add(lower, "CitadelHudQuickbuy");
+    const queue = add(quickbuy, "QuickBuyQueueContainer");
+    const summary = add(quickbuy, "", "QuickbuyShopSummaryContainer");
+
+    const owner = "ql_presentation_scale";
+    const pollOwners = [];
+    const createLoop = QOL.core.Scheduler.createPollLoop;
+    QOL.core.Scheduler.createPollLoop = (callback, seconds, feature) => {
+        pollOwners.push(feature);
+        return createLoop(callback, seconds, feature);
+    };
+
+    ConfigStore.set(owner, "QUICKBUY_X_OFFSET", -410);
+    ConfigStore.set(owner, "QUICKBUY_Y_OFFSET", 95);
+    ConfigStore.set(owner, "QUICKBUY_SCALE", 94);
+    ConfigStore.set(owner, "SHOP_QUICKBUY_X_OFFSET", 197);
+    ConfigStore.set(owner, "SHOP_QUICKBUY_Y_OFFSET", -343);
+    ConfigStore.set(owner, "SHOP_QUICKBUY_SCALE", 96);
+    ConfigStore.set(owner, "SHOP_QUICKBUY_OPACITY", 0.85);
+    FeatureRegistry.enable(owner);
+
+    assert.equal(quickbuy.style.x, "-410px");
+    assert.equal(quickbuy.style.y, "-95px");
+    assert.equal(quickbuy.style.uiScale, "94%");
+    assert.notEqual(queue.style.x, "197px");
+    assert.notEqual(summary.style.x, "197px");
+
+    // Opening the shop fires GlobalClassChanged("gShopOpen", true), never CitadelOpenUpgradeShop in HUD.
+    root.AddClass("gShopOpen");
+    sandbox.dispatch("GlobalClassChanged", ["gShopOpen", true]);
+    clock.advance(1);
+    assert.notEqual(quickbuy.style.x, "-410px");
+    assert.notEqual(quickbuy.style.y, "-95px");
+    assert.notEqual(quickbuy.style.uiScale, "94%");
+    for (const part of [queue, summary]) {
+        assert.equal(part.style.x, "197px");
+        assert.equal(part.style.y, "343px");
+        assert.equal(part.style.uiScale, "96%");
+        assert.equal(part.style.opacity, "0.85");
+    }
+
+    // Closing via GlobalClassChanged releases shop overrides and restores gameplay Quick Buy placement.
+    root.RemoveClass("gShopOpen");
+    sandbox.dispatch("GlobalClassChanged", ["gShopOpen", false]);
+    clock.advance(1);
+    assert.equal(quickbuy.style.x, "-410px");
+    assert.equal(quickbuy.style.y, "-95px");
+    assert.equal(quickbuy.style.uiScale, "94%");
+    for (const part of [queue, summary]) {
+        assert.notEqual(part.style.x, "197px");
+        assert.notEqual(part.style.y, "343px");
+        assert.notEqual(part.style.uiScale, "96%");
+        assert.notEqual(part.style.opacity, "0.85");
+    }
+
+    // Fallback when GlobalClassChanged omits the boolean argument reads current HUD gShopOpen class.
+    root.AddClass("gShopOpen");
+    sandbox.dispatch("GlobalClassChanged", ["gShopOpen"]);
+    clock.advance(1);
+    assert.equal(queue.style.x, "197px");
+    assert.equal(summary.style.x, "197px");
+
+    assert.equal(pollOwners.includes(owner), false);
+    assert.deepEqual(clock.errors, []);
+});

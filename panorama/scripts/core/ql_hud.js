@@ -538,7 +538,10 @@
                 moved(["AMMO_PANEL_X_OFFSET", "AMMO_PANEL_Y_OFFSET", "AMMO_CURRENT_X_OFFSET", "AMMO_CURRENT_Y_OFFSET", "AMMO_MAX_X_OFFSET", "AMMO_MAX_Y_OFFSET", "AMMO_VISUAL_X_OFFSET", "AMMO_VISUAL_Y_OFFSET"]) ||
                 scaled(["AMMO_HUD_SCALE", "AMMO_CURRENT_SCALE", "AMMO_TOTAL_SCALE", "AMMO_VISUAL_SCALE"])
             )) || (avail("ql_reload_cooldown") && isOn(cfg, "ENABLE_RELOAD_COOLDOWN") && moved(["RELOAD_COOLDOWN_X_OFFSET", "RELOAD_COOLDOWN_Y_OFFSET"])),
-            freeQuickbuy: avail("ql_presentation_scale") && (moved(["QUICKBUY_X_OFFSET", "QUICKBUY_Y_OFFSET"]) || scaled(["QUICKBUY_SCALE"])),
+            freeQuickbuy: avail("ql_presentation_scale") && (
+                moved(["QUICKBUY_X_OFFSET", "QUICKBUY_Y_OFFSET", "SHOP_QUICKBUY_X_OFFSET", "SHOP_QUICKBUY_Y_OFFSET"]) ||
+                scaled(["QUICKBUY_SCALE", "SHOP_QUICKBUY_SCALE"])
+            ),
             freeInventory: (avail("ql_items") && moved(["ITEMS_X_OFFSET", "ITEMS_Y_OFFSET"])) ||
                 (avail("ql_souls") && moved(["SOULS_X_OFFSET", "SOULS_Y_OFFSET"])) ||
                 (avail("ql_presentation_scale") && scaled(["ITEMS_SCALE", "SOULS_SCALE"]))

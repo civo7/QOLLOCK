@@ -400,13 +400,16 @@
         try { track("CitadelExitUpgradeShop", $.RegisterForUnhandledEvent("CitadelExitUpgradeShop", wrap(() => { try { QOL.core.EventBus?.emit("engine:shop_closed"); } catch (_) {} }))); } catch (_) {}
         try { track("CitadelScoreboardToggle", $.RegisterForUnhandledEvent("CitadelScoreboardToggle", wrap(() => { try { QOL.core.EventBus?.emit("engine:scoreboard_toggle"); } catch (_) {} }))); } catch (_) {}
         try {
-            track("GlobalClassChanged", $.RegisterForUnhandledEvent("GlobalClassChanged", wrap((className) => {
+            track("GlobalClassChanged", $.RegisterForUnhandledEvent("GlobalClassChanged", wrap((className, active) => {
                 if (className === "gDetailView") {
                     try { QOL.core.EventBus?.emit("engine:detail_view_changed"); } catch (_) {}
                 } else if (className === "gInCombat") {
                     try { QOL.core.EventBus?.emit("engine:combat_changed"); } catch (_) {}
                 } else if (className === "gStreetBrawl") {
                     try { QOL.core.EventBus?.emit("engine:street_brawl_changed"); } catch (_) {}
+                } else if (className === "gShopOpen") {
+                    const open = typeof active === "boolean" ? active : Boolean(PanelHelpers.isPanelAlive(_hudPanel) && _hudPanel.BHasClass("gShopOpen"));
+                    try { QOL.core.EventBus?.emit(open ? "engine:shop_opened" : "engine:shop_closed"); } catch (_) {}
                 }
             })));
         } catch (_) {}
