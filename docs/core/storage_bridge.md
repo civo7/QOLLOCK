@@ -36,7 +36,8 @@ reread attributes, not which settings to trust.
   the same revision still invalidates it. Explicit Load takes a new baseline.
 - Subsequent edits, saves, clears or loads can supersede an in-flight restore.
   Check `applied`, `skipped` and `notFound` independently of request success.
-  [Parse without resetting](config_store.md), publish a canonical envelope and
+  `QOL.safeParseConfig` is the HUD recovery path and can clear corrupt data—never
+  use it to handle a failed async restore. Publish a canonical envelope and
   verify selected readback before replacing live state.
 - The high-level APIs return Promises and accept `(error, result)` callbacks.
   Guard UI completion against a replaced or closed settings instance.

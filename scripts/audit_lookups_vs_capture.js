@@ -4,11 +4,11 @@
 // does not prove reachability from a caller, timing, visibility or native cost.
 const fs = require("node:fs");
 const path = require("node:path");
-const { inspectCapture } = require("./capture_tree");
+const { inspectCapture, DEFAULT_CAPTURE_PATH } = require("./capture_tree");
 const { scanSource } = require("./audit_game_update");
 const { hudScripts, REPO_ROOT } = require("./simulator/layout");
 const { loadXmlEvidence, indexEvidence, sourceStatus } = require("./capture_sources");
-const DEFAULT_CAPTURE = path.join(REPO_ROOT, "tests", "fixtures", "hud", "2026-10-03-hero-testing.json");
+const DEFAULT_CAPTURE = DEFAULT_CAPTURE_PATH;
 
 function auditCapture(capture, sources, xmlEvidence = []) {
     const inspected = inspectCapture(capture, { allowSummary: true });

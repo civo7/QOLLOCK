@@ -39,6 +39,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 const { install, counters, silently, READ_COVERAGE, ENUMERATION_COVERAGE } = require("./instrument.js");
 const { buildCapturedHud } = require("./hud_tree.js");
+const { DEFAULT_CAPTURE_PATH } = require("../../capture_tree.js");
 
 // Install before requiring the simulator so index.js sees patched classes.
 install();
@@ -167,7 +168,7 @@ function createProfiledHud({
     runtimeSources = null,
     configInput = null,
 } = {}) {
-    if (capturedTree === null) capturedTree = JSON.parse(fs.readFileSync(path.join(layout.REPO_ROOT, "tests/fixtures/hud/2026-10-03-hero-testing.json"), "utf8"));
+    if (capturedTree === null) capturedTree = JSON.parse(fs.readFileSync(DEFAULT_CAPTURE_PATH, "utf8"));
     const clock = new Clock(1000);
     const doc = new Document(clock);
     const sandbox = new Sandbox({ clock, doc, name: "hud", clientCadence: true });

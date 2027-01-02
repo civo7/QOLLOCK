@@ -58,7 +58,7 @@ FIELDS = ("playerRef", "nameRef", "heroId", "nameMatches", "nameWidth", "nativeS
           "heroLabel", "empty", "spectatorTarget")
 
 
-def run(bench, stage, out):
+def run(bench, stage, out, demo="replays/141230379"):
     b = module(bench / "replay_bench.py")
     local, budget, game = b.load_config(b.LOCAL_FILE, b.BUDGET_FILE)
     build = json.loads((stage / "build.json").read_text(encoding="utf-8"))["build"]
@@ -91,7 +91,7 @@ def run(bench, stage, out):
             raise RuntimeError("Missing or incorrect diagnostic build")
         tail.reset_to_end()
         director = "citadel_spectate_directed_mode_enabled 0; spec_autodirector 0; "
-        command(director + "playdemo replays/141230379", True, False)
+        command(director + f"playdemo {demo}", True, False)
         tail.wait_for("playing demo from", 45)
         tail.wait_for(r"\[VProf\] VProfLite started", 60)
         time.sleep(4)
@@ -141,8 +141,9 @@ def run(bench, stage, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bench", type=Path, required=True)
+    parser.add_argument("--bench", type=Path, default=Path(__file__).resolve().parents[1] / "tools" / "bench")
     parser.add_argument("--stage", type=Path, required=True)
+    parser.add_argument("--demo", default="replays/141230379", help="Demo path relative to game/citadel")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--prepare", metavar="REF")
     mode.add_argument("--capture", type=Path)
@@ -150,4 +151,4 @@ if __name__ == "__main__":
     if args.prepare:
         prepare(args.bench, args.prepare, args.stage, None, PROBE)
     else:
-        run(args.bench, args.stage, args.capture)
+        run(args.bench, args.stage, args.capture, demo=args.demo)

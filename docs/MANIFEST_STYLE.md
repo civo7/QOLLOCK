@@ -1,7 +1,7 @@
 # HUD feature lifecycle
 
 Start with [the registry](../panorama/scripts/core/ql_feature_registry.js)
-and a [feature](features/README.md) with the same activation and cleanup needs.
+and a neighboring manifest under `panorama/scripts/manifests/` with the same activation and cleanup needs.
 Load feature scripts through `hud.xml` before `core/ql_app.js`. A shared
 namespace does not load a script. Check XML callbacks and global registrations
 before treating an unused-import or duplication report as deletion evidence.
@@ -11,7 +11,9 @@ before treating an unused-import or duplication report as deletion evidence.
 1. Register a unique ID, settings dependencies, activation policy and `create(ctx)`.
    Use [catalog fields](ADDING_SETTINGS.md) for persistent controls. Keep the
    factory free of UI and scheduling side effects.
-2. The app boots the registry against the [flat store](core/config_store.md).
+2. The app boots the registry against the flat `ConfigStore`.
+   `ctx.config.view()` returns the live object—reading an undeclared key can work
+   while its changes never reach your hook, so register every dependency.
    Custom `isEnabled` takes priority. Otherwise inspect `enableKey`, any of
    `enableKeys` and default activation. A controller that hides a native
    element may need to stay active when that element is hidden.

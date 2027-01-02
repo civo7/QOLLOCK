@@ -62,7 +62,7 @@ a known save and preserve current edits when the slot is missing.
   Souls/Items/Quick Buy/stats, abilities/actives/AP, reticle/ammo/reload,
   map timer plates including On Bridge, central and per-card purchases.
   Inspect unexpected movement and [clipping](KNOWN_GOTCHAS.md) in Debugger.
-- Exercise [walkthrough](ui/visual_check.md), shop/menu transitions, cooldown
+- Exercise Dev → HUD settings walkthrough (`ui/visual_check.js`), shop/menu transitions, cooldown
   filters, rapid retriggers, completion flashes, urn, buffs and Rejuvenator.
   Watch several minutes for errors and hitches. Use [frame evidence](PROFILING.md)
   for performance claims. Restore the recovery export.
