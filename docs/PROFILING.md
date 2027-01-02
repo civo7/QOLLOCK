@@ -58,7 +58,7 @@ All benchmark tools live directly in [tools/bench/](../tools/bench/) (`budget.js
 3. Capture `BASE_GAME` and modded profiles (`@core` = `T0_DEFAULTS`, `USER_FULL`, `CHAT_HINT`; or specific feature names from `python tools/bench/replay_bench.py list`):
    ```powershell
    python tools/bench/replay_bench.py --manifest tools/bench/runs/after.json capture BASE_GAME
-   python tools/bench/replay_bench.py --manifest tools/bench/runs/after.json --build captures/stage-after/build.json capture @core --runs 2
+   python tools/bench/replay_bench.py --manifest tools/bench/runs/after.json capture core --runs 2 --build captures/stage-after/build.json
    node tools/bench/evaluate.cjs tools/bench/runs/after.json
    node tools/bench/evaluate.cjs --compare tools/bench/runs/before.json tools/bench/runs/after.json
    ```

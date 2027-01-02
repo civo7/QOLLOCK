@@ -30,7 +30,7 @@ Required for FPS claims, layout/visual fixes, CEF storage changes, or Deadlock g
 4. **Capture VProfLite runs** (with Deadlock closed; no CapFrameX or custom `F11` bind required — default mode resumes via console `demo_resume`):
    ```powershell
    python tools/bench/replay_bench.py --manifest tools/bench/runs/pr.json capture BASE_GAME
-   python tools/bench/replay_bench.py --manifest tools/bench/runs/pr.json --build captures/stage-after/build.json capture @core
+   python tools/bench/replay_bench.py --manifest tools/bench/runs/pr.json capture core --runs 2 --build captures/stage-after/build.json
    node tools/bench/evaluate.cjs tools/bench/runs/pr.json
    ```
    Copy `tools/bench/local.example.json` to `tools/bench/local.json` only if Steam auto-detection fails or your console key is not `F7`.

@@ -158,8 +158,11 @@ def expand_labels(raw_labels: list[str], profiles: dict) -> list[str]:
     features = [name for name, spec in profiles.items() if isinstance(spec, dict) and name != "ALL_FEATURES"]
     groups = {
         "@core": core,
+        "core": core,
         "@features": features,
+        "features": features,
         "@all-modded": list(profiles.keys()),
+        "all-modded": list(profiles.keys()),
     }
     resolved = []
     seen = set()
@@ -817,6 +820,7 @@ def main():
     ap.add_argument("--local", type=Path, default=LOCAL_FILE)
     ap.add_argument("--budget", type=Path, default=BUDGET_FILE)
     ap.add_argument("--manifest", type=Path, default=None)
+    ap.add_argument("--build", dest="top_build", type=str, default=None, help=argparse.SUPPRESS)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list", help="List available benchmark profile names and groups")
@@ -888,7 +892,7 @@ def main():
 
     local, budget, citadel_dir = load_config(args.local, args.budget)
     labels = expand_labels(args.labels, budget["profiles"])
-    expected_build = resolve_expected_build(args.build)
+    expected_build = resolve_expected_build(args.build or args.top_build)
     manifest = args.manifest or (RUNS_DIR / f"bench-{time.strftime('%Y%m%d-%H%M%S')}.json")
     for label in labels:
         run_capture_session(

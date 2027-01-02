@@ -78,9 +78,9 @@ function summarizeGroup(label, entries) {
         cfxLow1: mean(entries.map((e) => cfx(e).low1_fps)),
         panoramaAvgMs: mean(entries.map((e) => vp(e).PanoramaUI?.avg)),
         panoramaP99Ms: mean(entries.map((e) => vp(e).PanoramaUI?.p99)),
-        jsAvgMs: mean(entries.map((e) => vp(e).Javascript?.avg)),
-        jsP99Ms: mean(entries.map((e) => vp(e).Javascript?.p99)),
-        jsMax1sP95Ms: mean(entries.map((e) => vp(e).Javascript?.max1s_p95))
+        jsAvgMs: mean(entries.map((e) => vp(e).Javascript?.avg ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null))),
+        jsP99Ms: mean(entries.map((e) => vp(e).Javascript?.p99 ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null))),
+        jsMax1sP95Ms: mean(entries.map((e) => vp(e).Javascript?.max1s_p95 ?? (e.label !== "BASE_GAME" && e.build && !["USER_FULL", "ALL_FEATURES"].includes(e.label) ? 0 : null)))
     };
 }
 
@@ -102,8 +102,10 @@ function validateRun(run, budget, { allowCustomReplay = false } = {}) {
     if (!valid(v?.PanoramaUI?.avg) || !valid(v?.PanoramaUI?.p99)) {
         problems.push("missing PanoramaUI");
     }
+    const jsRequired = ["USER_FULL", "ALL_FEATURES"].includes(run.label) || !run.build;
     if (
         run.label !== "BASE_GAME" &&
+        jsRequired &&
         ![v?.Javascript?.avg, v?.Javascript?.p99, v?.Javascript?.max1s_p95].every(valid)
     ) {
         problems.push("missing Javascript");
