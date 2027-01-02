@@ -39,11 +39,11 @@ function fixture({ legacyPrimary = false, activeOnly = false } = {}) {
     return { sandbox, clock, ConfigStore, FeatureRegistry, retired, active, legacy, mountActive, mountLegacy };
 }
 
-test("stats offsets follow both live replacements without dropping the attached sibling", () => {
+test("stats offsets follow both live replacements on game-state change without dropping the attached sibling", () => {
     const { sandbox, ConfigStore, FeatureRegistry, retired, active, legacy, mountActive, mountLegacy } = fixture();
     active.SetParent(retired);
     const nextActive = mountActive();
-    sandbox.dispatch("CitadelScoreboardToggle");
+    sandbox.dispatch("CitadelGameStateChanged");
     assert.ok(active.IsValid());
     assert.equal(active.style.x, undefined);
     assert.deepEqual([nextActive.style.x, legacy.style.x], ["27px", "27px"]);

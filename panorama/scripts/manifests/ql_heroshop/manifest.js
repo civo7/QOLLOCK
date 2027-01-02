@@ -31,10 +31,10 @@
             const U = QOL.utils;
             const S = QOL.core.Scheduler;
             const shopResolver = QOL.panelCache.createIdResolver("CitadelHudHeroShop", {
-                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }], validateOwnerPath: true
+                retryMs: 1000, ownerPath: [{ id: "Hud", optional: true }, { className: "HudCore" }]
             });
             const mainResolver = QOL.panelCache.createIdResolver("MainPanel", {
-                retryMs: 1000, ownerPath: ["Shop"], validateOwnerPath: true
+                retryMs: 1000, ownerPath: ["Shop"]
             });
             const owners = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let shop = null, model = null, pending = null, retry = null, enabled = false;

@@ -90,8 +90,7 @@
     }
 
     const createTopbarFillResolver = () => Q.panelCache.createIdResolver("HealthBar_Fill", {
-        ownerPath: ["HeroContents", { className: "HeroInnerContent" }, "HealthBar", "HealthBar_Contents"],
-        validateOwnerPath: true, refreshMs: 5000
+        ownerPath: ["HeroContents", { className: "HeroInnerContent" }, "HealthBar", "HealthBar_Contents"]
     });
 
     function createSelfWarnings() {

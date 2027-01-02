@@ -24,10 +24,12 @@ named HUD entries and feature-local lookups.
 
 - Use `resolve(parent, key, id, options, force)` for shared names. Keep the
   options object stable. Changing the parent, ID or options invalidates the
-  result. `clear()` drops named hits and retry deadlines (and is triggered on
-  `engine:game_state_changed`). The three-argument form retries on each miss.
+  result. `clear()` drops named hits and retry deadlines, and increments a
+  shared cache epoch so local `createIdResolver` instances also reset cleanly
+  on `engine:game_state_changed` with a single integer check. The
+  three-argument form retries on each miss.
 - Use `createIdResolver(id, options)` locally. Call `resolve(root, force)` and
-  `reset()` on disable. A global clear cannot reset local readers.
+  `reset()` on disable. Local readers reset automatically on `clear()` as well.
 - Set `ownerPath` to direct ID or class steps. An empty path means a direct
   child. Stable verified HUD branches omit `validateOwnerPath` and `refreshMs`
   so hits check only liveness (`IsValid()`) until `engine:game_state_changed`,
@@ -65,9 +67,9 @@ In my4ggprp, the direct HUD chat path averaged 1.46 microseconds and
 a missing descendant across the HUD averaged 1,690 microseconds (29 calls).
 This compares two specific probes. It does not predict frame rate.
 
-Validate a stable branch once per synchronous read. Keep bounded re-selection
-for promoted siblings, and match the actual slot for per-player writes.
-The compass image and gameplay HUD use the resolver's owner check. A
-signature binding that disappears releases its flash before the next retry.
-Top-bar membership can stay stable while `StatusRow` appears or moves.
-Resolve it directly on each game second before reading its cached labels.
+Keep static HUD branches on `IsValid()` + `engine:game_state_changed`
+invalidation, and re-select dynamic per-player or dynamic-child slots before
+writes that depend on the current child. A signature binding that disappears
+releases its flash before the next retry. Top-bar membership can stay stable
+while `StatusRow` appears or moves. Resolve it directly on each game second
+before reading its cached labels.

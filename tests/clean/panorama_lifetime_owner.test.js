@@ -63,8 +63,27 @@ test("reload samples the radial at high frequency without walking the gun path o
     assert.deepEqual(clock.errors, []);
 });
 
-test("reload countdown switches when the old live reticle leaves the current gun", () => {
-    const { $, clock, doc, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
+test("reload countdown activates when attack_delayed/reloading classes live on the native #gun host", () => {
+    const { $, clock, gun, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
+    const gunHost = gun.GetParent();
+    const current = reticle($, gun);
+    const bar = $.CreatePanel("CircularProgressBar", current, "attack_delayed_progress_bar");
+    bar.style.clip = "radial(50% 50%, 240deg, 0deg)";
+    gunHost.AddClass("attack_delayed");
+    gunHost.AddClass("reloading");
+    instance.onEnable();
+    driveReload(clock, bar);
+    assert.ok(reloadLabel(current)?.text, "countdown must render when reload classes are set on #gun");
+    gunHost.RemoveClass("attack_delayed");
+    gunHost.RemoveClass("reloading");
+    clock.advance(60);
+    assert.equal(reloadLabel(current).text, "");
+    instance.onDisable();
+    assert.deepEqual(clock.errors, []);
+});
+
+test("reload countdown switches when the old live reticle leaves the current gun on game-state change", () => {
+    const { $, QOL, clock, doc, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
     const old = reticle($, gun);
     const oldBar = radial($, old);
     instance.onEnable();
@@ -72,6 +91,7 @@ test("reload countdown switches when the old live reticle leaves the current gun
     assert.ok(reloadLabel(old)?.text);
     old.SetParent(retired);
     const current = reticle($, gun);
+    QOL.core.EventBus.emit("engine:game_state_changed");
     driveReload(clock, radial($, current));
     assert.equal(old.IsValid(), true);
     assert.equal(reloadLabel(old), null);
@@ -83,8 +103,8 @@ test("reload countdown switches when the old live reticle leaves the current gun
     assert.deepEqual(doc.eventErrors, []);
 });
 
-test("reload countdown drops the previous estimate when only the radial child moves while alive", () => {
-    const { $, clock, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
+test("reload countdown drops the previous estimate when the radial child is replaced on game-state change", () => {
+    const { $, QOL, clock, gun, retired, instance } = featureHud("ql_reload_cooldown", "ENABLE_RELOAD_COOLDOWN");
     const current = reticle($, gun);
     const oldBar = radial($, current);
     instance.onEnable();
@@ -93,14 +113,15 @@ test("reload countdown drops the previous estimate when only the radial child mo
     assert.ok(before.text);
     oldBar.SetParent(retired);
     const replacement = radial($, current);
+    QOL.core.EventBus.emit("engine:game_state_changed");
     clock.advance(60);
     assert.equal(oldBar.IsValid(), true);
     assert.equal(before.text, "", "a new radial must establish its own slope first");
     driveReload(clock, replacement);
     assert.ok(before.text);
-    before.SetParent(retired);
+    before.DeleteAsync(0);
     driveReload(clock, replacement, 6);
-    assert.equal(before.IsValid(), false, "a moved owned label cannot remain rendered on the retired branch");
+    assert.equal(before.IsValid(), false, "a destroyed owned label is recreated under the current reticle");
     assert.ok(reloadLabel(current)?.text);
     instance.onDisable();
     clock.advance(1);

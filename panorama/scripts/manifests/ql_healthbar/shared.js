@@ -76,7 +76,7 @@
                     offsets: P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" }, releasePosition: true }),
                     appearance: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
                     canvas: P.createNativeStyleOwner({ resetValues: { opacity: "1.00" } }),
-                    canvasSource: QOL.panelCache.createIdResolver("QOLHealthbarGeometry", { ownerPath: [], validateOwnerPath: true, retryMs: 400, refreshMs: 1000 }),
+                    canvasSource: QOL.panelCache.createIdResolver("QOLHealthbarGeometry", { ownerPath: [], retryMs: 400 }),
                     moved: false, styled: false
                 };
                 owners.set(panel, record);

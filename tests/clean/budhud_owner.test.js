@@ -111,7 +111,7 @@ test("BudHUD retires lost groups and follows a replaced health container through
 });
 
 test("shared healthbar styles follow BudHUD to a live replacement and resize with the active container", () => {
-    const { add, game, health, canvas, retired, labels, set, mode, advance, registry } = fixture();
+    const { add, game, health, canvas, retired, labels, set, mode, advance, events, registry } = fixture();
     const styles = (outer, inner) => {
         const { uiScale, width, height, opacity } = inner.style;
         return { x: outer.style.x, uiScale, width, height, opacity };
@@ -133,6 +133,7 @@ test("shared healthbar styles follow BudHUD to a live replacement and resize wit
     const surface = add(next, "QOLHealthbarGeometry");
     const active = labels(surface);
     active.current.text = "430";
+    events.emit("engine:game_state_changed");
     advance(150);
     assert.ok(health.IsValid());
     assert.deepEqual(styles(health, canvas), released);
@@ -148,8 +149,8 @@ test("shared healthbar styles follow BudHUD to a live replacement and resize wit
     assert.deepEqual(styles(next, surface), released);
 });
 
-test("shared healthbar offsets follow a promoted sibling while the old container is still attached", () => {
-    const { add, game, health, labels, set, mode, advance } = fixture();
+test("shared healthbar offsets follow a promoted sibling on game-state change", () => {
+    const { add, game, health, labels, set, mode, advance, events } = fixture();
     labels();
     mode(4);
     set("PLAYER_HEALTHBAR_X_OFFSET", 31);
@@ -160,6 +161,7 @@ test("shared healthbar offsets follow a promoted sibling while the old container
     const active = labels(add(next, "QOLHealthbarGeometry"));
     active.current.text = "610";
     game.MoveChildBefore(next, health);
+    events.emit("engine:game_state_changed");
     advance(1200);
     assert.equal(active.percent()?.text, "61%");
     assert.equal(health.style.x, undefined);
@@ -217,8 +219,8 @@ test("the last BudHUD tick before hideout moves opacity to a canvas that arrived
     assert.equal(canvas.style.opacity, "0.70");
 });
 
-test("shared healthbar styles leave a moved canvas, then follow a late direct replacement", () => {
-    const { add, health, canvas, retired, labels, set, mode, advance, registry } = fixture();
+test("shared healthbar styles leave a moved canvas on game-state change, then follow a late direct replacement", () => {
+    const { add, health, canvas, retired, labels, set, mode, advance, events, registry } = fixture();
     Object.assign(health, nativeSize);
     labels();
     mode(4);
@@ -229,6 +231,7 @@ test("shared healthbar styles leave a moved canvas, then follow a late direct re
     assert.equal(canvas.style.opacity, "0.70");
 
     canvas.SetParent(retired);
+    events.emit("engine:game_state_changed");
     advance(150);
     assert.equal(canvas.style.uiScale, undefined);
     assert.equal(canvas.style.opacity, undefined);

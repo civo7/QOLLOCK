@@ -32,11 +32,11 @@ function fixture() {
         border.AddClass("health_bar_border");
         return { bars, line, border, portrait: () => border.FindChild("QOLFGPortrait") };
     }
-    return { add, game, retired, mode, advance, container, bar };
+    return { add, game, retired, mode, advance, container, bar, events: QOL.core.EventBus };
 }
 
-test("FG keeps a stable portrait until the native bar moves, then retires it and renders on the replacement", () => {
-    const { retired, mode, advance, container, bar } = fixture();
+test("FG keeps a stable portrait until game-state change, then retires it and renders on the replacement", () => {
+    const { retired, mode, advance, container, bar, events } = fixture();
     const { content } = container();
     const first = bar(content);
     mode(2);
@@ -48,6 +48,7 @@ test("FG keeps a stable portrait until the native bar moves, then retires it and
 
     first.bars.SetParent(retired);
     const next = bar(content);
+    events.emit("engine:game_state_changed");
     advance(2200);
     assert.ok(first.bars.IsValid());
     assert.ok(!first.portrait());
@@ -75,8 +76,8 @@ test("FG ignores nested bars and borders until the direct anchor is ready", () =
     assert.ok(!decoy.portrait());
 });
 
-test("FG releases a missing health container and recovers on the native layout without a canvas", () => {
-    const { retired, mode, advance, container, bar } = fixture();
+test("FG releases a missing health container on game-state change and recovers on the native layout without a canvas", () => {
+    const { retired, mode, advance, container, bar, events } = fixture();
     const { health, content } = container();
     const first = bar(content);
     mode(2);
@@ -84,6 +85,7 @@ test("FG releases a missing health container and recovers on the native layout w
     assert.ok(first.portrait()?.visible);
 
     health.SetParent(retired);
+    events.emit("engine:game_state_changed");
     advance(2200);
     assert.ok(health.IsValid());
     assert.ok(!first.portrait());
@@ -92,8 +94,8 @@ test("FG releases a missing health container and recovers on the native layout w
     assert.ok(next.portrait()?.visible);
 });
 
-test("FG follows a promoted health container even while the old one is attached", () => {
-    const { game, mode, advance, container, bar } = fixture();
+test("FG follows a promoted health container on game-state change even while the old one is attached", () => {
+    const { game, mode, advance, container, bar, events } = fixture();
     const first = container();
     const previous = bar(first.content);
     mode(2);
@@ -103,6 +105,7 @@ test("FG follows a promoted health container even while the old one is attached"
     const next = container();
     const current = bar(next.content);
     game.MoveChildBefore(next.health, first.health);
+    events.emit("engine:game_state_changed");
     advance(2200);
     assert.ok(!previous.portrait());
     assert.ok(current.portrait()?.visible);

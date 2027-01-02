@@ -19,11 +19,16 @@
         return Number.isFinite(angle) ? angle : null;
     }
 
-    function hasReloadClass(panel) {
-        const U = QOL.utils;
-        return U.HasClassInHierarchy(panel, "has_active_reload") ||
-            U.HasClassInHierarchy(panel, "attack_delayed") ||
-            U.HasClassInHierarchy(panel, "reloading");
+    function hasReloadClass(panel, reticle, gun, gunHost, hud) {
+        for (const target of [gunHost, gun, reticle, panel, hud]) {
+            if (!target || !target.BHasClass) continue;
+            if (target.BHasClass("has_active_reload") ||
+                target.BHasClass("attack_delayed") ||
+                target.BHasClass("reloading")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     function createEstimate() {
@@ -75,7 +80,7 @@
             const estimate = createEstimate();
             const tree = P.createOwnedTree();
             let running = false, rootOwner = null;
-            let gun = null, nextGunCheck = 0;
+            let gun = null, gunHost = null;
             let reticle = null, progress = null, label = null, model = null, signature = null, loop = null;
             let lastLabelText = null, lastLabelVis = "";
 
@@ -106,10 +111,10 @@
             }
 
             function retireLabel() { tree.clear(); label = null; signature = null; lastLabelText = null; lastLabelVis = ""; }
-            function releaseSources() { retireLabel(); estimate.reset(); gun = reticle = progress = null; nextGunCheck = 0; }
+            function releaseSources() { retireLabel(); estimate.reset(); gun = gunHost = reticle = progress = null; }
 
             function ensureLabel() {
-                if (P.isAlive(label) && label.GetParent() === reticle) return true;
+                if (P.isAlive(label)) return true;
                 label = tree.child(reticle, "Label", LABEL_ID);
                 signature = null;
                 lastLabelText = null;
@@ -129,19 +134,20 @@
                     loop?.reschedule(IDLE_SECONDS);
                     return;
                 }
-                // Only the radial needs 20 Hz. Keep checking the gun at the idle cadence.
                 const now = QOL.utils.PerfNowMs();
-                if (now >= nextGunCheck || !P.isAlive(gun)) {
+                if (!P.isAlive(gun)) {
+                    retireLabel(); estimate.reset();
                     gun = QOL.core.hud.getGunData(hud);
-                    nextGunCheck = now + IDLE_SECONDS * 1000;
+                    gunHost = P.isAlive(gun) ? gun.GetParent() : null;
+                    reticle = progress = null;
                 }
-                const nextReticle = P.findChild(gun, "reticle_status");
+                const nextReticle = P.isAlive(reticle) ? reticle : P.findChild(gun, "reticle_status");
                 if (reticle !== nextReticle) {
                     retireLabel(); estimate.reset();
                     reticle = nextReticle;
                     progress = null;
                 }
-                const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
+                const nextProgress = P.isAlive(progress) ? progress : P.findChild(reticle, "attack_delayed_progress_bar");
                 if (progress !== nextProgress) { estimate.reset(); renderText(""); progress = nextProgress; }
                 const preview = QOL.presentation.preview.selected(hud, "reload");
                 if (!P.isAlive(reticle) || (!P.isAlive(progress) && !preview)) {
@@ -156,7 +162,8 @@
                 P.setClass(label, "QOLCustomizeSample", preview);
                 if (preview) { renderText("2.5"); loop?.reschedule(IDLE_SECONDS); return; }
                 if (wasPreview) estimate.reset();
-                const active = hasReloadClass(progress) || String(progress.style.visibility || "").toLowerCase() === "visible";
+                const active = hasReloadClass(progress, reticle, gun, gunHost, hud) ||
+                    String(progress.style.visibility || "").toLowerCase() === "visible";
                 if (!active) {
                     renderText(""); estimate.reset();
                     loop?.reschedule(IDLE_SECONDS);
@@ -173,7 +180,28 @@
             }
 
             function refreshOwner() {
-                nextGunCheck = 0;
+                const hud = P.findHud($.GetContextPanel());
+                const nextGun = P.isAlive(hud) ? QOL.core.hud.getGunData(hud, true) : null;
+                if (nextGun !== gun) {
+                    gun = nextGun;
+                    gunHost = P.isAlive(gun) ? gun.GetParent() : null;
+                    retireLabel(); estimate.reset();
+                    reticle = progress = null;
+                } else {
+                    const nextReticle = P.findChild(gun, "reticle_status");
+                    if (nextReticle !== reticle) {
+                        retireLabel(); estimate.reset();
+                        reticle = nextReticle;
+                        progress = null;
+                    } else {
+                        const nextProgress = P.findChild(reticle, "attack_delayed_progress_bar");
+                        if (nextProgress !== progress) {
+                            estimate.reset();
+                            renderText("");
+                            progress = nextProgress;
+                        }
+                    }
+                }
                 update();
             }
 

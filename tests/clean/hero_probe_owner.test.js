@@ -139,7 +139,7 @@ test("top-bar evidence refreshes a living team that left the teams container", (
     assert.equal(reader.readHeroFromTopBar(root), "hero_haze");
 });
 
-test("pregame follows a live HeroAbilities replacement inside the same reveal", () => {
+test("pregame follows a live HeroAbilities replacement on game-state change", () => {
     const { sandbox, root } = bootHud();
     const { $, QOL } = sandbox.global;
     root.AddClass("GameStatePreGame");
@@ -149,6 +149,7 @@ test("pregame follows a live HeroAbilities replacement inside the same reveal", 
     assert.equal(reader.readHeroFromPregame(root), "hero_bebop");
     old.SetParent($.CreatePanel("Panel", root, "Retired"));
     reveal($, info, "haze");
+    QOL.core.EventBus.emit("engine:game_state_changed");
     assert.equal(reader.readHeroFromPregame(root), "hero_haze");
 });
 

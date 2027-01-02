@@ -17,10 +17,10 @@
             const path = [{ id: "Hud", optional: true }, { className: "HudCore" }];
             const retryMs = 750;
             const activeResolver = Q.panelCache.createIdResolver("hudActivePlayerStats", {
-                retryMs, validateOwnerPath: true, ownerPath: path
+                retryMs, ownerPath: path
             });
             const legacyResolver = Q.panelCache.createIdResolver("hudPlayerStats", {
-                retryMs, validateOwnerPath: true, ownerPath: [...path, "StatsAndModsContainer", "LowerLeft"]
+                retryMs, ownerPath: [...path, "StatsAndModsContainer", "LowerLeft"]
             });
             const styles = P.createNativeStyleOwner({ resetValues: { x: "0px", y: "0px" } });
             let model = null, retry = null, running = false;

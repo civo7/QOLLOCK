@@ -19,7 +19,7 @@
             const P = QOL.core.panel;
             const H = QOL.core.hud;
             // Retry before the next 400 ms poll. Only the two native containers persist.
-            const branch = { validateOwnerPath: true, retryMs: 350, refreshMs: 5000 };
+            const branch = { retryMs: 350 };
             const hintsOwner = QOL.panelCache.createIdResolver("button_hints_container", {
                 ...branch, ownerPath: ["gameplay_hud_alive", "crosshair"]
             });
